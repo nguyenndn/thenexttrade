@@ -172,6 +172,7 @@ async function AnalyticsDataWrapper({
             : {};
 
     // 2. Parallel Data Fetching — ALL queries in one Promise.all
+    const statsPromise = getKeyStats(user.id, accountId, startDate, endDate);
     const [
         stats,
         dailyPerformance,
@@ -181,8 +182,9 @@ async function AnalyticsDataWrapper({
         accounts,
         recentTradesRaw,
         postEndTradesRaw,
+        psychologyData,
     ] = await Promise.all([
-        getKeyStats(user.id, accountId, startDate, endDate),
+        statsPromise,
         getDailyPerformance(user.id, accountId, startDate, endDate, timezone),
         getSymbolPerformance(user.id, accountId, startDate, endDate),
         getDayOfWeekPerformance(
@@ -251,6 +253,13 @@ async function AnalyticsDataWrapper({
                   },
               })
             : Promise.resolve([]),
+        statsPromise.then(async (stats) => {
+            if (stats.totalTrades === 0) return null;
+            const { calculatePsychologyDiagnostic } = await import(
+                "@/lib/analytics/psychology-engine.server"
+            );
+            return calculatePsychologyDiagnostic(user.id, accountId, timezone, startDate, endDate);
+        }),
     ]);
 
     // 3. Transform Data (All-Accounts mode normalizes Cent/FX balances & trades to USD)
@@ -384,7 +393,7 @@ async function AnalyticsDataWrapper({
         recentTrades,
     };
 
-    if (stats.totalTrades === 0) {
+    if (stats.totalTrades === 0 || !psychologyData) {
         return (
             <div className="space-y-2 md:space-y-6">
                 <AnalyticsDashboard
@@ -397,9 +406,6 @@ async function AnalyticsDataWrapper({
     }
 
     // 5. Calculate Psychology Diagnostic & Intraday Heatmap only when closed trades exist
-    const { calculatePsychologyDiagnostic } = await import(
-        "@/lib/analytics/psychology-engine.server"
-    );
     const { computeDataConfidence } = await import(
         "@/lib/insights/data-confidence"
     );
@@ -421,13 +427,6 @@ async function AnalyticsDataWrapper({
         accountScope: accountId ? [accountId] : [],
     });
 
-    const psychologyData = await calculatePsychologyDiagnostic(
-        user.id,
-        accountId,
-        timezone,
-        startDate,
-        endDate
-    );
 
     const { TradingPsychologyPanel } = await import(
         "@/components/analytics/TradingPsychologyPanel"

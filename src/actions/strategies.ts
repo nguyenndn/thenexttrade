@@ -396,23 +396,29 @@ export async function getStrategyPerformance(accountId?: string) {
             return convertToUsdEquivalent(rawPnl, acc?.currency, acc?.server);
         };
 
-        // 1. Get all closed trades with strategies
-        const trades = await prisma.journalEntry.findMany({
-            where: {
-                userId: user.id,
-                status: "CLOSED",
-                strategy: { not: null },
-                ...(validAccountId ? { accountId: validAccountId } : {}),
-            },
-            select: {
-                accountId: true,
-                strategy: true,
-                result: true,
-                pnl: true,
-                commission: true,
-                swap: true,
-            },
-        });
+        // Reuse one account-scoped history for named strategies and the summary.
+        const [allClosedTrades, userStrategies] = await Promise.all([
+            prisma.journalEntry.findMany({
+                where: {
+                    userId: user.id,
+                    status: "CLOSED",
+                    ...(validAccountId ? { accountId: validAccountId } : {}),
+                },
+                select: {
+                    accountId: true,
+                    strategy: true,
+                    result: true,
+                    pnl: true,
+                    commission: true,
+                    swap: true,
+                },
+            }),
+            prisma.strategy.findMany({
+                where: { userId: user.id },
+                select: { name: true, color: true, isPlaybook: true },
+            }),
+        ]);
+        const trades = allClosedTrades.filter(trade => trade.strategy !== null);
 
         // 2. Group by strategy
         const statsMap = new Map<
@@ -454,10 +460,6 @@ export async function getStrategyPerformance(accountId?: string) {
         });
 
         // Fetch user strategies to map isPlaybook and color
-        const userStrategies = await prisma.strategy.findMany({
-            where: { userId: user.id },
-            select: { name: true, color: true, isPlaybook: true },
-        });
         const strategyMetaMap = new Map(userStrategies.map((s) => [s.name, s]));
 
         const performance = Array.from(statsMap.values())
@@ -490,21 +492,6 @@ export async function getStrategyPerformance(accountId?: string) {
             .sort((a, b) => b.totalPnL - a.totalPnL);
 
         // Calculate overall Playbook vs Discretionary comparison
-        const allClosedTrades = await prisma.journalEntry.findMany({
-            where: {
-                userId: user.id,
-                status: "CLOSED",
-                ...(validAccountId ? { accountId: validAccountId } : {}),
-            },
-            select: {
-                accountId: true,
-                strategy: true,
-                result: true,
-                pnl: true,
-                commission: true,
-                swap: true,
-            },
-        });
 
         let pbTrades = 0,
             pbWins = 0,

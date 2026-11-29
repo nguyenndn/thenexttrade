@@ -40,13 +40,13 @@ async function DashboardLoader({
     }
 
     // 1. Resolve account & date params + global trade state in parallel where safe
-    const params = await resolveAccountAndDates(user.id, searchParams);
-
-    // 2. Short-circuit for users with 0 trades globally
-    const [tradingDataState, initialDashboards] = await Promise.all([
+    const [params, tradingDataState, initialDashboards] = await Promise.all([
+        resolveAccountAndDates(user.id, searchParams),
         getUserTradingDataState(user.id),
         getUserDashboards(),
     ]);
+
+    // 2. Short-circuit for users with 0 trades globally
     const globalTradeCount = tradingDataState.tradeCount;
 
     if (globalTradeCount === 0) {

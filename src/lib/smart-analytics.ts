@@ -731,13 +731,7 @@ async function getQuickScore(
     startDate?: Date,
     endDate?: Date
 ): Promise<{ score: number; trades: number; label: string; color: string }> {
-    const [stats, revenge, planCompliance, riskDiscipline] = await Promise.all([
-        getKeyStats(userId, accountId, startDate, endDate),
-        getRevengeTradePatterns(userId, accountId, startDate, endDate),
-        getPlanCompliance(userId, accountId, startDate, endDate),
-        getRiskDiscipline(userId, accountId, startDate, endDate),
-    ]);
-
+    const stats = await getKeyStats(userId, accountId, startDate, endDate);
     if (stats.totalTrades < 5) {
         return {
             score: -1,
@@ -747,6 +741,11 @@ async function getQuickScore(
         };
     }
 
+    const [revenge, planCompliance, riskDiscipline] = await Promise.all([
+        getRevengeTradePatterns(userId, accountId, startDate, endDate),
+        getPlanCompliance(userId, accountId, startDate, endDate),
+        getRiskDiscipline(userId, accountId, startDate, endDate),
+    ]);
     const avgRR =
         stats.avgLoss > 0
             ? stats.avgWin / stats.avgLoss
@@ -866,41 +865,8 @@ export async function getIntelligenceData(
     timezone?: string,
     precomputed?: PrecomputedIntelligenceInputs
 ): Promise<IntelligenceData> {
-    // Run all queries in parallel, reusing pre-fetched dashboard aggregations when provided
-    const [
-        stats,
-        dayOfWeek,
-        symbols,
-        sessions,
-        revenge,
-        planCompliance,
-        emotions,
-        riskDiscipline,
-    ] = await Promise.all([
-        precomputed?.stats
-            ? Promise.resolve(precomputed.stats)
-            : getKeyStats(userId, accountId, startDate, endDate),
-        precomputed?.dayOfWeek
-            ? Promise.resolve(precomputed.dayOfWeek)
-            : getDayOfWeekPerformance(
-                  userId,
-                  accountId,
-                  startDate,
-                  endDate,
-                  timezone
-              ),
-        precomputed?.symbols
-            ? Promise.resolve(precomputed.symbols)
-            : getSymbolPerformance(userId, accountId, startDate, endDate),
-        // NOTE: this is the stored `trading_session` breakdown, not the entry-hour
-        // buckets from analytics-queries.ts — the two are not interchangeable.
-        getSessionPerformance(userId, accountId, startDate, endDate),
-        getRevengeTradePatterns(userId, accountId, startDate, endDate),
-        getPlanCompliance(userId, accountId, startDate, endDate),
-        getEmotionCorrelation(userId, accountId, startDate, endDate),
-        getRiskDiscipline(userId, accountId, startDate, endDate),
-    ]);
-
+    // Skip analyses whose result cannot be used below the minimum sample size.
+    const stats = precomputed?.stats ?? await getKeyStats(userId, accountId, startDate, endDate);
     const hasEnoughData = stats.totalTrades >= MIN_TRADES;
 
     if (!hasEnoughData) {
@@ -930,7 +896,35 @@ export async function getIntelligenceData(
             scoreFactors: [],
         };
     }
-
+    const [
+        dayOfWeek,
+        symbols,
+        sessions,
+        revenge,
+        planCompliance,
+        emotions,
+        riskDiscipline,
+    ] = await Promise.all([
+        precomputed?.dayOfWeek
+            ? Promise.resolve(precomputed.dayOfWeek)
+            : getDayOfWeekPerformance(
+                  userId,
+                  accountId,
+                  startDate,
+                  endDate,
+                  timezone
+              ),
+        precomputed?.symbols
+            ? Promise.resolve(precomputed.symbols)
+            : getSymbolPerformance(userId, accountId, startDate, endDate),
+        // NOTE: this is the stored `trading_session` breakdown, not the entry-hour
+        // buckets from analytics-queries.ts — the two are not interchangeable.
+        getSessionPerformance(userId, accountId, startDate, endDate),
+        getRevengeTradePatterns(userId, accountId, startDate, endDate),
+        getPlanCompliance(userId, accountId, startDate, endDate),
+        getEmotionCorrelation(userId, accountId, startDate, endDate),
+        getRiskDiscipline(userId, accountId, startDate, endDate),
+    ]);
     // Detect insights
     const { issues, strengths } = detectInsights({
         stats,

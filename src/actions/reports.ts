@@ -10,7 +10,8 @@ export async function getReports(type: ReportType, page = 1, limit = 10) {
     const user = await getAuthUser();
     if (!user) return { reports: [], total: 0 };
 
-    const [reports, total] = await Promise.all([
+    const { getUserProAccess } = await import("@/lib/pro-access");
+    const [reports, total, pro] = await Promise.all([
         prisma.tradingReport.findMany({
             where: { userId: user.id, type },
             orderBy: { periodStart: "desc" },
@@ -20,6 +21,7 @@ export async function getReports(type: ReportType, page = 1, limit = 10) {
         prisma.tradingReport.count({
             where: { userId: user.id, type },
         }),
+        getUserProAccess(user.id),
     ]);
 
     // Fetch corresponding coach plans
@@ -40,8 +42,6 @@ export async function getReports(type: ReportType, page = 1, limit = 10) {
     // itself is Pro-gated, but this GET path would otherwise deliver the same
     // content (and burn the user's shared AI quota) to free users just by opening
     // the reports page.
-    const { getUserProAccess } = await import("@/lib/pro-access");
-    const pro = await getUserProAccess(user.id);
     const autoGenerateEnabled = pro.isPro;
 
     for (const [index, r] of reports.entries()) {
