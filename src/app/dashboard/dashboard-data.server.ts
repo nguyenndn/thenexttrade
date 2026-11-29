@@ -25,6 +25,7 @@ import { format, subDays, startOfMonth } from "date-fns";
 import { SAMPLE_DATE_RANGE } from "@/lib/sample-data/mock-sample-data";
 import { parseLocalStartOfDay, parseLocalEndOfDay } from "@/lib/utils";
 import { measurePerformance } from "@/lib/performance/timing";
+import { buildIntradayChart } from "@/lib/analytics/intraday-chart";
 import {
     computeTraderSignals,
     persistTraderSignals,
@@ -1137,48 +1138,7 @@ async function buildChartData(
                 startDate,
                 endDate
             ));
-        const BUCKET_MS = 15 * 60 * 1000;
-        const dayStartTime = new Date(`${fromParam}T00:00:00`).getTime();
-        const nowTime = Date.now();
-
-        let cumPnl = 0;
-        const tradePoints = trades.map((t) => {
-            cumPnl += t.pnl;
-            return { time: new Date(t.date).getTime(), balance: cumPnl };
-        });
-
-        const chartData: { date: string; balance: number }[] = [
-            { date: `${fromParam}T00:00:00`, balance: 0 },
-        ];
-        let lastBalance = 0;
-
-        for (
-            let bucketTime = dayStartTime + BUCKET_MS;
-            bucketTime <= nowTime;
-            bucketTime += BUCKET_MS
-        ) {
-            const tradesBeforeBucket = tradePoints.filter(
-                (tp) => tp.time <= bucketTime
-            );
-            if (tradesBeforeBucket.length > 0) {
-                lastBalance =
-                    tradesBeforeBucket[tradesBeforeBucket.length - 1].balance;
-            }
-            chartData.push({
-                date: new Date(bucketTime).toISOString(),
-                balance: Number(lastBalance.toFixed(2)),
-            });
-        }
-
-        if (tradePoints.length > 0) {
-            const finalBalance = tradePoints[tradePoints.length - 1].balance;
-            chartData.push({
-                date: new Date(nowTime).toISOString(),
-                balance: Number(finalBalance.toFixed(2)),
-            });
-        }
-
-        return chartData;
+        return buildIntradayChart(trades, startDate, endDate);
     }
 
     // Multi-day: cumulative growth
