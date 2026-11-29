@@ -195,20 +195,21 @@ export async function GET(request: NextRequest) {
             )
         `;
 
-        const [sessionAgg, hourAgg] = await Promise.all([
-            prisma.$queryRaw<
-                Array<{
-                    session: string;
-                    totalTrades: number;
-                    winCount: number;
-                    lossCount: number;
-                    totalPnL: number;
-                    grossProfit: number;
-                    grossLoss: number;
-                }>
-            >(Prisma.sql`
+        const aggregates = await prisma.$queryRaw<Array<{
+            grouping: number;
+            session: string | null;
+            hour: number | null;
+            totalTrades: number;
+            winCount: number;
+            lossCount: number;
+            totalPnL: number;
+            grossProfit: number;
+            grossLoss: number;
+        }>>(Prisma.sql`
                 ${scopedCte}
                 SELECT
+                    GROUPING("session")::int AS "grouping",
+                    utc_h AS "hour",
                     "session",
                     COUNT(*)::int AS "totalTrades",
                     COUNT(*) FILTER (WHERE net_pnl > 0.01)::int AS "winCount",
@@ -217,26 +218,14 @@ export async function GET(request: NextRequest) {
                     COALESCE(SUM(net_pnl) FILTER (WHERE net_pnl > 0.01), 0)::float8 AS "grossProfit",
                     COALESCE(SUM(-net_pnl) FILTER (WHERE net_pnl < -0.01), 0)::float8 AS "grossLoss"
                 FROM scoped
-                GROUP BY "session"
-            `),
-            prisma.$queryRaw<
-                Array<{
-                    hour: number;
-                    totalTrades: number;
-                    winCount: number;
-                    totalPnL: number;
-                }>
-            >(Prisma.sql`
-                ${scopedCte}
-                SELECT
-                    utc_h AS "hour",
-                    COUNT(*)::int AS "totalTrades",
-                    COUNT(*) FILTER (WHERE net_pnl > 0.01)::int AS "winCount",
-                    COALESCE(SUM(net_pnl), 0)::float8 AS "totalPnL"
-                FROM scoped
-                GROUP BY utc_h
-            `),
-        ]);
+                GROUP BY GROUPING SETS (("session"), (utc_h))
+        `);
+        const sessionAgg = aggregates
+            .filter(row => row.grouping === 0 && row.session !== null)
+            .map(row => ({ ...row, session: row.session! }));
+        const hourAgg = aggregates
+            .filter(row => row.grouping === 1 && row.hour !== null)
+            .map(row => ({ ...row, hour: row.hour! }));
 
         // Build session stats — same shape and ordering as the pre-SQL version
         const sessionStats: SessionStats[] = sessionAgg

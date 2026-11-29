@@ -66,9 +66,10 @@ describe("Session Analytics API Route - SQL aggregation contract", () => {
         vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue(
             mockAccounts as never
         );
-        vi.mocked(prisma.$queryRaw)
-            .mockResolvedValueOnce(sessionAggRows as never)
-            .mockResolvedValueOnce(hourAggRows as never);
+        vi.mocked(prisma.$queryRaw).mockReset().mockResolvedValue([
+            ...sessionAggRows.map(row => ({ ...row, grouping: 0, hour: null })),
+            ...hourAggRows.map(row => ({ ...row, grouping: 1, session: null })),
+        ]);
     });
 
     it("returns 401 Unauthorized when unauthenticated and runs no SQL", async () => {
@@ -96,10 +97,9 @@ describe("Session Analytics API Route - SQL aggregation contract", () => {
         const req = new NextRequest("http://localhost:3000/api/analytics/sessions");
         await GET(req);
 
-        const [sessionQuery, hourQuery] = sqlCalls();
-        for (const call of [sessionQuery, hourQuery]) {
-            expect(sqlText(call)).toContain("net_pnl > 0.01");
-        }
+        const [sessionQuery] = sqlCalls();
+        expect(sqlText(sessionQuery)).toContain("net_pnl > 0.01");
+        expect(sqlText(sessionQuery)).toContain('GROUP BY GROUPING SETS (("session"), (utc_h))');
         expect(sqlText(sessionQuery)).toContain("net_pnl < -0.01");
         // Totals are summed at full precision; the only rounding left is the
         // per-trade ROUND(..., 4) that keeps float noise from flipping a
@@ -117,7 +117,7 @@ describe("Session Analytics API Route - SQL aggregation contract", () => {
         await GET(req);
 
         const calls = sqlCalls();
-        expect(calls).toHaveLength(2);
+        expect(calls).toHaveLength(1);
         for (const call of calls) {
             const text = sqlText(call);
             expect(text).toContain('je."userId"');
