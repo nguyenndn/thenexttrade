@@ -22,7 +22,7 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { StrategyModal } from "./StrategyModal";
+import dynamic from "next/dynamic";
 import { StrategyCard } from "./StrategyCard";
 import { StrategyEmptyState } from "./StrategyEmptyState";
 import { GlobalRulesPanel } from "./GlobalRulesPanel";
@@ -32,7 +32,6 @@ import {
     StrategyCompliancePanel,
     RuleComplianceStat,
 } from "./StrategyCompliancePanel";
-import { TradingRuleModal } from "@/components/rules/TradingRuleModal";
 import type { TradingRuleItem } from "@/components/rules/TradingRuleCard";
 import { PaginationControl } from "@/components/ui/PaginationControl";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -47,6 +46,9 @@ import { getRulesComplianceStats } from "@/actions/rulebook";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import type { PlaybookSummary } from "./PlaybookComparisonCard";
+
+const StrategyModal = dynamic(() => import("./StrategyModal").then(m => m.StrategyModal), { ssr: false });
+const TradingRuleModal = dynamic(() => import("@/components/rules/TradingRuleModal").then(m => m.TradingRuleModal), { ssr: false });
 
 export type StrategiesHubTab =
     | "strategies"
@@ -624,7 +626,7 @@ export function StrategyManager({
                 )}
             </AnimatePresence>
 
-            <TradingRuleModal
+            {isRuleModalOpen && <TradingRuleModal
                 isOpen={isRuleModalOpen}
                 onClose={() => {
                     setIsRuleModalOpen(false);
@@ -635,7 +637,7 @@ export function StrategyManager({
                 accounts={accounts}
                 strategies={strategies.map((s) => ({ id: s.id, name: s.name }))}
                 lockGlobalStrategy
-            />
+            />}
 
             <ConfirmDialog
                 isOpen={isConfirmOpen}

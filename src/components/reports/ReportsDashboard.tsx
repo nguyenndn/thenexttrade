@@ -27,13 +27,13 @@ import {
     ChevronDown,
     type LucideIcon,
 } from "lucide-react";
-import { ReportPreview, type ReportPreviewData } from "./ReportPreview";
+import dynamic from "next/dynamic";
+import type { ReportPreviewData } from "./ReportPreview";
 import { ReportView } from "./ReportView";
 import { GenerateReportButton } from "./GenerateReportButton";
-import {
-    DraggablePreviewTable,
-    type PreviewData,
-} from "./DraggablePreviewTable";
+import type { PreviewData } from "./DraggablePreviewTable";
+const ReportPreview = dynamic(() => import("./ReportPreview").then(m => m.ReportPreview), { ssr: false });
+const DraggablePreviewTable = dynamic(() => import("./DraggablePreviewTable").then(m => m.DraggablePreviewTable), { ssr: false });
 import { Button } from "@/components/ui/Button";
 import {
     DropdownMenu,

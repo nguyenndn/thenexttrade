@@ -45,7 +45,7 @@ const JournalForm = dynamic(() => import("@/components/journal/JournalForm"), {
     ),
     ssr: false,
 });
-import { TradeDetailSheet } from "./TradeDetailSheet";
+const TradeDetailSheet = dynamic(() => import("./TradeDetailSheet").then(m => m.TradeDetailSheet), { ssr: false });
 
 import { updateJournalEntry } from "@/actions/journal";
 
