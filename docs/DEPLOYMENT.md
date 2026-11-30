@@ -1,7 +1,8 @@
 # Deployment & Disaster Recovery
 
-Last reviewed: 2026-11-30 · verified against production VPS `84.247.158.233`
-(Contabo Tokyo · native IPv6 `2400:d320:2375:4720::1`, Coolify 4.7.6, application uuid `cqpy15g8yqpvuqbilexsvt1u`).
+Last reviewed: 2026-11-30 · verified against production VPS (Contabo Tokyo, Coolify 4.7.6, application uuid `cqpy15g8yqpvuqbilexsvt1u`):
+- **Cloudflare Origin (`AAAA`):** `2400:d320:2375:4720::1` (native APNIC IPv6 — `@` and `www` route here; **no `A` record on `@`/`www`**)
+- **Direct SSH / Coolify Admin Tunnel only (`IPv4`):** `84.247.158.233` (out-of-region RIPE IPv4 — never put in Cloudflare web DNS `@`/`www`)
 
 **Purpose:** rebuild the whole production environment on a brand-new VPS without guessing
 anything, and know exactly what must be archived outside the VPS so an expired/lost server
@@ -68,6 +69,11 @@ Notes:
   need the production set unless you use preview deploys.
 - Disabling the health check matters: the container serves the app on `:3000` but a health
   probe against `/` during startup can flap the deploy.
+- **Admin SSH & Coolify UI Tunnel:** connects directly to the VPS's raw IPv4 (`<vps-ipv4>`, currently `84.247.158.233`) and does **not** depend on Cloudflare DNS records:
+  ```bash
+  ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@<vps-ipv4> "tmux attach -t ops -r"
+  # Coolify UI: http://localhost:9888
+  ```
 
 ---
 
@@ -157,24 +163,43 @@ nsenter -t "$PROXY_PID" -n ss -K state established '( sport = :443 )' >/dev/null
 
 #### B. Avoid Out-of-Region IPv4 Tromboning Behind Cloudflare (Use Native Regional `AAAA` IPv6)
 
-Budget cloud providers (notably **Contabo** in Tokyo/Singapore) frequently assign **European RIPE
-IPv4** blocks (e.g., `84.247.158.233`) to Asian datacenters while assigning a **native APNIC
-(Asia-Pacific) IPv6** block (e.g., `2400:d320:2375:4720::1`):
+1. **Why it happens:**
+   Budget cloud providers (notably **Contabo** in Tokyo/Singapore) frequently assign a **European RIPE** or **US ARIN** IPv4 block (e.g., `84.247.158.233`) to Asian datacenters while assigning a **native APNIC (Asia-Pacific)** IPv6 block (e.g., `2400:d320:2375:4720::1`).
+   - Direct Vietnam → VPS transfers `400 KB` in **`0.69s – 1.10s`** (`0%` packet loss).
+   - However, when Cloudflare DNS has an `A` record pointing `@` / `www` to that European-registered IPv4 (`84.247.x.x`), Cloudflare Edge in Asia (`HKG`/`SIN`) routes origin traffic asymmetrically (`asymm 9`) **all the way to Europe and back to Tokyo** (`RTT ~1,445–1,980 ms`, `~45%` packet loss, triggering `HTTP 524` timeouts).
 
-- Direct Vietnam → VPS transfers `400 KB` in **`0.69s – 1.10s`** (`0%` packet loss).
-- However, when Cloudflare DNS points `@` / `www` to a European-registered `A` record (`84.247.x.x`),
-  Cloudflare Hong Kong (`HKG`) routes origin traffic asymmetrically (`asymm 9`) **all the way to
-  Europe and back to Tokyo** (`RTT ~1,980 ms`, `~45%` packet loss)!
-- **Best practice whenever provisioning or migrating a VPS:**
-  1. Check both `ip -4 addr` and `ip -6 addr`, and inspect routing symmetry from the VPS:
-     `tracepath -n -m 8 172.71.218.172` (look for `asymm` hops or high RTT on `ss -tin`).
-  2. Verify `coolify-proxy` answers on IPv6 `:443`:
-     `curl -6 -k -I --resolve "thenexttrade.app:443:[<vps-ipv6>]" https://thenexttrade.app/api/health`
-  3. If the VPS is in Asia with a RIPE/ARIN IPv4 and a native APNIC IPv6, configure Cloudflare DNS
-     for `thenexttrade.app` and `www` using **proxied `AAAA` (`Orange Cloud ON`)** pointing to the
-     native IPv6 **instead of** the out-of-region `A` record (or use `cloudflared` Tunnel).
-     Cloudflare Edge still serves **100% of IPv4 and IPv6 visitors** normally, while forcing
-     Cloudflare Edge → Origin traffic onto the clean intra-Asia IPv6 backbone (`~50 ms`).
+2. **Current Production Cloudflare DNS Table (Web Origin):**
+
+   | Type | Name | Content / Target | Proxy Status | Notes |
+   | --- | --- | --- | --- | --- |
+   | `AAAA` | `@` (`thenexttrade.app`) | `2400:d320:2375:4720::1` | **Proxied** (Orange Cloud ON) | Native APNIC Tokyo IPv6 origin (`~18–57 ms` RTT from Asia Edge) |
+   | `CNAME` | `www` | `thenexttrade.app` | **Proxied** (Orange Cloud ON) | Inherits `@` (`AAAA` `2400:d320:2375:4720::1` is also valid) |
+   | `A` | `@` / `www` | *(MUST NOT EXIST — deleted)* | — | **CRITICAL TRAP:** If BOTH `A` and `AAAA` exist on `@`, Cloudflare Edge still prefers IPv4 `A` to connect to Origin! Always delete `A` whenever IPv4 is out-of-region. |
+
+   *(Keep unrelated records — `cdn` R2 custom domain, `MX`, Brevo `TXT`/DKIM/SPF/DMARC — untouched.)*
+
+3. **Why deleting the `A` record on `@`/`www` is 100% safe:**
+   - **IPv4 end-users & MT5 EA `WebRequest` still work normally:** With Orange Cloud (`Proxied`) enabled, Cloudflare Edge publishes public Anycast **IPv4** (`104.21.x.x`, `172.67.x.x`) AND **IPv6** (`2606:4700:...`) to the world (`nslookup thenexttrade.app 1.1.1.1`). Cloudflare terminates client IPv4 at the nearest Edge PoP and bridges to the VPS over IPv6 (`Dual-Stack Edge → IPv6 Origin`).
+   - **Direct SSH & Coolify tunnel still work normally:** Admin commands (`ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@84.247.158.233 "tmux attach -t ops -r"`) target the raw IPv4 literal directly, bypassing DNS.
+   - *(Only caveat: if you ever turn Orange Cloud **OFF** / `DNS only` while no `A` record exists, IPv4-only clients cannot reach the domain directly — keep Orange Cloud **ON**.)*
+
+4. **Step-by-step checklist when migrating to a new VPS:**
+   1. Inspect `ip -4 addr` and `ip -6 addr` on the new VPS, and check RIR/GeoIP & routing symmetry:
+      ```bash
+      whois <new-vps-ipv4> | grep -Ei 'netname|country|descr|org'
+      tracepath -n -m 8 172.71.218.172
+      ```
+      - **Case 1 — Native regional IPv4** (e.g., APNIC IPv4 in Singapore/Tokyo with `< 80 ms` RTT to Cloudflare): you may use `A` + `AAAA` normally.
+      - **Case 2 — Out-of-region IPv4** (e.g., RIPE/ARIN IPv4 on an Asian VPS, high RTT / `asymm` hops) + **native regional IPv6**: use **`AAAA` only** and **delete any `A` record** on `@`/`www`.
+   2. Ensure UFW allows `80/tcp`, `443/tcp`, `443/udp` for **both IPv4 and `(v6)`**, and verify Traefik (`coolify-proxy`) answers over IPv6:
+      ```bash
+      curl -6 -k -I --resolve "thenexttrade.app:443:[<new-vps-ipv6>]" https://thenexttrade.app/api/health
+      ```
+   3. Set Cloudflare DNS `@` → `AAAA <new-vps-ipv6>`, `www` → `CNAME thenexttrade.app`, **delete any `A` record on `@`/`www`** (for Case 2), turn **Orange Cloud ON**, then flush any pre-existing IPv4 keep-alive sockets in `coolify-proxy`:
+      ```bash
+      PROXY_PID=$(docker inspect -f '{{.State.Pid}}' coolify-proxy)
+      nsenter -t "$PROXY_PID" -n ss -K state established '( sport = :443 )' >/dev/null 2>&1 || true
+      ```
 
 #### C. Periodic Docker Build Cache Cleanup (Safe Disk Maintenance)
 
@@ -333,11 +358,17 @@ Assumes a fresh Ubuntu/Debian VPS with ≥ 4 vCPU / ≥ 8 GB RAM / ≥ 80 GB dis
 1. **Enable TCP BBR first (before Docker).** Run step 1 of [§3.2A](#a-enable-google-tcp-bbr--fq--mtu-probing-host-and-coolify-proxy-namespace)
    so the host kernel uses `bbr` + `fq` + `tcp_mtu_probing = 1` before any Docker container
    network namespace is created.
-2. **DNS.** Point `thenexttrade.app` and `www` at the new VPS in Cloudflare (proxy off until
-   Let's Encrypt issues the certificate, then turn Orange Cloud back on). If the VPS is in Asia
-   with an out-of-region RIPE/ARIN IPv4, switch Cloudflare to **proxied `AAAA` (native APNIC IPv6)**
-   once SSL is active — see [§3.2B](#b-avoid-out-of-region-ipv4-tromboning-behind-cloudflare-use-native-regional-aaaa-ipv6).
+2. **DNS (Cloudflare).**
+   - Point `@` (`thenexttrade.app`) → `AAAA <new-vps-ipv6>` and `www` → `CNAME thenexttrade.app`
+     (leave Orange Cloud Proxy OFF briefly while Let's Encrypt HTTP-01 issues the certificate,
+     then turn **Orange Cloud ON**).
+   - Only add an `A` record if the new VPS's IPv4 is confirmed native in-region. If the VPS has
+     an out-of-region RIPE/ARIN IPv4 (like Contabo Tokyo/SG), **delete any `A` record on `@` and
+     `www`** once Orange Cloud is ON — otherwise Cloudflare still prefers IPv4 `A` over `AAAA`
+     ([§3.2B](#b-avoid-out-of-region-ipv4-tromboning-behind-cloudflare-use-native-regional-aaaa-ipv6)).
 3. **Install Docker** and **Coolify** (official installer). Open ports `22`, `80`, `443` (both IPv4 and IPv6 in UFW).
+   Access the Coolify UI securely over the raw-IPv4 SSH tunnel (unaffected by DNS changes):
+   `ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@<new-vps-ipv4> "tmux attach -t ops -r"` (`http://localhost:9888`).
 4. **Archive the old `/data/coolify/source/.env`** if the old VPS still exists — you need its
    `APP_KEY`, DB/Redis/root passwords only if you restore the Coolify DB. For a clean rebuild
    you skip it.
@@ -430,3 +461,8 @@ into git.
 8. `docker exec <container> java -version` → OpenJDK 17.
 9. `nsenter -t $(docker inspect -f '{{.State.Pid}}' coolify-proxy) -n sysctl net.ipv4.tcp_congestion_control net.ipv4.tcp_mtu_probing` → `bbr` and `1` (§3.2A).
 10. Measure TTFB from Vietnam through Cloudflare (`curl -w "%{time_starttransfer}s\n" -o /dev/null -s https://thenexttrade.app/`) — should be `< 1.5s` without `Error 524` (§3.2B).
+11. Verify Cloudflare Edge → Origin sockets in `coolify-proxy` arrive over **IPv6** (`[fd34:...]:443` from `2400:cb00:...` with `rtt < 80ms`, NOT `[::ffff:10.0.x.x]:443` with `rtt > 1000ms`), and confirm public dual-stack Anycast resolution (`nslookup thenexttrade.app 1.1.1.1` returns both Cloudflare IPv4 `104.21.x.x`/`172.67.x.x` and IPv6 `2606:4700:...`):
+    ```bash
+    nsenter -t $(docker inspect -f '{{.State.Pid}}' coolify-proxy) -n ss -tin state established '( sport = :443 )'
+    nslookup thenexttrade.app 1.1.1.1
+    ```
