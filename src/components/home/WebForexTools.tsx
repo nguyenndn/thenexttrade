@@ -1,5 +1,4 @@
 import { ArrowRight } from "lucide-react";
-import { FadeIn } from "@/components/ui/FadeIn";
 import Link from "next/link";
 import { ALL_TOOLS } from "@/config/tools-data";
 import { HomeSectionHeading } from "@/components/home/HomeSectionHeading";
@@ -48,7 +47,6 @@ export function WebForexTools() {
             <div className="absolute inset-0 bg-[radial-gradient(hsl(var(--gold))_1.5px,transparent_1.5px)] [background-size:32px_32px] opacity-[0.3] dark:opacity-[0.2] pointer-events-none" />
 
             <section className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <FadeIn delay={0.1} direction="up">
                     <div className="mb-8 flex flex-col items-center">
                         <HomeSectionHeading
                             align="center"
@@ -85,7 +83,6 @@ export function WebForexTools() {
                             );
                         })}
                     </div>
-                </FadeIn>
             </section>
         </div>
     );

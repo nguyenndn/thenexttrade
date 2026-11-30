@@ -6,6 +6,13 @@ import { SaaSHeroSection } from "@/components/home/SaaSHeroSection";
 import { HomeTrustMetrics } from "@/components/home/HomeTrustMetrics";
 import { DynamicFirefly } from "@/components/ui/DynamicFirefly";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { WebForexTools } from "@/components/home/WebForexTools";
+import { SpreadsheetComparisonSection } from "@/components/home/SpreadsheetComparisonSection";
+import { MT5TeaserCTA } from "@/components/home/MT5TeaserCTA";
+import { BrokerFundedMembershipSection } from "@/components/home/BrokerFundedMembershipSection";
+import { StartByGoalSection } from "@/components/home/StartByGoalSection";
+import { AboutUsSection } from "@/components/home/AboutUsSection";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { getBaseUrl, absoluteUrl } from "@/lib/url";
@@ -54,20 +61,13 @@ export const metadata: Metadata = {
 // Revalidate data every 60 seconds
 export const revalidate = 60;
 
-// Dynamic imports for below-fold sections — reduces initial JS bundle via code-splitting
+// Dynamic imports for below-fold Client Components — Server Components are imported directly
 const HomeFAQSection = dynamic(
     () =>
         import("@/components/home/HomeFAQSection").then((m) => ({
             default: m.HomeFAQSection,
         })),
     { loading: () => <div className="h-96" /> }
-);
-const WebForexTools = dynamic(
-    () =>
-        import("@/components/home/WebForexTools").then((m) => ({
-            default: m.WebForexTools,
-        })),
-    { loading: () => <div className="h-48" /> }
 );
 const TradeJournalPreviewSection = dynamic(
     () =>
@@ -76,51 +76,9 @@ const TradeJournalPreviewSection = dynamic(
         })),
     { loading: () => <div className="h-96" /> }
 );
-const SpreadsheetComparisonSection = dynamic(
-    () =>
-        import("@/components/home/SpreadsheetComparisonSection").then((m) => ({
-            default: m.SpreadsheetComparisonSection,
-        })),
-    { loading: () => <div className="h-96" /> }
-);
-const MT5TeaserCTA = dynamic(
-    () =>
-        import("@/components/home/MT5TeaserCTA").then((m) => ({
-            default: m.MT5TeaserCTA,
-        })),
-    { loading: () => <div className="h-24" /> }
-);
-const BrokerFundedMembershipSection = dynamic(
-    () =>
-        import("@/components/home/BrokerFundedMembershipSection").then((m) => ({
-            default: m.BrokerFundedMembershipSection,
-        })),
-    { loading: () => <div className="h-96" /> }
-);
 const QuoteDisplay = dynamic(() => import("@/components/shared/QuoteDisplay"), {
     loading: () => null,
 });
-const StartByGoalSection = dynamic(
-    () =>
-        import("@/components/home/StartByGoalSection").then((m) => ({
-            default: m.StartByGoalSection,
-        })),
-    { loading: () => <div className="h-96" /> }
-);
-const AboutUsSection = dynamic(
-    () =>
-        import("@/components/home/AboutUsSection").then((m) => ({
-            default: m.AboutUsSection,
-        })),
-    { loading: () => <div className="h-96" /> }
-);
-const SiteFooter = dynamic(
-    () =>
-        import("@/components/layout/SiteFooter").then((m) => ({
-            default: m.SiteFooter,
-        })),
-    { loading: () => <div className="h-64" /> }
-);
 
 const getCachedHomepageQuote = unstable_cache(
     async () =>
@@ -192,47 +150,47 @@ function HomeFeed({ isLoggedIn, quote }: HomeFeedProps) {
             <HomeTrustMetrics isLoggedIn={isLoggedIn} />
 
             {/* 3. Product Proof & Workflow (Connect -> Analyze -> Improve) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <TradeJournalPreviewSection isLoggedIn={isLoggedIn} />
             </FadeIn>
 
             {/* 4. Spreadsheet vs TheNextTrade Comparison */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <SpreadsheetComparisonSection isLoggedIn={isLoggedIn} />
             </FadeIn>
 
             {/* 5. The 4-Step Edge Protocol (Narrative Bridge to Fix Journal Leaks) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <StartByGoalSection isLoggedIn={isLoggedIn} />
             </FadeIn>
 
             {/* STEP 02 / 04 · Pre-Trade Risk Math (17 Web Forex Tools) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <WebForexTools />
             </FadeIn>
 
             {/* STEP 03 / 04 · Execution & Discipline (MT5 Trading Systems & EAs) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <MT5TeaserCTA />
             </FadeIn>
 
             {/* STEP 04 / 04 · Zero-Fee Capital Preservation (Broker-Funded Sponsorship) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <BrokerFundedMembershipSection isLoggedIn={isLoggedIn} />
             </FadeIn>
 
             {/* 8b. Short FAQ Accordion */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <HomeFAQSection />
             </FadeIn>
 
             {/* 9. About Us (Founder note with integrated Telegram connection) */}
-            <FadeIn delay={0.1} direction="up">
+            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <AboutUsSection isLoggedIn={isLoggedIn} />
             </FadeIn>
 
             {/* 11. Daily Quote */}
-            <FadeIn delay={0.2} direction="up">
+            <FadeIn delay={0.2} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_220px]">
                 <div className="relative overflow-hidden border-t border-gray-200 dark:border-white/10 bg-slate-50/50 dark:bg-transparent py-2 sm:py-3">
                     {/* Background Effects */}
                     <div className="absolute inset-0 bg-[radial-gradient(hsl(var(--gold))_1.5px,transparent_1.5px)] [background-size:32px_32px] opacity-[0.3] dark:opacity-[0.2]"></div>

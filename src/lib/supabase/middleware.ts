@@ -99,31 +99,44 @@ export async function updateSession(
         return next;
     };
 
-    // Create client to check session
-    const supabase = createServerClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-        {
-            cookieOptions: {
-                secure: process.env.NODE_ENV === "production",
-            },
-            cookies: {
-                getAll() {
-                    return request.cookies.getAll();
-                },
-                setAll(cookiesToSet) {
-                    cookiesToSet.forEach(({ name, value }) =>
-                        request.cookies.set(name, value)
-                    );
-                    refreshedCookies = cookiesToSet;
-                },
-            },
-        }
-    );
+    // Skip Supabase network round-trip on anonymous requests with no `sb-*` auth
+    // cookies (keeps public routes such as `/` instant while still stamping
+    // `x-auth-user-id: ""` so RSC `getAuthUser()` trusts the empty session).
+    const hasSupabaseAuthCookie = request.cookies
+        .getAll()
+        .some((cookie) => cookie.name.startsWith("sb-"));
 
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    let supabase: ReturnType<typeof createServerClient> | null = null;
+    let user: { id: string; app_metadata?: Record<string, unknown> } | null =
+        null;
+
+    if (hasSupabaseAuthCookie) {
+        supabase = createServerClient(
+            process.env.NEXT_PUBLIC_SUPABASE_URL!,
+            process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+            {
+                cookieOptions: {
+                    secure: process.env.NODE_ENV === "production",
+                },
+                cookies: {
+                    getAll() {
+                        return request.cookies.getAll();
+                    },
+                    setAll(cookiesToSet) {
+                        cookiesToSet.forEach(({ name, value }) =>
+                            request.cookies.set(name, value)
+                        );
+                        refreshedCookies = cookiesToSet;
+                    },
+                },
+            }
+        );
+
+        const {
+            data: { user: authUser },
+        } = await supabase.auth.getUser();
+        user = authUser;
+    }
 
     // Response forwarded to the app, stamped with the verified identity so the
     // server components (src/lib/auth-cache.ts) do not call Supabase again.
@@ -144,6 +157,7 @@ export async function updateSession(
 
     if (
         user &&
+        supabase &&
         (path.startsWith("/dashboard") ||
             path.startsWith("/onboarding") ||
             (path.startsWith("/admin") && !path.startsWith("/admin/login")))
