@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_cache } from "next/cache";
 import { SafeImage } from "@/components/ui/SafeImage";
 import { Calendar } from "lucide-react";
 import { prisma } from "@/lib/prisma"; // Assumes server component usage
@@ -12,21 +13,8 @@ interface RelatedArticle {
     createdAt: Date;
 }
 
-interface RelatedArticlesBottomProps {
-    categoryId?: string;
-    currentArticleId: string;
-    initialArticles?: RelatedArticle[];
-}
-
-export default async function RelatedArticlesBottom({
-    categoryId,
-    currentArticleId,
-    initialArticles,
-}: RelatedArticlesBottomProps) {
-    // Strategy: fetch more candidates from same category, then supplement with popular articles
-    let articles = initialArticles;
-
-    if (!articles) {
+const getCachedRelatedArticles = unstable_cache(
+    async (currentArticleId: string, categoryId?: string): Promise<RelatedArticle[]> => {
         // Primary: same category articles first
         const sameCategoryArticles = categoryId
             ? await prisma.article.findMany({
@@ -49,32 +37,50 @@ export default async function RelatedArticlesBottom({
             : [];
 
         if (sameCategoryArticles.length >= 3) {
-            articles = sameCategoryArticles.slice(0, 3);
-        } else {
-            // Fallback: supplement with recent published articles from other categories
-            const existingIds = [
-                currentArticleId,
-                ...sameCategoryArticles.map((a) => a.id),
-            ];
-            const recentFallback = await prisma.article.findMany({
-                where: {
-                    id: { notIn: existingIds },
-                    status: "PUBLISHED",
-                },
-                take: 3 - sameCategoryArticles.length,
-                orderBy: { createdAt: "desc" },
-                select: {
-                    id: true,
-                    title: true,
-                    slug: true,
-                    excerpt: true,
-                    thumbnail: true,
-                    createdAt: true,
-                },
-            });
-            articles = [...sameCategoryArticles, ...recentFallback];
+            return sameCategoryArticles.slice(0, 3);
         }
-    }
+
+        const existingIds = [
+            currentArticleId,
+            ...sameCategoryArticles.map((a) => a.id),
+        ];
+        const recentFallback = await prisma.article.findMany({
+            where: {
+                id: { notIn: existingIds },
+                status: "PUBLISHED",
+            },
+            take: 3 - sameCategoryArticles.length,
+            orderBy: { createdAt: "desc" },
+            select: {
+                id: true,
+                title: true,
+                slug: true,
+                excerpt: true,
+                thumbnail: true,
+                createdAt: true,
+            },
+        });
+        return [...sameCategoryArticles, ...recentFallback];
+    },
+    ["related-articles-bottom"],
+    { revalidate: 300, tags: ["articles"] }
+);
+
+interface RelatedArticlesBottomProps {
+    categoryId?: string;
+    currentArticleId: string;
+    initialArticles?: RelatedArticle[];
+}
+
+export default async function RelatedArticlesBottom({
+    categoryId,
+    currentArticleId,
+    initialArticles,
+}: RelatedArticlesBottomProps) {
+    // Strategy: fetch more candidates from same category, then supplement with popular articles
+    const articles =
+        initialArticles ??
+        (await getCachedRelatedArticles(currentArticleId, categoryId));
 
     if (articles.length === 0) return null;
 

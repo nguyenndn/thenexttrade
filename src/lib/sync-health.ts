@@ -118,6 +118,112 @@ export function computeSyncHealth(input: SyncHealthInput): SyncHealth {
         };
     }
 
+    // 1b. Cloud Sync accounts rely on lastSync (no EA heartbeat stream)
+    if (source === "CLOUD_SYNC") {
+        if (input.status === "SYNCING") {
+            return {
+                ...base,
+                status: "syncing",
+                label: "Syncing History...",
+                description: "Downloading historical trades from MT5 via Cloud Sync...",
+                primaryAction: {
+                    label: "Dashboard",
+                    action: "view_dashboard",
+                    href: "/dashboard",
+                },
+            };
+        }
+
+        if (input.totalTrades === 0) {
+            if (syncHours !== null && syncHours < 24) {
+                return {
+                    ...base,
+                    status: "no_trades_yet",
+                    label: "Cloud Synced — No Trades Yet",
+                    description:
+                        "Cloud Sync succeeded, but no closed trades were found yet.",
+                    primaryAction: {
+                        label: "Sync First Trades",
+                        action: "sync_first_trades",
+                    },
+                };
+            }
+
+            return {
+                ...base,
+                status: "disconnected",
+                label: "Waiting Sync",
+                description:
+                    "Run Cloud Sync with your investor password to import MT5 trades.",
+                primaryAction: {
+                    label: "Setup Sync",
+                    action: "open_sync_setup",
+                },
+            };
+        }
+
+        if (syncHours === null || syncHours > 24 * 7) {
+            return {
+                ...base,
+                status: "disconnected",
+                label: "Sync Overdue",
+                description:
+                    "Cloud Sync hasn't run in over 7 days. Run Sync to refresh your trade history.",
+                primaryAction: {
+                    label: "Reconnect",
+                    action: "reconnect",
+                },
+            };
+        }
+
+        if (syncHours > 24) {
+            return {
+                ...base,
+                status: "stale",
+                label: "Sync Stale",
+                description: `Last Cloud Sync was ${Math.round(syncHours)} hours ago. Run Sync to pull recent trades.`,
+                primaryAction: {
+                    label: "Reconnect",
+                    action: "reconnect",
+                },
+            };
+        }
+
+        if (input.latestSyncHistory) {
+            const { tradesReceived, tradesImported, tradesSkipped } =
+                input.latestSyncHistory;
+            if (
+                tradesReceived > 0 &&
+                tradesImported === 0 &&
+                (tradesSkipped ?? 0) === 0
+            ) {
+                return {
+                    ...base,
+                    status: "missing_trade_data",
+                    label: "Sync Issue",
+                    description: `Received ${tradesReceived} trades but none were imported. They may have missing data.`,
+                    primaryAction: {
+                        label: "View Dashboard",
+                        action: "view_dashboard",
+                        href: "/dashboard",
+                    },
+                };
+            }
+        }
+
+        return {
+            ...base,
+            status: "healthy",
+            label: "Cloud Synced",
+            description: `Last Cloud Sync ${Math.round(syncHours)} hours ago. ${input.totalTrades} trades synced.`,
+            primaryAction: {
+                label: "Dashboard",
+                action: "view_dashboard",
+                href: "/dashboard",
+            },
+        };
+    }
+
     // 2. No trades yet
     if (input.totalTrades === 0) {
         // Has heartbeat but no trades — waiting for first sync
@@ -141,7 +247,7 @@ export function computeSyncHealth(input: SyncHealthInput): SyncHealth {
             status: "disconnected",
             label: "Not Connected",
             description:
-                "Install Trade Manager EA on your MT5 chart to start syncing.",
+                "Run Cloud Sync or connect Trade Manager to start syncing your MT5 trades.",
             primaryAction: {
                 label: "Setup Sync",
                 action: "open_sync_setup",

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import {
+    ArrowRight,
     ChevronLeft,
     ChevronRight,
     Clock,
@@ -14,6 +15,7 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
+import { absoluteUrl } from "@/lib/url";
 
 interface LessonNavItem {
     id: string;
@@ -30,6 +32,8 @@ interface PublicLessonViewProps {
         content: string;
         duration?: number | null;
         sourceUrls?: string[] | null;
+        createdAt?: Date | string;
+        updatedAt?: Date | string;
         module: {
             title: string;
         };
@@ -42,6 +46,9 @@ interface PublicLessonViewProps {
     nextLesson: LessonNavItem | null;
     prevLesson: LessonNavItem | null;
     isPremiumLocked?: boolean;
+    canonicalArticle?: { slug: string; title: string } | null;
+    resolvedDescription?: string;
+    faqList?: { question: string; answer: string }[];
 }
 
 export function PublicLessonView({
@@ -51,9 +58,13 @@ export function PublicLessonView({
     nextLesson,
     prevLesson,
     isPremiumLocked,
+    canonicalArticle,
+    resolvedDescription,
+    faqList = [],
 }: PublicLessonViewProps) {
-    const baseUrl =
-        process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app";
+    const schemaDescription =
+        resolvedDescription ||
+        `${lesson.title} — ${lesson.module.title}. Forex trading lesson from TheNextTrade Academy.`;
     const currentIndex = courseLessons.findIndex((l) => l.id === lesson.id);
     const wordCount =
         lesson.content
@@ -81,14 +92,32 @@ export function PublicLessonView({
                 ]}
             />
             <JsonLd
-                type="Article"
+                type="LearningResource"
                 data={{
+                    name: lesson.title,
                     headline: lesson.title,
-                    description: `${lesson.title} — ${lesson.module.title}. Free forex trading lesson from TheNextTrade Academy.`,
-                    url: `${baseUrl}/academy/lesson/${lesson.slug}`,
+                    description: schemaDescription,
+                    url: absoluteUrl(`/academy/lesson/${lesson.slug}`),
+                    educationalLevel: level.title,
+                    isAccessibleForFree: !isPremiumLocked,
+                    ...(lesson.createdAt
+                        ? { datePublished: new Date(lesson.createdAt).toISOString() }
+                        : {}),
+                    ...(lesson.updatedAt
+                        ? { dateModified: new Date(lesson.updatedAt).toISOString() }
+                        : {}),
                     author: {
                         "@type": "Organization",
                         name: "TheNextTrade",
+                        url: absoluteUrl("/about"),
+                    },
+                    publisher: {
+                        "@type": "Organization",
+                        name: "TheNextTrade",
+                        logo: {
+                            "@type": "ImageObject",
+                            url: absoluteUrl("/android-chrome-512x512.png"),
+                        },
                     },
                     isPartOf: {
                         "@type": "Course",
@@ -98,10 +127,24 @@ export function PublicLessonView({
                             name: "TheNextTrade",
                         },
                     },
-                    isAccessibleForFree: true,
                     citation: lesson.sourceUrls || [],
                 }}
             />
+            {faqList.length > 0 && (
+                <JsonLd
+                    type="FAQPage"
+                    data={{
+                        mainEntity: faqList.map((faq) => ({
+                            "@type": "Question",
+                            name: faq.question,
+                            acceptedAnswer: {
+                                "@type": "Answer",
+                                text: faq.answer,
+                            },
+                        })),
+                    }}
+                />
+            )}
 
             <main className="pt-28 pb-20">
                 <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -168,6 +211,26 @@ export function PublicLessonView({
                             <span className="font-mono font-bold tabular-nums">{courseLessons.length}</span>
                         </p>
                     </div>
+
+                    {canonicalArticle && (
+                        <div className="mb-8 p-4 rounded-xl bg-amber-50/70 dark:bg-gold/10 border border-gold/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <p className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-gold">
+                                    Read the Complete Standalone Guide
+                                </p>
+                                <p className="text-sm font-semibold text-gray-800 dark:text-gray-200 truncate">
+                                    {canonicalArticle.title}
+                                </p>
+                            </div>
+                            <Link
+                                href={`/articles/${canonicalArticle.slug}`}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white dark:bg-[#1E2028] border border-gold/30 text-xs font-bold text-amber-700 dark:text-gold hover:border-gold shrink-0 transition-colors"
+                            >
+                                <span>Open Full Article</span>
+                                <ArrowRight size={13} />
+                            </Link>
+                        </div>
+                    )}
 
                     {/* Content */}
                     <div

@@ -45,14 +45,23 @@ export function DashboardFilter({
     // Parse dates from URL
     const startStr = searchParams.get("from");
     const endStr = searchParams.get("to");
+    const isAllTime = searchParams.get("range") === "all";
 
     // Default to "Start of Month" to "Today" as requested
     const defaultStart = startOfMonth(new Date());
     const defaultEnd = endOfDay(new Date());
 
-    const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({
-        start: startStr ? new Date(startStr) : defaultStart,
-        end: endStr ? new Date(endStr) : defaultEnd,
+    const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>(() => {
+        if (isAllTime || (defaultToAllTime && !startStr && !endStr)) {
+            return {
+                start: new Date(2020, 0, 1),
+                end: endOfDay(new Date()),
+            };
+        }
+        return {
+            start: startStr ? new Date(startStr) : defaultStart,
+            end: endStr ? new Date(endStr) : defaultEnd,
+        };
     });
 
     // Local states for Advanced Filters
@@ -73,6 +82,14 @@ export function DashboardFilter({
         document.cookie = "tnt_date_from=; path=/; max-age=0; SameSite=Lax";
         document.cookie = "tnt_date_to=; path=/; max-age=0; SameSite=Lax";
 
+        if (isAllTime) {
+            setDateRange({
+                start: new Date(2020, 0, 1),
+                end: endOfDay(new Date()),
+            });
+            return;
+        }
+
         if (startStr && endStr) {
             const parsedStart = new Date(startStr);
             const parsedEnd = new Date(endStr);
@@ -83,7 +100,7 @@ export function DashboardFilter({
                 });
             }
         }
-    }, [startStr, endStr]);
+    }, [startStr, endStr, isAllTime]);
 
     const urlDirection = searchParams.get("direction") || "";
     const urlSource = searchParams.get("source") || "";
@@ -118,6 +135,25 @@ export function DashboardFilter({
 
         const start = searchParams.get("from");
         const end = searchParams.get("to");
+        const rangeParam = searchParams.get("range");
+
+        if (rangeParam === "all") {
+            hasInitialized.current = true;
+            if (
+                !searchParams.has("accountId") &&
+                currentAccountId &&
+                currentAccountId !== "all"
+            ) {
+                const liveQuery =
+                    typeof window !== "undefined"
+                        ? window.location.search
+                        : searchParams.toString();
+                const params = new URLSearchParams(liveQuery);
+                params.set("accountId", currentAccountId);
+                router.replace(`?${params.toString()}`);
+            }
+            return;
+        }
 
         if (!start && !end) {
             hasInitialized.current = true;
@@ -180,6 +216,7 @@ export function DashboardFilter({
                 : searchParams.toString();
         const params = new URLSearchParams(liveQuery);
 
+        params.delete("range");
         if (isSampleMode) {
             // Toggled ON: Auto-switch date range to sample data range
             params.set("from", SAMPLE_DATE_RANGE.from);
@@ -218,11 +255,17 @@ export function DashboardFilter({
         ) {
             params.delete("from");
             params.delete("to");
+            params.set("range", "all");
         } else {
             const fromFormatted = format(range.start, "yyyy-MM-dd");
             const toFormatted = format(range.end, "yyyy-MM-dd");
+            params.delete("range");
             params.set("from", fromFormatted);
             params.set("to", toFormatted);
+        }
+
+        if (params.has("page")) {
+            params.set("page", "1");
         }
 
         setDateRange(range);

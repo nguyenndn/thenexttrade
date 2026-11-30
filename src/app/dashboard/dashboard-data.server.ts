@@ -165,13 +165,14 @@ export interface DashboardPageData {
 export interface ResolvedParams {
     accountId?: string;
     currentAccountId?: string;
-    fromParam: string;
-    toParam: string;
+    fromParam?: string;
+    toParam?: string;
+    isAllTime?: boolean;
     accountFilter: { userId: string; id?: string };
     accountTimezone?: string;
     accountCurrency?: string;
-    startDate: Date;
-    endDate: Date;
+    startDate?: Date;
+    endDate?: Date;
     filters?: AdvancedFilters;
 }
 
@@ -206,10 +207,15 @@ export async function resolveAccountAndDates(
     let normalizedAccountId =
         rawAccountId && rawAccountId !== "all" ? rawAccountId : undefined;
 
+    const isAllTime = searchParams?.range === "all";
     let fromParam =
-        typeof searchParams?.from === "string" ? searchParams.from : undefined;
+        !isAllTime && typeof searchParams?.from === "string"
+            ? searchParams.from
+            : undefined;
     let toParam =
-        typeof searchParams?.to === "string" ? searchParams.to : undefined;
+        !isAllTime && typeof searchParams?.to === "string"
+            ? searchParams.to
+            : undefined;
     let needsRedirect = false;
 
     if (normalizedAccountId) {
@@ -243,8 +249,8 @@ export async function resolveAccountAndDates(
         }
     }
 
-    // Resolve date params if missing (always default to Start of Month -> Today, or SAMPLE_DATE_RANGE in sample mode)
-    if (!fromParam || !toParam) {
+    // Resolve date params if missing (always default to Start of Month -> Today, or SAMPLE_DATE_RANGE in sample mode, unless range=all)
+    if (!isAllTime && (!fromParam || !toParam)) {
         if (isSampleMode) {
             fromParam = fromParam || SAMPLE_DATE_RANGE.from;
             toParam = toParam || SAMPLE_DATE_RANGE.to;
@@ -274,8 +280,10 @@ export async function resolveAccountAndDates(
             });
         }
         newParams.set("accountId", isExplicitAllAccounts ? "all" : accountId!);
-        newParams.set("from", fromParam!);
-        newParams.set("to", toParam!);
+        if (!isAllTime && fromParam && toParam) {
+            newParams.set("from", fromParam);
+            newParams.set("to", toParam);
+        }
         redirect(`/dashboard?${newParams.toString()}`);
     }
 
@@ -292,8 +300,12 @@ export async function resolveAccountAndDates(
         accountCurrency = "USD";
     }
 
-    const startDate = parseLocalStartOfDay(fromParam, accountTimezone);
-    const endDate = parseLocalEndOfDay(toParam, accountTimezone);
+    const startDate = isAllTime
+        ? undefined
+        : parseLocalStartOfDay(fromParam, accountTimezone);
+    const endDate = isAllTime
+        ? undefined
+        : parseLocalEndOfDay(toParam, accountTimezone);
 
     // Parse Advanced Filters
     const direction =
@@ -343,13 +355,14 @@ export async function resolveAccountAndDates(
     return {
         accountId,
         currentAccountId: isExplicitAllAccounts ? "all" : accountId,
-        fromParam: fromParam!,
-        toParam: toParam!,
+        fromParam,
+        toParam,
+        isAllTime,
         accountFilter,
         accountTimezone,
         accountCurrency,
-        startDate: startDate!,
-        endDate: endDate!,
+        startDate,
+        endDate,
         filters,
     };
 }
@@ -359,8 +372,8 @@ export async function resolveAccountAndDates(
 export async function getEmptyDashboardData(
     userId: string,
     accountId: string | undefined,
-    fromParam: string,
-    toParam: string,
+    fromParam: string | undefined,
+    toParam: string | undefined,
     accountCurrency?: string,
     currentAccountId?: string,
     tradingDataState?: Awaited<ReturnType<typeof getUserTradingDataState>>,
@@ -536,6 +549,7 @@ export async function getFullDashboardData(
         accountId,
         fromParam,
         toParam,
+        isAllTime,
         accountFilter,
         accountTimezone,
         startDate,
@@ -590,8 +604,8 @@ export async function getFullDashboardData(
     const dashboardStatsPromise = getCachedDashboardStats(
         userId,
         accountId,
-        startDate.toISOString(),
-        endDate.toISOString(),
+        startDate?.toISOString(),
+        endDate?.toISOString(),
         filters ? JSON.stringify(filters) : undefined
     );
     const symbolStatsPromise = getSymbolPerformance(
@@ -627,8 +641,10 @@ export async function getFullDashboardData(
     const last7Start = subDays(new Date(), 6);
     const last7StartKey = format(last7Start, "yyyy-MM-dd");
     const canDeriveLast7 =
-        startDate.getTime() <= last7Start.getTime() &&
-        endDate.getTime() >= Date.now();
+        Boolean(isAllTime) ||
+        (Boolean(startDate && endDate) &&
+            startDate!.getTime() <= last7Start.getTime() &&
+            endDate!.getTime() >= Date.now());
     const last7Promise = canDeriveLast7
         ? Promise.resolve(null)
         : getDailyPerformance(
@@ -642,7 +658,9 @@ export async function getFullDashboardData(
 
     // Single-day charts need the trade-by-trade series; start it with the rest
     // of the wave instead of after it.
-    const isSingleDay = fromParam === toParam;
+    const isSingleDay = Boolean(
+        fromParam && toParam && fromParam === toParam && startDate && endDate
+    );
     const intradayPromise = isSingleDay
         ? getIntradayPerformance(userId, accountId, startDate, endDate)
         : Promise.resolve(null);
@@ -765,17 +783,29 @@ export async function getFullDashboardData(
                     status: "CLOSED",
                     ...(accountId ? { accountId } : {}),
                     ...prismaFilters,
-                    AND: [
-                        {
-                            OR: [
-                                { exitDate: { gte: startDate, lte: endDate } },
-                                {
-                                    exitDate: null,
-                                    entryDate: { gte: startDate, lte: endDate },
-                                },
-                            ],
-                        },
-                    ],
+                    ...(startDate && endDate
+                        ? {
+                              AND: [
+                                  {
+                                      OR: [
+                                          {
+                                              exitDate: {
+                                                  gte: startDate,
+                                                  lte: endDate,
+                                              },
+                                          },
+                                          {
+                                              exitDate: null,
+                                              entryDate: {
+                                                  gte: startDate,
+                                                  lte: endDate,
+                                              },
+                                          },
+                                      ],
+                                  },
+                              ],
+                          }
+                        : {}),
                 },
                 include: {
                     account: {
@@ -1159,14 +1189,16 @@ function buildInsightData(
 async function buildChartData(
     userId: string,
     accountId: string | undefined,
-    fromParam: string,
-    toParam: string,
-    startDate: Date,
-    endDate: Date,
+    fromParam: string | undefined,
+    toParam: string | undefined,
+    startDate: Date | undefined,
+    endDate: Date | undefined,
     dailyPerformance: any[],
     intradayTrades: Awaited<ReturnType<typeof getIntradayPerformance>> | null
 ): Promise<{ date: string; balance: number }[]> {
-    const isSingleDay = fromParam === toParam;
+    const isSingleDay = Boolean(
+        fromParam && toParam && fromParam === toParam && startDate && endDate
+    );
 
     if (isSingleDay) {
         const trades =
@@ -1177,7 +1209,7 @@ async function buildChartData(
                 startDate,
                 endDate
             ));
-        return buildIntradayChart(trades, startDate, endDate);
+        return buildIntradayChart(trades, startDate!, endDate!);
     }
 
     // Multi-day: cumulative growth

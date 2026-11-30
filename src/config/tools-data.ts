@@ -24,6 +24,9 @@ export interface ToolData {
     slug: string;
     title: string;
     shortTitle: string;
+    seoTitle: string;
+    seoDescription: string;
+    keywords: string[];
     description: string;
     icon: LucideIcon;
     color: string;
@@ -54,6 +57,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "position-size-calculator",
         title: "Position Size Calculator",
         shortTitle: "Position Size",
+        seoTitle: "Forex Position Size & Lot Size Calculator",
+        seoDescription:
+            "Calculate exact MT4/MT5 lot size from account balance, risk %, and stop-loss pips. Built for Forex pairs, XAUUSD Gold, and strict drawdown rules.",
+        keywords: [
+            "forex position size calculator",
+            "lot size calculator",
+            "xauusd lot size calculator",
+            "mt5 position sizing",
+        ],
         description:
             "Calculate optimal lot size based on your risk percentage and stop loss distance.",
         icon: Calculator,
@@ -118,6 +130,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "risk-reward-calculator",
         title: "Risk/Reward Calculator",
         shortTitle: "Risk/Reward",
+        seoTitle: "Forex Risk to Reward Ratio Calculator (R:R)",
+        seoDescription:
+            "Calculate risk-to-reward ratio, pip distance, and minimum break-even win rate from entry, stop-loss, and take-profit prices before placing trades.",
+        keywords: [
+            "risk reward calculator",
+            "forex r:r ratio",
+            "break-even win rate calculator",
+            "risk management calculator",
+        ],
         description:
             "Visualize and calculate risk-to-reward ratios for your trade setups.",
         icon: Target,
@@ -181,6 +202,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "drawdown-calculator",
         title: "Drawdown Calculator",
         shortTitle: "Drawdown",
+        seoTitle: "Forex Drawdown & Recovery Calculator",
+        seoDescription:
+            "Calculate exact account drawdown percentage and the gain required to recover lost trading capital across consecutive losses or prop firm limits.",
+        keywords: [
+            "forex drawdown calculator",
+            "drawdown recovery calculator",
+            "prop firm drawdown calculator",
+            "trading loss recovery",
+        ],
         description:
             "Calculate the recovery percentage needed after experiencing account losses.",
         icon: AlertTriangle,
@@ -240,6 +270,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "risk-of-ruin-calculator",
         title: "Risk of Ruin Calculator",
         shortTitle: "Risk of Ruin",
+        seoTitle: "Trading Risk of Ruin & Drawdown Calculator",
+        seoDescription:
+            "Compute the mathematical probability of blowing your trading account from win rate, reward-to-risk ratio, and risk percentage per trade.",
+        keywords: [
+            "risk of ruin calculator",
+            "forex risk of ruin",
+            "trading account survival probability",
+            "risk per trade math",
+        ],
         description:
             "Calculate the probability of losing your entire trading capital based on your win rate and risk per trade.",
         icon: Skull,
@@ -303,6 +342,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "pip-value-calculator",
         title: "Pip Value Calculator",
         shortTitle: "Pip Value",
+        seoTitle: "Forex Pip Calculator — EURUSD, XAUUSD & Lots",
+        seoDescription:
+            "Free Forex pip value calculator for EURUSD, GBPUSD, USDJPY, and XAUUSD Gold. Compute exact dollar value per pip for standard, mini, and micro lots.",
+        keywords: [
+            "forex pip calculator",
+            "eurusd pip calculator",
+            "xauusd pip calculator",
+            "pip value calculator",
+        ],
         description:
             "Calculate the monetary value of a pip for any currency pair and lot size.",
         icon: DollarSign,
@@ -352,12 +400,26 @@ export const ALL_TOOLS: ToolData[] = [
                 question: "Does pip value change?",
                 answer: "For pairs where USD is the quote currency (like EUR/USD), pip value is fixed at $10/lot. For other pairs, it fluctuates with the exchange rate.",
             },
+            {
+                question:
+                    "What is the pip value of EURUSD and XAUUSD (Gold) per lot?",
+                answer: "On EURUSD, 1.00 standard lot (100,000 units) equals $10.00 per pip, 0.10 mini lot equals $1.00 per pip, and 0.01 micro lot equals $0.10 per pip. For XAUUSD Gold (100 oz standard contract), a $0.01 move per oz is $1.00 per pip on 1.00 lot (or $10.00 per $0.10 move depending on broker digit convention).",
+            },
         ],
     },
     {
         slug: "profit-loss-calculator",
         title: "Profit/Loss Calculator",
         shortTitle: "Profit/Loss",
+        seoTitle: "Forex Profit & Loss Calculator (P&L & Pips)",
+        seoDescription:
+            "Project exact trade profit or loss in USD and pips from entry price, exit price, direction, and lot size for major Forex pairs, Gold, and indices.",
+        keywords: [
+            "forex profit calculator",
+            "profit loss calculator",
+            "pip profit calculator",
+            "mt5 pnl calculator",
+        ],
         description:
             "Calculate potential profit or loss based on entry, exit prices, and lot size.",
         icon: TrendingUp,
@@ -421,6 +483,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "margin-calculator",
         title: "Margin Calculator",
         shortTitle: "Margin",
+        seoTitle: "Forex Margin Calculator — MT4 & MT5 Leverage",
+        seoDescription:
+            "Calculate required margin collateral to open Forex, XAUUSD Gold, and index trades across 1:30 to 1:2000 broker leverage settings on MT4 and MT5.",
+        keywords: [
+            "forex margin calculator",
+            "required margin calculator",
+            "mt5 margin calculator",
+            "free margin forex",
+        ],
         description:
             "Calculate the required margin to open a leveraged forex position.",
         icon: Percent,
@@ -484,6 +555,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "leverage-calculator",
         title: "Leverage Calculator",
         shortTitle: "Leverage",
+        seoTitle: "Forex Leverage Calculator — Effective Exposure",
+        seoDescription:
+            "Calculate effective Forex leverage ratio and total notional position exposure from your account equity, lot size, and live pair price.",
+        keywords: [
+            "leverage calculator",
+            "forex leverage calculator",
+            "effective leverage forex",
+            "exness leverage calculator",
+        ],
         description:
             "Understand your leverage exposure and calculate your effective leverage ratio.",
         icon: Scale,
@@ -552,6 +632,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "fibonacci-calculator",
         title: "Fibonacci Calculator",
         shortTitle: "Fibonacci",
+        seoTitle: "Fibonacci Retracement & Extension Calculator",
+        seoDescription:
+            "Calculate exact Fibonacci retracement (38.2%, 50%, 61.8%) and extension profit target levels (127.2%, 161.8%) from swing high and swing low prices.",
+        keywords: [
+            "fibonacci calculator",
+            "fibonacci retracement calculator",
+            "fibonacci extension levels",
+            "forex swing levels",
+        ],
         description:
             "Calculate Fibonacci retracement and extension levels for price action analysis.",
         icon: GitBranch,
@@ -615,6 +704,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "compounding-calculator",
         title: "Compounding Calculator",
         shortTitle: "Compounding",
+        seoTitle: "Forex Compounding Calculator — Account Growth",
+        seoDescription:
+            "Simulate monthly compound account growth, equity curves, and profit withdrawals over 1 to 60 months based on realistic trading return targets.",
+        keywords: [
+            "forex compounding calculator",
+            "trading compound growth calculator",
+            "account compounding projection",
+            "monthly forex return calculator",
+        ],
         description:
             "Project your account growth with compound returns over time.",
         icon: BarChart3,
@@ -678,6 +776,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "pivot-point-calculator",
         title: "Pivot Point Calculator",
         shortTitle: "Pivot Points",
+        seoTitle: "Forex Pivot Point Calculator — Classic & Fib",
+        seoDescription:
+            "Compute daily Classic, Fibonacci, Woodie, and Camarilla pivot points with S1–S3 support and R1–R3 resistance levels from prior session OHLC prices.",
+        keywords: [
+            "pivot point calculator",
+            "forex pivot points",
+            "fibonacci pivot calculator",
+            "camarilla pivot calculator",
+        ],
         description:
             "Calculate daily support and resistance pivot levels from previous session data.",
         icon: Layers,
@@ -745,6 +852,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "market-hours",
         title: "Forex Market Hours",
         shortTitle: "Market Hours",
+        seoTitle: "Forex Market Hours & Trading Time Converter",
+        seoDescription:
+            "Live Forex market hours clock converted to your local time. Track Sydney, Tokyo, London, and New York trading sessions plus peak overlap hours.",
+        keywords: [
+            "forex market hours",
+            "forex trading time",
+            "forex session overlap",
+            "london new york session hours",
+        ],
         description:
             "Visualize the major trading sessions: Sydney, Tokyo, London, and New York.",
         icon: Clock,
@@ -794,12 +910,26 @@ export const ALL_TOOLS: ToolData[] = [
                 question: "Why does volatility vary by session?",
                 answer: "Different financial centers have different participants and volumes. London handles about 38% of global forex volume, making it the most liquid session.",
             },
+            {
+                question:
+                    "What time does the Forex market open and close in my local time?",
+                answer: "Forex opens Sunday at 22:00 UTC (17:00 EST Sydney open) and trades 24 hours continuously until Friday 22:00 UTC (17:00 EST New York close). Our live monitor automatically converts all four session windows to your local browser timezone.",
+            },
         ],
     },
     {
         slug: "economic-calendar",
         title: "Economic Calendar",
         shortTitle: "Eco Calendar",
+        seoTitle: "Forex Economic Calendar — Live NFP, CPI & Fed",
+        seoDescription:
+            "Real-time Forex economic calendar with local timezone conversion. Filter high-impact USD, EUR, GBP, and JPY news events including NFP, CPI, and FOMC.",
+        keywords: [
+            "forex economic calendar",
+            "economic calendar today",
+            "nfp fomc cpi schedule",
+            "high impact forex news",
+        ],
         description:
             "Track high-impact economic events and news releases that move the markets.",
         icon: Calendar,
@@ -859,6 +989,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "currency-converter",
         title: "Currency Converter",
         shortTitle: "Converter",
+        seoTitle: "Live Forex Currency Converter — 15+ Majors",
+        seoDescription:
+            "Convert between 15+ global Forex currencies including USD, EUR, GBP, JPY, AUD, CAD, and CHF using live mid-market exchange rates updated on demand.",
+        keywords: [
+            "forex currency converter",
+            "live exchange rate converter",
+            "usd eur gbp jpy converter",
+            "fx converter calculator",
+        ],
         description:
             "Convert between 15+ currencies using live exchange rates from Yahoo Finance.",
         icon: ArrowLeftRight,
@@ -918,6 +1057,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "live-market-rates",
         title: "Live Market Rates",
         shortTitle: "Live Rates",
+        seoTitle: "Live Forex Quotes, Gold (XAUUSD) & Crypto",
+        seoDescription:
+            "Monitor live Forex exchange rates, XAUUSD Gold, Silver, Bitcoin, and cross-pair daily percentage changes in one clean market quote board.",
+        keywords: [
+            "live forex rates",
+            "xauusd live price",
+            "eurusd live quote",
+            "forex market prices",
+        ],
         description:
             "Real-time prices for major forex pairs, cross pairs, metals, and crypto from Yahoo Finance.",
         icon: Activity,
@@ -973,6 +1121,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "currency-heat-map",
         title: "Currency Heat Map",
         shortTitle: "Heat Map",
+        seoTitle: "Forex Currency Strength Meter & Heat Map",
+        seoDescription:
+            "Measure real-time relative strength across 8 major currencies (USD, EUR, GBP, JPY, AUD, CAD, CHF, NZD) from 28 cross-pair daily performance moves.",
+        keywords: [
+            "currency strength meter",
+            "forex currency heat map",
+            "strongest weakest currency forex",
+            "fx relative strength",
+        ],
         description:
             "Visualize relative strength of 8 major currencies based on cross-pair performance.",
         icon: Flame,
@@ -1032,6 +1189,15 @@ export const ALL_TOOLS: ToolData[] = [
         slug: "correlation-matrix",
         title: "Correlation Matrix",
         shortTitle: "Correlation",
+        seoTitle: "Forex Pair Correlation Matrix Calculator",
+        seoDescription:
+            "Calculate 14-day to 90-day Pearson correlation coefficients across 12 major Forex pairs to prevent stacked directional risk on correlated trades.",
+        keywords: [
+            "forex correlation matrix",
+            "currency pair correlation calculator",
+            "eurusd gbpusd correlation",
+            "fx portfolio risk",
+        ],
         description:
             "Calculate Pearson correlation between 12 major forex pairs using historical price data.",
         icon: Grid3X3,
@@ -1117,26 +1283,29 @@ export function getToolMetadata(slug: string): Metadata {
         };
     }
 
-    const title = `${tool.title} — Free Online Forex Calculator`;
-    const description = `${tool.description} Free, instant calculation with zero sign-up required.`;
+    const title = tool.seoTitle;
+    const description = tool.seoDescription;
 
     return {
         title,
         description,
+        keywords: tool.keywords,
         alternates: {
             canonical: `/tools/${tool.slug}`,
         },
         openGraph: {
-            title: `${tool.title} — Free Online Forex Calculator`,
+            title: `${tool.seoTitle} | TheNextTrade`,
             description,
             url: `/tools/${tool.slug}`,
             siteName: "TheNextTrade",
             type: "website",
+            images: ["/og-image.jpg?v=2"],
         },
         twitter: {
             card: "summary_large_image",
-            title: `${tool.title} — Free Online Forex Calculator`,
+            title: `${tool.seoTitle} | TheNextTrade`,
             description,
+            images: ["/og-image.jpg?v=2"],
         },
     };
 }

@@ -5,7 +5,11 @@ interface BrokerSpecsMatrixProps {
     marketType?: string;
     assets?: string;
     regulation: string;
-    rating: number;
+    rating?: number;
+    fourthCell?: {
+        label: string;
+        value: string;
+    };
 }
 
 export function BrokerSpecsMatrix({
@@ -16,6 +20,7 @@ export function BrokerSpecsMatrix({
     assets,
     regulation,
     rating,
+    fourthCell,
 }: BrokerSpecsMatrixProps) {
     return (
         <div className="rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 divide-y divide-gray-200/60 dark:divide-white/5 text-xs overflow-hidden mb-3.5">
@@ -48,10 +53,12 @@ export function BrokerSpecsMatrix({
                 </div>
                 <div className="px-3 py-2 min-w-0">
                     <span className="text-[9px] font-bold text-gray-400 uppercase tracking-wider block mb-0.5">
-                        Rating
+                        {fourthCell ? fourthCell.label : "Rating"}
                     </span>
                     <span className="tabular-nums font-semibold text-gray-800 dark:text-gray-200 block truncate">
-                        {rating.toFixed(1)} / 5.0
+                        {fourthCell
+                            ? fourthCell.value
+                            : `${(rating ?? 0).toFixed(1)} / 5.0`}
                     </span>
                 </div>
             </div>

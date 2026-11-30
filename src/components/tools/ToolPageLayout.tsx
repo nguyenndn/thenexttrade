@@ -5,6 +5,7 @@ import { SimilarTools } from "./SimilarTools";
 import { ToolViewTracker } from "./ToolViewTracker";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
+import { ToolRelatedGuides } from "./ToolRelatedGuides";
 import { getSimilarTools } from "@/config/tools-data";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { getBaseUrl } from "@/lib/url";
@@ -48,7 +49,7 @@ export async function ToolPageLayout({ tool, children }: ToolPageLayoutProps) {
                 type="SoftwareApplication"
                 data={{
                     name: tool.title,
-                    description: tool.description,
+                    description: tool.seoDescription || tool.description,
                     url: `${baseUrl}/tools/${tool.slug}`,
                     applicationCategory: "FinanceApplication",
                     operatingSystem: "Web Browser",
@@ -56,12 +57,6 @@ export async function ToolPageLayout({ tool, children }: ToolPageLayoutProps) {
                         "@type": "Offer",
                         price: "0",
                         priceCurrency: "USD",
-                    },
-                    aggregateRating: {
-                        "@type": "AggregateRating",
-                        ratingValue: "4.8",
-                        ratingCount: "120",
-                        bestRating: "5",
                     },
                 }}
             />
@@ -289,7 +284,10 @@ export async function ToolPageLayout({ tool, children }: ToolPageLayoutProps) {
                 </div>
             </div>
 
-            {/* ── Section 6: Similar Tools ── */}
+            {/* ── Section 6: Related Articles & Playbooks ── */}
+            <ToolRelatedGuides toolSlug={tool.slug} />
+
+            {/* ── Section 7: Similar Tools ── */}
             <div className="mb-16">
                 <div className="flex items-center gap-3 mb-6">
                     <BookOpen size={22} className="text-gold" />

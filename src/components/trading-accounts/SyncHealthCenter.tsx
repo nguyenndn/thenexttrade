@@ -12,6 +12,7 @@ import { SyncHealthSummaryCard } from "./SyncHealthSummaryCard";
 import { SyncHealthAccountRow } from "./SyncHealthAccountRow";
 import { RefreshCw, Activity } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import type { CanonicalSyncSource } from "@/lib/sync/sync-source";
 
 interface SyncHealthSummary {
     totalAccounts: number;
@@ -27,7 +28,7 @@ interface SyncHealthAccountItem {
     accountNumber: string | null;
     broker: string | null;
     name: string;
-    source: "TNT_CONNECT" | "EA_SYNC" | "MANUAL" | "UNKNOWN";
+    source: CanonicalSyncSource | "TNT_CONNECT";
     health: {
         status: string;
         label: string;

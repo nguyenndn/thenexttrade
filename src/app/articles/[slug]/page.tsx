@@ -17,11 +17,12 @@ import {
 } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { CommentSection } from "@/components/comments/CommentSection";
 import SocialShare from "@/components/features/SocialShare";
 import RelatedArticlesBottom from "@/components/features/RelatedArticlesBottom";
 import SidebarWidgets from "@/components/features/SidebarWidgets";
+import { ArticleRelatedTools } from "@/components/articles/ArticleRelatedTools";
 import { Metadata } from "next";
+import dynamic from "next/dynamic";
 import ReadingProgressBar from "@/components/features/ReadingProgressBar";
 import TableOfContents from "@/components/features/TableOfContents";
 import ScrollToTopButton from "@/components/features/ScrollToTopButton";
@@ -35,6 +36,16 @@ import { parseFaq } from "@/lib/parseFaq";
 import { splitArticleTitle } from "@/lib/utils";
 import { getAuthUser } from "@/lib/auth-cache";
 import { absoluteUrl } from "@/lib/url";
+import {
+    resolveSeoDescription,
+    resolveSeoTitle,
+} from "@/lib/seo/metadata-sanitizer";
+
+const CommentSection = dynamic(() =>
+    import("@/components/comments/CommentSection").then(
+        (m) => m.CommentSection
+    )
+);
 
 // CACHING: Cache article data + processed content for 60 seconds
 const generateId = (text: string) => {
@@ -83,20 +94,40 @@ const getCachedArticle = unstable_cache(
 
         if (!article) return null;
 
-        // C8: Pre-compute processedContent — regex runs once per cache cycle (60s)
-        const processedContent = article.content.replace(
-            /<h([23])((?:\s[^>]*)?)>(.*?)<\/h\1>/g,
-            (_match: string, level: string, attrs: string, content: string) => {
-                const text = content.replace(/<[^>]*>/g, "");
-                const id = generateId(text);
-                return `<h${level} id="${id}" class="scroll-mt-32"${attrs}>${content}</h${level}>`;
-            }
-        );
+        // C8: Pre-compute processedContent + schema structures once per cache cycle
+        const processedContent = article.content
+            .replace(
+                /<h([23])((?:\s[^>]*)?)>(.*?)<\/h\1>/g,
+                (_match: string, level: string, attrs: string, content: string) => {
+                    const text = content.replace(/<[^>]*>/g, "");
+                    const id = generateId(text);
+                    return `<h${level} id="${id}" class="scroll-mt-32"${attrs}>${content}</h${level}>`;
+                }
+            )
+            .replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
 
-        return { ...article, processedContent };
+        const howToData =
+            article.schemaType === "HOWTO"
+                ? parseHowToSteps(article.content)
+                : null;
+        const faqList = parseFaq(article.content);
+
+        return { ...article, processedContent, howToData, faqList };
     },
     ["article-by-slug"],
     { revalidate: 60, tags: ["articles"] }
+);
+
+const getCachedArticleEngagement = unstable_cache(
+    async (articleId: string) => {
+        const [commentCount, voteCount] = await Promise.all([
+            prisma.comment.count({ where: { articleId } }),
+            prisma.articleVote.count({ where: { articleId } }),
+        ]);
+        return { commentCount, voteCount };
+    },
+    ["article-engagement-counts"],
+    { revalidate: 60, tags: ["articles", "comments"] }
 );
 
 export async function generateMetadata({
@@ -114,14 +145,17 @@ export async function generateMetadata({
         };
     }
 
-    const resolvedTitle = article.metaTitle?.trim()
-        ? article.metaTitle.trim().replace(/\s*[|—-]\s*TheNextTrade\s*$/i, "")
-        : article.title;
-    const resolvedSocialTitle = article.metaTitle?.trim() || article.title;
-    const resolvedDescription =
-        article.metaDescription?.trim() ||
-        article.excerpt ||
-        `Read ${article.title} on TheNextTrade.`;
+    const resolvedTitle = resolveSeoTitle({
+        metaTitle: article.metaTitle,
+        title: article.title,
+    });
+    const resolvedSocialTitle = `${resolvedTitle} | TheNextTrade`;
+    const resolvedDescription = resolveSeoDescription({
+        metaDescription: article.metaDescription,
+        excerpt: article.excerpt,
+        content: article.content,
+        fallbackTitle: article.title,
+    });
 
     return {
         title: resolvedTitle,
@@ -183,15 +217,20 @@ export default async function ArticlePage({
         day: "numeric",
     });
 
-    // C8: processedContent is pre-computed inside getCachedArticle (runs once per 60s)
-    const { processedContent } = article;
+    // C8: processedContent & parsed schemas are cached inside getCachedArticle
+    const { processedContent, howToData, faqList } = article;
     const { mainTitle, subtitle } = splitArticleTitle(article.title);
+    const resolvedSchemaDescription = resolveSeoDescription({
+        metaDescription: article.metaDescription,
+        excerpt: article.excerpt,
+        content: article.content,
+        fallbackTitle: article.title,
+    });
 
-    // Get real comment count + vote count
-    const [commentCount, voteCount] = await Promise.all([
-        prisma.comment.count({ where: { articleId: article.id } }),
-        prisma.articleVote.count({ where: { articleId: article.id } }),
-    ]);
+    // Cached comment count + vote count
+    const { commentCount, voteCount } = await getCachedArticleEngagement(
+        article.id
+    );
 
     return (
         <main className="min-h-screen bg-gray-50 dark:bg-[#0B0E14]">
@@ -212,7 +251,7 @@ export default async function ArticlePage({
                 type="Article"
                 data={{
                     headline: article.title,
-                    description: article.excerpt || article.title,
+                    description: resolvedSchemaDescription,
                     image: article.thumbnail
                         ? [article.thumbnail]
                         : [absoluteUrl("/og-image.jpg?v=2")],
@@ -240,48 +279,40 @@ export default async function ArticlePage({
                     },
                 }}
             />
-            {article.schemaType === "HOWTO" &&
-                (() => {
-                    const howTo = parseHowToSteps(article.content);
-                    return (
-                        <JsonLd
-                            type="HowTo"
-                            data={{
-                                name: article.title,
-                                description:
-                                    article.excerpt || howTo.description,
-                                image: article.thumbnail || undefined,
-                                ...(article.estimatedTime
-                                    ? {
-                                          totalTime: minutesToIsoDuration(
-                                              article.estimatedTime
-                                          ),
-                                      }
-                                    : {}),
-                                step: howTo.steps,
-                            }}
-                        />
-                    );
-                })()}
-            {(() => {
-                const faqList = parseFaq(article.content);
-                if (faqList.length === 0) return null;
-                return (
-                    <JsonLd
-                        type="FAQPage"
-                        data={{
-                            mainEntity: faqList.map((item) => ({
-                                "@type": "Question",
-                                name: item.question,
-                                acceptedAnswer: {
-                                    "@type": "Answer",
-                                    text: item.answer,
-                                },
-                            })),
-                        }}
-                    />
-                );
-            })()}
+            {howToData && (
+                <JsonLd
+                    type="HowTo"
+                    data={{
+                        name: article.title,
+                        description:
+                            resolvedSchemaDescription || howToData.description,
+                        image: article.thumbnail || undefined,
+                        ...(article.estimatedTime
+                            ? {
+                                  totalTime: minutesToIsoDuration(
+                                      article.estimatedTime
+                                  ),
+                              }
+                            : {}),
+                        step: howToData.steps,
+                    }}
+                />
+            )}
+            {faqList.length > 0 && (
+                <JsonLd
+                    type="FAQPage"
+                    data={{
+                        mainEntity: faqList.map((item) => ({
+                            "@type": "Question",
+                            name: item.question,
+                            acceptedAnswer: {
+                                "@type": "Answer",
+                                text: item.answer,
+                            },
+                        })),
+                    }}
+                />
+            )}
 
             <PublicHeader user={user} />
 
@@ -547,6 +578,9 @@ export default async function ArticlePage({
                                 Did you find this article helpful?
                             </span>
                         </div>
+
+                        {/* Related Calculators (Article -> Tool internal link loop) */}
+                        <ArticleRelatedTools slug={slug} />
 
                         {/* Related Articles */}
                         <Suspense

@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { formatSyncErrorMessage, normalizeSyncSource } from "./sync-source";
+import {
+    formatSyncErrorMessage,
+    getAccountEffectiveSyncLabel,
+    getSyncSourceLabel,
+    normalizeSyncSource,
+} from "./sync-source";
 
 describe("sync-source formatting & error handling", () => {
     it("formats JOB_TIMEOUT as concise and friendly", () => {
@@ -49,10 +54,49 @@ describe("sync-source formatting & error handling", () => {
     });
 
     it("normalizes canonical sync sources correctly", () => {
+        expect(normalizeSyncSource("CLOUD_WORKER")).toBe("CLOUD_SYNC");
+        expect(normalizeSyncSource("CLOUD_SYNC")).toBe("CLOUD_SYNC");
         expect(normalizeSyncSource("EA_SYNC")).toBe("EA_SYNC");
         expect(normalizeSyncSource("APP")).toBe("APP");
         expect(normalizeSyncSource("MANUAL")).toBe("MANUAL");
         expect(normalizeSyncSource("WINDOWS_IMPORT")).toBe("WINDOWS_IMPORT");
         expect(normalizeSyncSource("UNKNOWN_METHOD")).toBe("UNKNOWN");
+
+        expect(getSyncSourceLabel("CLOUD_SYNC")).toBe("Cloud Sync");
+    });
+
+    it("resolves effective sync labels accurately for waiting, cloud sync, and EA accounts", () => {
+        expect(
+            getAccountEffectiveSyncLabel({
+                syncSource: "EA",
+                lastSync: null,
+                lastHeartbeat: null,
+            })
+        ).toBe("Waiting Sync");
+
+        expect(
+            getAccountEffectiveSyncLabel({
+                syncSource: "CLOUD_WORKER",
+                lastSync: new Date(),
+                lastHeartbeat: null,
+            })
+        ).toBe("Cloud Sync");
+
+        expect(
+            getAccountEffectiveSyncLabel({
+                syncSource: "EA",
+                lastSync: new Date(),
+                lastHeartbeat: new Date(),
+                eaVersion: "2.1.0",
+            })
+        ).toBe("Trade Manager");
+
+        expect(
+            getAccountEffectiveSyncLabel({
+                syncSource: "MANUAL",
+                lastSync: null,
+                lastHeartbeat: null,
+            })
+        ).toBe("Manual Entry");
     });
 });

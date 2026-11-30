@@ -18,7 +18,7 @@ export function BrokerRankingActions({
                 target={url && url !== "#" ? "_blank" : undefined}
                 rel={
                     url && url !== "#"
-                        ? "noopener noreferrer"
+                        ? "noopener noreferrer sponsored"
                         : undefined
                 }
                 className={buttonVariants({

@@ -390,7 +390,7 @@ export function buildActionSuggestion(c: BehaviorClassification): string {
         return "→ Reach out to help them connect their first broker trading account.";
     }
     if (c.group === "REGISTERED_NEVER_TRADED") {
-        return "→ Verify whether the EA is properly installed and sending live heartbeats.";
+        return "→ Check if the trader needs help running their first Cloud Sync or connecting Trade Manager.";
     }
     if (c.group === "LOSING_STREAK" && c.dotColor === "RED") {
         return "→ Reach out before next session — high risk of emotional drawdown or account abandonment.";
@@ -408,7 +408,7 @@ export function buildActionSuggestion(c: BehaviorClassification): string {
         return "→ Check in to see if trader paused activity or changed trading platform.";
     }
     if (m.daysSinceLastTrade !== null && m.daysSinceLastTrade >= 14) {
-        return "→ Check telemetry connection to ensure EA hasn't stopped sending sync packets.";
+        return "→ Check sync status to ensure Cloud Sync or Trade Manager is up to date.";
     }
     if (c.severity === "INSUFFICIENT_DATA") {
         return "→ No action needed. Revisit once trader records at least 5 closed trades.";

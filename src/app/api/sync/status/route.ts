@@ -45,6 +45,8 @@ export async function GET() {
                         "EA_SYNC",
                         "EA_HISTORY",
                         "TNT",
+                        "CLOUD_WORKER",
+                        "CLOUD_SYNC",
                     ],
                 },
             },
@@ -58,6 +60,10 @@ export async function GET() {
     const eaAccounts = accounts.filter((a) => {
         const src = normalizeSyncSource(a.syncSource);
         return src === "EA_SYNC";
+    });
+    const cloudAccounts = accounts.filter((a) => {
+        const src = normalizeSyncSource(a.syncSource);
+        return src === "CLOUD_SYNC";
     });
 
     const lastHeartbeat =
@@ -78,6 +84,7 @@ export async function GET() {
         hasApiKey,
         accountsCount: accounts.length,
         eaConnectedAccounts: eaAccounts.length,
+        cloudSyncedAccounts: cloudAccounts.length,
         lastHeartbeatAt: lastHeartbeat,
         lastSyncAt: lastSync,
         totalSyncedTrades: tradeCount,

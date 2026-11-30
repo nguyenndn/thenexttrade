@@ -136,4 +136,72 @@ describe("computeSyncHealth", () => {
         });
         expect(res.status).toBe("healthy");
     });
+
+    describe("CLOUD_WORKER / Cloud Sync accounts", () => {
+        it("marks CLOUD_WORKER account with sync within 24h and trades as Cloud Synced (healthy)", () => {
+            const twoHoursAgo = new Date(
+                Date.now() - 2 * 60 * 60 * 1000
+            ).toISOString();
+            const res = computeSyncHealth({
+                status: "CONNECTED",
+                syncSource: "CLOUD_WORKER",
+                lastHeartbeat: null,
+                appLastHeartbeat: null,
+                lastSync: twoHoursAgo,
+                totalTrades: 25,
+                resyncRequest: null,
+            });
+            expect(res.status).toBe("healthy");
+            expect(res.label).toBe("Cloud Synced");
+            expect(res.source).toBe("CLOUD_SYNC");
+        });
+
+        it("marks CLOUD_WORKER account with sync 48h ago as Sync Stale", () => {
+            const twoDaysAgo = new Date(
+                Date.now() - 48 * 60 * 60 * 1000
+            ).toISOString();
+            const res = computeSyncHealth({
+                status: "CONNECTED",
+                syncSource: "CLOUD_WORKER",
+                lastHeartbeat: null,
+                appLastHeartbeat: null,
+                lastSync: twoDaysAgo,
+                totalTrades: 10,
+                resyncRequest: null,
+            });
+            expect(res.status).toBe("stale");
+            expect(res.label).toBe("Sync Stale");
+        });
+
+        it("marks CLOUD_WORKER account with sync >7d ago as Sync Overdue", () => {
+            const tenDaysAgo = new Date(
+                Date.now() - 10 * 24 * 60 * 60 * 1000
+            ).toISOString();
+            const res = computeSyncHealth({
+                status: "CONNECTED",
+                syncSource: "CLOUD_WORKER",
+                lastHeartbeat: null,
+                appLastHeartbeat: null,
+                lastSync: tenDaysAgo,
+                totalTrades: 10,
+                resyncRequest: null,
+            });
+            expect(res.status).toBe("disconnected");
+            expect(res.label).toBe("Sync Overdue");
+        });
+
+        it("marks CLOUD_WORKER account with 0 trades and no lastSync as Waiting Sync", () => {
+            const res = computeSyncHealth({
+                status: "PENDING",
+                syncSource: "CLOUD_WORKER",
+                lastHeartbeat: null,
+                appLastHeartbeat: null,
+                lastSync: null,
+                totalTrades: 0,
+                resyncRequest: null,
+            });
+            expect(res.status).toBe("disconnected");
+            expect(res.label).toBe("Waiting Sync");
+        });
+    });
 });

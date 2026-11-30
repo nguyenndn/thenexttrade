@@ -75,6 +75,11 @@ public class Mt5NativeRunner extends AbstractJni {
     private long totalRecvBytes = 0L;
     private long totalSendBytes = 0L;
     private volatile long lastNetActivityMs = 0L;
+    private final Set<Integer> pendingHistorySeqs = new LinkedHashSet<>();
+    private volatile int historyRequestsSent = 0;
+    private volatile int historyPacketsReceived = 0;
+    private volatile long lastHistoryPacketMs = 0L;
+    private volatile long lastHistorySeqDoneMs = 0L;
     private static final int VIRTUAL_SOCKET_FD = 100;
 
     private static String readUtf16Le(Backend backend, long addr, int maxChars) {
@@ -221,6 +226,7 @@ public class Mt5NativeRunner extends AbstractJni {
                     } catch (NumberFormatException ignored) {}
                 }
                 try {
+                    pendingHistorySeqs.clear();
                     if (socketChannel != null) {
                         try { socketChannel.close(); } catch (Exception ignored) {}
                     }
@@ -263,6 +269,7 @@ public class Mt5NativeRunner extends AbstractJni {
                     if (off == 0x402510) {
                         int fd = b.reg_read(Arm64Const.UC_ARM64_REG_X0).intValue();
                         System.out.println("[Socket] shutdown(fd=" + fd + ")");
+                        pendingHistorySeqs.clear();
                         if (socketChannel != null) {
                             try { socketChannel.close(); } catch (Exception ignored) {}
                             socketChannel = null;
@@ -383,57 +390,74 @@ public class Mt5NativeRunner extends AbstractJni {
             @Override public void detach() {}
         }, module.base + 0x401d80, module.base + 0x401d80, null);
 
-        // 8. Trace CSocketThread::OnPacketReceived (0x2cd4dc), SetHeader (0x2e3b90), and CTerminal::OnNetworkPacket (0x31deec)
-        if (VERBOSE_TRACE) {
-            backend.hook_add_new(new CodeHook() {
-                @Override
-                public void hook(Backend b, long address, int size, Object user) {
-                    long pkt = b.reg_read(Arm64Const.UC_ARM64_REG_X0).longValue();
-                    int cmd = b.reg_read(Arm64Const.UC_ARM64_REG_X1).intValue() & 0xff;
-                    int seq = b.reg_read(Arm64Const.UC_ARM64_REG_X2).intValue() & 0xffff;
-                    int flg = b.reg_read(Arm64Const.UC_ARM64_REG_X3).intValue() & 0xffff;
+        // 8. Track cmd=0x65 history sequences unconditionally (log only when VERBOSE_TRACE is set)
+        backend.hook_add_new(new CodeHook() {
+            @Override
+            public void hook(Backend b, long address, int size, Object user) {
+                long pkt = b.reg_read(Arm64Const.UC_ARM64_REG_X0).longValue();
+                int cmd = b.reg_read(Arm64Const.UC_ARM64_REG_X1).intValue() & 0xff;
+                int seq = b.reg_read(Arm64Const.UC_ARM64_REG_X2).intValue() & 0xffff;
+                int flg = b.reg_read(Arm64Const.UC_ARM64_REG_X3).intValue() & 0xffff;
+                if (cmd == 0x65) {
+                    pendingHistorySeqs.add(seq);
+                    historyRequestsSent++;
+                    lastHistoryPacketMs = System.currentTimeMillis();
+                }
+                if (VERBOSE_TRACE) {
                     int len = pkt != 0 ? emulator.getMemory().pointer(pkt + 0x10).getInt(0) : -1;
                     System.out.printf("[PktSend] SetHeader pkt=0x%x cmd=0x%02x len=%d seq=%d flags=0x%04x%n",
                             pkt, cmd, len, seq, flg);
                 }
-                @Override public void onAttach(UnHook unHook) {}
-                @Override public void detach() {}
-            }, module.base + 0x2e3b90, module.base + 0x2e3b90, null);
+            }
+            @Override public void onAttach(UnHook unHook) {}
+            @Override public void detach() {}
+        }, module.base + 0x2e3b90, module.base + 0x2e3b90, null);
 
-            backend.hook_add_new(new CodeHook() {
-                @Override
-                public void hook(Backend b, long address, int size, Object user) {
-                    long pkt = b.reg_read(Arm64Const.UC_ARM64_REG_X1).longValue();
-                    if (pkt != 0) {
-                        long bufPtr = emulator.getMemory().pointer(pkt + 0x8).getLong(0);
-                        int cap = emulator.getMemory().pointer(pkt + 0x10).getInt(0);
-                        int len = emulator.getMemory().pointer(pkt + 0x18).getInt(0);
-                        int cmd = -1;
-                        int seq = -1;
-                        int flags = -1;
-                        int rawSz = -1;
-                        int cmpSz = -1;
-                        if (bufPtr != 0 && len >= 9) {
-                            byte[] hdr = b.mem_read(bufPtr, Math.min(len, 17));
-                            cmd = hdr[0] & 0xff;
-                            seq = ((hdr[5] & 0xff) | ((hdr[6] & 0xff) << 8));
-                            flags = ((hdr[7] & 0xff) | ((hdr[8] & 0xff) << 8));
-                            if (hdr.length >= 17) {
-                                ByteBuffer bb = ByteBuffer.wrap(hdr, 9, 8).order(ByteOrder.LITTLE_ENDIAN);
-                                rawSz = bb.getInt();
-                                cmpSz = bb.getInt();
+        backend.hook_add_new(new CodeHook() {
+            @Override
+            public void hook(Backend b, long address, int size, Object user) {
+                long pkt = b.reg_read(Arm64Const.UC_ARM64_REG_X1).longValue();
+                if (pkt == 0) return;
+                long bufPtr = emulator.getMemory().pointer(pkt + 0x8).getLong(0);
+                int len = emulator.getMemory().pointer(pkt + 0x18).getInt(0);
+                int cmd = -1;
+                int seq = -1;
+                int flags = -1;
+                int rawSz = -1;
+                int cmpSz = -1;
+                if (bufPtr != 0 && len >= 9) {
+                    byte[] hdr = b.mem_read(bufPtr, Math.min(len, 17));
+                    cmd = hdr[0] & 0xff;
+                    seq = ((hdr[5] & 0xff) | ((hdr[6] & 0xff) << 8));
+                    flags = ((hdr[7] & 0xff) | ((hdr[8] & 0xff) << 8));
+                    if (cmd == 0x65) {
+                        long nowPktMs = System.currentTimeMillis();
+                        historyPacketsReceived++;
+                        lastHistoryPacketMs = nowPktMs;
+                        if ((flags & 0x0002) != 0) {
+                            pendingHistorySeqs.remove(seq);
+                            if (pendingHistorySeqs.isEmpty()) {
+                                lastHistorySeqDoneMs = nowPktMs;
                             }
                         }
-                        if (cmd != 0x32 && cmd != 0x33) {
-                            System.out.printf("[PktRecv] OnPacketReceived pkt=0x%x cmd=0x%02x len=%d cap=%d seq=%d flags=0x%04x rawSz=%d cmpSz=%d%n",
-                                    pkt, cmd, len, cap, seq, flags, rawSz, cmpSz);
-                        }
+                    }
+                    if (VERBOSE_TRACE && hdr.length >= 17) {
+                        ByteBuffer bb = ByteBuffer.wrap(hdr, 9, 8).order(ByteOrder.LITTLE_ENDIAN);
+                        rawSz = bb.getInt();
+                        cmpSz = bb.getInt();
                     }
                 }
-                @Override public void onAttach(UnHook unHook) {}
-                @Override public void detach() {}
-            }, module.base + 0x2cd4dc, module.base + 0x2cd4dc, null);
+                if (VERBOSE_TRACE && cmd != 0x32 && cmd != 0x33) {
+                    int cap = emulator.getMemory().pointer(pkt + 0x10).getInt(0);
+                    System.out.printf("[PktRecv] OnPacketReceived pkt=0x%x cmd=0x%02x len=%d cap=%d seq=%d flags=0x%04x rawSz=%d cmpSz=%d%n",
+                            pkt, cmd, len, cap, seq, flags, rawSz, cmpSz);
+                }
+            }
+            @Override public void onAttach(UnHook unHook) {}
+            @Override public void detach() {}
+        }, module.base + 0x2cd4dc, module.base + 0x2cd4dc, null);
 
+        if (VERBOSE_TRACE) {
             backend.hook_add_new(new CodeHook() {
                 @Override
                 public void hook(Backend b, long address, int size, Object user) {
@@ -1750,6 +1774,12 @@ public class Mt5NativeRunner extends AbstractJni {
                 System.out.printf("[TradeTime] period=%s tzMinutes=%d brokerNowSec=%d effectiveRange=[%d..%d]%n",
                         String.valueOf(periodMode), brokerTzMinutes, nativeTradeTimeSec, effectiveFromMs, effectiveToMs);
 
+                pendingHistorySeqs.clear();
+                historyRequestsSent = 0;
+                historyPacketsReceived = 0;
+                lastHistoryPacketMs = 0L;
+                lastHistorySeqDoneMs = 0L;
+
                 int hp0 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 0, effectiveFromMs, effectiveToMs);
                 int hp1 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 1, effectiveFromMs, effectiveToMs);
                 System.out.printf("[Pump] Step %d: Requested tradeHistoryPeriod(%d..%d) (sync6220=%d, stateB540=%d) => hp0=%d hp1=%d%n",
@@ -1796,16 +1826,30 @@ public class Mt5NativeRunner extends AbstractJni {
                 prevDealsCnt = dealsCnt;
                 prevOrdCnt = ordCnt;
 
-                boolean networkQuiet = (totalRecvInStep == 0);
+                long dispHead1 = emulator.getMemory().pointer(cNetworkPtr + 0x1300).getLong(0);
+                long dispHead2 = emulator.getMemory().pointer(cNetworkPtr + 0x1310).getLong(0);
+                boolean buffersDrained = (fragHead == 0 && dispHead1 == 0 && dispHead2 == 0);
+                boolean networkQuiet = (totalRecvInStep == 0) && buffersDrained;
                 long elapsedSinceReqMs = historyRequested ? (nowMs - historyRequestTimeMs) : 0L;
                 long stableDurationMs = historyRequested ? (nowMs - lastCountChangeTimeMs) : 0L;
+                long lastHistAnchorMs = Math.max(historyRequestTimeMs, lastHistoryPacketMs);
+                boolean historyWireComplete = !historyRequested
+                        ? false
+                        : (historyRequestsSent > 0
+                            ? ((pendingHistorySeqs.isEmpty() && lastHistorySeqDoneMs > 0L && (nowMs - lastHistorySeqDoneMs) >= 600L)
+                                || (nowMs - lastHistAnchorMs) >= 60_000L)
+                            : (elapsedSinceReqMs >= 2500L));
                 boolean settledAfterNewData = countsChangedSinceReq
+                        && historyWireComplete
+                        && buffersDrained
                         && elapsedSinceReqMs >= 500L
                         && stableDurationMs >= 450L
                         && (networkQuiet || stableDurationMs >= 900L);
                 boolean settledWithNoDelta = !countsChangedSinceReq
-                        && elapsedSinceReqMs >= 2200L
-                        && stableDurationMs >= 1000L
+                        && historyWireComplete
+                        && buffersDrained
+                        && elapsedSinceReqMs >= 1000L
+                        && stableDurationMs >= 600L
                         && (networkQuiet || elapsedSinceReqMs >= 2800L);
                 boolean hitSafetyCeiling = (elapsedSinceReqMs >= 90000L && countsStable) || step >= historyRequestStep + 3500;
 
@@ -1991,7 +2035,7 @@ public class Mt5NativeRunner extends AbstractJni {
 
         long pumpEndTimeMs = System.currentTimeMillis();
         System.out.printf(
-                "[Telemetry] completed=%s firstSync=%s elapsedMs=%d authToReadyMs=%d requestToDoneMs=%d recvKB=%d sendKB=%d lastNetIdleMs=%d%n",
+                "[Telemetry] completed=%s firstSync=%s elapsedMs=%d authToReadyMs=%d requestToDoneMs=%d recvKB=%d sendKB=%d lastNetIdleMs=%d histReq=%d histPkts=%d pendingSeqs=%d%n",
                 completed,
                 firstSyncMode,
                 pumpEndTimeMs - pumpStartTimeMs,
@@ -2001,7 +2045,10 @@ public class Mt5NativeRunner extends AbstractJni {
                         ? ((completedTimeMs > 0 ? completedTimeMs : pumpEndTimeMs) - historyRequestTimeMs) : -1L,
                 totalRecvBytes / 1024,
                 totalSendBytes / 1024,
-                lastNetActivityMs > 0 ? (pumpEndTimeMs - lastNetActivityMs) : -1L);
+                lastNetActivityMs > 0 ? (pumpEndTimeMs - lastNetActivityMs) : -1L,
+                historyRequestsSent,
+                historyPacketsReceived,
+                pendingHistorySeqs.size());
 
         if (!completed) {
             String resolvedCode = failureCode != null

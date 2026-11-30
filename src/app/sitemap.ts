@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getBaseUrl } from "@/lib/url";
 import { TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
 import { isAcademyEnabled } from "@/app/admin/academy/actions";
+import { LESSON_TO_ARTICLE_CANONICAL_MAP } from "@/config/seo-topic-map";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = getBaseUrl();
@@ -85,8 +86,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         ...toolRoutes.map((path) => ({
             url: `${baseUrl}${path}`,
             lastModified: STATIC_RELEASE_DATE,
-            changeFrequency: "monthly" as const,
-            priority: 0.8,
+            changeFrequency: "weekly" as const,
+            priority: 0.9,
         })),
         ...tradingSystemRoutes.map((path) => ({
             url: `${baseUrl}${path}`,
@@ -114,10 +115,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         priority: 0.8,
     }));
 
-    // 3. Fetch Academy Lessons (only when Academy feature is enabled)
+    // 3. Fetch public, canonical Academy Lessons (only when Academy feature is enabled)
     const lessons = academyEnabled
         ? await prisma.lesson.findMany({
-              where: { status: "published" },
+              where: {
+                  status: "published",
+                  module: {
+                      level: { accessLevel: "PUBLIC" },
+                  },
+              },
               select: {
                   slug: true,
                   updatedAt: true,
@@ -125,12 +131,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           })
         : [];
 
-    const lessonUrls = lessons.map((lesson) => ({
-        url: `${baseUrl}/academy/lesson/${lesson.slug}`,
-        lastModified: lesson.updatedAt,
-        changeFrequency: "monthly" as const,
-        priority: 0.7,
-    }));
+    const lessonUrls = lessons
+        .filter((lesson) => !LESSON_TO_ARTICLE_CANONICAL_MAP[lesson.slug])
+        .map((lesson) => ({
+            url: `${baseUrl}/academy/lesson/${lesson.slug}`,
+            lastModified: lesson.updatedAt,
+            changeFrequency: "monthly" as const,
+            priority: 0.7,
+        }));
 
     return [
         ...routes,

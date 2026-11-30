@@ -529,13 +529,17 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" className="text-xs font-bold h-[38px] gap-1.5 px-3 rounded-lg">
-                                    {currentFilters.syncSource === "EA_SYNC"
-                                        ? "Trade Manager"
-                                        : currentFilters.syncSource === "MANUAL"
-                                            ? "Manual Entry"
-                                            : currentFilters.syncSource === "UNKNOWN"
-                                                ? "Unknown Source"
-                                                : "All Sync Sources"}
+                                    {currentFilters.syncSource === "CLOUD_SYNC"
+                                        ? "Cloud Sync"
+                                        : currentFilters.syncSource === "EA_SYNC"
+                                            ? "Trade Manager"
+                                            : currentFilters.syncSource === "WAITING_SYNC"
+                                                ? "Waiting Sync"
+                                                : currentFilters.syncSource === "MANUAL"
+                                                    ? "Manual Entry"
+                                                    : currentFilters.syncSource === "UNKNOWN"
+                                                        ? "Unknown Source"
+                                                        : "All Sync Sources"}
                                     <ChevronDown size={14} className="opacity-60" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -543,8 +547,14 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
                                 <DropdownMenuItem onClick={() => updateFilterParams({ syncSource: "ALL" })}>
                                     All Sync Sources
                                 </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateFilterParams({ syncSource: "CLOUD_SYNC" })}>
+                                    Cloud Sync
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => updateFilterParams({ syncSource: "EA_SYNC" })}>
                                     Trade Manager
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateFilterParams({ syncSource: "WAITING_SYNC" })}>
+                                    Waiting Sync
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => updateFilterParams({ syncSource: "MANUAL" })}>
                                     Manual Entry
@@ -1122,7 +1132,7 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
             <ConfirmDialog
                 isOpen={isBulkReminderOpen}
                 title="Bulk Send Setup Reminder"
-                description={`Send an EA Setup reminder notification to ${selectedUserIds.size} selected trader(s) with instructions to connect MetaTrader 5?`}
+                description={`Send a sync setup reminder notification to ${selectedUserIds.size} selected trader(s) with instructions to sync MetaTrader 5 via Cloud Sync or Trade Manager?`}
                 confirmText="Send Reminders"
                 cancelText="Cancel"
                 isLoading={isBulkProcessing}

@@ -28,6 +28,7 @@ const BROKER_PATTERNS: Record<string, string[]> = {
     "Ultima Markets": ["UltimaMarkets", "Ultima Markets"],
     "PU Prime": ["PUPrime", "PU Prime", "Pacific Union"],
     "CXM Direct": ["CXMDirect", "CXM Direct", "CXM"],
+    Dupoin: ["Dupoin", "DupoinMarkets", "DupoinFutures"],
 };
 
 export function detectBroker(server: string, company: string): string | null {

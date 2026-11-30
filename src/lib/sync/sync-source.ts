@@ -1,6 +1,7 @@
 import { isInternalError } from "@/lib/errors/public-error";
 
 export type CanonicalSyncSource =
+    | "CLOUD_SYNC"
     | "EA_SYNC"
     | "APP"
     | "MANUAL"
@@ -12,6 +13,13 @@ export function normalizeSyncSource(
 ): CanonicalSyncSource {
     if (!value) return "UNKNOWN";
     const val = value.toUpperCase().trim();
+    if (
+        val === "CLOUD_WORKER" ||
+        val === "CLOUD_SYNC" ||
+        val === "CLOUD"
+    ) {
+        return "CLOUD_SYNC";
+    }
     if (val === "EA" || val === "EA_SYNC" || val === "EA_HISTORY") {
         return "EA_SYNC";
     }
@@ -34,6 +42,8 @@ export function normalizeSyncSource(
 
 export function getSyncSourceLabel(source: CanonicalSyncSource): string {
     switch (source) {
+        case "CLOUD_SYNC":
+            return "Cloud Sync";
         case "EA_SYNC":
         case "APP":
         case "WINDOWS_IMPORT":
@@ -47,10 +57,41 @@ export function getSyncSourceLabel(source: CanonicalSyncSource): string {
 
 export function isAutoSyncSource(source: CanonicalSyncSource): boolean {
     return (
+        source === "CLOUD_SYNC" ||
         source === "EA_SYNC" ||
         source === "APP" ||
         source === "WINDOWS_IMPORT"
     );
+}
+
+/**
+ * Resolves the human-readable sync status/source label for an account row.
+ * Prevents unsynced accounts (whose DB `syncSource` defaults to `"EA"`)
+ * from being mislabeled as active `"Trade Manager"` connections.
+ */
+export function getAccountEffectiveSyncLabel(account: {
+    syncSource?: string | null;
+    lastSync?: Date | string | null;
+    lastHeartbeat?: Date | string | null;
+    appLastHeartbeat?: Date | string | null;
+    eaVersion?: string | null;
+}): string {
+    const norm = normalizeSyncSource(account.syncSource);
+    if (norm === "MANUAL") return "Manual Entry";
+
+    const hasSignal = Boolean(
+        account.lastSync || account.lastHeartbeat || account.appLastHeartbeat
+    );
+    if (!hasSignal) return "Waiting Sync";
+
+    if (
+        norm === "CLOUD_SYNC" ||
+        (norm === "UNKNOWN" && account.lastSync && !account.lastHeartbeat && !account.eaVersion)
+    ) {
+        return "Cloud Sync";
+    }
+
+    return getSyncSourceLabel(norm);
 }
 
 export function formatSyncErrorMessage(

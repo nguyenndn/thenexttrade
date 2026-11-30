@@ -3,7 +3,10 @@ import { computeCapitalBreakdown } from "./capital.server";
 import { buildEligibleJournalWhere } from "./eligible-volume.server";
 import { DEFAULT_PAGE_SIZE } from "./ib-monitor.constants";
 import { resolveProductSummariesForUsers } from "./product-usage.server";
-import { normalizeSyncSource, getSyncSourceLabel } from "@/lib/sync/sync-source";
+import {
+    normalizeSyncSource,
+    getAccountEffectiveSyncLabel,
+} from "@/lib/sync/sync-source";
 import {
     countTradingDaysBetween,
     evaluateActivityPolicy,
@@ -162,7 +165,23 @@ function matches(view: TraderView, filters: IbTraderFilters, now: Date) {
     if (filters.product && filters.product !== "ALL" && products.length === 0) return false;
     if (!matchesToolState(products, filters.toolState)) return false;
     if (filters.accountType && filters.accountType !== "ALL" && !view.accounts.some((item) => item.type === filters.accountType)) return false;
-    if (filters.syncSource && filters.syncSource !== "ALL" && !view.accounts.some((item) => normalizeSyncSource(item.raw.syncSource) === filters.syncSource)) return false;
+    if (filters.syncSource && filters.syncSource !== "ALL") {
+        const matchedSource = view.accounts.some((item) => {
+            const norm = normalizeSyncSource(item.raw.syncSource);
+            const hasSignal = Boolean(item.raw.lastSync || item.raw.lastHeartbeat);
+            if (filters.syncSource === "WAITING_SYNC") {
+                return !hasSignal && norm !== "MANUAL";
+            }
+            if (filters.syncSource === "CLOUD_SYNC") {
+                return hasSignal && norm === "CLOUD_SYNC";
+            }
+            if (filters.syncSource === "EA_SYNC") {
+                return hasSignal && norm === "EA_SYNC";
+            }
+            return norm === filters.syncSource;
+        });
+        if (!matchedSource) return false;
+    }
     if (filters.accountHealth && filters.accountHealth !== "ALL") {
         const ok = view.accounts.some((item) => {
             if (!eligible(item.raw)) return false;
@@ -206,7 +225,7 @@ function buildRow(
             accountType: isDemoTradingAccount(raw) ? "DEMO" : item.type,
             status: raw.status,
             syncSource: raw.syncSource,
-            syncSourceLabel: getSyncSourceLabel(normalizeSyncSource(raw.syncSource)),
+            syncSourceLabel: getAccountEffectiveSyncLabel(raw),
             eaVersion: raw.eaVersion || null,
             lastSync: raw.lastSync?.toISOString() || null,
             lastHeartbeat: raw.lastHeartbeat?.toISOString() || null,

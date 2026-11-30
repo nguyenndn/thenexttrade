@@ -6,14 +6,14 @@ import BrokersClient from "./BrokersClient";
 export const metadata: Metadata = {
     title: "Verified Forex Brokers & Infrastructure Partners",
     description:
-        "Reviews of regulated forex brokers, VPS hosting, and crypto platforms.",
+        "Verified MT5 forex brokers and crypto exchanges with low spreads and fast execution.",
     alternates: {
         canonical: "/brokers",
     },
     openGraph: {
         title: "Verified Forex Brokers & Infrastructure Partners | TheNextTrade",
         description:
-            "Reviews of regulated forex brokers, VPS hosting, and crypto platforms.",
+            "Verified MT5 forex brokers and crypto exchanges with low spreads and fast execution.",
         url: "/brokers",
         siteName: "TheNextTrade",
         type: "website",
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "Verified Forex Brokers & Infrastructure Partners",
         description:
-            "Reviews of regulated forex brokers, VPS hosting, and crypto platforms.",
+            "Verified MT5 forex brokers and crypto exchanges with low spreads and fast execution.",
     },
 };
 

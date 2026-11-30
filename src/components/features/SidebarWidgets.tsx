@@ -13,6 +13,13 @@ const getRecentPosts = unstable_cache(
             take: 4,
             orderBy: { createdAt: "desc" },
             where: { status: "PUBLISHED" },
+            select: {
+                id: true,
+                slug: true,
+                title: true,
+                thumbnail: true,
+                createdAt: true,
+            },
         });
     },
     ["sidebar-recent"],
@@ -312,7 +319,7 @@ function TopBrokersWidget() {
                                     <a
                                         href={broker.url}
                                         target="_blank"
-                                        rel="noopener noreferrer"
+                                        rel="noopener noreferrer sponsored"
                                         className="flex items-center justify-center gap-1.5 w-full py-2 rounded-lg bg-gradient-to-r from-gold to-amber-600 text-white text-[11px] font-bold hover:brightness-110 shadow-sm shadow-gold/20 transition-all"
                                     >
                                         Open Account

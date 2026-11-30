@@ -1,11 +1,16 @@
 import { describe, it, expect } from "vitest";
-import { normalizeSyncSource, getSyncSourceLabel } from "@/lib/sync/sync-source";
+import {
+    getAccountEffectiveSyncLabel,
+    getSyncSourceLabel,
+    normalizeSyncSource,
+} from "@/lib/sync/sync-source";
 import { computeCapitalBreakdown } from "./capital.server";
 import { accountFreshness, resolveLifecycleStage } from "./pipeline.server";
 import { buildProductSummaries } from "./product-usage.server";
 
 describe("Admin IB Monitor — Data Safety & Logic Tests", () => {
     it("normalizes sync sources strictly according to spec", () => {
+        expect(normalizeSyncSource("CLOUD_WORKER")).toBe("CLOUD_SYNC");
         expect(normalizeSyncSource("EA")).toBe("EA_SYNC");
         expect(normalizeSyncSource("EA_SYNC")).toBe("EA_SYNC");
         expect(normalizeSyncSource("WINDOWS_IMPORT")).toBe("WINDOWS_IMPORT");
@@ -13,8 +18,16 @@ describe("Admin IB Monitor — Data Safety & Logic Tests", () => {
         expect(normalizeSyncSource("MANUAL")).toBe("MANUAL");
         expect(normalizeSyncSource(null)).toBe("UNKNOWN");
 
+        expect(getSyncSourceLabel("CLOUD_SYNC")).toBe("Cloud Sync");
         expect(getSyncSourceLabel("EA_SYNC")).toBe("Trade Manager");
         expect(getSyncSourceLabel("WINDOWS_IMPORT")).toBe("Trade Manager");
+        expect(
+            getAccountEffectiveSyncLabel({
+                syncSource: "EA",
+                lastSync: null,
+                lastHeartbeat: null,
+            })
+        ).toBe("Waiting Sync");
     });
 
     it("calculates capital breakdown and warns on mixed currency", () => {

@@ -19,28 +19,9 @@
                 "maxLeverage": "Unlimited",
                 "regulation": "FSA, FSC, FSCA, FCA",
                 "features": [
-                    "Instant automated withdrawals 24/7",
-                    "Raw Spread & Zero accounts from 0.0 pips",
-                    "Zero commission on Standard & Cent",
-                    "Extended swap-free on Gold, Majors & Crypto"
-                ],
-                "review": {
-                    "summary": "Exness is **one of the world's largest multi-asset brokers** with monthly trading volume exceeding $4 trillion. Its standout edge is **automated 24/7 withdrawals** processed in seconds alongside stable Gold & FX liquidity.",
-                    "pros": [
-                        "Automated 24/7 deposits and withdrawals in seconds",
-                        "Raw Spread & Zero accounts from 0.0 pips ($200 min deposit)",
-                        "Unlimited leverage unlocked under $5,000 equity",
-                        "Extended swap-free on XAUUSD, FX majors, crypto & indices",
-                        "Group entities licensed by FCA (B2B), CySEC (B2B), FSCA, FSC & FSA"
-                    ],
-                    "cons": [
-                        "No deposit bonuses or promotional credit programs",
-                        "FCA & CySEC entities are B2B only (retail onboards via FSA/FSC/FSCA)",
-                        "Unlimited leverage steps down to 1:2000 once equity reaches $5,000+"
-                    ],
-                    "bestFor": "Scalpers, EA runners, and XAUUSD day traders who prioritize **instant withdrawals** and tight spreads.",
-                    "verdict": "**4.8/5** — Benchmark execution liquidity and fastest withdrawal processing in retail FX."
-                }
+                    "Instant 24/7 automated withdrawals",
+                    "0.0-pip Raw & Swap-free Gold"
+                ]
             },
             {
                 "active": true,
@@ -57,28 +38,9 @@
                 "maxLeverage": "1:2000",
                 "regulation": "ASIC, FCA, FSCA, VFSC",
                 "features": [
-                    "Raw ECN spreads from 0.0 pips",
-                    "$3/lot per side ($6 round-turn) on Raw ECN",
-                    "Leverage up to 1:2000 on global accounts",
+                    "0.0-pip Raw ECN ($6/lot RT)",
                     "MT5, TradingView & Copy Trading"
-                ],
-                "review": {
-                    "summary": "Vantage Markets is an **institutional-grade ECN broker** regulated across ASIC (Australia), FCA (UK), FSCA, and VFSC. Built for algorithmic and discretionary MT5 traders needing **0.0-pip Raw ECN pricing** at $3/lot per side ($6 round-turn).",
-                    "pros": [
-                        "True Raw ECN spreads from 0.0 pips via Equinix fiber",
-                        "Competitive $3.00 per side ($6.00 round-turn) ECN commission",
-                        "Dynamic leverage up to 1:2000 on international entities",
-                        "Tier-1 group oversight (ASIC & FCA) plus FSCA/VFSC",
-                        "Full MT5, ProTrader & copy trading ecosystem"
-                    ],
-                    "cons": [
-                        "$50 minimum deposit ($200 recommended for VIP/EA margin cushion)",
-                        "ASIC & FCA retail entities cap leverage at 1:30",
-                        "Standard STP spreads are wider than Raw ECN"
-                    ],
-                    "bestFor": "EA and intraday traders seeking **low-slippage Raw ECN execution** backed by a multi-regulated broker group.",
-                    "verdict": "**4.5/5** — Reliable ECN liquidity and transparent $6/lot round-turn pricing for MT5 traders."
-                }
+                ]
             },
             {
                 "active": true,
@@ -95,28 +57,9 @@
                 "maxLeverage": "1:2000",
                 "regulation": "FCA, CySEC, FSC",
                 "features": [
-                    "FCA (UK), CySEC & FSC Mauritius licensed",
-                    "250+ Forex, Metals, Indices & CFD pairs",
-                    "Full MT5 & EA execution support",
-                    "Up to 1:2000 leverage (FSC global entity)"
-                ],
-                "review": {
-                    "summary": "Ultima Markets operates a **multi-regulated corporate structure** holding FCA (UK), CySEC (Cyprus), and FSC (Mauritius) licenses, offering **250+ CFD instruments** and leverage up to 1:2000 on international accounts.",
-                    "pros": [
-                        "Group licenses across FCA (UK), CySEC (EU) & FSC Mauritius",
-                        "Leverage up to 1:2000 on global FSC accounts",
-                        "$50 minimum deposit on Standard & ECN accounts",
-                        "Full MT5 & automated EA support",
-                        "Segregated client funds & FinaCom membership"
-                    ],
-                    "cons": [
-                        "FCA & CySEC entities enforce strict 1:30 retail leverage caps",
-                        "Global high-leverage clients onboard under FSC Mauritius",
-                        "Smaller instrument catalog (250+) than legacy multi-asset brokers"
-                    ],
-                    "bestFor": "MT5 traders looking for **high-leverage global execution** under a group holding UK/EU licenses.",
-                    "verdict": "**4.1/5** — Fast-growing multi-regulated broker with clean MT5 execution."
-                }
+                    "250+ FX, Gold & Index CFDs",
+                    "Full MT5 & EA execution"
+                ]
             },
             {
                 "active": true,
@@ -133,27 +76,9 @@
                 "maxLeverage": "1:500",
                 "regulation": "ASIC, FSCA, FSC",
                 "features": [
-                    "Low-latency Equinix fiber bridge (oneZero)",
-                    "1,000+ Forex, Metals, Indices & Stock CFDs",
-                    "Full MT5 & VTrade copy trading",
-                    "ASIC, FSCA & FSC regulated group"
-                ],
-                "review": {
-                    "summary": "VT Markets is a **multi-asset MT5 broker** regulated by ASIC (Australia), FSCA (South Africa), and FSC (Mauritius). Powered by **oneZero Equinix fiber bridges** with access to 1,000+ tradable instruments.",
-                    "pros": [
-                        "Institutional oneZero ECN bridge in Equinix NY4/LD4 hubs",
-                        "1,000+ instruments across FX, Gold, Indices, Shares & Crypto",
-                        "Regulated across ASIC, FSCA & FSC Mauritius",
-                        "Full MT5 & VTrade copy trading support"
-                    ],
-                    "cons": [
-                        "$100 minimum deposit on Standard STP & Raw ECN ($50 on Cent)",
-                        "ASIC retail accounts capped at 1:30 (1:500 via FSC global entity)",
-                        "No cTrader desktop support"
-                    ],
-                    "bestFor": "Traders who want **stable ECN bridge execution** and 1,000+ multi-asset CFDs on MT5.",
-                    "verdict": "**4.3/5** — Dependable ASIC/FSCA-backed multi-asset broker for discretionary and EA trading."
-                }
+                    "Equinix NY4/LD4 oneZero ECN",
+                    "1,000+ multi-asset MT5 CFDs"
+                ]
             },
             {
                 "active": true,
@@ -170,28 +95,9 @@
                 "maxLeverage": "1:2000",
                 "regulation": "FSC Belize, FinaCom",
                 "features": [
-                    "Pro & ProCent MT5 accounts from $10",
-                    "Leverage up to 1:2000 on FX & Metals",
-                    "12,000+ stocks & CFDs via R StocksTrader",
-                    "€2.5M civil liability insurance + FinaCom"
-                ],
-                "review": {
-                    "summary": "RoboForex combines **$10-entry Pro & ProCent MT5 accounts** (up to 1:2000 leverage) with 12,000+ equities on its proprietary R StocksTrader platform, backed by a **€2.5M civil liability insurance** policy.",
-                    "pros": [
-                        "$10 minimum deposit on Pro, ProCent & ECN MT5 accounts",
-                        "Up to 1:2000 leverage for FX & precious metals",
-                        "12,000+ stock & ETF CFDs available on R StocksTrader ($100 min)",
-                        "€2.5M civil liability insurance + FinaCom Category A protection",
-                        "Popular CopyFX social trading ecosystem"
-                    ],
-                    "cons": [
-                        "Offshore FSC Belize license only (no FCA/ASIC entity)",
-                        "12,000+ stock catalog requires R StocksTrader (fewer pairs on MT5)",
-                        "Leverage steps down automatically on higher equity tiers"
-                    ],
-                    "bestFor": "Cent-account EA testers and high-leverage traders wanting **low $10 MT5 entry**.",
-                    "verdict": "**4.1/5** — Versatile MT5 Cent/ECN environment with strong third-party liability insurance."
-                }
+                    "Pro & ProCent micro-lot accounts",
+                    "€2.5M civil liability insurance"
+                ]
             },
             {
                 "active": true,
@@ -208,28 +114,9 @@
                 "maxLeverage": "1:3000",
                 "regulation": "CySEC, FSA, FSCA",
                 "features": [
-                    "Standard & Standard Cent from $10",
-                    "Dynamic leverage up to 1:3000",
-                    "Extended swap-free on majors & Gold",
-                    "MT5 & built-in Copytrading"
-                ],
-                "review": {
-                    "summary": "JustMarkets is an **accessible MT5 broker** regulated by CySEC (EU), FSCA, and FSA Seychelles, offering **$10 minimum deposits** on Standard & Cent accounts and dynamic leverage up to **1:3000**.",
-                    "pros": [
-                        "$10 minimum deposit on Standard & Standard Cent accounts",
-                        "Dynamic leverage up to 1:3000 on offshore FSA accounts",
-                        "CySEC (EU), FSCA & FSA regulated group entities",
-                        "Swap-free trading on major FX pairs & metals",
-                        "Built-in Copytrading platform"
-                    ],
-                    "cons": [
-                        "Pro and Raw Spread accounts require $100+ minimum deposit",
-                        "CySEC EU entity caps retail leverage at 1:30",
-                        "High 1:3000 leverage only applies below small equity thresholds"
-                    ],
-                    "bestFor": "Small-account and Cent traders starting from **$10** who want flexible leverage.",
-                    "verdict": "**4.1/5** — Practical low-deposit MT5 option for Cent and micro-lot testing."
-                }
+                    "Standard & Cent accounts",
+                    "Extended swap-free on Gold & FX"
+                ]
             },
             {
                 "active": false,
@@ -247,27 +134,8 @@
                 "regulation": "MISA, FSC, FinaCom",
                 "features": [
                     "Leverage up to 1:3000",
-                    "MT5 supported",
-                    "Copy trading service",
-                    "FinaCom member (€20K protection)"
-                ],
-                "review": {
-                    "summary": "AMarkets is a **flexible broker** since 2007 offering up to **1:3000 leverage** and copy trading. Member of FinaCom with €20,000 compensation fund.",
-                    "pros": [
-                        "Up to 1:3000 leverage on FX/metals",
-                        "FinaCom member — €20K per claim",
-                        "Copy trading available",
-                        "MT5 supported",
-                        "Operating since 2007"
-                    ],
-                    "cons": [
-                        "Offshore regulation only (no FCA/ASIC)",
-                        "$100 minimum on Standard",
-                        "$200 minimum for ECN accounts"
-                    ],
-                    "bestFor": "Traders comfortable with offshore regulation who want **maximum leverage** and copy trading.",
-                    "verdict": "**4.0/5** — Good for high-leverage seekers with FinaCom safety net."
-                }
+                    "MT5 & Copy trading service"
+                ]
             },
             {
                 "active": true,
@@ -284,66 +152,28 @@
                 "maxLeverage": "1:1000",
                 "regulation": "ASIC, FSCA, FSA",
                 "features": [
-                    "Cent account from $20",
-                    "1000+ instruments",
-                    "Up to 1:1000 leverage",
-                    "MT5 & PU WebTrader"
-                ],
-                "review": {
-                    "summary": "PU Prime is a **versatile broker** regulated by ASIC and FSCA. Offers **1,000+ instruments** with leverage up to 1:1000 and a low $20 Cent account entry.",
-                    "pros": [
-                        "ASIC regulated — top-tier trust",
-                        "1,000+ tradable instruments",
-                        "Cent account from just $20",
-                        "Dynamic leverage up to 1:1000",
-                        "Segregated funds + insurance"
-                    ],
-                    "cons": [
-                        "Prime account needs $1,000",
-                        "ECN account needs $10,000",
-                        "Dynamic leverage can reduce during news"
-                    ],
-                    "bestFor": "Traders who want **ASIC regulation** with flexible account types and diverse instruments.",
-                    "verdict": "**4.2/5** — Solid ASIC-regulated choice with flexible entry points."
-                }
+                    "Cent & Standard MT5 accounts",
+                    "1,000+ FX, Metals & Index CFDs"
+                ]
             },
             {
                 "active": true,
-                "name": "HFM",
-                "desc": "Zero Deposit • Up to 1:2000",
+                "name": "Dupoin",
+                "desc": "Cent & Standard · Up to 1:1000",
                 "badge": null,
                 "badgeType": "green",
-                "logo": "/images/brokers/hfm.png",
-                "initials": "HF",
-                "color": "from-red-500 to-red-600",
-                "url": "https://register.hfm.com/sv/en/new-partner-account/?refid=383095#",
-                "rating": 4.3,
-                "minDeposit": "$0",
-                "maxLeverage": "1:2000",
-                "regulation": "FCA, CySEC, DFSA, FSCA",
+                "logo": "/images/brokers/dupoin.png",
+                "initials": "DP",
+                "color": "from-blue-600 to-indigo-600",
+                "url": "https://dupoin.pro/13qrvfwmw",
+                "rating": 4.2,
+                "minDeposit": "$10",
+                "maxLeverage": "1:1000",
+                "regulation": "BAPPEBTI, FSC",
                 "features": [
-                    "$0 min deposit on Cent, Premium & Zero",
-                    "Leverage up to 1:2000 (offshore entity)",
-                    "FCA, CySEC, DFSA & FSCA regulated",
-                    "MT5 & HFcopy social trading"
-                ],
-                "review": {
-                    "summary": "HFM (formerly HotForex) is a **globally regulated broker** holding FCA (UK), CySEC, DFSA (Dubai), and FSCA licenses, offering **$0 minimum deposits** on Cent, Premium, and Zero accounts with leverage up to 1:2000.",
-                    "pros": [
-                        "$0 minimum deposit on Cent, Premium & Zero accounts",
-                        "Regulated across FCA, CySEC, DFSA & FSCA",
-                        "Leverage up to 1:2000 on international entities",
-                        "Zero account with raw spreads + $3/side commission",
-                        "HFcopy social trading included"
-                    ],
-                    "cons": [
-                        "Pro & Pro Plus accounts require $100+ minimum deposit",
-                        "FCA & DFSA entities cap retail leverage at 1:30",
-                        "Spreads widen around high-impact macro news"
-                    ],
-                    "bestFor": "Traders seeking **$0 deposit flexibility** across Cent and Standard MT5 accounts under a well-established brand.",
-                    "verdict": "**4.3/5** — Strong multi-regulated all-rounder with zero minimum deposit barriers."
-                }
+                    "Cent & Standard MT5 accounts",
+                    "Zero commission on Standard pairs"
+                ]
             },
             {
                 "active": false,
@@ -360,28 +190,9 @@
                 "maxLeverage": "1:2000",
                 "regulation": "FCA, FSC, SCA",
                 "features": [
-                    "FCA (UK) regulated entity",
                     "Cent account from $10",
-                    "MT5 platforms",
-                    "Fast deposit & withdrawal"
-                ],
-                "review": {
-                    "summary": "CXM Trading operates through **FCA-regulated** CXM Prime Ltd. Offers multi-asset trading with Cent accounts from $10 and leverage up to 1:2000 on offshore entities.",
-                    "pros": [
-                        "FCA-regulated entity available",
-                        "Low $10 minimum on Cent account",
-                        "MT5 supported",
-                        "Fast deposit/withdrawal processing",
-                        "IB program with unlimited sub-levels"
-                    ],
-                    "cons": [
-                        "FCA entity capped at 1:30 leverage",
-                        "Mixed reviews on withdrawal experiences",
-                        "Offshore entities have less oversight"
-                    ],
-                    "bestFor": "Traders who want access to an **FCA-regulated entity** with flexible account options.",
-                    "verdict": "**3.9/5** — Decent option with FCA backing but verify your entity carefully."
-                }
+                    "MT5 & multi-asset CFDs"
+                ]
             },
             {
                 "active": true,
@@ -398,28 +209,9 @@
                 "maxLeverage": "1:1000",
                 "regulation": "ASIC, CySEC, DFSA, FSC",
                 "features": [
-                    "Micro, Standard & Ultra Low from $5",
-                    "Ultra Low account from 0.6 pips ($0 comm)",
-                    "Leverage up to 1:1000 (global entity)",
-                    "1,400+ instruments on MT5"
-                ],
-                "review": {
-                    "summary": "XM is a **long-standing global broker** regulated by ASIC, CySEC, DFSA, and FSC. Known for its **$5 minimum deposit** and commission-free **XM Ultra Low** account with spreads starting from 0.6 pips.",
-                    "pros": [
-                        "Low $5 minimum deposit across Micro, Standard & Ultra Low",
-                        "XM Ultra Low offers 0.6-pip spreads with $0 commission & swap-free majors",
-                        "Regulated by ASIC, CySEC, DFSA & FSC",
-                        "Up to 1:1000 leverage on international accounts",
-                        "1,400+ CFDs on MT5 with negative balance protection"
-                    ],
-                    "cons": [
-                        "Standard account spreads are wider than Ultra Low",
-                        "ASIC & CySEC retail entities cap leverage at 1:30",
-                        "No cTrader platform support"
-                    ],
-                    "bestFor": "Traders wanting **$5 entry and commission-free Ultra Low spreads** on MT5.",
-                    "verdict": "**4.4/5** — Trusted multi-regulated MT5 broker with strong Ultra Low pricing."
-                }
+                    "0.6-pip Ultra Low ($0 commission)",
+                    "1,400+ MT5 CFD instruments"
+                ]
             }
         ]
     },
@@ -575,28 +367,9 @@
                 "maxLeverage": "125x",
                 "regulation": "Global Licenses",
                 "features": [
-                    "World's #1 exchange by volume",
-                    "Spot, Futures & Margin trading",
-                    "Up to 125x leverage on futures",
-                    "Copy trading & trading bots"
-                ],
-                "review": {
-                    "summary": "Binance is the **world's largest crypto exchange** by trading volume. Offers a complete ecosystem including **spot, futures (125x), margin, staking, and Web3 wallet**.",
-                    "pros": [
-                        "#1 by volume — deepest liquidity",
-                        "0.1% base fee (0.075% with BNB)",
-                        "125x leverage on futures",
-                        "600+ cryptocurrencies",
-                        "Copy trading & automated bots"
-                    ],
-                    "cons": [
-                        "Restricted in some countries (US uses Binance.US)",
-                        "Can be overwhelming for beginners",
-                        "Regulatory scrutiny in multiple jurisdictions"
-                    ],
-                    "bestFor": "Crypto traders who want the **deepest liquidity** and widest product range in one platform.",
-                    "verdict": "**4.8/5** — The undisputed king of crypto exchanges."
-                }
+                    "Deepest global spot & perp liquidity",
+                    "Copy trading & automated grid bots"
+                ]
             },
             {
                 "active": true,
@@ -613,28 +386,9 @@
                 "maxLeverage": "100x",
                 "regulation": "Global Licenses",
                 "features": [
-                    "Top derivatives exchange globally",
-                    "Unified Trading Account (UTA)",
-                    "600+ spot assets available",
-                    "Copy trading & Aurora AI tools"
-                ],
-                "review": {
-                    "summary": "Bybit is a **leading derivatives exchange** known for deep liquidity on perpetual contracts. Features **Unified Trading Account** for cross-margin efficiency and advanced AI tools.",
-                    "pros": [
-                        "Top derivatives liquidity",
-                        "Unified Trading Account — cross-margin",
-                        "100x leverage on major pairs",
-                        "600+ spot assets",
-                        "Copy trading & AI-powered tools"
-                    ],
-                    "cons": [
-                        "Mandatory KYC verification required for all deposits and trading",
-                        "Unavailable in the US, UK, Canada, and select restricted jurisdictions",
-                        "Dynamic leverage steps down on larger perpetual position tiers"
-                    ],
-                    "bestFor": "Derivatives traders who want **professional-grade tools** and deep perpetual contract liquidity.",
-                    "verdict": "**4.6/5** — Best-in-class for crypto derivatives trading."
-                }
+                    "Unified cross-margin account (UTA)",
+                    "Perpetuals, spot & copy trading"
+                ]
             },
             {
                 "active": true,
@@ -651,28 +405,9 @@
                 "maxLeverage": "125x",
                 "regulation": "MiCA, VARA, MSB",
                 "features": [
-                    "Spot, Futures, Options & Margin trading",
-                    "Built-in Web3 wallet & DeFi access",
-                    "Up to 125x leverage on futures",
-                    "Trading bots & copy trading"
-                ],
-                "review": {
-                    "summary": "OKX is a **top-3 global crypto exchange** known for its pro-grade derivatives, integrated **Web3 wallet**, and transparent Proof of Reserves using zk-STARKs technology.",
-                    "pros": [
-                        "Top-3 exchange — deep liquidity",
-                        "Built-in Web3 wallet + DeFi + NFT marketplace",
-                        "125x leverage on BTC/ETH futures",
-                        "Low fees: 0.08% maker / 0.10% taker",
-                        "Proof of Reserves with zk-STARKs — fully transparent"
-                    ],
-                    "cons": [
-                        "Not available in all US states",
-                        "UI can be complex for beginners",
-                        "Some features restricted by region"
-                    ],
-                    "bestFor": "Crypto traders who want **pro-grade derivatives** with integrated Web3/DeFi access in one platform.",
-                    "verdict": "**4.5/5** — The best exchange for traders who also want Web3 and DeFi."
-                }
+                    "Low-fee perpetuals & options",
+                    "Built-in Web3 wallet & trading bots"
+                ]
             }
         ]
     }

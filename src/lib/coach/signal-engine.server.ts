@@ -195,7 +195,7 @@ export async function computeTraderSignals(
                 severity: "HIGH",
                 title: "Set up trade synchronization",
                 summary:
-                    "Your account is connected but has never synced trades. Setup Trade Manager EA to automatically track your edge.",
+                    "Your account is connected but has never synced trades. Run Cloud Sync or connect Trade Manager to track your executions.",
                 actionLabel: "Set Up Sync",
                 actionHref: "/dashboard/accounts",
             });
@@ -215,7 +215,7 @@ export async function computeTraderSignals(
                     severity: "MEDIUM",
                     title: "Sync is disconnected or stale",
                     summary:
-                        "Your account hasn't successfully synchronized trades in over 3 days. Check your Trade Manager EA setup to keep analytics current.",
+                        "Your account hasn't synchronized trades in over 3 days. Run Cloud Sync or check Trade Manager to keep analytics current.",
                     actionLabel: "Troubleshoot Sync",
                     actionHref: "/dashboard/accounts",
                 });

@@ -12,7 +12,10 @@ import {
 } from "./ib-monitor.constants";
 import { computeCapitalBreakdown } from "./capital.server";
 import { resolveUserProductSummaries } from "./product-usage.server";
-import { normalizeSyncSource, getSyncSourceLabel } from "@/lib/sync/sync-source";
+import {
+    normalizeSyncSource,
+    getAccountEffectiveSyncLabel,
+} from "@/lib/sync/sync-source";
 import { getPaginatedTraderMonitorV2 } from "./ib-monitor.server-v2";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
@@ -31,7 +34,13 @@ export function parseTraderFilters(params: Record<string, string | undefined>): 
         broker: params.broker || "ALL",
         accountHealth: (params.accountHealth as any) || "ALL",
         accountType: (params.accountType as any) || "ALL",
-        syncSource: ["EA_SYNC", "MANUAL", "UNKNOWN"].includes(params.syncSource || "")
+        syncSource: [
+            "CLOUD_SYNC",
+            "EA_SYNC",
+            "WAITING_SYNC",
+            "MANUAL",
+            "UNKNOWN",
+        ].includes(params.syncSource || "")
             ? (params.syncSource as IbTraderFilters["syncSource"])
             : "ALL",
         capitalBand: (params.capitalBand as any) || "ALL",
@@ -239,8 +248,7 @@ async function getPaginatedTraderMonitorLegacy(
             let duplicateAccountCount = 0;
 
             const accounts: ExpandedTraderAccount[] = u.tradingAccounts.map((a) => {
-                const normSource = normalizeSyncSource(a.syncSource);
-                const sourceLabel = getSyncSourceLabel(normSource);
+                const sourceLabel = getAccountEffectiveSyncLabel(a);
 
                 const key = `${a.broker || ""}:${a.accountNumber || ""}`.toLowerCase();
                 const isDup = seenAccountKeys.has(key);

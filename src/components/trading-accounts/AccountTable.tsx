@@ -83,7 +83,7 @@ function getSyncMethod(account: any): {
         return { label: "Waiting", variant: "none" };
     }
 
-    if (account.syncSource === "CLOUD_WORKER")
+    if (source === "CLOUD_SYNC")
         return { label: "Cloud Sync", variant: "ea" };
     if (
         source === "EA_SYNC" ||

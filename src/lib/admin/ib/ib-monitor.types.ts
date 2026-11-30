@@ -34,7 +34,9 @@ export type AccountTypeFilter = "ALL" | "REAL" | "DEMO" | "UNKNOWN";
 
 export type SyncSourceFilter =
     | "ALL"
+    | "CLOUD_SYNC"
     | "EA_SYNC"
+    | "WAITING_SYNC"
     | "MANUAL"
     | "UNKNOWN";
 

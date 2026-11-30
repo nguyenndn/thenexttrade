@@ -6,6 +6,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { AccountIbAttributionBadge } from "@/components/admin/users/AccountIbAttributionBadge";
 import { SavedPasswordReveal } from "@/components/trading-accounts/SavedPasswordReveal";
 import { CredentialCopyChip } from "@/components/trading-accounts/CredentialCopyChip";
+import { normalizeSyncSource } from "@/lib/sync/sync-source";
 
 export interface TradingAccountItem {
     id: string;
@@ -164,10 +165,10 @@ export function UserAccountsList({
                 <div>
                     <h3 className="text-base font-bold text-gray-800 dark:text-white flex items-center gap-2">
                         <WalletCards size={18} className="text-amber-600 dark:text-gold" />
-                        Trading Accounts & EA Telemetry
+                        Trading Accounts & Sync Status
                     </h3>
                     <p className="text-xs text-gray-500 mt-0.5">
-                        Overview of all live and demo MT5 accounts, capital allocations, and active EAs.
+                        Overview of all live and demo MT5 accounts, capital allocations, sync status, and active EAs.
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -199,6 +200,14 @@ export function UserAccountsList({
                             acc.server?.toLowerCase().includes("demo");
                         const lastActiveDate =
                             acc.lastHeartbeat || acc.lastSync;
+                        const normSource = normalizeSyncSource(acc.syncSource);
+                        const syncChannelLabel =
+                            normSource === "CLOUD_SYNC" ||
+                            (!acc.lastHeartbeat && acc.lastSync && !acc.eaVersion)
+                                ? "Cloud Sync"
+                                : normSource === "MANUAL"
+                                  ? "Manual"
+                                  : "EA";
                         const isOnline =
                             lastActiveDate &&
                             Date.now() - new Date(lastActiveDate).getTime() <=
@@ -324,8 +333,8 @@ export function UserAccountsList({
                                             className="mt-2 flex items-center gap-2 text-[11px] text-gray-600 dark:text-gray-400"
                                             title={
                                                 lastActiveDate
-                                                    ? `Last heartbeat/sync: ${format(new Date(lastActiveDate), "dd MMM yyyy HH:mm:ss")}`
-                                                    : "No heartbeat recorded yet"
+                                                    ? `Last synced (${syncChannelLabel}): ${format(new Date(lastActiveDate), "dd MMM yyyy HH:mm:ss")}`
+                                                    : "Waiting for first sync via Cloud Sync or Trade Manager"
                                             }
                                         >
                                             <span className="relative flex h-2 w-2 shrink-0">
@@ -342,17 +351,19 @@ export function UserAccountsList({
                                                     }`}
                                                 />
                                             </span>
-                                            <span className="font-mono tabular-nums">
+                                            <span className="tabular-nums">
                                                 {lastActiveDate
-                                                    ? `Telemetry ${formatDistanceToNow(
+                                                    ? `Synced ${formatDistanceToNow(
                                                           new Date(
                                                               lastActiveDate
                                                           ),
                                                           {
                                                               addSuffix: true,
                                                           }
-                                                      )}`
-                                                    : "Awaiting EA heartbeat"}
+                                                      )} · ${syncChannelLabel}`
+                                                    : normSource === "MANUAL"
+                                                      ? "Manual entry"
+                                                      : "Waiting first sync"}
                                             </span>
                                         </div>
                                     </div>
@@ -413,7 +424,7 @@ export function UserAccountsList({
                         No trading accounts linked yet.
                     </p>
                     <p className="text-xs text-gray-500 mt-1">
-                        When the user connects MT5 accounts via the trading terminal or EA, they will show up here.
+                        When the user connects an MT5 account via Cloud Sync or Trade Manager, it will appear here.
                     </p>
                 </div>
             )}

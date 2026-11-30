@@ -181,7 +181,7 @@ class CloudSyncService {
     fromDate = null,
     toDate = null,
     days = 30,
-    limit = 5000,
+    limit = 500000,
     syncKey = '',
     crmBaseUrl = 'http://localhost:3000',
     autoPush = false

@@ -139,15 +139,18 @@ export default async function JournalPage({
             ? resolvedParams.status
             : undefined;
 
+    const isAllTime = resolvedParams.range === "all";
     let dateFrom =
-        typeof resolvedParams.from === "string"
+        !isAllTime && typeof resolvedParams.from === "string"
             ? resolvedParams.from
             : undefined;
     let dateTo =
-        typeof resolvedParams.to === "string" ? resolvedParams.to : undefined;
+        !isAllTime && typeof resolvedParams.to === "string"
+            ? resolvedParams.to
+            : undefined;
 
-    // Always default to Start of Month -> Today matching /dashboard, or SAMPLE_DATE_RANGE in sample mode
-    if (!dateFrom || !dateTo) {
+    // Default to Start of Month -> Today matching /dashboard (unless user chose All Time), or SAMPLE_DATE_RANGE in sample mode
+    if (!isAllTime && (!dateFrom || !dateTo)) {
         if (isSampleMode) {
             dateFrom = dateFrom || SAMPLE_DATE_RANGE.from;
             dateTo = dateTo || SAMPLE_DATE_RANGE.to;

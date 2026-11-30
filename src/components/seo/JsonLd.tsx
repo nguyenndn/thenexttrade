@@ -3,6 +3,7 @@ import React from "react";
 type JsonLdProps = {
     type:
         | "Article"
+        | "LearningResource"
         | "Course"
         | "BreadcrumbList"
         | "WebSite"

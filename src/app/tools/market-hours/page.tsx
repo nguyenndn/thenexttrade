@@ -1,13 +1,83 @@
-"use client";
-
-import { MarketHoursMonitor } from "@/components/tools/market-hours/MarketHoursMonitor";
-import { ToolsPageShell } from "@/components/tools/ToolsPageShell";
-import { Home, ChevronRight } from "lucide-react";
 import Link from "next/link";
+import type { Metadata } from "next";
+import { Home, ChevronRight } from "lucide-react";
+import { MarketHoursMonitor } from "@/components/tools/market-hours/MarketHoursMonitor";
+import { MarketHoursSeoContent } from "@/components/tools/market-hours/MarketHoursSeoContent";
+import { ToolsPageShell } from "@/components/tools/ToolsPageShell";
+import { ToolViewTracker } from "@/components/tools/ToolViewTracker";
+import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+    getToolBySlug,
+    getToolMetadata,
+    getSimilarTools,
+} from "@/config/tools-data";
+import { getBaseUrl } from "@/lib/url";
+
+export const revalidate = 86400;
+export const metadata: Metadata = getToolMetadata("market-hours");
 
 export default function MarketHoursPage() {
+    const tool = getToolBySlug("market-hours")!;
+    const similarTools = getSimilarTools("market-hours", 6);
+    const baseUrl = getBaseUrl();
+
     return (
         <ToolsPageShell maxWidth="max-w-7xl">
+            <ToolViewTracker slug={tool.slug} />
+
+            <BreadcrumbJsonLd
+                items={[
+                    { name: "Home", href: "/" },
+                    { name: "Tools", href: "/tools" },
+                    { name: tool.title, href: `/tools/${tool.slug}` },
+                ]}
+            />
+
+            <JsonLd
+                type="SoftwareApplication"
+                data={{
+                    name: tool.title,
+                    description: tool.seoDescription,
+                    url: `${baseUrl}/tools/${tool.slug}`,
+                    applicationCategory: "FinanceApplication",
+                    operatingSystem: "Web Browser",
+                    offers: {
+                        "@type": "Offer",
+                        price: "0",
+                        priceCurrency: "USD",
+                    },
+                }}
+            />
+
+            <JsonLd
+                type="HowTo"
+                data={{
+                    name: `How to Use ${tool.title}`,
+                    description: tool.seoDescription,
+                    step: tool.howToUse.map((s, idx) => ({
+                        "@type": "HowToStep",
+                        position: idx + 1,
+                        name: s.step,
+                        text: s.detail,
+                    })),
+                }}
+            />
+
+            <JsonLd
+                type="FAQPage"
+                data={{
+                    mainEntity: tool.faqs.map((faq) => ({
+                        "@type": "Question",
+                        name: faq.question,
+                        acceptedAnswer: {
+                            "@type": "Answer",
+                            text: faq.answer,
+                        },
+                    })),
+                }}
+            />
+
             {/* Breadcrumb */}
             <div className="flex items-center gap-2.5 text-xs font-semibold bg-white/60 dark:bg-white/[0.02] border border-gold/15 rounded-lg px-4 py-2.5 mb-8 w-fit max-w-full shadow-sm relative z-10 backdrop-blur-sm">
                 <Link
@@ -36,27 +106,22 @@ export default function MarketHoursPage() {
                 </span>
             </div>
 
-            {/* Header Section - Option B: Split-Staggered HUD (Modern Financial Terminal) */}
+            {/* Header Section - Split-Staggered HUD */}
             <div className="mb-12 relative group">
-                {/* Soft background glow */}
                 <div className="absolute -top-12 -left-12 w-64 h-64 bg-gold/[0.04] dark:bg-gold/[0.02] rounded-full blur-3xl pointer-events-none" />
 
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center relative z-10">
-                    {/* Column Left: Staggered Content */}
                     <div className="md:col-span-7 lg:col-span-8 text-left space-y-4">
-                        {/* Capsule Category Badge */}
                         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-gold/10 border border-gold/20 text-amber-600 dark:text-gold text-xs font-black uppercase tracking-widest">
                             <span className="w-1.5 h-1.5 rounded-full bg-gold animate-pulse" />
                             <span>Market Info</span>
                         </div>
 
-                        {/* Extrabold Lexend Title */}
                         <h1 className="text-[22px] sm:text-3xl md:text-5xl font-black text-slate-850 dark:text-white tracking-tight leading-none font-heading">
                             Forex{" "}
                             <span className="text-amber-600 dark:text-gold">Market Hours</span>
                         </h1>
 
-                        {/* Sophisticated Description */}
                         <p className="text-sm md:text-base text-slate-500 dark:text-gray-400 leading-relaxed max-w-2xl font-semibold">
                             Visualize the major global trading sessions—Sydney,
                             Tokyo, London, and New York—in your local time to
@@ -64,10 +129,8 @@ export default function MarketHoursPage() {
                         </p>
                     </div>
 
-                    {/* Column Right: Glassmorphic Micro HUD Panel */}
                     <div className="md:col-span-5 lg:col-span-4">
                         <div className="bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl p-5 shadow-sm relative overflow-hidden group-hover:border-gold/35 transition-colors duration-300">
-                            {/* Abstract digital line background */}
                             <div className="absolute top-0 right-0 w-32 h-32 bg-gold/[0.04] dark:bg-gold/[0.02] rounded-full blur-2xl pointer-events-none" />
 
                             <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-3.5">
@@ -96,7 +159,7 @@ export default function MarketHoursPage() {
                                     <span className="text-xs font-extrabold text-slate-500 dark:text-slate-400">
                                         Tracked Sessions
                                     </span>
-                                    <span className="text-xs font-mono tabular-nums font-black text-slate-800 dark:text-white">
+                                    <span className="text-xs tabular-nums font-black text-slate-800 dark:text-white">
                                         4 Global Centers
                                     </span>
                                 </div>
@@ -107,6 +170,7 @@ export default function MarketHoursPage() {
             </div>
 
             <MarketHoursMonitor />
+            <MarketHoursSeoContent tool={tool} similarTools={similarTools} />
         </ToolsPageShell>
     );
 }

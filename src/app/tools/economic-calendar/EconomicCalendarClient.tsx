@@ -117,7 +117,13 @@ function doesEventMatchSessions(
     });
 }
 
-export function EconomicCalendarClient() {
+import type { ReactNode } from "react";
+
+export function EconomicCalendarClient({
+    seoFooter,
+}: {
+    seoFooter?: ReactNode;
+} = {}) {
     const { theme } = useTheme();
     const isDark = theme === "dark";
     const [events, setEvents] = useState<EconomicEvent[]>([]);
@@ -692,6 +698,8 @@ export function EconomicCalendarClient() {
                     </div>
                 )}
             </div>
+
+            {seoFooter && <div className="mt-16">{seoFooter}</div>}
         </ToolsPageShell>
     );
 }

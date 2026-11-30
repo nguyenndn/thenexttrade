@@ -57,13 +57,13 @@ function getSyncMethodLabel(account: any): {
         return { label: "Waiting", variant: "none" };
 
     // Primary: use the explicit sync source field
+    if (source === "CLOUD_SYNC")
+        return { label: "Cloud Synced", variant: "ea" };
     if (source === "EA_SYNC" || source === "APP" || source === "WINDOWS_IMPORT")
-        return { label: "Synced via Trade Manager", variant: "ea" };
-    if (account.syncSource === "CLOUD_WORKER")
-        return { label: "Cloud Sync", variant: "ea" };
+        return { label: "EA Synced", variant: "ea" };
 
     // Fallback: synced telemetry with default/legacy source
-    return { label: "Synced via Trade Manager", variant: "ea" };
+    return { label: "EA Synced", variant: "ea" };
 }
 
 interface AccountCardProps {
@@ -335,7 +335,7 @@ export function AccountCard({
                             title={syncMethod.label}
                         >
                             <Cable size={10} className="shrink-0" />
-                            {syncMethod.variant === "ea" ? "EA Synced" : syncMethod.label}
+                            {syncMethod.label}
                         </span>
                     ) : null}
                     {account.useForLeaderboard && (

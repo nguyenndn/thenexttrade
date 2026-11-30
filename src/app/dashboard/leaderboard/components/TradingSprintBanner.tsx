@@ -430,7 +430,7 @@ export function TradingSprintBanner({
                                 <p>
                                     {eligibleBrokers.length > 0
                                         ? `Eligible brokers: ${eligibleBrokers.join(", ")}.`
-                                        : "Open to all MT5 accounts connected via EA Trade Manager."}{" "}
+                                        : "Open to all MT5 accounts synced via Cloud Sync or Trade Manager."}{" "}
                                     Account telemetry must be actively synced.
                                 </p>
                             </div>

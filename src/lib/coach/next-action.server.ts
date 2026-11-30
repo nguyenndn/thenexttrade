@@ -56,7 +56,7 @@ export async function getNextBestAction(
             id: "connect_account",
             priority: 2,
             title: "Connect your MetaTrader 5 account",
-            reason: "Connect MT5 with TradeSync EA to automatically analyze your trades and find leaks.",
+            reason: "Connect your MT5 account via Cloud Sync or Trade Manager to analyze your trades and find leaks.",
             ctaText: "Connect Account",
             ctaHref: "/dashboard/accounts",
             category: "SETUP",

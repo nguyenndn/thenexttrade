@@ -7,11 +7,13 @@ import {
     HelpCircle,
     Monitor,
     Cable,
+    Cloud,
 } from "lucide-react";
 import { SyncRecoveryAction } from "./SyncRecoveryAction";
 import {
     getSyncSourceLabel,
     normalizeSyncSource,
+    type CanonicalSyncSource,
 } from "@/lib/sync/sync-source";
 
 interface SyncHealthAccountRowProps {
@@ -20,7 +22,7 @@ interface SyncHealthAccountRowProps {
         accountNumber: string | null;
         broker: string | null;
         name: string;
-        source: "TNT_CONNECT" | "EA_SYNC" | "MANUAL" | "UNKNOWN";
+        source: CanonicalSyncSource | "TNT_CONNECT";
         health: {
             status: string;
             label: string;
@@ -83,7 +85,8 @@ export function SyncHealthAccountRow({
         }
     };
 
-    const sourceLabel = getSyncSourceLabel(normalizeSyncSource(account.source));
+    const normalizedSource = normalizeSyncSource(account.source);
+    const sourceLabel = getSyncSourceLabel(normalizedSource);
 
     return (
         <div
@@ -106,7 +109,9 @@ export function SyncHealthAccountRow({
                                 </span>
                             )}
                             <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider bg-white/40 dark:bg-black/10 px-1.5 py-0.5 rounded-lg text-gray-500 dark:text-gray-400">
-                                {account.source === "TNT_CONNECT" ? (
+                                {normalizedSource === "CLOUD_SYNC" ? (
+                                    <Cloud size={9} />
+                                ) : account.source === "TNT_CONNECT" ? (
                                     <Monitor size={9} />
                                 ) : (
                                     <Cable size={9} />

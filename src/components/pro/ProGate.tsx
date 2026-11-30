@@ -110,7 +110,7 @@ function ProTeaser({
                     </li>
                     <li className="flex items-start gap-2">
                         <Crown className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        Connect the EA or request Support Sync to verify your
+                        Sync your account via Cloud Sync or Trade Manager to verify your
                         activity.
                     </li>
                 </ul>
