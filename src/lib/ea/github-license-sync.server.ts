@@ -403,6 +403,8 @@ export async function syncLicensesToGitHubBackup(options?: {
     removedAccountNumber?: string;
     /** When set, only this broker's CSV row is removed. */
     removedBroker?: string;
+    /** Batch of removed accounts (used when cascading user deletions). */
+    removedAccounts?: Array<{ accountNumber: string; broker?: string }>;
 }): Promise<GitHubSyncResult> {
     const token = process.env.GITHUB_TOKEN?.trim();
     const repo = (process.env.GITHUB_LICENSE_REPO || "nguyenndn/ea-accounts").trim();
@@ -469,6 +471,13 @@ export async function syncLicensesToGitHubBackup(options?: {
                 options.removedAccountNumber,
                 options.removedBroker
             );
+        }
+        if (options?.removedAccounts?.length) {
+            for (const item of options.removedAccounts) {
+                if (item.accountNumber?.trim()) {
+                    removeCsvAccount(rowsMap, item.accountNumber, item.broker);
+                }
+            }
         }
 
         // 2. Fetch all EALicense records + IB-verified / ProEntitlement TradingAccounts from Web DB

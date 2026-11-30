@@ -169,6 +169,11 @@ export async function updateTradingAccountIbAttribution(
 
         const account = await prisma.tradingAccount.findUnique({
             where: { id: accountId },
+            include: {
+                user: {
+                    select: { name: true, email: true },
+                },
+            },
         });
         if (!account) {
             return { success: false, error: "Trading account not found" };
@@ -184,23 +189,35 @@ export async function updateTradingAccountIbAttribution(
             },
         });
 
-        // Unify IB Attribution with EALicense, License Key, All 3 EAs Access, and GitHub Backup
+        // Unify IB Attribution with EALicense, License Key, All 3 EAs Access, GitHub Backup & Google Sheet
         if (account.accountNumber) {
             const cleanAccountNumber = account.accountNumber.trim();
             const cleanBroker = (account.broker || "EXNESS")
                 .trim()
                 .toUpperCase();
 
+            const { ensureTradingAccountLicenseKey } = await import(
+                "@/lib/ea/github-license-sync.server"
+            );
+            const { syncLicenseBackupOrQueue } = await import(
+                "@/lib/ea/license-github-sync-outbox.server"
+            );
             const {
-                ensureTradingAccountLicenseKey,
-                syncLicensesToGitHubBackup,
-            } = await import("@/lib/ea/github-license-sync.server");
+                DEFAULT_GSN_SHEET_START_DAY,
+                resolveSheetAccountType,
+            } = await import("@/lib/ea/gsn-sheet-license-sync.server");
 
             if (ibAttribution === "CONFIRMED") {
+                const resolvedAcctType = resolveSheetAccountType({
+                    accountType: account.accountType,
+                    server: account.server,
+                    broker: cleanBroker,
+                });
                 await ensureTradingAccountLicenseKey({
                     userId: account.userId,
                     broker: cleanBroker,
                     accountNumber: cleanAccountNumber,
+                    accountType: resolvedAcctType,
                     isApproved: true,
                     approvedBy: admin.id,
                 });
@@ -269,7 +286,25 @@ export async function updateTradingAccountIbAttribution(
                     },
                 });
 
-                await syncLicensesToGitHubBackup();
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:ib-confirm:${accountId}:${Date.now()}`,
+                    sheetOp: /^\d{4,20}$/.test(cleanAccountNumber)
+                        ? {
+                              type: "upsert",
+                              accountNumber: cleanAccountNumber,
+                              accountType: resolvedAcctType,
+                              status: true,
+                              startDay: DEFAULT_GSN_SHEET_START_DAY,
+                              expiryDate: "",
+                              note: "Approved via IB Attribution (All EAs Unlocked)",
+                              name:
+                                  account.user?.name ||
+                                  account.user?.email ||
+                                  "Trader",
+                              broker: cleanBroker,
+                          }
+                        : undefined,
+                });
             } else if (ibAttribution === "NOT_OURS") {
                 const licenseCandidates = await prisma.eALicense.findMany({
                     where: {
@@ -299,7 +334,16 @@ export async function updateTradingAccountIbAttribution(
                         source: "IB_VERIFIED",
                     },
                 });
-                await syncLicensesToGitHubBackup();
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:ib-not-ours:${accountId}:${Date.now()}`,
+                    sheetOp: /^\d{4,20}$/.test(cleanAccountNumber)
+                        ? {
+                              type: "revoke",
+                              accountNumber: cleanAccountNumber,
+                              note: "Marked as External / Not Ours IB",
+                          }
+                        : undefined,
+                });
             }
         }
 

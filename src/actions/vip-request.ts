@@ -606,10 +606,24 @@ export async function deleteVipRequest(requestId: string) {
                         ibAttribution: "UNVERIFIED",
                     },
                 });
-                const { syncLicensesToGitHubBackup } = await import(
-                    "@/lib/ea/github-license-sync.server"
+                const cleanBroker = existingRequest.broker?.trim() || undefined;
+                const { syncLicenseBackupOrQueue } = await import(
+                    "@/lib/ea/license-github-sync-outbox.server"
                 );
-                await syncLicensesToGitHubBackup();
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:vip-delete:${requestId}:${Date.now()}`,
+                    removedAccountNumber: cleanAcct,
+                    ...(cleanBroker ? { removedBroker: cleanBroker } : {}),
+                    ...(/^\d{4,20}$/.test(cleanAcct)
+                        ? {
+                              sheetOp: {
+                                  type: "revoke",
+                                  accountNumber: cleanAcct,
+                                  note: "VIP Request deleted by Admin",
+                              },
+                          }
+                        : {}),
+                });
             }
         } catch (err) {
             console.error("Failed to revoke product access on VIP request delete:", err);

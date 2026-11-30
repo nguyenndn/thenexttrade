@@ -348,6 +348,70 @@ async function performCascadeUserDelete(tx: any, userId: string) {
     await tx.user.delete({ where: { id: userId } });
 }
 
+async function collectUserLicensesForRevoke(userId: string): Promise<{
+    removedAccounts: Array<{ accountNumber: string; broker?: string }>;
+    sheetRevokeNumbers: string[];
+}> {
+    const [licenses, verifiedAccounts] = await Promise.all([
+        prisma.eALicense.findMany({
+            where: { userId },
+            select: { accountNumber: true, broker: true, status: true },
+        }),
+        prisma.tradingAccount.findMany({
+            where: {
+                userId,
+                accountNumber: { not: null },
+                OR: [
+                    { ibAttribution: { in: ["VERIFIED", "CONFIRMED"] } },
+                    {
+                        proEntitlement: {
+                            is: { status: { in: ["ACTIVE", "GRACE"] } },
+                        },
+                    },
+                ],
+            },
+            select: { accountNumber: true, broker: true },
+        }),
+    ]);
+
+    const removedMap = new Map<
+        string,
+        { accountNumber: string; broker?: string }
+    >();
+    const sheetRevokeSet = new Set<string>();
+
+    for (const lic of licenses) {
+        const cleanAcct = lic.accountNumber?.trim();
+        if (!cleanAcct) continue;
+        const cleanBroker = lic.broker?.trim() || undefined;
+        removedMap.set(`${cleanBroker || ""}::${cleanAcct}`, {
+            accountNumber: cleanAcct,
+            ...(cleanBroker ? { broker: cleanBroker } : {}),
+        });
+        if (lic.status === "APPROVED" && /^\d{4,20}$/.test(cleanAcct)) {
+            sheetRevokeSet.add(cleanAcct);
+        }
+    }
+
+    for (const acc of verifiedAccounts) {
+        const cleanAcct = acc.accountNumber?.trim();
+        if (!cleanAcct) continue;
+        const cleanBroker = acc.broker?.trim() || undefined;
+        removedMap.set(`${cleanBroker || ""}::${cleanAcct}`, {
+            accountNumber: cleanAcct,
+            ...(cleanBroker ? { broker: cleanBroker } : {}),
+        });
+        if (/^\d{4,20}$/.test(cleanAcct)) {
+            sheetRevokeSet.add(cleanAcct);
+        }
+    }
+
+    return {
+        removedAccounts: Array.from(removedMap.values()),
+        sheetRevokeNumbers: Array.from(sheetRevokeSet),
+    };
+}
+
 export async function deleteUser(userId: string) {
     try {
         const { isAuthorized, user: admin } = await checkAdmin();
@@ -372,6 +436,8 @@ export async function deleteUser(userId: string) {
             return { success: false, error: "User not found" };
         }
 
+        const revokeData = await collectUserLicensesForRevoke(userId);
+
         // Delete from Prisma with cascade transaction first so DB failure never orphans Auth
         await prisma.$transaction(async (tx) => {
             await performCascadeUserDelete(tx, userId);
@@ -384,6 +450,31 @@ export async function deleteUser(userId: string) {
 
         if (authError) {
             console.error("Supabase delete error:", authError);
+        }
+
+        if (
+            revokeData.removedAccounts.length > 0 ||
+            revokeData.sheetRevokeNumbers.length > 0
+        ) {
+            try {
+                const { syncLicenseBackupOrQueue } = await import(
+                    "@/lib/ea/license-github-sync-outbox.server"
+                );
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:delete-user:${userId}:${Date.now()}`,
+                    removedAccounts: revokeData.removedAccounts,
+                    sheetOps: revokeData.sheetRevokeNumbers.map((acct) => ({
+                        type: "revoke" as const,
+                        accountNumber: acct,
+                        note: "User account deleted by Admin",
+                    })),
+                });
+            } catch (syncErr) {
+                console.error(
+                    "[deleteUser] Non-fatal license revoke sync error:",
+                    syncErr
+                );
+            }
         }
 
         // Audit log
@@ -428,9 +519,15 @@ export async function bulkDeleteUsers(userIds: string[]) {
 
         const supabaseAdmin = getSupabaseAdmin();
         let deleted = 0;
+        const allRemovedMap = new Map<
+            string,
+            { accountNumber: string; broker?: string }
+        >();
+        const allSheetRevokeNumbers = new Set<string>();
 
         for (const userId of safeIds) {
             try {
+                const revokeData = await collectUserLicensesForRevoke(userId);
                 await prisma.$transaction(async (tx) => {
                     await performCascadeUserDelete(tx, userId);
                 });
@@ -438,6 +535,15 @@ export async function bulkDeleteUsers(userIds: string[]) {
                     await supabaseAdmin.auth.admin.deleteUser(userId);
                 if (authError) {
                     console.error(`Supabase delete error for ${userId}:`, authError);
+                }
+                for (const item of revokeData.removedAccounts) {
+                    allRemovedMap.set(
+                        `${item.broker || ""}::${item.accountNumber}`,
+                        item
+                    );
+                }
+                for (const acct of revokeData.sheetRevokeNumbers) {
+                    allSheetRevokeNumbers.add(acct);
                 }
                 deleted++;
             } catch (err) {
@@ -447,6 +553,29 @@ export async function bulkDeleteUsers(userIds: string[]) {
 
         if (deleted === 0) {
             return { success: false, error: "Failed to delete selected users" };
+        }
+
+        const mergedRemovedAccounts = Array.from(allRemovedMap.values());
+        if (mergedRemovedAccounts.length > 0 || allSheetRevokeNumbers.size > 0) {
+            try {
+                const { syncLicenseBackupOrQueue } = await import(
+                    "@/lib/ea/license-github-sync-outbox.server"
+                );
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:bulk-delete-users:${Date.now()}`,
+                    removedAccounts: mergedRemovedAccounts,
+                    sheetOps: Array.from(allSheetRevokeNumbers).map((acct) => ({
+                        type: "revoke" as const,
+                        accountNumber: acct,
+                        note: "User account deleted by Admin (bulk)",
+                    })),
+                });
+            } catch (syncErr) {
+                console.error(
+                    "[bulkDeleteUsers] Non-fatal license revoke sync error:",
+                    syncErr
+                );
+            }
         }
 
         // Audit log

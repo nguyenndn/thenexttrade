@@ -544,7 +544,15 @@ export async function deleteTradingAccount(id: string) {
     try {
         const target = await prisma.tradingAccount.findUnique({
             where: { id, userId: user.id },
-            select: { id: true, accountNumber: true, broker: true },
+            select: {
+                id: true,
+                accountNumber: true,
+                broker: true,
+                ibAttribution: true,
+                proEntitlement: {
+                    select: { status: true },
+                },
+            },
         });
 
         if (!target) {
@@ -558,13 +566,23 @@ export async function deleteTradingAccount(id: string) {
                       userId: user.id,
                       accountNumber: target.accountNumber.trim(),
                   },
-                  select: { id: true, broker: true },
+                  select: { id: true, broker: true, status: true },
               })
             : [];
-        const scopedLicenseIds = filterAccountsByBroker(
+        const scopedLicenses = filterAccountsByBroker(
             licenseCandidates,
             target.broker
-        ).map((license) => license.id);
+        );
+        const scopedLicenseIds = scopedLicenses.map((license) => license.id);
+
+        const normalizedAttr = (target.ibAttribution || "").trim().toUpperCase();
+        const entStatus = (target.proEntitlement?.status || "").trim().toUpperCase();
+        const wasApprovedOrEntitled =
+            scopedLicenses.some((license) => license.status === "APPROVED") ||
+            normalizedAttr === "VERIFIED" ||
+            normalizedAttr === "CONFIRMED" ||
+            entStatus === "ACTIVE" ||
+            entStatus === "GRACE";
 
         const [otherAccountsCount, totalClosedTrades] = await Promise.all([
             prisma.tradingAccount.count({
@@ -655,14 +673,34 @@ export async function deleteTradingAccount(id: string) {
             }),
         ]);
 
-        if (target.accountNumber) {
-            const { syncLicensesToGitHubBackup } = await import(
-                "@/lib/ea/github-license-sync.server"
+        const cleanAcct = target.accountNumber?.trim();
+        if (cleanAcct && (scopedLicenseIds.length > 0 || wasApprovedOrEntitled)) {
+            let shouldRevokeSheet = false;
+            if (wasApprovedOrEntitled && /^\d{4,20}$/.test(cleanAcct)) {
+                const remainingApprovedCount = await prisma.eALicense.count({
+                    where: {
+                        userId: user.id,
+                        accountNumber: cleanAcct,
+                        status: "APPROVED",
+                    },
+                });
+                shouldRevokeSheet = remainingApprovedCount === 0;
+            }
+            const { syncLicenseBackupOrQueue } = await import(
+                "@/lib/ea/license-github-sync-outbox.server"
             );
-            await syncLicensesToGitHubBackup({
-                removedAccountNumber: target.accountNumber.trim(),
-                ...(target.broker
-                    ? { removedBroker: target.broker }
+            await syncLicenseBackupOrQueue({
+                eventKey: `license-sync:delete-trading-account:${id}:${Date.now()}`,
+                removedAccountNumber: cleanAcct,
+                ...(target.broker ? { removedBroker: target.broker } : {}),
+                ...(shouldRevokeSheet
+                    ? {
+                          sheetOp: {
+                              type: "revoke",
+                              accountNumber: cleanAcct,
+                              note: "Trading account deleted by user",
+                          },
+                      }
                     : {}),
             }).catch(() => {});
         }

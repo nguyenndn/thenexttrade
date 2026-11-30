@@ -5,6 +5,14 @@ import { getUserProAccess } from "@/lib/pro-access";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
 import { createTradingAccount, deleteTradingAccount } from "./accounts";
 
+const { mockSyncLicenseBackupOrQueue } = vi.hoisted(() => ({
+    mockSyncLicenseBackupOrQueue: vi.fn(),
+}));
+
+vi.mock("@/lib/ea/license-github-sync-outbox.server", () => ({
+    syncLicenseBackupOrQueue: mockSyncLicenseBackupOrQueue,
+}));
+
 vi.mock("@/lib/prisma", () => ({
     prisma: {
         $transaction: vi.fn(async (operations: Promise<unknown>[]) =>
@@ -53,6 +61,8 @@ vi.mock("@/lib/prisma", () => ({
             deleteMany: vi.fn(),
         },
         eALicense: {
+            findMany: vi.fn(),
+            count: vi.fn(),
             deleteMany: vi.fn(),
         },
         user: {
@@ -89,6 +99,12 @@ describe("Trading Accounts Actions", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         (getAuthUser as any).mockResolvedValue(mockUser);
+        mockSyncLicenseBackupOrQueue.mockResolvedValue({
+            githubSynced: true,
+            githubSkipped: false,
+            sheetSynced: true,
+            sheetSkipped: false,
+        });
     });
 
     describe("createTradingAccount Quota Limits", () => {
@@ -272,6 +288,61 @@ describe("Trading Accounts Actions", () => {
             expect(prisma.notification.deleteMany).toHaveBeenCalledWith(
                 expect.objectContaining({
                     where: expect.objectContaining({ userId: mockUser.id }),
+                })
+            );
+        });
+
+        it("revokes Google Sheet when deleting a trading account with an APPROVED EALicense", async () => {
+            (prisma.tradingAccount.findUnique as any).mockResolvedValue({
+                id: "acc-approved",
+                accountNumber: "600001145",
+                broker: "Vantage",
+                ibAttribution: "CONFIRMED",
+                proEntitlement: { status: "ACTIVE" },
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([
+                { id: "lic-1", broker: "VANTAGE", status: "APPROVED" },
+            ]);
+            (prisma.eALicense.count as any).mockResolvedValue(0);
+            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+            (prisma.journalEntry.count as any).mockResolvedValue(5);
+            (prisma.tradingAccount.delete as any).mockResolvedValue({ id: "acc-approved" });
+
+            const result = await deleteTradingAccount("acc-approved");
+            expect(result.success).toBe(true);
+            expect(mockSyncLicenseBackupOrQueue).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    removedAccountNumber: "600001145",
+                    removedBroker: "Vantage",
+                    sheetOp: {
+                        type: "revoke",
+                        accountNumber: "600001145",
+                        note: "Trading account deleted by user",
+                    },
+                })
+            );
+        });
+
+        it("does NOT send Google Sheet revoke when deleting an unverified account without approved license", async () => {
+            (prisma.tradingAccount.findUnique as any).mockResolvedValue({
+                id: "acc-free",
+                accountNumber: "253151099",
+                broker: "Exness",
+                ibAttribution: "UNVERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([
+                { id: "lic-pending", broker: "EXNESS", status: "PENDING" },
+            ]);
+            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+            (prisma.journalEntry.count as any).mockResolvedValue(0);
+            (prisma.tradingAccount.delete as any).mockResolvedValue({ id: "acc-free" });
+
+            const result = await deleteTradingAccount("acc-free");
+            expect(result.success).toBe(true);
+            expect(mockSyncLicenseBackupOrQueue).toHaveBeenCalledWith(
+                expect.not.objectContaining({
+                    sheetOp: expect.anything(),
                 })
             );
         });

@@ -31,6 +31,7 @@ export interface LicenseGitHubSyncOutcome {
 interface OutboxSyncPayload {
     removedAccountNumber?: string;
     removedBroker?: string;
+    removedAccounts?: Array<{ accountNumber: string; broker?: string }>;
     sheetOp?: GsnSheetOperation;
     sheetOps?: GsnSheetOperation[];
     syncAllSheet?: boolean;
@@ -134,18 +135,25 @@ export async function syncLicenseBackupOrQueue(params: {
     eventKey: string;
     removedAccountNumber?: string;
     removedBroker?: string;
+    removedAccounts?: Array<{ accountNumber: string; broker?: string }>;
     sheetOp?: GsnSheetOperation;
     sheetOps?: GsnSheetOperation[];
     syncAllSheet?: boolean;
 }): Promise<LicenseGitHubSyncOutcome> {
-    const removal = params.removedAccountNumber
-        ? {
-            removedAccountNumber: params.removedAccountNumber,
-            ...(params.removedBroker
-                ? { removedBroker: params.removedBroker }
-                : {}),
-        }
-        : undefined;
+    const removal =
+        params.removedAccountNumber || params.removedAccounts?.length
+            ? {
+                  ...(params.removedAccountNumber
+                      ? { removedAccountNumber: params.removedAccountNumber }
+                      : {}),
+                  ...(params.removedBroker
+                      ? { removedBroker: params.removedBroker }
+                      : {}),
+                  ...(params.removedAccounts?.length
+                      ? { removedAccounts: params.removedAccounts }
+                      : {}),
+              }
+            : undefined;
 
     const [githubResult, sheetResult] = await Promise.all([
         syncLicensesToGitHubBackup(removal),
@@ -269,6 +277,9 @@ export async function processLicenseGitHubSyncJobs(
         const removedAccountNumber =
             payload?.removedAccountNumber?.trim() || undefined;
         const removedBroker = payload?.removedBroker?.trim() || undefined;
+        const removedAccounts = payload?.removedAccounts?.length
+            ? payload.removedAccounts
+            : undefined;
 
         const needGithub = payload?.githubDone !== true;
         const hasSheetWork = Boolean(
@@ -283,10 +294,11 @@ export async function processLicenseGitHubSyncJobs(
         const [githubResult, sheetResult] = await Promise.all([
             needGithub
                 ? syncLicensesToGitHubBackup(
-                    removedAccountNumber
+                    removedAccountNumber || removedAccounts
                         ? {
-                            removedAccountNumber,
+                            ...(removedAccountNumber ? { removedAccountNumber } : {}),
                             ...(removedBroker ? { removedBroker } : {}),
+                            ...(removedAccounts ? { removedAccounts } : {}),
                         }
                         : undefined
                 )
