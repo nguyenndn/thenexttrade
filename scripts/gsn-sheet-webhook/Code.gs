@@ -1,0 +1,453 @@
+/**
+ * Standalone Google Apps Script Web App
+ * Auto-sync MT5 license rows for GoldScalperNinja_EA (Editor-safe, non-destructive).
+ *
+ * Actions supported via HTTP POST JSON:
+ *   - check:      inspect row state for a numeric MT5 accountNumber
+ *   - upsert:     insert DEMO above "REAL ACCOUNT" or REAL at bottom, or update in-place
+ *   - revoke:     set STATUS (Column B) to FALSE and append timestamped reason to NOTE (Column E)
+ *   - batch_sync: apply an array of upsert/revoke items under one ScriptLock
+ */
+
+const SPREADSHEET_ID = "1w2goVO7K8V5IfUSkqdtmXRobcNrMxkmjD5JXJmeyI54";
+const SHEET_NAME = "GoldScalperNinja_EA";
+const REAL_DIVIDER_TEXT = "REAL ACCOUNT";
+const DEMO_SUBHEADER_TEXT = "DEMO ACC GSN";
+const TZ = "Asia/Ho_Chi_Minh";
+const DEFAULT_START_DAY = "2025-11-05";
+
+function doGet() {
+  return jsonResponse({
+    ok: true,
+    service: "GSN_EA_Sheet_License_Webhook",
+    sheetName: SHEET_NAME,
+    timestamp: new Date().toISOString()
+  });
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+  } catch (err) {
+    return jsonResponse({ ok: false, code: "LOCK_TIMEOUT", message: "Busy, please retry." });
+  }
+
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      return jsonResponse({ ok: false, code: "EMPTY_BODY", message: "Missing JSON body." });
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(e.postData.contents);
+    } catch (parseErr) {
+      return jsonResponse({ ok: false, code: "INVALID_JSON", message: "Body must be valid JSON." });
+    }
+
+    const expectedSecret = PropertiesService.getScriptProperties().getProperty("WEBHOOK_SECRET");
+    if (!expectedSecret || payload.secret !== expectedSecret) {
+      return jsonResponse({ ok: false, code: "UNAUTHORIZED", message: "Invalid webhook secret." });
+    }
+
+    const action = String(payload.action || "").trim().toLowerCase();
+    const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+    const sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) {
+      return jsonResponse({ ok: false, code: "SHEET_NOT_FOUND", message: "Tab not found: " + SHEET_NAME });
+    }
+
+    if (action === "batch_sync") {
+      return jsonResponse(handleBatchSync(sheet, payload.items));
+    }
+
+    const accountNumber = normalizeAccountNumber(payload.accountNumber);
+    if (!accountNumber) {
+      return jsonResponse({
+        ok: false,
+        code: "INVALID_ACCOUNT",
+        message: "accountNumber is required and must contain digits only."
+      });
+    }
+
+    if (action === "check") {
+      return jsonResponse(handleCheck(sheet, accountNumber));
+    }
+    if (action === "upsert") {
+      return jsonResponse(handleUpsert(sheet, accountNumber, payload));
+    }
+    if (action === "revoke") {
+      return jsonResponse(handleRevoke(sheet, accountNumber, payload));
+    }
+
+    return jsonResponse({
+      ok: false,
+      code: "UNSUPPORTED_ACTION",
+      message: "Supported actions: upsert, revoke, check, batch_sync"
+    });
+  } catch (err) {
+    return jsonResponse({
+      ok: false,
+      code: "INTERNAL_ERROR",
+      message: err && err.message ? err.message : String(err)
+    });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function handleBatchSync(sheet, items) {
+  if (!Array.isArray(items)) {
+    return { ok: false, code: "INVALID_ITEMS", message: "items must be an array." };
+  }
+
+  let inserted = 0;
+  let updated = 0;
+  let revoked = 0;
+  let notFound = 0;
+  let skipped = 0;
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item || typeof item !== "object") {
+      skipped++;
+      continue;
+    }
+
+    const itemAction = String(item.action || "").trim().toLowerCase();
+    const accountNumber = normalizeAccountNumber(item.accountNumber);
+    if (!accountNumber) {
+      skipped++;
+      continue;
+    }
+
+    if (itemAction === "upsert") {
+      const res = handleUpsert(sheet, accountNumber, item);
+      if (res.ok) {
+        if (res.mode === "inserted") inserted++;
+        else updated++;
+      } else {
+        skipped++;
+      }
+    } else if (itemAction === "revoke") {
+      const res = handleRevoke(sheet, accountNumber, item);
+      if (res.ok && res.found) revoked++;
+      else if (res.ok) notFound++;
+      else skipped++;
+    } else {
+      skipped++;
+    }
+  }
+
+  return {
+    ok: true,
+    action: "batch_sync",
+    inserted: inserted,
+    updated: updated,
+    revoked: revoked,
+    notFound: notFound,
+    skipped: skipped
+  };
+}
+
+function handleCheck(sheet, accountNumber) {
+  const dividerRow = findRealDividerRow(sheet);
+  const row = findAccountRow(sheet, accountNumber);
+  if (row === -1) {
+    return { ok: true, action: "check", found: false, accountNumber: accountNumber };
+  }
+
+  const values = sheet.getRange(row, 1, 1, 7).getValues()[0];
+  return {
+    ok: true,
+    action: "check",
+    found: true,
+    row: row,
+    section: row < dividerRow ? "DEMO" : "REAL",
+    accountNumber: String(values[0]).trim(),
+    status: normalizeBoolean(values[1]),
+    startDay: formatCellDateValue(values[2]),
+    expiryDate: formatCellDateValue(values[3]),
+    note: String(values[4] || ""),
+    name: String(values[5] || ""),
+    broker: String(values[6] || "")
+  };
+}
+
+function handleUpsert(sheet, accountNumber, payload) {
+  const dividerRow = findRealDividerRow(sheet);
+  const accountType = String(payload.accountType || "REAL").trim().toUpperCase();
+  if (accountType !== "DEMO" && accountType !== "REAL") {
+    return { ok: false, code: "INVALID_ACCOUNT_TYPE", message: "accountType must be DEMO or REAL." };
+  }
+
+  const status = payload.status === undefined ? true : normalizeBoolean(payload.status);
+  const startDay = payload.startDay !== undefined
+    ? formatDateYmd(payload.startDay, false)
+    : DEFAULT_START_DAY;
+  const hasExpiry = payload.expiryDate !== undefined;
+  const expiryDate = hasExpiry ? formatDateYmd(payload.expiryDate, true) : "";
+  const note = payload.note !== undefined ? String(payload.note).trim() : "";
+  const name = payload.name !== undefined ? String(payload.name).trim() : "";
+  const broker = payload.broker !== undefined ? String(payload.broker).trim() : "";
+
+  const existingRow = findAccountRow(sheet, accountNumber);
+
+  // Case 1: Update existing row in-place
+  if (existingRow !== -1) {
+    const currentSection = existingRow < dividerRow ? "DEMO" : "REAL";
+    const rowValues = sheet.getRange(existingRow, 1, 1, 7).getValues()[0];
+
+    sheet.getRange(existingRow, 1, 1, 7).setBackground("#ffffff");
+    clearTrailingColumnsBackground(sheet, existingRow);
+
+    sheet.getRange(existingRow, 2).setValue(status);
+    if (payload.startDay !== undefined && startDay) {
+      sheet.getRange(existingRow, 3).setNumberFormat("@").setValue(startDay);
+    }
+    if (hasExpiry) {
+      sheet.getRange(existingRow, 4).setNumberFormat("@").setValue(expiryDate);
+    }
+    if (payload.note !== undefined) {
+      sheet.getRange(existingRow, 5).setValue(note);
+    }
+    if (payload.name !== undefined) {
+      sheet.getRange(existingRow, 6).setValue(name);
+    }
+    if (payload.broker !== undefined) {
+      sheet.getRange(existingRow, 7).setValue(broker);
+    }
+
+    return {
+      ok: true,
+      action: "upsert",
+      mode: "updated",
+      row: existingRow,
+      section: currentSection,
+      accountType: accountType,
+      accountNumber: accountNumber,
+      status: status,
+      startDay: payload.startDay !== undefined ? startDay : formatCellDateValue(rowValues[2]),
+      expiryDate: hasExpiry ? expiryDate : formatCellDateValue(rowValues[3])
+    };
+  }
+
+  // Case 2: Insert new row into the right section
+  let targetRow;
+  let styleSourceRow;
+
+  if (accountType === "DEMO") {
+    // Insert after the last white DEMO row so Google Sheets never inherits yellow fill from the REAL divider row
+    sheet.insertRowAfter(Math.max(1, dividerRow - 1));
+    targetRow = dividerRow;
+    styleSourceRow = findNormalTemplateRow(sheet, 2, targetRow - 1);
+  } else {
+    const lastRealRow = findLastRealDataRow(sheet, dividerRow);
+    targetRow = lastRealRow + 1;
+    if (targetRow > sheet.getMaxRows()) {
+      sheet.insertRowAfter(lastRealRow);
+    }
+    styleSourceRow = findNormalTemplateRow(sheet, dividerRow + 1, targetRow - 1);
+    if (styleSourceRow === -1) {
+      styleSourceRow = findNormalTemplateRow(sheet, 2, dividerRow - 1);
+    }
+  }
+
+  if (styleSourceRow !== -1) {
+    copyRowStyleAndValidation(sheet, styleSourceRow, targetRow);
+  } else {
+    sheet.getRange(targetRow, 1, 1, 7).setBackground("#ffffff");
+    clearTrailingColumnsBackground(sheet, targetRow);
+  }
+
+  // Force plain text format on Date columns & integer format on Account Number so Sheets never mangles them
+  sheet.getRange(targetRow, 1).setNumberFormat("0").setValue(Number(accountNumber));
+  sheet.getRange(targetRow, 2).setValue(status);
+  sheet.getRange(targetRow, 3).setNumberFormat("@").setValue(startDay);
+  sheet.getRange(targetRow, 4).setNumberFormat("@").setValue(expiryDate);
+  sheet.getRange(targetRow, 5).setValue(note);
+  sheet.getRange(targetRow, 6).setValue(name);
+  sheet.getRange(targetRow, 7).setValue(broker);
+
+  return {
+    ok: true,
+    action: "upsert",
+    mode: "inserted",
+    row: targetRow,
+    section: accountType,
+    accountType: accountType,
+    accountNumber: accountNumber,
+    status: status,
+    startDay: startDay,
+    expiryDate: expiryDate
+  };
+}
+
+function handleRevoke(sheet, accountNumber, payload) {
+  const dividerRow = findRealDividerRow(sheet);
+  const existingRow = findAccountRow(sheet, accountNumber);
+
+  if (existingRow === -1) {
+    return {
+      ok: true,
+      action: "revoke",
+      found: false,
+      accountNumber: accountNumber
+    };
+  }
+
+  const wasActive = normalizeBoolean(sheet.getRange(existingRow, 2).getValue());
+  sheet.getRange(existingRow, 2).setValue(false);
+
+  const prevNote = String(sheet.getRange(existingRow, 5).getValue() || "").trim();
+  const customReason = payload.note ? String(payload.note).trim() : "Revoked via Web";
+  let nextNote = prevNote;
+
+  // Avoid appending duplicate revoke stamps during batch sync if already revoked with the reason
+  if (wasActive || !prevNote.includes(customReason)) {
+    const stamp = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm");
+    const revokeTag = "[" + stamp + "] " + customReason;
+    nextNote = prevNote ? (prevNote + " | " + revokeTag) : revokeTag;
+    sheet.getRange(existingRow, 5).setValue(nextNote);
+  }
+
+  return {
+    ok: true,
+    action: "revoke",
+    found: true,
+    row: existingRow,
+    section: existingRow < dividerRow ? "DEMO" : "REAL",
+    accountNumber: accountNumber,
+    status: false,
+    note: nextNote
+  };
+}
+
+/**
+ * Dynamically locate the yellow "REAL ACCOUNT" divider row via Column E.
+ * Throws if missing so we never corrupt the wrong section.
+ */
+function findRealDividerRow(sheet) {
+  const lastRow = Math.max(sheet.getLastRow(), 2);
+  const notes = sheet.getRange(1, 5, lastRow, 1).getValues();
+  for (let i = 1; i < notes.length; i++) {
+    const text = String(notes[i][0] || "").trim().toUpperCase();
+    if (text === REAL_DIVIDER_TEXT) {
+      return i + 1; // 1-indexed row
+    }
+  }
+  throw new Error('Cannot find divider row "' + REAL_DIVIDER_TEXT + '" in Column E.');
+}
+
+function findAccountRow(sheet, accountNumber) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return -1;
+
+  const data = sheet.getRange(2, 1, lastRow - 1, 5).getValues();
+  for (let i = 0; i < data.length; i++) {
+    const noteText = String(data[i][4] || "").trim().toUpperCase();
+    if (noteText === REAL_DIVIDER_TEXT || noteText === DEMO_SUBHEADER_TEXT) {
+      continue;
+    }
+    const cellAcc = normalizeAccountNumber(data[i][0]);
+    if (cellAcc && cellAcc === accountNumber) {
+      return i + 2;
+    }
+  }
+  return -1;
+}
+
+function findLastRealDataRow(sheet, dividerRow) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow <= dividerRow) return dividerRow;
+
+  const colA = sheet.getRange(dividerRow + 1, 1, lastRow - dividerRow, 1).getValues();
+  for (let i = colA.length - 1; i >= 0; i--) {
+    if (String(colA[i][0] || "").trim() !== "") {
+      return dividerRow + 1 + i;
+    }
+  }
+  return dividerRow;
+}
+
+/**
+ * Pick a normal (non-divider) data row inside [startRow..endRow] to copy dropdown & font styles cleanly.
+ */
+function findNormalTemplateRow(sheet, startRow, endRow) {
+  if (endRow < startRow) return -1;
+  const notes = sheet.getRange(startRow, 5, endRow - startRow + 1, 1).getValues();
+  const accs = sheet.getRange(startRow, 1, endRow - startRow + 1, 1).getValues();
+  for (let i = notes.length - 1; i >= 0; i--) {
+    const noteText = String(notes[i][0] || "").trim().toUpperCase();
+    const accText = String(accs[i][0] || "").trim();
+    if (accText !== "" && noteText !== REAL_DIVIDER_TEXT && noteText !== DEMO_SUBHEADER_TEXT) {
+      return startRow + i;
+    }
+  }
+  return -1;
+}
+
+function clearTrailingColumnsBackground(sheet, row) {
+  const maxCols = sheet.getMaxColumns();
+  if (maxCols > 7) {
+    sheet.getRange(row, 8, 1, maxCols - 7).setBackground(null);
+  }
+}
+
+function copyRowStyleAndValidation(sheet, sourceRow, targetRow) {
+  const srcRange = sheet.getRange(sourceRow, 1, 1, 7);
+  const dstRange = sheet.getRange(targetRow, 1, 1, 7);
+  srcRange.copyTo(dstRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+  srcRange.copyTo(dstRange, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
+  dstRange.setBackground("#ffffff");
+  clearTrailingColumnsBackground(sheet, targetRow);
+}
+
+function normalizeAccountNumber(raw) {
+  if (raw === null || raw === undefined) return "";
+  const s = String(raw).trim();
+  if (!/^\d{4,20}$/.test(s)) return "";
+  return s;
+}
+
+function normalizeBoolean(val) {
+  if (typeof val === "boolean") return val;
+  const s = String(val || "").trim().toUpperCase();
+  return s === "TRUE" || s === "1" || s === "YES" || s === "ACTIVE";
+}
+
+function formatDateYmd(val, allowEmpty) {
+  const s = String(val === null || val === undefined ? "" : val).trim();
+  if (!s) {
+    if (allowEmpty) return "";
+    return DEFAULT_START_DAY;
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    throw new Error("Invalid date format (expected YYYY-MM-DD): " + s);
+  }
+  return s;
+}
+
+function formatCellDateValue(val) {
+  if (!val) return "";
+  if (Object.prototype.toString.call(val) === "[object Date]") {
+    return Utilities.formatDate(val, TZ, "yyyy-MM-dd");
+  }
+  return String(val).trim();
+}
+
+function jsonResponse(obj) {
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Run this once inside the Apps Script editor to grant OAuth permissions before deploying.
+ */
+function testSetupAuthorization() {
+  const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
+  const sheet = ss.getSheetByName(SHEET_NAME);
+  const dividerRow = findRealDividerRow(sheet);
+  Logger.log("Connected OK! Sheet=%s | REAL divider row=%s", sheet.getName(), dividerRow);
+}

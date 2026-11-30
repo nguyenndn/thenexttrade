@@ -6,6 +6,8 @@ import {
 
 describe("trading system documentation lookup", () => {
     it.each([
+        ["goldscalperninja-ea", "goldscalperninja"],
+        ["GSN EA", "goldscalperninja"],
         ["gsn-snr-system", "snr-system"],
         [" GSN SNR System ", "snr-system"],
         ["gsn-shadow-matrix", "shadow-matrix"],

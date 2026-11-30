@@ -231,10 +231,9 @@ async function handleVerifyLicense(
                             lic.expiryDate < now))
             );
 
-            // STRICT 1-TO-1 ACCOUNT BINDING ON REAL ACCOUNTS:
-            // A License Key issued for Account A cannot be used on Real Account B
+            // STRICT 1-TO-1 ACCOUNT BINDING FOR BOTH DEMO AND REAL ACCOUNTS:
+            // A License Key issued for Account A cannot be used on Account B
             if (
-                !isDemo &&
                 accountByKey.accountNumber &&
                 accountByKey.accountNumber.trim() !== rawAccount
             ) {
@@ -245,22 +244,10 @@ async function handleVerifyLicense(
                         state: "REVOKED",
                         code: "ACCOUNT_MISMATCH",
                         actualAccount: rawAccount,
-                        message: `This License Key belongs to a different trading account and cannot be used on #${rawAccount}. Please register account #${rawAccount} under our IB on Trading Systems to receive its own License Key.`,
+                        message: `This License Key belongs to a different trading account and cannot be used on #${rawAccount}. Please register account #${rawAccount} on Trading Systems to receive its own License Key.`,
                     },
                     { status: 403 }
                 );
-            }
-
-            if (isDemo) {
-                return NextResponse.json({
-                    success: true,
-                    valid: true,
-                    state: "VALID",
-                    code: "DEMO_AUTHORIZED",
-                    accountNumber: rawAccount,
-                    expiryDate: "2099-12-31",
-                    message: "Demo account authorized.",
-                });
             }
 
             // Check if explicitly revoked/rejected in EALicense
@@ -299,7 +286,7 @@ async function handleVerifyLicense(
                         state: "REVOKED",
                         code: "ACCOUNT_NOT_APPROVED_UNDER_IB",
                         accountNumber: rawAccount,
-                        message: `Trading account #${rawAccount} is pending IB verification. Please wait for Admin approval on Trading Systems.`,
+                        message: `Trading account #${rawAccount} is pending Admin approval. Please submit or wait for approval on Trading Systems.`,
                     },
                     { status: 403 }
                 );
@@ -307,39 +294,41 @@ async function handleVerifyLicense(
 
             const storedIsNonLive = isDemoTradingAccount(accountByKey);
 
-            // Update live capital & telemetry non-blockingly
-            await prisma.tradingAccount
-                .update({
-                    where: { id: accountByKey.id },
-                    data: {
-                        lastHeartbeat: now,
-                        status: "CONNECTED",
-                        accountNumber:
-                            accountByKey.accountNumber || rawAccount,
-                        ...(safeBalance !== undefined &&
-                        Number.isFinite(safeBalance)
-                            ? { balance: safeBalance }
-                            : {}),
-                        ...(safeEquity !== undefined &&
-                        Number.isFinite(safeEquity)
-                            ? { equity: safeEquity }
-                            : {}),
-                        ...(!accountByKey.broker &&
-                        (detectedBroker || payload.broker)
-                            ? { broker: detectedBroker || payload.broker }
-                            : {}),
-                        ...(!accountByKey.server && payload.server
-                            ? { server: payload.server }
-                            : {}),
-                        ...(payload.currency
-                            ? { currency: payload.currency }
-                            : {}),
-                        ...(!storedIsNonLive
-                            ? { accountType: resolvedAccountType }
-                            : {}),
-                    },
-                })
-                .catch(() => {});
+            // Prevent a non-live/evaluation/demo payload from mutating a stored live account record
+            if (!(isDemo && !storedIsNonLive)) {
+                await prisma.tradingAccount
+                    .update({
+                        where: { id: accountByKey.id },
+                        data: {
+                            lastHeartbeat: now,
+                            status: "CONNECTED",
+                            accountNumber:
+                                accountByKey.accountNumber || rawAccount,
+                            ...(safeBalance !== undefined &&
+                            Number.isFinite(safeBalance)
+                                ? { balance: safeBalance }
+                                : {}),
+                            ...(safeEquity !== undefined &&
+                            Number.isFinite(safeEquity)
+                                ? { equity: safeEquity }
+                                : {}),
+                            ...(!accountByKey.broker &&
+                            (detectedBroker || payload.broker)
+                                ? { broker: detectedBroker || payload.broker }
+                                : {}),
+                            ...(!accountByKey.server && payload.server
+                                ? { server: payload.server }
+                                : {}),
+                            ...(payload.currency
+                                ? { currency: payload.currency }
+                                : {}),
+                            ...(!storedIsNonLive && !isDemo
+                                ? { accountType: resolvedAccountType }
+                                : {}),
+                        },
+                    })
+                    .catch(() => {});
+            }
 
             await recordEaProductTelemetry({
                 userId: accountByKey.userId,
@@ -374,7 +363,9 @@ async function handleVerifyLicense(
                 code: "LICENSE_VALID",
                 accountNumber: rawAccount,
                 expiryDate: expiryYmd,
-                message: `Account #${rawAccount} license verified (Lifetime IB Access).`,
+                message: isDemo
+                    ? `Demo account #${rawAccount} license verified.`
+                    : `Account #${rawAccount} license verified (Lifetime IB Access).`,
             });
         }
 
@@ -385,18 +376,7 @@ async function handleVerifyLicense(
         });
 
         if (userBySyncKey) {
-            if (isDemo) {
-                return NextResponse.json({
-                    success: true,
-                    valid: true,
-                    state: "VALID",
-                    code: "DEMO_AUTHORIZED",
-                    accountNumber: rawAccount,
-                    expiryDate: "2099-12-31",
-                });
-            }
-
-            // Even with User.syncApiKey, this SPECIFIC Real accountNumber MUST be IB-approved!
+            // Even with User.syncApiKey, this SPECIFIC accountNumber (Demo or Real) MUST be Admin-approved!
             const matchingCandidates = await prisma.tradingAccount.findMany({
                 where: {
                     userId: userBySyncKey.id,
@@ -509,18 +489,7 @@ async function handleVerifyLicense(
         );
     }
 
-    // 3. No License Key provided (Legacy account-number-only validation — rate-limited at top)
-    if (isDemo) {
-        return NextResponse.json({
-            success: true,
-            valid: true,
-            state: "VALID",
-            code: "DEMO_AUTHORIZED",
-            accountNumber: rawAccount,
-            expiryDate: "2099-12-31",
-        });
-    }
-
+    // 3. No License Key provided (Legacy account-number-only validation — requires Admin approval for both Demo and Real)
     if (approvedEaLicense) {
         return NextResponse.json({
             success: true,

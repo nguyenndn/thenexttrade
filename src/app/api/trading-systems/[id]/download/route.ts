@@ -87,10 +87,11 @@ export async function GET(
         } else if (product.isFree) {
             hasAccess = true;
         } else {
-            // Check Pro Entitlement — ACTIVE or valid GRACE, honoring expiry.
+            // Check account-scoped Pro Entitlement — ACTIVE or valid GRACE, honoring expiry.
             const proEntitlement = await prisma.proEntitlement.findFirst({
                 where: {
                     userId: user.id,
+                    tradingAccountId: { not: null },
                     status: { in: ["ACTIVE", "GRACE"] },
                     OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
                 },

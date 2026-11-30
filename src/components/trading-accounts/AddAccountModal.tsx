@@ -1693,21 +1693,27 @@ export function AddAccountModal({
                         <h2 className="text-2xl font-bold text-gray-800 dark:text-white">
                             Request Submitted!
                         </h2>
-                        <p className="text-gray-600 dark:text-gray-400 max-w-sm mx-auto">
+                        <p className="text-gray-600 dark:text-gray-400 max-w-md mx-auto">
                             Your Partner Pro request is under review. The account has
-                            been added to your dashboard. We will upgrade its
+                            been added to your dashboard, and we will upgrade its
                             status once verified.
                         </p>
 
                         <div className="text-left mt-6">
-                            <div className="p-4 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-lg border border-emerald-500/20 text-center">
-                                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-400">
-                                    Use your global{" "}
-                                    <strong className="font-bold">
-                                        Sync API Key
+                            <div className="p-4 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center space-y-1.5">
+                                <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                                    Next Step: Run Your First Sync
+                                </p>
+                                <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300 leading-relaxed">
+                                    Complete your first trade sync from your dashboard using{" "}
+                                    <strong className="font-bold text-emerald-800 dark:text-emerald-200">
+                                        Cloud Sync
                                     </strong>{" "}
-                                    (found in Settings) to connect this account
-                                    to EA Trade Manager.
+                                    or{" "}
+                                    <strong className="font-bold text-emerald-800 dark:text-emerald-200">
+                                        Trade Manager
+                                    </strong>{" "}
+                                    to import your MT5 account history and live telemetry.
                                 </p>
                             </div>
                         </div>

@@ -152,12 +152,14 @@ export async function ensureTradingAccountLicenseKey(
         userId: string;
         broker: string;
         accountNumber: string;
+        accountType?: "REAL" | "DEMO";
         isApproved?: boolean;
         approvedBy?: string;
     },
     db: Prisma.TransactionClient = prisma
 ): Promise<{ tradingAccountId: string; licenseKey: string }> {
-    const { userId, broker, accountNumber, isApproved, approvedBy } = params;
+    const { userId, broker, accountNumber, accountType, isApproved, approvedBy } =
+        params;
     const cleanAccountNumber = String(accountNumber).trim();
     const cleanBroker = String(broker).trim();
     const cleanBrokerKey = normalizeBrokerKey(cleanBroker);
@@ -246,7 +248,7 @@ export async function ensureTradingAccountLicenseKey(
             broker: cleanBroker,
             accountNumber: cleanAccountNumber,
             platform: "MT5",
-            accountType: "REAL",
+            accountType: accountType || "REAL",
             currency: "USD",
             apiKey: licenseKey,
             apiKeyCreatedAt: new Date(),
@@ -499,20 +501,6 @@ export async function syncLicensesToGitHubBackup(options?: {
                                 },
                             },
                         },
-                        {
-                            user: {
-                                proEntitlements: {
-                                    some: {
-                                        tradingAccountId: null,
-                                        status: { in: ["ACTIVE", "GRACE"] },
-                                        OR: [
-                                            { expiresAt: null },
-                                            { expiresAt: { gte: now } },
-                                        ],
-                                    },
-                                },
-                            },
-                        },
                     ],
                 },
                 select: {
@@ -523,22 +511,6 @@ export async function syncLicensesToGitHubBackup(options?: {
                         select: {
                             name: true,
                             email: true,
-                            proEntitlements: {
-                                where: {
-                                    tradingAccountId: null,
-                                    status: { in: ["ACTIVE", "GRACE"] },
-                                    OR: [
-                                        { expiresAt: null },
-                                        { expiresAt: { gte: now } },
-                                    ],
-                                },
-                                select: {
-                                    startsAt: true,
-                                    expiresAt: true,
-                                },
-                                orderBy: { createdAt: "desc" },
-                                take: 1,
-                            },
                         },
                     },
                     proEntitlement: {
@@ -609,13 +581,11 @@ export async function syncLicensesToGitHubBackup(options?: {
             const existingRow = rowsMap.get(rowKey);
             if (existingRow && existingRow.status === "active") continue;
 
-            const globalPro = va.user?.proEntitlements?.[0];
             const effectiveStartsAt =
                 va.proEntitlement?.startsAt ||
-                globalPro?.startsAt ||
                 va.createdAt;
             const effectiveExpiresAt =
-                va.proEntitlement?.expiresAt || globalPro?.expiresAt || null;
+                va.proEntitlement?.expiresAt || null;
 
             const startDate = formatDateYmd(effectiveStartsAt, todayYmd);
             const endDate = effectiveExpiresAt

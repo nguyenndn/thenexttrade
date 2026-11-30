@@ -34,6 +34,10 @@ import { cn } from "@/lib/utils";
 import { formatAccountBalance } from "@/lib/utils/cent-account";
 import type { SyncMethod } from "@/lib/onboarding/first-session.server";
 import { normalizeSyncSource, formatSyncErrorMessage } from "@/lib/sync/sync-source";
+import {
+    hasAccountSyncedTelemetry,
+    isAccountPendingApproval,
+} from "@/lib/trading-account-status";
 
 // Compute the sync method label for each account.
 // Uses syncSource as the primary source of truth (set by the API on each sync).
@@ -46,21 +50,20 @@ function getSyncMethodLabel(account: any): {
         return { label: "Sync paused", variant: "paused" };
 
     const source = normalizeSyncSource(account.syncSource);
+    if (source === "MANUAL")
+        return { label: "Manual Entry", variant: "paused" };
+
+    if (!hasAccountSyncedTelemetry(account))
+        return { label: "Waiting", variant: "none" };
 
     // Primary: use the explicit sync source field
     if (source === "EA_SYNC" || source === "APP" || source === "WINDOWS_IMPORT")
         return { label: "Synced via Trade Manager", variant: "ea" };
     if (account.syncSource === "CLOUD_WORKER")
         return { label: "Cloud Sync", variant: "ea" };
-    if (source === "MANUAL")
-        return { label: "Manual Entry", variant: "paused" };
 
-    // Fallback: infer from presence of EA version or heartbeat / sync timestamps
-    if (account.eaVersion || account.appLastHeartbeat || account.lastHeartbeat || account.lastSync)
-        return { label: "Synced via Trade Manager", variant: "ea" };
-
-    // No sync data at all
-    return { label: "Not connected", variant: "none" };
+    // Fallback: synced telemetry with default/legacy source
+    return { label: "Synced via Trade Manager", variant: "ea" };
 }
 
 interface AccountCardProps {
@@ -226,10 +229,7 @@ export function AccountCard({
 
     const syncMethod = getSyncMethodLabel(account);
     const hasTradeData = (account.totalTrades ?? 0) > 0;
-    const isUnderReview =
-        account.vipStatus === "PENDING" ||
-        account.eligibility?.status === "PENDING_REVIEW" ||
-        account.eligibility?.status === "PENDING";
+    const isUnderReview = isAccountPendingApproval(account);
     const shouldShowFirstSyncCta = !hasTradeData && !!onOpenSyncSetup && !isUnderReview;
 
     // Pro upgrade CTA — rendered in BOTH the first-sync branch (a zero-trade

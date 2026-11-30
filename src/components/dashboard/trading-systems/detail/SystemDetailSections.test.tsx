@@ -36,10 +36,14 @@ describe("EA detail documentation", () => {
             <SystemDetailSections activeTab="guide" system={getSystemBySlug(slug)} />
         );
         const goldGuide = renderGuide("goldscalperninja");
+        const goldAliasGuide = renderGuide("goldscalperninja-ea");
         const snrGuide = renderGuide("gsn-snr-system");
 
-        expect(goldGuide).toContain("Copy https://script.google.com");
+        expect(goldGuide).toContain("Copy https://script.google.com/");
+        expect(goldGuide).toContain("Copy https://script.googleusercontent.com");
         expect(goldGuide).not.toContain("Copy https://thenexttrade.app");
+        expect(goldAliasGuide).toContain("Copy https://script.google.com/");
+        expect(goldAliasGuide).toContain("Copy https://script.googleusercontent.com");
         expect(snrGuide).toContain("Copy https://thenexttrade.app");
         expect(snrGuide).not.toContain("Copy https://script.google.com");
     });

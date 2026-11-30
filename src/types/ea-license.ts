@@ -55,6 +55,7 @@ export interface AdminCreateLicenseInput {
     userEmail: string;
     broker: string;
     accountNumber: string;
+    accountType?: "REAL" | "DEMO";
     expiryDate?: Date;
     note?: string;
 }
@@ -62,6 +63,7 @@ export interface AdminCreateLicenseInput {
 export interface ApproveAccountInput {
     expiryDate?: Date;
     note?: string;
+    accountType?: "REAL" | "DEMO";
 }
 
 export interface RejectAccountInput {

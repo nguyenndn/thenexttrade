@@ -28,6 +28,7 @@ import { SyncHealthCenter } from "./SyncHealthCenter";
 import { AccountTable } from "./AccountTable";
 import { AddAccountModal } from "./AddAccountModal";
 import { formatSyncErrorMessage } from "@/lib/sync/sync-source";
+import { isAccountIncludedInTotalBalance } from "@/lib/trading-account-status";
 import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
 import { AccountSettingsModal } from "./AccountSettingsModal";
 import { RegenerateKeyModal } from "./RegenerateKeyModal";
@@ -478,16 +479,20 @@ export function AccountListClient({
     ]);
 
     // Calculate summary stats (normalize Cent / EUR / GBP balances to USD equivalent)
-    const totalBalance = initialAccounts.reduce(
-        (sum, acc) =>
-            sum +
-            convertToUsdEquivalent(
-                acc.balance || 0,
-                acc.currency,
-                acc.server
-            ),
-        0
-    );
+    // Exclude pending-approval and unsynced accounts so self-reported balances
+    // never inflate Total Balance.
+    const totalBalance = initialAccounts
+        .filter(isAccountIncludedInTotalBalance)
+        .reduce(
+            (sum, acc) =>
+                sum +
+                convertToUsdEquivalent(
+                    acc.balance || 0,
+                    acc.currency,
+                    acc.server
+                ),
+            0
+        );
     const totalConnected = initialAccounts.length;
 
     const formatCurrency = (val: number | null | undefined) => {

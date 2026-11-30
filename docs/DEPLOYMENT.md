@@ -1,6 +1,6 @@
 # Deployment & Disaster Recovery
 
-Last reviewed: 2026-11-26 · verified against production VPS `84.247.158.233`
+Last reviewed: 2026-11-30 · verified against production VPS `84.247.158.233`
 (Contabo Tokyo · native IPv6 `2400:d320:2375:4720::1`, Coolify 4.7.6, application uuid `cqpy15g8yqpvuqbilexsvt1u`).
 
 **Purpose:** rebuild the whole production environment on a brand-new VPS without guessing
@@ -19,7 +19,7 @@ does not destroy the deployment.
 | Application code | GitHub `nguyenndn/thenexttrade` (public, branch `main`) | ✅ | clone |
 | `Dockerfile`, `.env.example`, this doc | repo | ✅ | clone |
 | Coolify app settings (build pack, domains, volumes, `custom_docker_run_options`) | Coolify DB on the VPS | ❌ | re-enter from [§2](#2-coolify-application-settings) |
-| 47 production env var **values** | Coolify DB (Laravel-encrypted) | ❌ | re-enter from your secrets vault ([§6](#6-what-must-be-archived-outside-the-vps)) |
+| 51 production env var **values** | Coolify DB (Laravel-encrypted) | ❌ | re-enter from your secrets vault ([§6](#6-what-must-be-archived-outside-the-vps)) |
 | Coolify's own `APP_KEY`, DB/Redis/root passwords | `/data/coolify/source/.env` on the VPS | ❌ | archive the file ([§6](#6-what-must-be-archived-outside-the-vps)) |
 | Postgres application data | **Coolify-managed `postgres:16-alpine` container on the same VPS** (`thenexttrade-db`) | ⚠️ only via the scheduled backup | Coolify → Database → Backups → restore from R2 (every 6 h, 30-day retention) |
 | Redis (rate limit / cache) | Coolify-managed `redis:7-alpine` on the same VPS (`thenexttrade-redis`) | ❌ (by design) | recreated empty |
@@ -63,8 +63,8 @@ Notes:
 - Coolify generates the compose file from these DB fields. Hand edits to
   `/data/coolify/applications/<uuid>/docker-compose.yaml` are **lost on the next regeneration** —
   always change the DB/UI value instead.
-- Preview deployments are enabled, so Coolify stores **every env key twice** (production
-  `is_preview=false` + preview `is_preview=true`, 94 rows for 47 keys). When rebuilding you only
+- Preview deployments are enabled, so Coolify stores env keys per scope (production
+  `is_preview=false` + preview `is_preview=true`). When rebuilding you only
   need the production set unless you use preview deploys.
 - Disabling the health check matters: the container serves the app on `:3000` but a health
   probe against `/` during startup can flap the deploy.
@@ -203,7 +203,7 @@ docker image prune -af && docker builder prune -af && df -h /
 
 ### 4.2 Production inventory
 
-47 keys are managed by Coolify, plus 2 injected by the image/compose. `Src` = where the value
+51 keys are managed by Coolify, plus 2 injected by the image/compose. `Src` = where the value
 comes from when rebuilding.
 
 #### Core runtime
@@ -264,6 +264,9 @@ comes from when rebuilding.
 | `FIRECRAWL_API_KEY` | ✅ | page scraping for the AI coach | firecrawl.dev |
 | `GITHUB_TOKEN` | ✅ | commits `accounts.csv` license backup via cron | GitHub PAT (`repo` scope on `ea-accounts`) |
 | `GITHUB_LICENSE_REPO` / `_PATH` / `_BRANCH` | ✅ | target for that backup | `nguyenndn/ea-accounts` / `accounts.csv` / `main` |
+| `GSN_SHEET_AUTO_SYNC_ENABLED` | ✅ | `true` — enables automatic Google Sheet license sync for `GoldScalperNinja_EA` | `true` |
+| `GSN_SHEET_WEBHOOK_URL` | ✅ | Standalone Google Apps Script Web App (`/exec`) URL | `https://script.google.com/macros/s/AKfycbxs5Nk0pz8EA_wkkKlBuzzMDQdw4_MITtxDWWrlnfIocKPBu7E1jpDfPQvxHiq-qA1W/exec` (`script.google.com` project `GSN_EA_Sheet_Webhook`, Script ID `1Y9f4IrC3RnxfydyJ6PJssW89RjNzJxQE6b0ThjnCU8FJjPIzb5qyDaZ1`; see `docs/DOCS_AUTO_KEY_GSN_EA_GOOGLE_SHEET.md`) |
+| `GSN_SHEET_WEBHOOK_SECRET` | ✅ | shared webhook secret verified by `Code.gs` | Google Apps Script → Project Settings → Script Properties → `WEBHOOK_SECRET` (vaulted in `PRODUCTION-SECRETS.local.md`) |
 | `SECURITY_ALERT_TELEGRAM_BOT_TOKEN` / `_CHAT_ID` | – | security alerting (no-op when unset) | @BotFather |
 
 #### App URLs & public feature flags
@@ -348,7 +351,7 @@ Assumes a fresh Ubuntu/Debian VPS with ≥ 4 vCPU / ≥ 8 GB RAM / ≥ 80 GB dis
    Copy its URL into `REDIS_URL`.
 9. **New resource → Dockerfile application** from `https://github.com/nguyenndn/thenexttrade`,
    branch `main`; set base directory `/`, port `3000`, **disable the health check**.
-10. **Add the 47 env vars** from your vault (§4.2). Production scope only.
+10. **Add the 51 env vars** from your vault (§4.2). Production scope only.
     Make sure `NEXT_PUBLIC_*` are present **before** the first build.
 11. **Advanced → Custom Docker Options:**
     `--tmpfs /app/mt5-cloud-sync/unidbg-workdir:size=2g,mode=1777`
@@ -382,7 +385,7 @@ different places:
    - `MT5_IMPORT_ENCRYPTION_KEY` and `ENCRYPTION_SECRET` (irreplaceable — see §4.3)
    - `/data/coolify/source/.env` (`APP_KEY`, passwords) if you ever want to restore a Coolify
      DB dump
-   - vendor logins: Cloudflare, Supabase, Resend, GitHub, serper.dev, firecrawl.dev, Telegram
+   - vendor logins: Cloudflare, Supabase, Resend, GitHub, serper.dev, firecrawl.dev, Telegram, Google Apps Script (Editor Gmail for `GoldScalperNinja_EA` / `GSN_EA_Sheet_Webhook`)
 3. **Vendor-side backups** — Cloudflare R2 holds both the media **and** the `thenexttrade-db`
    dump written by Coolify every 6 hours (30-day retention). Because the database itself
    runs on the VPS, **this backup is the only copy of the application data outside the

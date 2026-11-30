@@ -15,6 +15,7 @@ export const submitAccountSchema = z.object({
 export const approveAccountSchema = z.object({
     expiryDate: z.date().optional(),
     note: z.string().max(500, "Note must be at most 500 characters").optional(),
+    accountType: z.enum(["REAL", "DEMO"]).optional(),
 });
 
 export const rejectAccountSchema = z.object({
@@ -36,6 +37,7 @@ export const adminCreateLicenseSchema = z.object({
         .min(4, "Account number must be at least 4 digits")
         .max(20, "Account number is too long")
         .regex(/^\d+$/, "Account number must contain only digits"),
+    accountType: z.enum(["REAL", "DEMO"]).optional(),
     expiryDate: z.date().optional(),
     note: z.string().max(500, "Note must be at most 500 characters").optional(),
 });

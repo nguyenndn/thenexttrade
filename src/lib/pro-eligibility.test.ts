@@ -113,14 +113,39 @@ describe("Pro Eligibility Service", () => {
                 vipRequests: [{ id: "req-pending-1", status: "PENDING" }],
             });
 
-            (prisma.proEntitlement.findFirst as any)
-                .mockResolvedValueOnce(null) // unlinkedMatch
-                .mockResolvedValueOnce(null); // globalEntitlement
+            (prisma.proEntitlement.findFirst as any).mockResolvedValueOnce(null); // unlinkedMatch
 
             const result = await getAccountProEligibility("acc-pending", userId);
             expect(result.status).toBe("PENDING_REVIEW");
             expect(result.canRequest).toBe(false);
             expect(result.vipRequestId).toBe("req-pending-1");
+        });
+
+        it("returns PENDING_REVIEW when account has a pending VIP request even if user has a global admin entitlement", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
+                id: "acc-pending-global",
+                broker: "VANTAGE",
+                accountNumber: "600001145",
+                proEntitlement: null,
+                vipRequests: [{ id: "req-pending-600", status: "PENDING" }],
+            });
+
+            (prisma.proEntitlement.findFirst as any).mockResolvedValueOnce(null); // unlinkedMatch
+
+            const result = await getAccountProEligibility(
+                "acc-pending-global",
+                userId,
+                {
+                    globalEntitlement: {
+                        id: "global-admin-ent",
+                        status: "ACTIVE",
+                    },
+                    activeBrokers: supportedBrokers,
+                }
+            );
+            expect(result.status).toBe("PENDING_REVIEW");
+            expect(result.canRequest).toBe(false);
+            expect(result.vipRequestId).toBe("req-pending-600");
         });
 
         it("returns REJECTED when account latest VIP request was rejected", async () => {

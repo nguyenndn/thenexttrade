@@ -100,6 +100,7 @@ export async function GET(
             const proEntitlement = await prisma.proEntitlement.findFirst({
                 where: {
                     userId: user.id,
+                    tradingAccountId: { not: null },
                     status: { in: ["ACTIVE", "GRACE"] },
                     OR: [
                         { expiresAt: null },

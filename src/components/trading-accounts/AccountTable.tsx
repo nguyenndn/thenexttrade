@@ -10,7 +10,6 @@ import {
     Crown,
     Info,
     Clock,
-    Cable,
     RefreshCw,
     X,
 } from "lucide-react";
@@ -34,6 +33,11 @@ import {
     convertToUsdEquivalent,
 } from "@/lib/utils/cent-account";
 import { normalizeSyncSource, formatSyncErrorMessage } from "@/lib/sync/sync-source";
+import {
+    hasAccountSyncedTelemetry,
+    isAccountIncludedInTotalBalance,
+    isAccountPendingApproval,
+} from "@/lib/trading-account-status";
 import type { SyncMethod } from "@/lib/onboarding/first-session.server";
 
 interface AccountTableProps {
@@ -72,22 +76,24 @@ function getSyncMethod(account: any): {
         return { label: "Sync Paused", variant: "paused" };
 
     const source = normalizeSyncSource(account.syncSource);
-    if (source === "EA_SYNC" || source === "APP" || source === "WINDOWS_IMPORT")
-        return { label: "EA Sync", variant: "ea" };
-    if (account.syncSource === "CLOUD_WORKER")
-        return { label: "Cloud Sync", variant: "ea" };
     if (source === "MANUAL")
         return { label: "Manual Entry", variant: "paused" };
 
+    if (!hasAccountSyncedTelemetry(account)) {
+        return { label: "Waiting", variant: "none" };
+    }
+
+    if (account.syncSource === "CLOUD_WORKER")
+        return { label: "Cloud Sync", variant: "ea" };
     if (
-        account.eaVersion ||
-        account.appLastHeartbeat ||
-        account.lastHeartbeat ||
-        account.lastSync
+        source === "EA_SYNC" ||
+        source === "APP" ||
+        source === "WINDOWS_IMPORT" ||
+        account.eaVersion
     )
         return { label: "EA Sync", variant: "ea" };
 
-    return { label: "Offline", variant: "none" };
+    return { label: "EA Sync", variant: "ea" };
 }
 
 export function AccountTable({
@@ -98,8 +104,8 @@ export function AccountTable({
     onDelete,
     onSettings,
     onUnlockPro,
-    preferredSyncMethod,
-    onOpenSyncSetup,
+    preferredSyncMethod: _preferredSyncMethod,
+    onOpenSyncSetup: _onOpenSyncSetup,
     activeSyncingAccounts,
     onSyncStarted,
 }: AccountTableProps) {
@@ -133,10 +139,8 @@ export function AccountTable({
                         Date.now() - new Date(latestJob.createdAt).getTime() < 3600000
                     );
                     const balance = account.balance ?? 0;
-                    const isUnderReview =
-                        account.vipStatus === "PENDING" ||
-                        account.eligibility?.status === "PENDING_REVIEW" ||
-                        account.eligibility?.status === "PENDING";
+                    const isUnderReview = isAccountPendingApproval(account);
+                    const isIncludedInTotal = isAccountIncludedInTotalBalance(account);
 
                     return (
                         <div
@@ -299,11 +303,30 @@ export function AccountTable({
                                         {account.broker || "MetaTrader 5"}
                                     </span>
                                 </div>
-                                <div className="py-2 px-2.5">
+                                <div
+                                    className="py-2 px-2.5"
+                                    title={
+                                        !isIncludedInTotal
+                                            ? "Excluded from Total Balance until synced and approved"
+                                            : undefined
+                                    }
+                                >
                                     <span className="text-[10px] uppercase font-bold text-gray-400 block mb-0.5">Balance</span>
-                                    <span className="font-bold text-gray-900 dark:text-white tabular-nums block truncate">
+                                    <span
+                                        className={cn(
+                                            "font-bold tabular-nums block truncate",
+                                            isIncludedInTotal
+                                                ? "text-gray-900 dark:text-white"
+                                                : "text-gray-400 dark:text-gray-500"
+                                        )}
+                                    >
                                         {formatAccountBalance(balance, account.currency, account.server)}
                                     </span>
+                                    {!isIncludedInTotal && balance > 0 && (
+                                        <span className="text-[10px] font-medium text-amber-600/80 dark:text-amber-400/80 block">
+                                            Pending
+                                        </span>
+                                    )}
                                     {getCurrencyInfo(account.currency, account.server).isCent && (
                                         <span className="text-[10px] text-gray-400 dark:text-gray-500 tabular-nums block">
                                             ≈ ${convertToUsdEquivalent(balance, account.currency, account.server).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
@@ -335,8 +358,27 @@ export function AccountTable({
                                                         : "Live"}
                                                 </span>
                                             </>
+                                        ) : syncMethod.variant === "paused" ? (
+                                            <>
+                                                <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                                                <span className="text-amber-600 dark:text-amber-400 font-medium truncate">
+                                                    {syncMethod.label}
+                                                </span>
+                                            </>
+                                        ) : isUnderReview ? (
+                                            <>
+                                                <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                                                <span className="text-amber-600 dark:text-amber-400 font-semibold truncate">
+                                                    Waiting
+                                                </span>
+                                            </>
                                         ) : (
-                                            <span className="text-gray-400 font-medium">Offline</span>
+                                            <>
+                                                <span className="h-2 w-2 rounded-full bg-gray-400 shrink-0" />
+                                                <span className="text-gray-400 dark:text-gray-500 font-medium truncate">
+                                                    Waiting Sync
+                                                </span>
+                                            </>
                                         )}
                                     </div>
                                 </div>
@@ -345,15 +387,15 @@ export function AccountTable({
                             {/* Card Bottom: Pro Tier + Actions */}
                             <div className="flex items-center justify-between gap-2 pt-1">
                                 <div>
-                                    {account.proStatus === "ACTIVE" ||
+                                    {isUnderReview ? (
+                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                                            <Clock size={10} className="text-amber-500" /> Reviewing
+                                        </span>
+                                    ) : account.proStatus === "ACTIVE" ||
                                     account.proStatus === "GRACE" ||
                                     account.eligibility?.status === "PRO_ACTIVE" ? (
                                         <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
                                             <Crown size={10} className="text-emerald-500" /> Pro
-                                        </span>
-                                    ) : isUnderReview ? (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                                            <Clock size={10} className="text-amber-500" /> Reviewing
                                         </span>
                                     ) : account.eligibility?.canRequest && onUnlockPro ? (
                                         <Button
@@ -438,10 +480,8 @@ export function AccountTable({
 
                             const balance = account.balance || 0;
 
-                            const isUnderReview =
-                                account.vipStatus === "PENDING" ||
-                                account.eligibility?.status === "PENDING_REVIEW" ||
-                                account.eligibility?.status === "PENDING";
+                            const isUnderReview = isAccountPendingApproval(account);
+                            const isIncludedInTotal = isAccountIncludedInTotalBalance(account);
 
                             return (
                                 <tr
@@ -536,10 +576,29 @@ export function AccountTable({
                                     </td>
 
                                     {/* 4. Balance */}
-                                    <td className="py-4 px-3 align-middle text-right whitespace-nowrap">
-                                        <span className="text-sm font-bold text-gray-900 dark:text-white tabular-nums block">
+                                    <td
+                                        className="py-4 px-3 align-middle text-right whitespace-nowrap"
+                                        title={
+                                            !isIncludedInTotal
+                                                ? "Excluded from Total Balance until synced and approved"
+                                                : undefined
+                                        }
+                                    >
+                                        <span
+                                            className={cn(
+                                                "text-sm font-bold tabular-nums block",
+                                                isIncludedInTotal
+                                                    ? "text-gray-900 dark:text-white"
+                                                    : "text-gray-400 dark:text-gray-500"
+                                            )}
+                                        >
                                             {formatAccountBalance(balance, account.currency, account.server)}
                                         </span>
+                                        {!isIncludedInTotal && balance > 0 && (
+                                            <span className="text-[10px] font-medium text-amber-600/80 dark:text-amber-400/80 block">
+                                                Pending
+                                            </span>
+                                        )}
                                         {getCurrencyInfo(account.currency, account.server).isCent && (
                                             <span className="text-[10px] font-medium text-gray-400 dark:text-gray-500 tabular-nums block">
                                                 ≈ ${convertToUsdEquivalent(balance, account.currency, account.server).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
@@ -611,32 +670,36 @@ export function AccountTable({
                                                     {syncMethod.label}
                                                 </span>
                                             </div>
+                                        ) : isUnderReview ? (
+                                            <div
+                                                className="flex items-center gap-2"
+                                                title="Pending admin approval — run Cloud Sync or Trade Manager for your first MT5 sync"
+                                            >
+                                                <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+                                                <span className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                                    Waiting
+                                                </span>
+                                            </div>
                                         ) : (
-                                            <div className="flex items-center gap-2">
+                                            <div
+                                                className="flex items-center gap-2"
+                                                title="Run Cloud Sync or Trade Manager to import MT5 history"
+                                            >
                                                 <span className="h-2 w-2 rounded-full bg-gray-400 shrink-0" />
-                                                {onOpenSyncSetup ? (
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => onOpenSyncSetup(preferredSyncMethod)}
-                                                        className="h-auto p-0 text-xs font-semibold text-gold dark:text-amber-400 hover:underline inline-flex items-center gap-1 hover:bg-transparent"
-                                                        title="Connect Cloud Sync or EA Trade Manager"
-                                                    >
-                                                        <Cable size={12} /> Connect
-                                                    </Button>
-                                                ) : (
-                                                    <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
-                                                        Not Connected
-                                                    </span>
-                                                )}
+                                                <span className="text-xs font-medium text-gray-400 dark:text-gray-500">
+                                                    Waiting Sync
+                                                </span>
                                             </div>
                                         )}
                                     </td>
 
                                     {/* 7. Access Tier */}
                                     <td className="py-4 px-3 align-middle whitespace-nowrap">
-                                        {account.proStatus === "ACTIVE" ||
+                                        {isUnderReview ? (
+                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                                                <Clock size={10} className="text-amber-500" /> Reviewing
+                                            </span>
+                                        ) : account.proStatus === "ACTIVE" ||
                                         account.proStatus === "GRACE" ||
                                         account.eligibility?.status === "PRO_ACTIVE" ? (
                                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-lg border border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
@@ -645,10 +708,6 @@ export function AccountTable({
                                         ) : !isReal && accountType === "DEMO" ? (
                                             <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-dashboard/80 bg-gray-50 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
                                                 <Info size={10} className="text-gray-400" /> Standard
-                                            </span>
-                                        ) : isUnderReview ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                                                <Clock size={10} className="text-amber-500" /> Reviewing
                                             </span>
                                         ) : account.eligibility?.canRequest && onUnlockPro ? (
                                             <Button

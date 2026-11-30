@@ -1,6 +1,16 @@
 import { prisma } from "@/lib/prisma";
 import { LicenseGitHubSyncJobStatus, Prisma } from "@prisma/client";
-import { syncLicensesToGitHubBackup } from "@/lib/ea/github-license-sync.server";
+import {
+    syncLicensesToGitHubBackup,
+    type GitHubSyncResult,
+} from "@/lib/ea/github-license-sync.server";
+import {
+    executeGsnSheetOperation,
+    isGsnSheetSyncConfigured,
+    syncAllLicensesToGsnSheet,
+    type GsnSheetOperation,
+    type GsnSheetSyncResult,
+} from "@/lib/ea/gsn-sheet-license-sync.server";
 
 const RETRY_BASE_MS = 5 * 60 * 1000;
 const RETRY_MAX_MS = 6 * 60 * 60 * 1000;
@@ -12,7 +22,20 @@ export interface LicenseGitHubSyncOutcome {
     githubSynced: boolean;
     githubSkipped: boolean;
     githubError?: string;
+    sheetSynced?: boolean;
+    sheetSkipped?: boolean;
+    sheetError?: string;
     syncJobId?: string;
+}
+
+interface OutboxSyncPayload {
+    removedAccountNumber?: string;
+    removedBroker?: string;
+    sheetOp?: GsnSheetOperation;
+    sheetOps?: GsnSheetOperation[];
+    syncAllSheet?: boolean;
+    githubDone?: boolean;
+    sheetDone?: boolean;
 }
 
 export interface LicenseGitHubSyncJobSummary {
@@ -63,48 +86,137 @@ export async function enqueueLicenseGitHubSyncJob(params: {
     }
 }
 
+async function runSheetSyncForOutbox(params: {
+    sheetOp?: GsnSheetOperation;
+    sheetOps?: GsnSheetOperation[];
+    removedAccountNumber?: string;
+    syncAllSheet?: boolean;
+}): Promise<GsnSheetSyncResult> {
+    if (!isGsnSheetSyncConfigured()) {
+        return {
+            success: false,
+            synced: false,
+            skipped: true,
+            error: "GSN_SHEET_WEBHOOK_URL is not configured.",
+        };
+    }
+
+    if (params.sheetOp) {
+        return executeGsnSheetOperation(params.sheetOp);
+    }
+
+    if (params.sheetOps && params.sheetOps.length > 0) {
+        let lastResult: GsnSheetSyncResult = { success: true, synced: true };
+        for (const op of params.sheetOps) {
+            const res = await executeGsnSheetOperation(op);
+            if (!res.success || !res.synced) {
+                return res;
+            }
+            lastResult = res;
+        }
+        return lastResult;
+    }
+
+    if (params.syncAllSheet || params.removedAccountNumber) {
+        return syncAllLicensesToGsnSheet({
+            removedAccountNumber: params.removedAccountNumber,
+        });
+    }
+
+    return { success: false, synced: false, skipped: true };
+}
+
 /**
- * Runs the GitHub backup sync. When the sync fails or is skipped (for
- * example because GITHUB_TOKEN is missing), a durable retry job is queued
- * so the backup can catch up without lying to the admin about the result.
+ * Runs both the GitHub backup sync and Google Sheet webhook sync. When either
+ * configured target fails, a durable retry job is queued so nothing drifts out of sync.
  */
 export async function syncLicenseBackupOrQueue(params: {
     eventKey: string;
     removedAccountNumber?: string;
     removedBroker?: string;
+    sheetOp?: GsnSheetOperation;
+    sheetOps?: GsnSheetOperation[];
+    syncAllSheet?: boolean;
 }): Promise<LicenseGitHubSyncOutcome> {
     const removal = params.removedAccountNumber
         ? {
-              removedAccountNumber: params.removedAccountNumber,
-              ...(params.removedBroker
-                  ? { removedBroker: params.removedBroker }
-                  : {}),
-          }
+            removedAccountNumber: params.removedAccountNumber,
+            ...(params.removedBroker
+                ? { removedBroker: params.removedBroker }
+                : {}),
+        }
         : undefined;
-    const result = await syncLicensesToGitHubBackup(removal);
 
-    if (result.success && result.synced) {
-        return { githubSynced: true, githubSkipped: false };
+    const [githubResult, sheetResult] = await Promise.all([
+        syncLicensesToGitHubBackup(removal),
+        runSheetSyncForOutbox({
+            sheetOp: params.sheetOp,
+            sheetOps: params.sheetOps,
+            removedAccountNumber: params.removedAccountNumber,
+            syncAllSheet: params.syncAllSheet,
+        }),
+    ]);
+
+    const githubDone = Boolean(githubResult.success && githubResult.synced);
+    const sheetDone = Boolean(sheetResult.success && sheetResult.synced);
+    const sheetNeedsRetry =
+        isGsnSheetSyncConfigured() &&
+        !sheetDone &&
+        Boolean(params.sheetOp || params.sheetOps?.length || params.syncAllSheet || params.removedAccountNumber);
+
+    if (githubDone && !sheetNeedsRetry) {
+        return {
+            githubSynced: true,
+            githubSkipped: false,
+            sheetSynced: sheetDone,
+            sheetSkipped: Boolean(sheetResult.skipped),
+            ...(sheetResult.error && !sheetDone && !sheetResult.skipped
+                ? { sheetError: sheetResult.error }
+                : {}),
+        };
     }
 
-    const error = result.error || "GitHub backup sync failed";
+    const errors: string[] = [];
+    if (!githubDone) {
+        errors.push(githubResult.error || "GitHub backup sync failed");
+    }
+    if (sheetNeedsRetry) {
+        errors.push(sheetResult.error || "Google Sheet sync failed");
+    }
+
+    const outboxPayload: OutboxSyncPayload = {
+        ...(removal ?? {}),
+        ...(params.sheetOp ? { sheetOp: params.sheetOp } : {}),
+        ...(params.sheetOps?.length ? { sheetOps: params.sheetOps } : {}),
+        ...(params.syncAllSheet ? { syncAllSheet: true } : {}),
+        githubDone,
+        sheetDone: !sheetNeedsRetry,
+    };
+
     const job = await enqueueLicenseGitHubSyncJob({
         eventKey: params.eventKey,
-        payload: removal,
-        lastError: error,
+        payload: outboxPayload as unknown as Prisma.InputJsonValue,
+        lastError: errors.join(" | "),
         nextAttemptAt: new Date(Date.now() + RETRY_BASE_MS),
     });
 
     return {
-        githubSynced: false,
-        githubSkipped: Boolean(result.skipped),
-        githubError: error,
+        githubSynced: githubDone,
+        githubSkipped: !githubDone && Boolean(githubResult.skipped),
+        ...(!githubDone
+            ? { githubError: githubResult.error || "GitHub backup sync failed" }
+            : {}),
+        sheetSynced: sheetDone,
+        sheetSkipped: Boolean(sheetResult.skipped),
+        ...(sheetNeedsRetry
+            ? { sheetError: sheetResult.error || "Google Sheet sync failed" }
+            : {}),
         syncJobId: job?.id,
     };
 }
 
 /**
- * Processes queued GitHub sync retries. Safe to run from a cron route.
+ * Processes queued GitHub and Google Sheet sync retries. Safe to run from a cron route.
  */
 export async function processLicenseGitHubSyncJobs(
     limit = 10
@@ -153,23 +265,54 @@ export async function processLicenseGitHubSyncJobs(
         if (claim.count === 0) continue;
         summary.processed++;
 
-        const payload = job.payload as
-            | { removedAccountNumber?: string; removedBroker?: string }
-            | null;
+        const payload = (job.payload as OutboxSyncPayload | null) ?? null;
         const removedAccountNumber =
             payload?.removedAccountNumber?.trim() || undefined;
         const removedBroker = payload?.removedBroker?.trim() || undefined;
 
-        const result = await syncLicensesToGitHubBackup(
-            removedAccountNumber
-                ? {
-                      removedAccountNumber,
-                      ...(removedBroker ? { removedBroker } : {}),
-                  }
-                : undefined
+        const needGithub = payload?.githubDone !== true;
+        const hasSheetWork = Boolean(
+            payload?.sheetOp ||
+            payload?.sheetOps?.length ||
+            payload?.syncAllSheet ||
+            payload?.sheetDone === false
         );
+        const needSheet =
+            hasSheetWork && payload?.sheetDone !== true && isGsnSheetSyncConfigured();
 
-        if (result.success && result.synced) {
+        const [githubResult, sheetResult] = await Promise.all([
+            needGithub
+                ? syncLicensesToGitHubBackup(
+                    removedAccountNumber
+                        ? {
+                            removedAccountNumber,
+                            ...(removedBroker ? { removedBroker } : {}),
+                        }
+                        : undefined
+                )
+                : Promise.resolve<GitHubSyncResult>({
+                    success: true,
+                    synced: true,
+                    skipped: false,
+                }),
+            needSheet
+                ? runSheetSyncForOutbox({
+                    sheetOp: payload?.sheetOp,
+                    sheetOps: payload?.sheetOps,
+                    removedAccountNumber,
+                    syncAllSheet: payload?.syncAllSheet,
+                })
+                : Promise.resolve<GsnSheetSyncResult>({
+                    success: true,
+                    synced: true,
+                    skipped: !hasSheetWork,
+                }),
+        ]);
+
+        const githubOk = Boolean(githubResult.success && githubResult.synced);
+        const sheetOk = !needSheet || Boolean(sheetResult.success && sheetResult.synced);
+
+        if (githubOk && sheetOk) {
             await prisma.licenseGitHubSyncJob.update({
                 where: { id: job.id },
                 data: {
@@ -182,15 +325,29 @@ export async function processLicenseGitHubSyncJobs(
             continue;
         }
 
-        const error = result.error || "GitHub backup sync failed";
+        const errParts: string[] = [];
+        if (!githubOk) errParts.push(githubResult.error || "GitHub backup sync failed");
+        if (!sheetOk) errParts.push(sheetResult.error || "Google Sheet sync failed");
+        const error = errParts.join(" | ");
 
-        if (result.skipped) {
+        const onlySkipped =
+            (!githubOk ? Boolean(githubResult.skipped) : true) &&
+            (!sheetOk ? Boolean(sheetResult.skipped) : true);
+
+        const updatedPayload: OutboxSyncPayload = {
+            ...(payload ?? {}),
+            githubDone: githubOk,
+            sheetDone: sheetOk,
+        };
+
+        if (onlySkipped) {
             // Missing configuration is not a failed attempt: keep the job
-            // queued and try again once the token is configured.
+            // queued and try again once the token/webhook is configured.
             await prisma.licenseGitHubSyncJob.update({
                 where: { id: job.id },
                 data: {
                     status: LicenseGitHubSyncJobStatus.PENDING,
+                    payload: updatedPayload as unknown as Prisma.InputJsonValue,
                     lastError: error,
                     nextAttemptAt: new Date(Date.now() + SKIPPED_RETRY_MS),
                 },
@@ -208,6 +365,7 @@ export async function processLicenseGitHubSyncJobs(
                 status: isExhausted
                     ? LicenseGitHubSyncJobStatus.FAILED
                     : LicenseGitHubSyncJobStatus.PENDING,
+                payload: updatedPayload as unknown as Prisma.InputJsonValue,
                 attempts,
                 lastError: error,
                 nextAttemptAt: new Date(Date.now() + computeBackoffMs(attempts)),

@@ -14,6 +14,14 @@ export function buildCandidateProductSlugs(rawSlug: string): string[] {
     const normalized = trimmed.replace(/[^a-z0-9]/g, "");
 
     if (
+        normalized === "goldscalperninja" ||
+        normalized === "goldscalperninjaea" ||
+        normalized === "gsnea"
+    ) {
+        return ["goldscalperninja", "goldscalperninja-ea", "gsn-ea"];
+    }
+
+    if (
         normalized === "gsnphoenixgrid" ||
         normalized === "gsnshadowmatrix" ||
         normalized === "gsnshadownmatrix" ||
@@ -69,6 +77,7 @@ export async function getUserHasApprovedEaLicense(
             prisma.proEntitlement.findFirst({
                 where: {
                     userId,
+                    tradingAccountId: { not: null },
                     status: { in: ["ACTIVE", "GRACE"] },
                     OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
                 },

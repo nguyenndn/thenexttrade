@@ -12,7 +12,13 @@ import { PremiumInput } from "@/components/ui/PremiumInput";
 import { toast } from "sonner";
 import { approveAccount } from "@/app/admin/trading-systems/accounts/actions";
 import { useRouter } from "next/navigation";
-import { Calendar, Info } from "lucide-react";
+import { Calendar, ChevronDown, Info } from "lucide-react";
+import {
+    DropdownMenu,
+    DropdownMenuTrigger,
+    DropdownMenuContent,
+    DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 interface ApproveLicenseModalProps {
     isOpen: boolean;
@@ -32,6 +38,7 @@ export function ApproveLicenseModal({
     const [expiryDate, setExpiryDate] = useState("");
     const [note, _setNote] = useState("");
     const [isLifetime, setIsLifetime] = useState(true);
+    const [accountType, setAccountType] = useState<"REAL" | "DEMO">("REAL");
 
     if (!license) return null;
 
@@ -45,12 +52,18 @@ export function ApproveLicenseModal({
                       ? new Date(expiryDate)
                       : undefined,
                 note,
+                accountType,
             });
 
             if (res.success) {
                 toast.success(
                     `Account ${license.accountNumber} approved successfully`
                 );
+                if (res.sheetSynced) {
+                    toast.success("Google Sheet GoldScalperNinja_EA updated.");
+                } else if (res.sheetError) {
+                    toast.warning(`Google Sheet sync queued: ${res.sheetError}`);
+                }
                 if (res.githubSynced) {
                     toast.success("GitHub backup updated.");
                 } else if (res.githubSkipped) {
@@ -127,6 +140,41 @@ export function ApproveLicenseModal({
                                 cannot be updated, the retry is queued.
                             </p>
                         </div>
+                    </div>
+
+                    {/* Account Environment */}
+                    <div className="space-y-2">
+                        <label className="text-sm font-medium text-gray-700 dark:text-white">
+                            Account Environment (Google Sheet Section)
+                        </label>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full justify-between rounded-lg h-10 text-sm"
+                                >
+                                    <span>
+                                        {accountType === "DEMO"
+                                            ? "DEMO — Top DEMO section"
+                                            : "REAL — Bottom REAL section"}
+                                    </span>
+                                    <ChevronDown size={14} />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="w-72">
+                                <DropdownMenuItem
+                                    onClick={() => setAccountType("REAL")}
+                                >
+                                    REAL — Live IB Account (Bottom REAL section)
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() => setAccountType("DEMO")}
+                                >
+                                    DEMO — Demo / Trial Account (Top DEMO section)
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
 
                     {/* Expiry Settings */}

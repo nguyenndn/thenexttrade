@@ -6,6 +6,7 @@ import { AccountStatus } from "@prisma/client";
 import { TradingSystemsClient } from "@/components/dashboard/trading-systems/TradingSystemsClient";
 import { getMyVipRequest, getVipLink } from "@/actions/vip-request";
 import { ensureTradingAccountLicenseKey } from "@/lib/ea/github-license-sync.server";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { maskSyncApiKey } from "@/lib/utils/api-key";
 import type {
     AccountLicenseItem,
@@ -35,7 +36,6 @@ export default async function TradingSystemsPage() {
         vipRequest,
         vipLink,
         tradingAccounts,
-        globalProEntitlement,
     ] = await Promise.all([
         prisma.eALicense.findMany({
             where: { userId: user.id },
@@ -57,6 +57,7 @@ export default async function TradingSystemsPage() {
                 name: true,
                 accountNumber: true,
                 broker: true,
+                server: true,
                 platform: true,
                 accountType: true,
                 balance: true,
@@ -72,32 +73,9 @@ export default async function TradingSystemsPage() {
             },
             orderBy: { createdAt: "desc" },
         }),
-        prisma.proEntitlement.findFirst({
-            where: {
-                userId: user.id,
-                tradingAccountId: null,
-                OR: [
-                    { accountNumber: null, broker: null },
-                    { source: "MANUAL_ADMIN" },
-                ],
-                status: { in: ["ACTIVE", "GRACE"] },
-            },
-            select: {
-                status: true,
-                expiresAt: true,
-            },
-            orderBy: { createdAt: "desc" },
-        }),
     ]);
 
     const now = new Date();
-    const hasGlobalPro = Boolean(
-        globalProEntitlement &&
-            (globalProEntitlement.status === "ACTIVE" ||
-                globalProEntitlement.status === "GRACE") &&
-            (!globalProEntitlement.expiresAt ||
-                globalProEntitlement.expiresAt >= now)
-    );
     const buildCompositeAccountKey = (
         broker?: string | null,
         acctNum?: string | null
@@ -176,6 +154,9 @@ export default async function TradingSystemsPage() {
             accountNumber: acctNum,
             broker: lic.broker,
             status: resolvedStatus,
+            isDemo: matchedAcc
+                ? isDemoTradingAccount(matchedAcc)
+                : isDemoTradingAccount({ broker: lic.broker }),
             licenseKey: null,
             maskedLicenseKey,
             rejectReason: lic.rejectReason,
@@ -187,7 +168,7 @@ export default async function TradingSystemsPage() {
         }
     }
 
-    // Also include any TradingAccount that was verified via VIP / IB Attribution or Global Pro
+    // Also include TradingAccounts explicitly approved per-account via IB Attribution or account-scoped ProEntitlement
     for (const acc of tradingAccounts) {
         const acctNum = acc.accountNumber?.trim();
         if (!acctNum) continue;
@@ -200,43 +181,30 @@ export default async function TradingSystemsPage() {
             continue;
         }
 
-        const hasActivePro =
-            hasGlobalPro ||
-            Boolean(
-                acc.proEntitlement &&
-                    (acc.proEntitlement.status === "ACTIVE" ||
-                        acc.proEntitlement.status === "GRACE") &&
-                    (!acc.proEntitlement.expiresAt ||
-                        acc.proEntitlement.expiresAt >= now)
-            );
+        const hasActivePro = Boolean(
+            acc.proEntitlement &&
+                (acc.proEntitlement.status === "ACTIVE" ||
+                    acc.proEntitlement.status === "GRACE") &&
+                (!acc.proEntitlement.expiresAt ||
+                    acc.proEntitlement.expiresAt >= now)
+        );
 
         const isIbApproved =
             acc.ibAttribution === "VERIFIED" ||
             acc.ibAttribution === "CONFIRMED" ||
             hasActivePro;
 
-        if (isIbApproved) {
-            let rawLicenseKey = acc.apiKey;
-            let resolvedTradingAccountId = acc.id;
-            if (!rawLicenseKey) {
-                const ensured = await ensureTradingAccountLicenseKey({
-                    userId: user.id,
-                    broker: acc.broker || "Partner Broker",
-                    accountNumber: acctNum,
-                    isApproved: true,
-                });
-                rawLicenseKey = ensured.licenseKey;
-                resolvedTradingAccountId = ensured.tradingAccountId;
-            }
+        if (isIbApproved && acc.apiKey) {
             const licenseItem: AccountLicenseItem = {
                 id: acc.id,
                 licenseId: null,
-                tradingAccountId: resolvedTradingAccountId,
+                tradingAccountId: acc.id,
                 accountNumber: acctNum,
                 broker: acc.broker || "Partner Broker",
                 status: "APPROVED",
+                isDemo: isDemoTradingAccount(acc),
                 licenseKey: null,
-                maskedLicenseKey: maskSyncApiKey(rawLicenseKey),
+                maskedLicenseKey: maskSyncApiKey(acc.apiKey),
             };
             accountLicensesMap.set(key, licenseItem);
             if (!licenseFallbackByAcctNum.has(acctNum)) {
@@ -246,9 +214,9 @@ export default async function TradingSystemsPage() {
     }
 
     const accountLicenses = Array.from(accountLicensesMap.values());
-    const hasApprovedLicense =
-        hasGlobalPro ||
-        accountLicenses.some((item) => item.status === "APPROVED");
+    const hasApprovedLicense = accountLicenses.some(
+        (item) => item.status === "APPROVED"
+    );
 
     const userTradingAccounts: SelectableTradingAccount[] = tradingAccounts.map(
         (acc) => {
@@ -269,6 +237,7 @@ export default async function TradingSystemsPage() {
                 accountNumber: acctNum,
                 platform: acc.platform || "MT5",
                 accountType: acc.accountType || null,
+                isDemo: isDemoTradingAccount(acc),
                 balance: Number(acc.balance ?? 0),
                 currency: acc.currency || "USD",
                 licenseStatus: matchedLic ? matchedLic.status : "UNREGISTERED",

@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { submitAccountSchema } from "@/lib/validations/ea-license";
 import { AccountStatus } from "@prisma/client";
-import { ensureTradingAccountLicenseKey } from "@/lib/ea/github-license-sync.server";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
 import { notifyAdminsOfLicenseRequest } from "@/lib/admin/admin-notification.server";
 import {
@@ -47,6 +46,20 @@ function resolveSupportedPartnerBroker(
     return null;
 }
 
+function resolveRequestBrokerName(
+    rawBroker: string | null | undefined,
+    activeBrokers: Array<{ name: string; slug: string }>
+): string | null {
+    const partnerBroker = resolveSupportedPartnerBroker(
+        rawBroker,
+        activeBrokers
+    );
+    if (partnerBroker) return partnerBroker;
+
+    const trimmed = (rawBroker || "").trim();
+    return trimmed ? trimmed.toUpperCase() : null;
+}
+
 export async function submitMultipleAccountRequests(
     tradingAccountIds: string[]
 ) {
@@ -74,6 +87,8 @@ export async function submitMultipleAccountRequests(
                     id: true,
                     name: true,
                     broker: true,
+                    server: true,
+                    accountType: true,
                     accountNumber: true,
                 },
             }),
@@ -88,19 +103,19 @@ export async function submitMultipleAccountRequests(
         }
 
         let submittedCount = 0;
-        let unsupportedBrokerCount = 0;
+        let missingBrokerCount = 0;
 
         for (const acc of accounts) {
             const cleanAccountNumber = (acc.accountNumber || "").trim();
             if (!cleanAccountNumber) {
                 continue;
             }
-            const cleanBroker = resolveSupportedPartnerBroker(
+            const cleanBroker = resolveRequestBrokerName(
                 acc.broker,
                 activeBrokers
             );
             if (!cleanBroker) {
-                unsupportedBrokerCount++;
+                missingBrokerCount++;
                 continue;
             }
 
@@ -123,13 +138,15 @@ export async function submitMultipleAccountRequests(
             if (existingLicense) {
                 if (
                     existingLicense.status === AccountStatus.REJECTED ||
-                    existingLicense.status === AccountStatus.EXPIRED
+                    existingLicense.status === AccountStatus.EXPIRED ||
+                    existingLicense.status === AccountStatus.SUSPENDED
                 ) {
                     savedLicense = await prisma.eALicense.update({
                         where: { id: existingLicense.id },
                         data: {
                             broker: cleanBroker,
                             status: AccountStatus.PENDING,
+                            isVerified: false,
                             rejectReason: null,
                             rejectedAt: null,
                             rejectedBy: null,
@@ -161,19 +178,12 @@ export async function submitMultipleAccountRequests(
                     submittedAtMs: savedLicense.updatedAt.getTime(),
                 });
             }
-
-            await ensureTradingAccountLicenseKey({
-                userId: user.id,
-                broker: cleanBroker,
-                accountNumber: cleanAccountNumber,
-                isApproved: false,
-            });
         }
 
         if (submittedCount === 0) {
-            if (unsupportedBrokerCount > 0) {
+            if (missingBrokerCount > 0) {
                 return {
-                    error: "Selected accounts are missing a supported partner broker. Please set a supported partner broker in Account Settings first.",
+                    error: "Selected accounts are missing a broker name. Please set the broker in Account Settings first.",
                 };
             }
             return {
@@ -222,14 +232,14 @@ export async function submitAccountRequest(
             where: { isActive: true },
             select: { name: true, slug: true },
         });
-        const cleanBroker = resolveSupportedPartnerBroker(
+        const cleanBroker = resolveRequestBrokerName(
             broker,
             activeBrokers
         );
 
         if (!cleanBroker) {
             return {
-                error: "Please select a supported partner broker.",
+                error: "Please enter or select a broker name.",
             };
         }
 
@@ -266,13 +276,15 @@ export async function submitAccountRequest(
         if (existing) {
             if (
                 existing.status === AccountStatus.REJECTED ||
-                existing.status === AccountStatus.EXPIRED
+                existing.status === AccountStatus.EXPIRED ||
+                existing.status === AccountStatus.SUSPENDED
             ) {
                 savedLicense = await prisma.eALicense.update({
                     where: { id: existing.id },
                     data: {
                         broker: cleanBroker,
                         status: AccountStatus.PENDING,
+                        isVerified: false,
                         rejectReason: null,
                         rejectedAt: null,
                         rejectedBy: null,
@@ -301,13 +313,6 @@ export async function submitAccountRequest(
             accountNumber: cleanAccountNumber,
             userEmail: user.email,
             submittedAtMs: savedLicense.updatedAt.getTime(),
-        });
-
-        await ensureTradingAccountLicenseKey({
-            userId: user.id,
-            broker: cleanBroker,
-            accountNumber: cleanAccountNumber,
-            isApproved: false,
         });
 
         revalidatePath("/dashboard/trading-systems");
@@ -362,10 +367,11 @@ export async function removeAccount(
     licenseIdOrInput:
         | string
         | {
-              licenseId?: string | null;
-              accountNumber?: string | null;
-              broker?: string | null;
-          }
+            licenseId?: string | null;
+            tradingAccountId?: string | null;
+            accountNumber?: string | null;
+            broker?: string | null;
+        }
 ) {
     const supabase = await createClient();
     const {
@@ -381,6 +387,10 @@ export async function removeAccount(
             typeof licenseIdOrInput === "string"
                 ? licenseIdOrInput
                 : licenseIdOrInput.licenseId || null;
+        const explicitTradingAccountId =
+            typeof licenseIdOrInput === "string"
+                ? null
+                : licenseIdOrInput.tradingAccountId || null;
         let cleanAccountNumber =
             typeof licenseIdOrInput === "string"
                 ? ""
@@ -413,7 +423,26 @@ export async function removeAccount(
                     }
                 }
 
-                if (!removedAccountNumber) {
+                if (explicitTradingAccountId && !removedAccountNumber) {
+                    const targetAcc = await tx.tradingAccount.findFirst({
+                        where: {
+                            id: explicitTradingAccountId,
+                            userId: user.id,
+                        },
+                        select: {
+                            accountNumber: true,
+                            broker: true,
+                        },
+                    });
+                    if (targetAcc?.accountNumber) {
+                        removedAccountNumber = targetAcc.accountNumber.trim();
+                    }
+                    if (!removedBroker && targetAcc?.broker) {
+                        removedBroker = targetAcc.broker.trim();
+                    }
+                }
+
+                if (!removedAccountNumber && !explicitTradingAccountId) {
                     return { accountRetained: false };
                 }
 
@@ -422,30 +451,39 @@ export async function removeAccount(
 
                 // Remove only the license rows for this broker; the same
                 // login at another broker is a different account.
-                const licenseCandidates = await tx.eALicense.findMany({
-                    where: {
-                        userId: user.id,
-                        accountNumber: removedAccountNumber,
-                    },
-                    select: { id: true, broker: true },
-                });
-                const scopedLicenseIds = filterAccountsByBroker(
-                    licenseCandidates,
-                    removedBroker
-                ).map((license) => license.id);
-                if (scopedLicenseIds.length > 0) {
-                    await tx.eALicense.deleteMany({
+                if (removedAccountNumber) {
+                    const licenseCandidates = await tx.eALicense.findMany({
                         where: {
-                            id: { in: scopedLicenseIds },
                             userId: user.id,
+                            accountNumber: removedAccountNumber,
                         },
+                        select: { id: true, broker: true },
                     });
+                    const scopedLicenseIds = filterAccountsByBroker(
+                        licenseCandidates,
+                        removedBroker
+                    ).map((license) => license.id);
+                    if (scopedLicenseIds.length > 0) {
+                        await tx.eALicense.deleteMany({
+                            where: {
+                                id: { in: scopedLicenseIds },
+                                userId: user.id,
+                            },
+                        });
+                    }
                 }
 
                 const matchedCandidates = await tx.tradingAccount.findMany({
                     where: {
                         userId: user.id,
-                        accountNumber: removedAccountNumber,
+                        OR: [
+                            ...(explicitTradingAccountId
+                                ? [{ id: explicitTradingAccountId }]
+                                : []),
+                            ...(removedAccountNumber
+                                ? [{ accountNumber: removedAccountNumber }]
+                                : []),
+                        ],
                     },
                     select: {
                         id: true,
@@ -455,10 +493,20 @@ export async function removeAccount(
                         _count: { select: { journalEntries: true } },
                     },
                 });
-                const matchedAccounts = filterAccountsByBroker(
+                const brokerMatched = filterAccountsByBroker(
                     matchedCandidates,
                     removedBroker
                 );
+                const matchedAccounts =
+                    brokerMatched.length > 0
+                        ? brokerMatched
+                        : explicitTradingAccountId
+                            ? matchedCandidates.filter(
+                                (acc) => acc.id === explicitTradingAccountId
+                            )
+                            : matchedCandidates.length === 1
+                                ? matchedCandidates
+                                : [];
 
                 const matchedAccountIds = matchedAccounts.map((a) => a.id);
                 let retained = false;
@@ -467,7 +515,17 @@ export async function removeAccount(
                     await tx.proEntitlement.deleteMany({
                         where: {
                             userId: user.id,
-                            tradingAccountId: { in: matchedAccountIds },
+                            OR: [
+                                { tradingAccountId: { in: matchedAccountIds } },
+                                ...(removedAccountNumber
+                                    ? [
+                                        {
+                                            tradingAccountId: null,
+                                            accountNumber: removedAccountNumber,
+                                        },
+                                    ]
+                                    : []),
+                            ],
                         },
                     });
 
@@ -481,11 +539,29 @@ export async function removeAccount(
                         },
                     });
 
+                    await tx.vipRequest.updateMany({
+                        where: {
+                            userId: user.id,
+                            status: "APPROVED",
+                            OR: [
+                                { tradingAccountId: { in: matchedAccountIds } },
+                                ...(removedAccountNumber
+                                    ? [{ accountNumber: removedAccountNumber }]
+                                    : []),
+                            ],
+                        },
+                        data: {
+                            status: "REJECTED",
+                            rejectReason: "License removed by trader",
+                            reviewedAt: new Date(),
+                        },
+                    });
+
                     const autoCreatedEmptyIds = matchedAccounts
                         .filter(
                             (a) =>
                                 a.ibAttributionSource ===
-                                    "EA_LICENSE_APPROVED" &&
+                                "EA_LICENSE_APPROVED" &&
                                 (a.totalTrades ?? 0) === 0 &&
                                 (a._count?.journalEntries ?? 0) === 0
                         )
@@ -521,6 +597,7 @@ export async function removeAccount(
                             },
                             data: {
                                 ibAttribution: "UNVERIFIED",
+                                ibAttributionSource: null,
                                 apiKey: null,
                             },
                         });
@@ -537,6 +614,9 @@ export async function removeAccount(
             githubSynced: boolean;
             githubSkipped: boolean;
             githubError?: string;
+            sheetSynced?: boolean;
+            sheetSkipped?: boolean;
+            sheetError?: string;
             syncJobId?: string;
         } = { githubSynced: false, githubSkipped: false };
 
@@ -545,6 +625,11 @@ export async function removeAccount(
                 eventKey: `license-sync:user-remove:${user.id}:${normalizeBrokerKey(cleanBroker)}:${cleanAccountNumber}:${Date.now()}`,
                 removedAccountNumber: cleanAccountNumber,
                 ...(cleanBroker ? { removedBroker: cleanBroker } : {}),
+                sheetOp: {
+                    type: "revoke",
+                    accountNumber: cleanAccountNumber,
+                    note: "Removed by trader on Web",
+                },
             });
         }
 
@@ -616,8 +701,8 @@ export async function updateTradingAccountLoginNumber(
             normalizedAttribution !== "UNKNOWN";
         const hasActiveProEntitlement = Boolean(
             account.proEntitlement &&
-                (account.proEntitlement.status === "ACTIVE" ||
-                    account.proEntitlement.status === "GRACE")
+            (account.proEntitlement.status === "ACTIVE" ||
+                account.proEntitlement.status === "GRACE")
         );
 
         if (
@@ -639,11 +724,11 @@ export async function updateTradingAccountLoginNumber(
                         accountNumber: cleanNumber,
                         ...(cleanBroker
                             ? {
-                                  broker: {
-                                      equals: cleanBroker,
-                                      mode: "insensitive",
-                                  },
-                              }
+                                broker: {
+                                    equals: cleanBroker,
+                                    mode: "insensitive",
+                                },
+                            }
                             : { broker: account.broker }),
                         id: { not: account.id },
                     },
@@ -654,11 +739,11 @@ export async function updateTradingAccountLoginNumber(
                         accountNumber: cleanNumber,
                         ...(cleanBroker
                             ? {
-                                  broker: {
-                                      equals: cleanBroker,
-                                      mode: "insensitive",
-                                  },
-                              }
+                                broker: {
+                                    equals: cleanBroker,
+                                    mode: "insensitive",
+                                },
+                            }
                             : {}),
                         userId: { not: user.id },
                     },

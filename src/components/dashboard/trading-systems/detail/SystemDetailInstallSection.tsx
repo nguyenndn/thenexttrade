@@ -12,6 +12,10 @@ export function SystemDetailInstallSection({
     setupSteps,
     webRequestServers,
 }: SystemDetailInstallSectionProps) {
+    const hasGsnEaOnlyUrls = Boolean(
+        webRequestServers?.some((entry) => entry.role === "GSN_EA")
+    );
+
     return (
         <div className="space-y-2 md:space-y-6">
             {/* WebRequest Whitelist Quick Copy */}
@@ -22,7 +26,9 @@ export function SystemDetailInstallSection({
                 <p className="text-xs text-gray-500 dark:text-gray-400 mb-3 leading-relaxed">
                     In MetaTrader 5 (Tools &rarr; Options &rarr; Expert Advisors),
                     enable &ldquo;Allow WebRequest for listed URL&rdquo; and add
-                    the URLs below for this EA release:
+                    {hasGsnEaOnlyUrls
+                        ? " the two URLs below — these endpoints are dedicated exclusively to GoldScalperNinja EA license verification:"
+                        : " the URLs below for this EA release:"}
                 </p>
                 <Mt5WebRequestUrlList compact servers={webRequestServers} />
             </div>

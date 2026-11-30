@@ -10,9 +10,14 @@ export const CANONICAL_BACKUP_SERVER_URLS = [
     "https://api.github.com",
 ] as const;
 
+export const GSN_EA_WEBREQUEST_URLS = [
+    "https://script.google.com/",
+    "https://script.googleusercontent.com",
+] as const;
+
 export interface Mt5WebRequestServerEntry {
     id: string;
-    role: "MAIN" | "BACKUP";
+    role: "MAIN" | "BACKUP" | "GSN_EA";
     label: string;
     url: string;
 }
@@ -74,6 +79,23 @@ export function getMt5WebRequestServers(): Mt5WebRequestServerEntry[] {
             role: "BACKUP",
             label: "Backup Server 2 (GitHub API Failover)",
             url: CANONICAL_BACKUP_SERVER_URLS[1],
+        },
+    ];
+}
+
+export function getGsnEaWebRequestServers(): Mt5WebRequestServerEntry[] {
+    return [
+        {
+            id: "gsn-ea-script",
+            role: "GSN_EA",
+            label: "Google Apps Script License Endpoint",
+            url: GSN_EA_WEBREQUEST_URLS[0],
+        },
+        {
+            id: "gsn-ea-usercontent",
+            role: "GSN_EA",
+            label: "Google License Redirect Endpoint",
+            url: GSN_EA_WEBREQUEST_URLS[1],
         },
     ];
 }

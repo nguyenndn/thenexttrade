@@ -134,4 +134,7 @@ Các biến cần set trên Vercel Dashboard > Project Settings > Environment Va
 | `SMTP_FROM_EMAIL` | ✅ | Sender email address |
 | `SMTP_FROM_NAME` | ⚪ | `The Next Trade` |
 | `GEMINI_API_KEY` | ⚪ | Google AI Studio key |
-| `GITHUB_TOKEN` | ⚪ | GitHub Models API (AI Studio) |
+| `GITHUB_TOKEN` | ⚪ | GitHub Models API / `ea-accounts` backup |
+| `GSN_SHEET_AUTO_SYNC_ENABLED` | ✅ | `true` to enable Google Sheet license sync for `GoldScalperNinja_EA` (see `docs/DEPLOYMENT.md`) |
+| `GSN_SHEET_WEBHOOK_URL` | ✅ | Standalone Apps Script Web App `/exec` URL (`GSN_EA_Sheet_Webhook`) |
+| `GSN_SHEET_WEBHOOK_SECRET` | ✅ | Shared secret matching Apps Script property `WEBHOOK_SECRET` (vaulted in `PRODUCTION-SECRETS.local.md`) |

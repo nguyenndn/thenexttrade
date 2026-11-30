@@ -132,7 +132,18 @@ export async function getTradingAccounts(page = 1, limit = 12) {
 
     // Enrich with connection + Pro/EA/VIP status + eligibility
     const accountsWithStatus = accounts.map((acc) => {
-        const effectiveEntitlement = acc.proEntitlement || globalEntitlement;
+        const vipStatus = acc.vipRequests?.[0]?.status || null;
+        const hasDirectEntitlement = Boolean(
+            acc.proEntitlement &&
+                (acc.proEntitlement.status === "ACTIVE" ||
+                    acc.proEntitlement.status === "GRACE")
+        );
+        // Do not let a user-level/global grant mask an unapproved account-specific
+        // Partner Pro request as active Pro while it is still pending Admin review.
+        const effectiveEntitlement =
+            vipStatus === "PENDING" && !hasDirectEntitlement
+                ? acc.proEntitlement
+                : acc.proEntitlement || globalEntitlement;
         // Treat expired GRACE as EXPIRED here instead of reading the raw status,
         // so the account list doesn't keep reporting "GRACE / Pro / EA INCLUDED"
         // after the grace window passes (mirrors getAccountProAccess auto-expire).
@@ -144,7 +155,6 @@ export async function getTradingAccounts(page = 1, limit = 12) {
         const proStatus = proExpired ? "EXPIRED" : rawProStatus;
         const proSource = effectiveEntitlement?.source || null;
         const proExpiresAt = effectiveEntitlement?.expiresAt?.toISOString() || null;
-        const vipStatus = acc.vipRequests?.[0]?.status || null;
         const isPro = proStatus === "ACTIVE" || proStatus === "GRACE";
         const eaAccess: "INCLUDED" | "NOT_INCLUDED" = isPro
             ? "INCLUDED"

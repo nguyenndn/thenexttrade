@@ -1,5 +1,8 @@
 import { Bot, SlidersHorizontal, Layers, LucideIcon } from "lucide-react";
-import type { Mt5WebRequestServerEntry } from "@/lib/sync/sync-urls";
+import {
+    getGsnEaWebRequestServers,
+    type Mt5WebRequestServerEntry,
+} from "@/lib/sync/sync-urls";
 
 export interface SystemParameter {
     name: string;
@@ -73,10 +76,7 @@ export interface SystemData {
 export const TRADING_SYSTEMS_DATA: SystemData[] = [
     {
         slug: "goldscalperninja",
-        webRequestServers: [
-            { id: "license-script", role: "MAIN", label: "v3.1 License Script", url: "https://script.google.com" },
-            { id: "license-response", role: "BACKUP", label: "v3.1 License Response", url: "https://script.googleusercontent.com" },
-        ],
+        webRequestServers: getGsnEaWebRequestServers(),
         title: "GoldScalperNinja EA",
         version: "v3.1",
         description:
@@ -494,8 +494,8 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             },
             {
                 step: "02",
-                title: "Authorize the Manual’s License Endpoints",
-                desc: "The v3.1 manual requires Allow WebRequest for https://script.google.com and https://script.googleusercontent.com. Ensure the trading account is licensed. For a newer release, follow the endpoints shown by that release."
+                title: "Allow WebRequest for GSN EA License URLs",
+                desc: "In Tools → Options → Expert Advisors, check Allow WebRequest for listed URL and add both https://script.google.com/ and https://script.googleusercontent.com (required exclusively for GoldScalperNinja EA license verification)."
             },
             {
                 step: "03",
@@ -1431,6 +1431,15 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
 
 export function getSystemBySlug(slug: string): SystemData | undefined {
     const normalized = slug.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (
+        normalized === "goldscalperninja" ||
+        normalized === "goldscalperninjaea" ||
+        normalized === "gsnea"
+    ) {
+        return TRADING_SYSTEMS_DATA.find(
+            (s) => s.slug === "goldscalperninja"
+        );
+    }
     if (normalized === "gsnsnrsystem") {
         return TRADING_SYSTEMS_DATA.find((s) => s.slug === "snr-system");
     }

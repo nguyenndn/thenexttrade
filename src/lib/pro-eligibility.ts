@@ -153,6 +153,15 @@ export async function getAccountProEligibility(
         }
     }
 
+    // 2. Pending VipRequest takes precedence over global/user-level grants so
+    // an account awaiting admin IB verification clearly shows "Under Review".
+    const latestVip = account.vipRequests?.[0];
+    if (latestVip?.status === "PENDING") {
+        return buildResult("PENDING_REVIEW", false, {
+            vipRequestId: latestVip.id,
+        });
+    }
+
     // 1c. Active ProEntitlement at true user/global level (manual admin grant)
     const globalEntitlement =
         cachedContext?.globalEntitlement !== undefined
@@ -177,14 +186,6 @@ export async function getAccountProEligibility(
     ) {
         return buildResult("PRO_ACTIVE", true, {
             proEntitlementId: globalEntitlement.id,
-        });
-    }
-
-    // 2. Pending VipRequest
-    const latestVip = account.vipRequests?.[0];
-    if (latestVip?.status === "PENDING") {
-        return buildResult("PENDING_REVIEW", false, {
-            vipRequestId: latestVip.id,
         });
     }
 

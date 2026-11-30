@@ -26,6 +26,12 @@ import {
 } from "@/lib/ea/github-license-sync.server";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
 import type { LicenseGitHubSyncOutcome } from "@/lib/ea/license-github-sync-outbox.server";
+import {
+    DEFAULT_GSN_SHEET_START_DAY,
+    formatSheetExpiryDate,
+    resolveSheetAccountType,
+    syncAllLicensesToGsnSheet,
+} from "@/lib/ea/gsn-sheet-license-sync.server";
 import { generateApiKey } from "@/lib/utils/api-key";
 import { filterAccountsByBroker } from "@/lib/trading-account-identity";
 import {
@@ -40,6 +46,9 @@ export type LicenseMutationResult = {
     githubSynced?: boolean;
     githubSkipped?: boolean;
     githubError?: string;
+    sheetSynced?: boolean;
+    sheetSkipped?: boolean;
+    sheetError?: string;
     syncWarning?: string;
     syncJobId?: string;
     error?: string;
@@ -63,6 +72,13 @@ function syncFields(outcome: LicenseGitHubSyncOutcome) {
         githubSynced: outcome.githubSynced,
         githubSkipped: outcome.githubSkipped,
         ...(outcome.githubError ? { githubError: outcome.githubError } : {}),
+        ...(outcome.sheetSynced !== undefined
+            ? { sheetSynced: outcome.sheetSynced }
+            : {}),
+        ...(outcome.sheetSkipped !== undefined
+            ? { sheetSkipped: outcome.sheetSkipped }
+            : {}),
+        ...(outcome.sheetError ? { sheetError: outcome.sheetError } : {}),
         ...(outcome.syncJobId ? { syncJobId: outcome.syncJobId } : {}),
     };
 }
@@ -185,71 +201,123 @@ export async function approveAccount(
             };
         }
 
-        const { licenseKey } = await prisma.$transaction(
-            async (tx) => {
-                await tx.eALicense.update({
-                    where: { id: accountId },
-                    data: {
-                        status: AccountStatus.APPROVED,
-                        isVerified: true,
-                        verifiedAt: new Date(),
-                        approvedBy: user.id,
-                        approvedAt: new Date(),
-                        startDate: new Date(),
-                        expiryDate:
-                            data.expiryDate ||
-                            new Date("2040-12-31T23:59:59.000Z"),
-                        note: data.note,
-                        rejectedBy: null,
-                        rejectedAt: null,
-                        rejectReason: null,
-                    },
-                });
+        const effectiveExpiryDate = validated.data.expiryDate ?? null;
 
-                const ensured = await ensureTradingAccountLicenseKey(
-                    {
-                        userId: license.userId,
-                        broker: license.broker,
-                        accountNumber: license.accountNumber,
-                        isApproved: true,
-                        approvedBy: user.id,
-                    },
-                    tx
-                );
-
-                await tx.notification.create({
-                    data: {
-                        userId: license.userId,
-                        type: NotificationType.LICENSE_APPROVED,
-                        title: "EA License Approved",
-                        message: `Account #${license.accountNumber} (${license.broker}) has been verified under our IB. Your License Key (${ensured.licenseKey}) is now ready on Trading Systems.`,
-                        priority: NotificationPriority.HIGH,
-                        link: NOTIFICATION_ROUTES.EA_DASHBOARD,
-                    },
-                });
-
-                await tx.auditLog.create({
-                    data: {
-                        adminId: user.id,
-                        action: "LICENSE_APPROVED",
-                        targetType: "EALicense",
-                        targetId: accountId,
-                        details: {
-                            accountNumber: license.accountNumber,
-                            broker: license.broker,
-                            expiry: data.expiryDate,
-                            licenseKeyMasked: `${ensured.licenseKey.slice(0, 8)}-****-${ensured.licenseKey.slice(-4)}`,
+        const { licenseKey, resolvedAccountType } =
+            await prisma.$transaction(
+                async (tx) => {
+                    const now = new Date();
+                    const candidates = await tx.tradingAccount.findMany({
+                        where: {
+                            userId: license.userId,
+                            accountNumber: license.accountNumber.trim(),
                         },
-                    },
-                });
+                        select: {
+                            id: true,
+                            broker: true,
+                            accountType: true,
+                            server: true,
+                        },
+                    });
+                    const matchedTa = filterAccountsByBroker(
+                        candidates,
+                        license.broker
+                    )[0];
+                    const sheetAcctType = resolveSheetAccountType({
+                        explicitType: validated.data.accountType,
+                        accountType: matchedTa?.accountType,
+                        server: matchedTa?.server,
+                        broker: license.broker,
+                    });
 
-                return ensured;
-            },
-            { maxWait: 10_000, timeout: 20_000 }
-        );
+                    await tx.eALicense.update({
+                        where: { id: accountId },
+                        data: {
+                            status: AccountStatus.APPROVED,
+                            isVerified: true,
+                            verifiedAt: now,
+                            approvedBy: user.id,
+                            approvedAt: now,
+                            startDate: now,
+                            expiryDate: effectiveExpiryDate,
+                            note: data.note,
+                            rejectedBy: null,
+                            rejectedAt: null,
+                            rejectReason: null,
+                        },
+                    });
+
+                    const ensured = await ensureTradingAccountLicenseKey(
+                        {
+                            userId: license.userId,
+                            broker: license.broker,
+                            accountNumber: license.accountNumber,
+                            accountType: sheetAcctType,
+                            isApproved: true,
+                            approvedBy: user.id,
+                        },
+                        tx
+                    );
+
+                    if (
+                        validated.data.accountType &&
+                        matchedTa &&
+                        matchedTa.accountType !== validated.data.accountType
+                    ) {
+                        await tx.tradingAccount.update({
+                            where: { id: matchedTa.id },
+                            data: { accountType: validated.data.accountType },
+                        });
+                    }
+
+                    await tx.notification.create({
+                        data: {
+                            userId: license.userId,
+                            type: NotificationType.LICENSE_APPROVED,
+                            title: "EA License Approved",
+                            message: `Account #${license.accountNumber} (${license.broker}) has been verified under our IB. Your License Key (${ensured.licenseKey}) is now ready on Trading Systems.`,
+                            priority: NotificationPriority.HIGH,
+                            link: NOTIFICATION_ROUTES.EA_DASHBOARD,
+                        },
+                    });
+
+                    await tx.auditLog.create({
+                        data: {
+                            adminId: user.id,
+                            action: "LICENSE_APPROVED",
+                            targetType: "EALicense",
+                            targetId: accountId,
+                            details: {
+                                accountNumber: license.accountNumber,
+                                broker: license.broker,
+                                accountType: sheetAcctType,
+                                expiry: effectiveExpiryDate,
+                                licenseKeyMasked: `${ensured.licenseKey.slice(0, 8)}-****-${ensured.licenseKey.slice(-4)}`,
+                            },
+                        },
+                    });
+
+                    return {
+                        licenseKey: ensured.licenseKey,
+                        resolvedAccountType: sheetAcctType,
+                    };
+                },
+                { maxWait: 10_000, timeout: 20_000 }
+            );
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("approve", accountId),
+            sheetOp: {
+                type: "upsert",
+                accountNumber: license.accountNumber.trim(),
+                accountType: resolvedAccountType,
+                status: true,
+                startDay: DEFAULT_GSN_SHEET_START_DAY,
+                expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
+                note: validated.data.note?.trim() || "Approved via TheNextTrade",
+                name: license.user?.name || license.user?.email || "Trader",
+                broker: license.broker,
+            },
         });
 
         // ─── Dispatch EA License Delivery Email (Non-blocking) ───
@@ -404,6 +472,11 @@ export async function rejectAccount(
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("reject", accountId),
+            sheetOp: {
+                type: "revoke",
+                accountNumber: license.accountNumber.trim(),
+                note: `Rejected: ${data.reason}`,
+            },
         });
 
         revalidatePath("/admin/trading-systems");
@@ -481,7 +554,7 @@ export async function deleteLicense(
                         .filter(
                             (a) =>
                                 a.ibAttributionSource ===
-                                    "EA_LICENSE_APPROVED" &&
+                                "EA_LICENSE_APPROVED" &&
                                 (a.totalTrades ?? 0) === 0 &&
                                 (a._count?.journalEntries ?? 0) === 0
                         )
@@ -548,6 +621,11 @@ export async function deleteLicense(
             eventKey: buildSyncEventKey("delete", accountId),
             removedAccountNumber: license.accountNumber,
             removedBroker: license.broker,
+            sheetOp: {
+                type: "revoke",
+                accountNumber: license.accountNumber.trim(),
+                note: "License deleted by Admin",
+            },
         });
 
         revalidatePath("/admin/trading-systems");
@@ -572,32 +650,44 @@ export async function syncAllLicensesToGitHub() {
             return { success: false, error: ErrorCode.NOT_ADMIN };
         }
 
-        const result = await syncLicensesToGitHubBackup();
+        const [result, sheetResult] = await Promise.all([
+            syncLicensesToGitHubBackup(),
+            syncAllLicensesToGsnSheet(),
+        ]);
 
-        if (result.skipped) {
+        if (result.skipped && sheetResult.skipped) {
             return {
                 success: false,
                 githubSynced: false,
                 githubSkipped: true,
+                sheetSynced: false,
+                sheetSkipped: true,
                 error:
                     result.error ||
                     "GITHUB_TOKEN is not configured (GitHub backup sync skipped).",
             };
         }
 
-        if (!result.success) {
+        if (!result.success && !sheetResult.synced) {
             return {
                 success: false,
                 githubSynced: false,
-                githubSkipped: false,
-                error: result.error || "Failed to sync to GitHub backup",
+                githubSkipped: Boolean(result.skipped),
+                sheetSynced: false,
+                sheetSkipped: Boolean(sheetResult.skipped),
+                sheetError: sheetResult.error,
+                error: result.error || sheetResult.error || "Failed to sync license backups",
             };
         }
 
         return {
             success: true,
-            githubSynced: true,
-            githubSkipped: false,
+            githubSynced: Boolean(result.synced),
+            githubSkipped: Boolean(result.skipped),
+            githubError: result.error,
+            sheetSynced: Boolean(sheetResult.synced),
+            sheetSkipped: Boolean(sheetResult.skipped),
+            sheetError: sheetResult.error,
             totalActiveAccounts: result.totalActiveAccounts ?? 0,
             commitSha: result.commitSha,
         };
@@ -694,6 +784,11 @@ export async function suspendLicense(
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("suspend", accountId),
+            sheetOp: {
+                type: "revoke",
+                accountNumber: license.accountNumber.trim(),
+                note: suspendNote,
+            },
         });
 
         revalidatePath("/admin/trading-systems");
@@ -725,54 +820,113 @@ export async function reactivateLicense(
             return { success: false, error: ErrorCode.ACCOUNT_NOT_FOUND };
         }
 
-        const { licenseKey } = await prisma.$transaction(
-            async (tx) => {
-                await tx.eALicense.update({
-                    where: { id: accountId },
-                    data: {
-                        status: AccountStatus.APPROVED,
-                        isVerified: true,
-                        verifiedAt: new Date(),
-                        approvedBy: user.id,
-                        approvedAt: new Date(),
-                        rejectedBy: null,
-                        rejectedAt: null,
-                        rejectReason: null,
-                    },
-                });
-
-                const ensured = await ensureTradingAccountLicenseKey(
-                    {
-                        userId: license.userId,
-                        broker: license.broker,
-                        accountNumber: license.accountNumber,
-                        isApproved: true,
-                        approvedBy: user.id,
-                    },
-                    tx
-                );
-
-                await tx.auditLog.create({
-                    data: {
-                        adminId: user.id,
-                        action: "LICENSE_REACTIVATED",
-                        targetType: "EALicense",
-                        targetId: accountId,
-                        details: {
-                            accountNumber: license.accountNumber,
-                            broker: license.broker,
-                            licenseKeyMasked: `${ensured.licenseKey.slice(0, 8)}-****-${ensured.licenseKey.slice(-4)}`,
+        const { licenseKey, resolvedAccountType } =
+            await prisma.$transaction(
+                async (tx) => {
+                    const now = new Date();
+                    const candidates = await tx.tradingAccount.findMany({
+                        where: {
+                            userId: license.userId,
+                            accountNumber: license.accountNumber.trim(),
                         },
-                    },
-                });
+                        select: {
+                            id: true,
+                            broker: true,
+                            accountType: true,
+                            server: true,
+                        },
+                    });
+                    const matchedTa = filterAccountsByBroker(
+                        candidates,
+                        license.broker
+                    )[0];
+                    const sheetAcctType = resolveSheetAccountType({
+                        accountType: matchedTa?.accountType,
+                        server: matchedTa?.server,
+                        broker: license.broker,
+                    });
 
-                return ensured;
-            },
-            { maxWait: 10_000, timeout: 20_000 }
-        );
+                    await tx.eALicense.update({
+                        where: { id: accountId },
+                        data: {
+                            status: AccountStatus.APPROVED,
+                            isVerified: true,
+                            verifiedAt: now,
+                            approvedBy: user.id,
+                            approvedAt: now,
+                            rejectedBy: null,
+                            rejectedAt: null,
+                            rejectReason: null,
+                        },
+                    });
+
+                    const ensured = await ensureTradingAccountLicenseKey(
+                        {
+                            userId: license.userId,
+                            broker: license.broker,
+                            accountNumber: license.accountNumber,
+                            accountType: sheetAcctType,
+                            isApproved: true,
+                            approvedBy: user.id,
+                        },
+                        tx
+                    );
+
+                    await tx.auditLog.create({
+                        data: {
+                            adminId: user.id,
+                            action: "LICENSE_REACTIVATED",
+                            targetType: "EALicense",
+                            targetId: accountId,
+                            details: {
+                                accountNumber: license.accountNumber,
+                                broker: license.broker,
+                                accountType: sheetAcctType,
+                                licenseKeyMasked: `${ensured.licenseKey.slice(0, 8)}-****-${ensured.licenseKey.slice(-4)}`,
+                            },
+                        },
+                    });
+
+                    return {
+                        licenseKey: ensured.licenseKey,
+                        resolvedAccountType: sheetAcctType,
+                    };
+                },
+                { maxWait: 10_000, timeout: 20_000 }
+            );
+
+        let ownerLabel = "Trader";
+        const userDelegate = (
+            prisma as unknown as {
+                user?: {
+                    findUnique?: (args: {
+                        where: { id: string };
+                        select: { name: true; email: true };
+                    }) => Promise<{ name: string | null; email: string | null } | null>;
+                };
+            }
+        ).user;
+        if (typeof userDelegate?.findUnique === "function") {
+            const ownerUser = await userDelegate.findUnique({
+                where: { id: license.userId },
+                select: { name: true, email: true },
+            });
+            ownerLabel = ownerUser?.name || ownerUser?.email || "Trader";
+        }
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("reactivate", accountId),
+            sheetOp: {
+                type: "upsert",
+                accountNumber: license.accountNumber.trim(),
+                accountType: resolvedAccountType,
+                status: true,
+                startDay: DEFAULT_GSN_SHEET_START_DAY,
+                expiryDate: formatSheetExpiryDate(license.expiryDate),
+                note: license.note?.trim() || "Reactivated via Admin",
+                name: ownerLabel,
+                broker: license.broker,
+            },
         });
 
         revalidatePath("/admin/trading-systems");
@@ -888,10 +1042,16 @@ export async function adminIssueLicense(
             };
         }
 
-        const { userEmail, broker, accountNumber, expiryDate, note } =
-            validated.data;
-        const effectiveExpiryDate =
-            expiryDate || new Date("2040-12-31T23:59:59.000Z");
+        const {
+            userEmail,
+            broker,
+            accountNumber,
+            accountType,
+            expiryDate,
+            note,
+        } = validated.data;
+        const resolvedAccountType = accountType === "DEMO" ? "DEMO" : "REAL";
+        const effectiveExpiryDate = expiryDate ?? null;
 
         const targetUser = await prisma.user.findFirst({
             where: {
@@ -972,11 +1132,23 @@ export async function adminIssueLicense(
                         userId: targetUser.id,
                         broker,
                         accountNumber,
+                        accountType: resolvedAccountType,
                         isApproved: true,
                         approvedBy: adminUser.id,
                     },
                     tx
                 );
+
+                if (accountType) {
+                    await tx.tradingAccount.updateMany({
+                        where: {
+                            id: ensured.tradingAccountId,
+                        },
+                        data: {
+                            accountType: resolvedAccountType,
+                        },
+                    });
+                }
 
                 await tx.notification.create({
                     data: {
@@ -999,6 +1171,7 @@ export async function adminIssueLicense(
                             targetUserEmail: targetUser.email,
                             accountNumber,
                             broker,
+                            accountType: resolvedAccountType,
                             licenseKeyMasked: `${ensured.licenseKey.slice(0, 8)}-****-${ensured.licenseKey.slice(-4)}`,
                         },
                     },
@@ -1014,6 +1187,17 @@ export async function adminIssueLicense(
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("issue", licenseId),
+            sheetOp: {
+                type: "upsert",
+                accountNumber: accountNumber.trim(),
+                accountType: resolvedAccountType,
+                status: true,
+                startDay: DEFAULT_GSN_SHEET_START_DAY,
+                expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
+                note: note?.trim() || "Granted by Admin",
+                name: targetUser.name || targetUser.email || "Trader",
+                broker,
+            },
         });
 
         revalidatePath("/admin/trading-systems");

@@ -8,6 +8,7 @@ import {
     Loader2,
     KeyRound,
     ChevronDown,
+    Calendar as CalendarIcon,
 } from "lucide-react";
 
 import {
@@ -56,22 +57,29 @@ export function IssueLicenseModal({
         resolver: zodResolver(adminCreateLicenseSchema),
         defaultValues: {
             broker: defaultBroker,
+            accountType: "REAL",
         },
     });
 
     const selectedBroker = watch("broker") || defaultBroker;
+    const selectedAccountType = watch("accountType") || "REAL";
 
     const onSubmit = async (data: AdminCreateLicenseInput) => {
         setIsSubmitting(true);
         try {
             const result = await adminIssueLicense({
                 ...data,
-                expiryDate: new Date("2040-12-31T23:59:59.000Z"),
+                accountType: data.accountType || "REAL",
             });
             if (result.success) {
                 toast.success(
                     `License granted for #${data.accountNumber}. Key: ${result.licenseKey}`
                 );
+                if (result.sheetSynced) {
+                    toast.success("Google Sheet GoldScalperNinja_EA updated.");
+                } else if (result.sheetError) {
+                    toast.warning(`Google Sheet sync queued: ${result.sheetError}`);
+                }
                 if (result.githubSynced) {
                     toast.success("GitHub backup updated.");
                 } else if (result.githubSkipped) {
@@ -87,7 +95,7 @@ export function IssueLicenseModal({
                 } else {
                     toast.warning("GitHub backup not updated.");
                 }
-                reset({ broker: defaultBroker });
+                reset({ broker: defaultBroker, accountType: "REAL" });
                 onClose();
             } else {
                 toast.error(result.error || "Failed to grant license");
@@ -187,6 +195,66 @@ export function IssueLicenseModal({
                         <p className="text-xs text-gray-500 dark:text-gray-400">
                             Digits only. The License Key will lock strictly 1-to-1
                             with this account number.
+                        </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                            Account Environment (Google Sheet Section)
+                        </label>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    className="w-full justify-between rounded-lg h-10 bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-sm font-medium text-gray-800 dark:text-white"
+                                >
+                                    <span>
+                                        {selectedAccountType === "DEMO"
+                                            ? "DEMO — Trial / Demo Account (Top DEMO section)"
+                                            : "REAL — Live IB Account (Bottom REAL section)"}
+                                    </span>
+                                    <ChevronDown
+                                        size={14}
+                                        className="text-gray-500"
+                                    />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent className="w-80">
+                                <DropdownMenuItem
+                                    onClick={() =>
+                                        setValue("accountType", "REAL", {
+                                            shouldValidate: true,
+                                        })
+                                    }
+                                >
+                                    REAL — Live IB Account (Bottom REAL section)
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                    onClick={() =>
+                                        setValue("accountType", "DEMO", {
+                                            shouldValidate: true,
+                                        })
+                                    }
+                                >
+                                    DEMO — Trial / Demo Account (Top DEMO section)
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
+
+                    <div className="space-y-1.5">
+                        <PremiumInput
+                            label="Expiry Date (Optional)"
+                            type="date"
+                            {...register("expiryDate", {
+                                setValueAs: (v) =>
+                                    v ? new Date(v) : undefined,
+                            })}
+                            icon={CalendarIcon}
+                        />
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Leave blank for Lifetime IB (column EXPIRY DATE stays blank on Sheet).
                         </p>
                     </div>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, Server, ShieldCheck } from "lucide-react";
+import { Bot, Check, Copy, Server, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,7 @@ export function Mt5WebRequestUrlList({
         <div className={cn("space-y-2", className)}>
             {servers.map((entry) => {
                 const isMain = entry.role === "MAIN";
+                const isGsnEa = entry.role === "GSN_EA";
                 const isCopied = copiedId === entry.id;
 
                 return (
@@ -46,7 +47,9 @@ export function Mt5WebRequestUrlList({
                                 : "px-2.5 py-2 sm:px-3 sm:py-2.5",
                             isMain
                                 ? "bg-amber-500/[0.05] dark:bg-gold/[0.06] border-amber-500/25 dark:border-gold/25"
-                                : "bg-white dark:bg-[#151925] border-dashboard dark:border-white/10"
+                                : isGsnEa
+                                  ? "bg-amber-500/[0.04] dark:bg-gold/[0.05] border-amber-500/25 dark:border-gold/25"
+                                  : "bg-white dark:bg-[#151925] border-dashboard dark:border-white/10"
                         )}
                     >
                         <div className="min-w-0 flex-1">
@@ -54,6 +57,11 @@ export function Mt5WebRequestUrlList({
                                 <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                                     {isMain ? (
                                         <Server
+                                            size={12}
+                                            className="text-amber-600 dark:text-gold shrink-0"
+                                        />
+                                    ) : isGsnEa ? (
+                                        <Bot
                                             size={12}
                                             className="text-amber-600 dark:text-gold shrink-0"
                                         />
@@ -66,12 +74,16 @@ export function Mt5WebRequestUrlList({
                                     <span
                                         className={cn(
                                             "text-[10px] font-bold uppercase tracking-wider",
-                                            isMain
+                                            isMain || isGsnEa
                                                 ? "text-amber-700 dark:text-gold"
                                                 : "text-emerald-600 dark:text-emerald-400"
                                         )}
                                     >
-                                        {isMain ? "Main Server" : "Backup Server"}
+                                        {isMain
+                                            ? "Main Server"
+                                            : isGsnEa
+                                              ? "GSN EA Only"
+                                              : "Backup Server"}
                                     </span>
                                     <span className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
                                         · {entry.label.replace(/^(Main Server|Backup Server \d+)\s*/, "")}

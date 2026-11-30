@@ -26,7 +26,7 @@ export function buttonVariants({
         primary:
             "bg-gold hover:bg-amber-600 text-white font-bold shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/30 focus-visible:ring-gold/50",
         gold:
-            "bg-gold hover:bg-amber-600 text-white font-bold shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/30 focus-visible:ring-gold/50 disabled:bg-none disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-white/5 dark:disabled:text-gray-500 disabled:shadow-none disabled:opacity-100",
+            "bg-gold hover:bg-amber-600 text-white font-bold shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/30 focus-visible:ring-gold/50 disabled:bg-none disabled:bg-gray-200/90 disabled:border-gray-300/80 disabled:text-gray-500 dark:disabled:bg-white/[0.08] dark:disabled:border-white/10 dark:disabled:text-gray-400 disabled:shadow-none disabled:opacity-100",
         secondary:
             "bg-[#2F80ED] hover:bg-[#2563EB] text-white shadow-lg shadow-blue-500/30",
         accent: "bg-cyan-500 hover:bg-cyan-600 text-white shadow-lg shadow-cyan-500/30",

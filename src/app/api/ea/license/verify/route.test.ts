@@ -352,10 +352,99 @@ describe("POST /api/ea/license/verify & GitHub CSV Backup", () => {
 
             expect(res.status).toBe(200);
             expect(json.valid).toBe(true);
-            expect(json.code).toBe("DEMO_AUTHORIZED");
+            expect(json.code).toBe("LICENSE_VALID");
             expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
         }
     );
+
+    it("rejects unapproved DEMO accounts until Admin explicitly approves them", async () => {
+        vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue({
+            id: "ta-demo-pending",
+            userId: "user-1",
+            accountNumber: "8880001",
+            broker: "Exness",
+            server: "Exness-MT5Trial",
+            accountType: "DEMO",
+            platform: "MT5",
+            ibAttribution: "UNVERIFIED",
+            proEntitlement: null,
+        } as never);
+
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-demo-pending",
+                userId: "user-1",
+                accountNumber: "8880001",
+                broker: "Exness",
+                status: "PENDING",
+                startDate: null,
+                expiryDate: null,
+            } as never,
+        ]);
+
+        const req = new NextRequest(
+            "http://localhost:3500/api/ea/license/verify",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-License-Key": "TNT-DEMO-PEND-0001",
+                },
+                body: JSON.stringify({
+                    accountNumber: "8880001",
+                    broker: "Exness",
+                    server: "Exness-MT5Trial",
+                    accountTradeMode: 0,
+                }),
+            }
+        );
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(403);
+        expect(json.valid).toBe(false);
+        expect(json.state).toBe("REVOKED");
+        expect(json.code).toBe("ACCOUNT_NOT_APPROVED_UNDER_IB");
+    });
+
+    it("rejects mismatched License Key even on DEMO accounts (strict 1-to-1 binding)", async () => {
+        vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue({
+            id: "ta-demo-other",
+            userId: "user-1",
+            accountNumber: "8880001",
+            broker: "Exness",
+            server: "Exness-MT5Trial",
+            accountType: "DEMO",
+            platform: "MT5",
+            ibAttribution: "VERIFIED",
+            proEntitlement: null,
+        } as never);
+
+        const req = new NextRequest(
+            "http://localhost:3500/api/ea/license/verify",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-License-Key": "TNT-DEMO-OTHR-0002",
+                },
+                body: JSON.stringify({
+                    accountNumber: "8889999",
+                    broker: "Exness",
+                    server: "Exness-MT5Trial",
+                    accountTradeMode: 0,
+                }),
+            }
+        );
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(403);
+        expect(json.valid).toBe(false);
+        expect(json.code).toBe("ACCOUNT_MISMATCH");
+    });
 
     it("preserves existing VIP rows when parsing and serializing GitHub accounts.csv", () => {
         const sampleCsv = [

@@ -46,6 +46,7 @@ import {
     convertToUsdEquivalent,
     normalizeCurrencyCode,
 } from "@/lib/utils/cent-account";
+import { isAccountIncludedInTotalBalance } from "@/lib/trading-account-status";
 
 // ─── Write-path throttling ──────────────────────────────────────────────
 // Signal persistence, milestone checks and coach notifications are
@@ -399,7 +400,21 @@ export async function getEmptyDashboardData(
               }),
         prisma.tradingAccount.findMany({
             where: accountId ? { id: accountId, userId } : { userId },
-            select: { balance: true, currency: true, server: true },
+            select: {
+                balance: true,
+                currency: true,
+                server: true,
+                lastSync: true,
+                lastHeartbeat: true,
+                appLastHeartbeat: true,
+                syncSource: true,
+                proEntitlement: { select: { status: true } },
+                vipRequests: {
+                    select: { status: true },
+                    orderBy: { createdAt: "desc" as const },
+                    take: 1,
+                },
+            },
         }),
         getTraderGrowthViewModel(userId, accountId),
     ]);
@@ -430,8 +445,11 @@ export async function getEmptyDashboardData(
                     selectedAccount[0].server
                 )
               : "USD");
+    const includedEmptyAccounts = selectedAccount.filter(
+        isAccountIncludedInTotalBalance
+    );
     const emptyTotalBalance = !accountId
-        ? selectedAccount.reduce(
+        ? includedEmptyAccounts.reduce(
               (sum, acc) =>
                   sum +
                   convertToUsdEquivalent(
@@ -441,7 +459,10 @@ export async function getEmptyDashboardData(
                   ),
               0
           )
-        : selectedAccount.reduce((sum, acc) => sum + (acc.balance || 0), 0);
+        : includedEmptyAccounts.reduce(
+              (sum, acc) => sum + (acc.balance || 0),
+              0
+          );
 
     return {
         userName: userData?.name || "Trader",
@@ -722,7 +743,21 @@ export async function getFullDashboardData(
             userDataPromise,
             prisma.tradingAccount.findMany({
                 where: accountFilter,
-                select: { balance: true, currency: true, server: true },
+                select: {
+                    balance: true,
+                    currency: true,
+                    server: true,
+                    lastSync: true,
+                    lastHeartbeat: true,
+                    appLastHeartbeat: true,
+                    syncSource: true,
+                    proEntitlement: { select: { status: true } },
+                    vipRequests: {
+                        select: { status: true },
+                        orderBy: { createdAt: "desc" as const },
+                        take: 1,
+                    },
+                },
             }),
             prisma.journalEntry.findMany({
                 where: {
@@ -824,8 +859,9 @@ export async function getFullDashboardData(
             : accounts.length > 0
               ? normalizeCurrencyCode(accounts[0].currency, accounts[0].server)
               : "USD");
+    const includedAccounts = accounts.filter(isAccountIncludedInTotalBalance);
     const totalBalance = !accountId
-        ? accounts.reduce(
+        ? includedAccounts.reduce(
               (sum, acc) =>
                   sum +
                   convertToUsdEquivalent(
@@ -835,7 +871,10 @@ export async function getFullDashboardData(
                   ),
               0
           )
-        : accounts.reduce((sum, acc) => sum + (acc.balance || 0), 0);
+        : includedAccounts.reduce(
+              (sum, acc) => sum + (acc.balance || 0),
+              0
+          );
 
     // Chart data
     const chartData = await buildChartData(

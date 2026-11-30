@@ -29,26 +29,42 @@ type GitHubOutcome = {
     githubSynced?: boolean;
     githubSkipped?: boolean;
     githubError?: string;
+    sheetSynced?: boolean;
+    sheetSkipped?: boolean;
+    sheetError?: string;
     syncJobId?: string;
 };
 
 /**
- * Describes what actually happened to the GitHub backup. Never claim the
- * backup was updated when the sync was skipped or queued for retry.
+ * Describes what actually happened to the GitHub backup & Google Sheet sync.
+ * Never claim a target was updated when the sync was skipped or queued for retry.
  */
 function githubOutcomeNote(res: GitHubOutcome): string {
-    if (res.githubSynced) return "GitHub backup updated.";
-    if (res.githubSkipped) {
-        return res.syncJobId
-            ? "GitHub backup skipped (GITHUB_TOKEN missing); retry queued."
-            : "GitHub backup skipped (GITHUB_TOKEN missing).";
+    const parts: string[] = [];
+    if (res.githubSynced) parts.push("GitHub backup updated.");
+    else if (res.githubSkipped) {
+        parts.push(
+            res.syncJobId
+                ? "GitHub backup skipped (GITHUB_TOKEN missing); retry queued."
+                : "GitHub backup skipped (GITHUB_TOKEN missing)."
+        );
+    } else if (res.syncJobId) {
+        parts.push(`GitHub backup failed; retry queued. ${res.githubError ?? ""}`.trim());
+    } else {
+        parts.push(
+            res.githubError
+                ? `GitHub backup not updated: ${res.githubError}`
+                : "GitHub backup not updated."
+        );
     }
-    if (res.syncJobId) {
-        return `GitHub backup failed; retry queued. ${res.githubError ?? ""}`.trim();
+
+    if (res.sheetSynced) {
+        parts.push("Google Sheet updated.");
+    } else if (res.sheetError && !res.sheetSkipped) {
+        parts.push(`Google Sheet failed (${res.sheetError}).`);
     }
-    return res.githubError
-        ? `GitHub backup not updated: ${res.githubError}`
-        : "GitHub backup not updated.";
+
+    return parts.join(" ");
 }
 
 function notifyLicenseMutation(message: string, res: GitHubOutcome) {
@@ -156,14 +172,20 @@ export function AccountsTable({
         try {
             const res = await syncAllLicensesToGitHub();
             if (res.success) {
+                const syncedTargets = [
+                    res.githubSynced ? `${res.totalActiveAccounts} active on GitHub` : null,
+                    res.sheetSynced ? "Google Sheet updated" : null,
+                ].filter(Boolean);
                 toast.success(
-                    `Synced ${res.totalActiveAccounts} active accounts to GitHub backup (accounts.csv)`
+                    syncedTargets.length > 0
+                        ? `License sync completed (${syncedTargets.join(" • ")}).`
+                        : "License sync completed."
                 );
             } else {
-                toast.error(res.error || "Failed to sync to GitHub");
+                toast.error(res.error || "Failed to sync license backups");
             }
         } catch {
-            toast.error("Failed to sync to GitHub backup");
+            toast.error("Failed to sync license backups");
         } finally {
             setIsSyncingGitHub(false);
         }
@@ -479,9 +501,28 @@ export function AccountsTable({
                                                     />
                                                 </div>
                                                 <div>
-                                                    <p className="font-bold text-gray-900 dark:text-white tabular-nums group-hover:text-primary transition-colors">
-                                                        #{license.accountNumber}
-                                                    </p>
+                                                    <div className="flex items-center gap-1.5">
+                                                        <p className="font-bold text-gray-900 dark:text-white tabular-nums group-hover:text-primary transition-colors">
+                                                            #{license.accountNumber}
+                                                        </p>
+                                                        {license.accountType && (
+                                                            <span
+                                                                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                                                                    license.accountType
+                                                                        .toUpperCase()
+                                                                        .includes("DEMO")
+                                                                        ? "bg-amber-500/10 text-amber-600 dark:text-gold border-amber-500/20"
+                                                                        : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                                                }`}
+                                                            >
+                                                                {license.accountType
+                                                                    .toUpperCase()
+                                                                    .includes("DEMO")
+                                                                    ? "DEMO"
+                                                                    : "REAL"}
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
                                                         {license.broker.replace(
                                                             "_",

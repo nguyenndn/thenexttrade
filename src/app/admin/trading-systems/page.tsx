@@ -141,20 +141,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                             },
                         },
                     },
-                    {
-                        user: {
-                            proEntitlements: {
-                                some: {
-                                    tradingAccountId: null,
-                                    status: { in: ["ACTIVE", "GRACE"] },
-                                    OR: [
-                                        { expiresAt: null },
-                                        { expiresAt: { gte: now } },
-                                    ],
-                                },
-                            },
-                        },
-                    },
                 ],
             },
             include: {
@@ -165,22 +151,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                         email: true,
                         image: true,
                         createdAt: true,
-                        proEntitlements: {
-                            where: {
-                                tradingAccountId: null,
-                                status: { in: ["ACTIVE", "GRACE"] },
-                                OR: [
-                                    { expiresAt: null },
-                                    { expiresAt: { gte: now } },
-                                ],
-                            },
-                            select: {
-                                startsAt: true,
-                                expiresAt: true,
-                            },
-                            orderBy: { createdAt: "desc" },
-                            take: 1,
-                        },
                     },
                 },
                 proEntitlement: {
@@ -300,14 +270,12 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
         if (seenLicenseKeys.has(key)) continue;
         seenLicenseKeys.add(key);
 
-        const globalPro = vta.user?.proEntitlements?.[0];
         const effectiveStartsAt =
             vta.proEntitlement?.startsAt ||
-            globalPro?.startsAt ||
             vta.ibAttributionAt ||
             vta.createdAt;
         const effectiveExpiresAt =
-            vta.proEntitlement?.expiresAt || globalPro?.expiresAt || null;
+            vta.proEntitlement?.expiresAt || null;
         const sourceNote =
             vta.ibAttribution === "CONFIRMED" || vta.ibAttribution === "VERIFIED"
                 ? "IB Verified Account"

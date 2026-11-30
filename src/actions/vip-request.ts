@@ -269,18 +269,36 @@ export async function approveVipRequest(requestId: string) {
         });
         });
 
-        // Also ensure EALicense is APPROVED + LicenseKey exists + sync to GitHub Backup
+        // Also ensure EALicense is APPROVED + LicenseKey exists + sync to GitHub & Google Sheet
         try {
+            const { ensureTradingAccountLicenseKey } = await import(
+                "@/lib/ea/github-license-sync.server"
+            );
+            const { syncLicenseBackupOrQueue } = await import(
+                "@/lib/ea/license-github-sync-outbox.server"
+            );
             const {
-                ensureTradingAccountLicenseKey,
-                syncLicensesToGitHubBackup,
-            } = await import("@/lib/ea/github-license-sync.server");
+                DEFAULT_GSN_SHEET_START_DAY,
+                resolveSheetAccountType,
+            } = await import("@/lib/ea/gsn-sheet-license-sync.server");
             const cleanAccountNum = vipRequest.accountNumber.trim();
             const cleanBrokerName = vipRequest.broker.trim();
+            const linkedTa = accountId
+                ? await prisma.tradingAccount.findUnique({
+                      where: { id: accountId },
+                      select: { accountType: true, server: true },
+                  })
+                : null;
+            const resolvedAcctType = resolveSheetAccountType({
+                accountType: linkedTa?.accountType,
+                server: linkedTa?.server,
+                broker: cleanBrokerName,
+            });
             const ensured = await ensureTradingAccountLicenseKey({
                 userId: vipRequest.userId,
                 broker: cleanBrokerName,
                 accountNumber: cleanAccountNum,
+                accountType: resolvedAcctType,
                 isApproved: true,
                 approvedBy: user.id,
             });
@@ -337,7 +355,22 @@ export async function approveVipRequest(requestId: string) {
                     },
                 });
             }
-            await syncLicensesToGitHubBackup();
+            await syncLicenseBackupOrQueue({
+                eventKey: `license-sync:vip-approve:${requestId}:${Date.now()}`,
+                sheetOp: /^\d{4,20}$/.test(cleanAccountNum)
+                    ? {
+                          type: "upsert",
+                          accountNumber: cleanAccountNum,
+                          accountType: resolvedAcctType,
+                          status: true,
+                          startDay: DEFAULT_GSN_SHEET_START_DAY,
+                          expiryDate: "",
+                          note: "VIP IB Verified via TheNextTrade",
+                          name: vipRequest.fullName || vipRequest.email || "VIP Trader",
+                          broker: cleanBrokerName,
+                      }
+                    : undefined,
+            });
 
             // Dispatch VIP & EA License activation email to the trader (non-blocking)
             const targetEmail = vipRequest.email?.trim();
@@ -644,7 +677,13 @@ export async function grantGracePeriod(
     if (tradingAccountId) {
         const targetAcc = await prisma.tradingAccount.findUnique({
             where: { id: tradingAccountId },
-            select: { broker: true, accountNumber: true },
+            select: {
+                broker: true,
+                accountNumber: true,
+                accountType: true,
+                server: true,
+                user: { select: { name: true, email: true } },
+            },
         });
         const cleanAcct = targetAcc?.accountNumber?.trim() || null;
         const cleanBroker = targetAcc?.broker?.trim() || null;
@@ -937,6 +976,7 @@ export async function revokeProAccess(
         });
 
         // Synchronize EALicense -> SUSPENDED and TradingAccount.ibAttribution -> UNVERIFIED
+        const revokeAccountNumbers: string[] = [];
         if (effectiveTradingAccountId) {
             const targetAcc = await prisma.tradingAccount.findUnique({
                 where: { id: effectiveTradingAccountId },
@@ -947,10 +987,14 @@ export async function revokeProAccess(
                 data: { ibAttribution: "UNVERIFIED" },
             });
             if (targetAcc?.accountNumber) {
+                const cleanNum = targetAcc.accountNumber.trim();
+                if (/^\d{4,20}$/.test(cleanNum)) {
+                    revokeAccountNumbers.push(cleanNum);
+                }
                 await prisma.eALicense.updateMany({
                     where: {
                         userId,
-                        accountNumber: targetAcc.accountNumber.trim(),
+                        accountNumber: cleanNum,
                     },
                     data: {
                         status: "SUSPENDED",
@@ -960,6 +1004,16 @@ export async function revokeProAccess(
                 });
             }
         } else {
+            const userAccounts = await prisma.tradingAccount.findMany({
+                where: { userId, accountNumber: { not: null } },
+                select: { accountNumber: true },
+            });
+            for (const ua of userAccounts) {
+                const cleanNum = ua.accountNumber?.trim();
+                if (cleanNum && /^\d{4,20}$/.test(cleanNum)) {
+                    revokeAccountNumbers.push(cleanNum);
+                }
+            }
             await prisma.tradingAccount.updateMany({
                 where: { userId },
                 data: { ibAttribution: "UNVERIFIED" },
@@ -974,10 +1028,17 @@ export async function revokeProAccess(
             });
         }
 
-        const { syncLicensesToGitHubBackup } = await import(
-            "@/lib/ea/github-license-sync.server"
+        const { syncLicenseBackupOrQueue } = await import(
+            "@/lib/ea/license-github-sync-outbox.server"
         );
-        await syncLicensesToGitHubBackup();
+        await syncLicenseBackupOrQueue({
+            eventKey: `license-sync:vip-revoke:${userId}:${Date.now()}`,
+            sheetOps: revokeAccountNumbers.map((acct) => ({
+                type: "revoke" as const,
+                accountNumber: acct,
+                note: reason || "Pro/VIP access revoked by Admin",
+            })),
+        });
     } catch (err) {
         console.error("Failed to revoke product access during revokeProAccess:", err);
     }
@@ -1023,7 +1084,13 @@ export async function grantManualPro(
     if (tradingAccountId) {
         const targetAcc = await prisma.tradingAccount.findUnique({
             where: { id: tradingAccountId },
-            select: { broker: true, accountNumber: true },
+            select: {
+                broker: true,
+                accountNumber: true,
+                accountType: true,
+                server: true,
+                user: { select: { name: true, email: true } },
+            },
         });
         const cleanAcct = targetAcc?.accountNumber?.trim() || null;
         const cleanBroker = targetAcc?.broker?.trim() || null;
@@ -1076,15 +1143,27 @@ export async function grantManualPro(
                 });
             }
             if (cleanAcct && cleanBroker) {
+                const { ensureTradingAccountLicenseKey } = await import(
+                    "@/lib/ea/github-license-sync.server"
+                );
+                const { syncLicenseBackupOrQueue } = await import(
+                    "@/lib/ea/license-github-sync-outbox.server"
+                );
                 const {
-                    ensureTradingAccountLicenseKey,
-                    syncLicensesToGitHubBackup,
-                } = await import("@/lib/ea/github-license-sync.server");
+                    DEFAULT_GSN_SHEET_START_DAY,
+                    resolveSheetAccountType,
+                } = await import("@/lib/ea/gsn-sheet-license-sync.server");
                 const upperBroker = cleanBroker.toUpperCase();
+                const resolvedAcctType = resolveSheetAccountType({
+                    accountType: targetAcc?.accountType,
+                    server: targetAcc?.server,
+                    broker: cleanBroker,
+                });
                 await ensureTradingAccountLicenseKey({
                     userId,
                     broker: upperBroker,
                     accountNumber: cleanAcct,
+                    accountType: resolvedAcctType,
                     isApproved: true,
                     approvedBy: user.id,
                 });
@@ -1141,7 +1220,25 @@ export async function grantManualPro(
                         },
                     });
                 }
-                await syncLicensesToGitHubBackup();
+                await syncLicenseBackupOrQueue({
+                    eventKey: `license-sync:manual-pro:${tradingAccountId}:${Date.now()}`,
+                    sheetOp: /^\d{4,20}$/.test(cleanAcct)
+                        ? {
+                              type: "upsert",
+                              accountNumber: cleanAcct,
+                              accountType: resolvedAcctType,
+                              status: true,
+                              startDay: DEFAULT_GSN_SHEET_START_DAY,
+                              expiryDate: "",
+                              note: note || "Approved via Manual Admin Pro Grant",
+                              name:
+                                  targetAcc?.user?.name ||
+                                  targetAcc?.user?.email ||
+                                  "VIP Trader",
+                              broker: upperBroker,
+                          }
+                        : undefined,
+                });
             }
         } catch (err) {
             console.error("Non-fatal EA sync error in grantManualPro:", err);

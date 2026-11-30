@@ -36,6 +36,7 @@ import {
     updateTradingAccountLoginNumber,
 } from "@/app/dashboard/trading-systems/actions";
 import { maskSyncApiKey } from "@/lib/utils/api-key";
+import { getGsnEaWebRequestServers } from "@/lib/sync/sync-urls";
 import { Mt5WebRequestUrlList } from "@/components/trading-accounts/Mt5WebRequestUrlList";
 
 export interface AccountLicenseItem {
@@ -45,6 +46,7 @@ export interface AccountLicenseItem {
     accountNumber: string;
     broker: string;
     status: "APPROVED" | "PENDING" | "REJECTED" | "EXPIRED" | "SUSPENDED";
+    isDemo?: boolean;
     licenseKey: string | null;
     maskedLicenseKey?: string | null;
     rejectReason?: string | null;
@@ -57,6 +59,7 @@ export interface SelectableTradingAccount {
     accountNumber: string | null;
     platform: string;
     accountType: string | null;
+    isDemo?: boolean;
     balance: number;
     currency: string;
     licenseStatus:
@@ -76,13 +79,6 @@ interface LicenseAccountsPanelProps {
     productNames?: string[];
 }
 
-function formatProductList(names: string[]): string {
-    if (names.length === 0) return "";
-    if (names.length === 1) return names[0];
-    if (names.length === 2) return `${names[0]} and ${names[1]}`;
-    return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
-}
-
 export function LicenseAccountsPanel({
     items,
     userTradingAccounts = [],
@@ -91,7 +87,6 @@ export function LicenseAccountsPanel({
     productNames = [],
 }: LicenseAccountsPanelProps) {
     const productCount = productNames.length;
-    const formattedProductNames = formatProductList(productNames);
     const [showAddForm, setShowAddForm] = useState(false);
 
     useEffect(() => {
@@ -245,6 +240,7 @@ export function LicenseAccountsPanel({
                     ? await cancelAccountRequest(item.licenseId)
                     : await removeAccount({
                           licenseId: item.licenseId,
+                          tradingAccountId: item.tradingAccountId,
                           accountNumber: item.accountNumber,
                           broker: item.broker,
                       });
@@ -312,17 +308,8 @@ export function LicenseAccountsPanel({
                                     : "1 Account License = Unlocks All MT5 Systems"}
                             </span>
                         </div>
-                        <p className="sm:hidden text-[11px] text-gray-500 dark:text-gray-400 truncate mt-0.5 tabular-nums">
-                            {productCount > 0
-                                ? `1 account license unlocks all ${productCount} MT5 systems`
-                                : "1 account license unlocks all MT5 systems & EAs"}
-                        </p>
-                        <p className="hidden sm:block text-xs text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
-                            Each MT5 trading account verified under our IB
-                            network receives 1 unified License Key that unlocks{" "}
-                            {productCount > 0
-                                ? `all ${productCount} active MT5 systems (${formattedProductNames}).`
-                                : "all active MT5 systems & Expert Advisors."}
+                        <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            Submit your MT5 account for Admin approval to unlock your unified EA License Key.
                         </p>
                     </div>
                 </div>
@@ -377,7 +364,7 @@ export function LicenseAccountsPanel({
                             variant="gold"
                             size="sm"
                             onClick={() => setShowAddForm(true)}
-                            className="rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold !text-white shrink-0 gap-1 sm:gap-1.5"
+                            className="rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold shrink-0 gap-1 sm:gap-1.5"
                         >
                             <Plus size={14} />
                             <span className="sm:hidden">Register</span>
@@ -434,6 +421,21 @@ export function LicenseAccountsPanel({
                         </li>
                     </ol>
                     <Mt5WebRequestUrlList compact />
+
+                    <div className="pt-2.5 border-t border-gold/20 space-y-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-gold border border-amber-500/25">
+                                GoldScalperNinja EA Only
+                            </span>
+                            <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                                Add these 2 URLs exclusively when running GoldScalperNinja EA (not required for other EAs):
+                            </p>
+                        </div>
+                        <Mt5WebRequestUrlList
+                            compact
+                            servers={getGsnEaWebRequestServers()}
+                        />
+                    </div>
                 </div>
             )}
 
@@ -521,6 +523,12 @@ export function LicenseAccountsPanel({
                                 )}
                             </div>
 
+                            {eligibleAccounts.length === 0 && (
+                                <p className="text-xs font-medium text-amber-700 dark:text-amber-300 bg-gold/10 border border-gold/25 rounded-lg px-3 py-2">
+                                    All listed trading accounts already have an active or pending license request.
+                                </p>
+                            )}
+
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 max-h-64 overflow-y-auto pr-1">
                                 {userTradingAccounts.map((acc) => {
                                     const hasAccountNum = Boolean(
@@ -588,6 +596,16 @@ export function LicenseAccountsPanel({
                                                                 ? `#${acc.accountNumber}`
                                                                 : "No Login ID"}
                                                         </span>
+                                                        <span
+                                                            className={cn(
+                                                                "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border tabular-nums",
+                                                                acc.isDemo
+                                                                    ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
+                                                                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                                                            )}
+                                                        >
+                                                            {acc.isDemo ? "DEMO" : "REAL"}
+                                                        </span>
                                                     </div>
                                                     <p className="text-[11px] font-mono tabular-nums text-gray-500 dark:text-gray-400 truncate">
                                                         {acc.broker || "Broker"}{" "}
@@ -638,7 +656,7 @@ export function LicenseAccountsPanel({
                                                                         acc.id
                                                                     )
                                                                 }
-                                                                className="rounded-lg h-7 px-2 text-[10px] font-bold !text-white"
+                                                                className="rounded-lg h-7 px-2 text-[10px] font-bold"
                                                             >
                                                                 {savingAccountNumId ===
                                                                 acc.id
@@ -725,7 +743,7 @@ export function LicenseAccountsPanel({
                                             submitting ||
                                             selectedAccountIds.length === 0
                                         }
-                                        className="flex-1 sm:flex-none rounded-lg font-bold !text-white"
+                                        className="flex-1 sm:flex-none rounded-lg font-bold"
                                     >
                                         {submitting
                                             ? "Submitting..."
@@ -772,6 +790,16 @@ export function LicenseAccountsPanel({
                                         <div className="flex items-center gap-1.5 min-w-0">
                                             <span className="font-mono tabular-nums text-xs font-extrabold text-gray-900 dark:text-white shrink-0">
                                                 #{item.accountNumber}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border shrink-0 tabular-nums",
+                                                    item.isDemo
+                                                        ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
+                                                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                                                )}
+                                            >
+                                                {item.isDemo ? "DEMO" : "REAL"}
                                             </span>
                                             <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-white/[0.06] border border-dashboard dark:border-white/10 text-[10px] font-bold text-gray-600 dark:text-gray-300 truncate">
                                                 {item.broker}
@@ -869,7 +897,7 @@ export function LicenseAccountsPanel({
                                                             item
                                                         )
                                                     }
-                                                    className="h-7 px-2.5 rounded-lg text-[11px] font-bold !text-white gap-1"
+                                                    className="h-7 px-2.5 rounded-lg text-[11px] font-bold gap-1"
                                                 >
                                                     {copiedId === item.id ? (
                                                         <>
@@ -916,6 +944,16 @@ export function LicenseAccountsPanel({
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="font-mono tabular-nums text-sm font-bold text-gray-900 dark:text-white">
                                                 #{item.accountNumber}
+                                            </span>
+                                            <span
+                                                className={cn(
+                                                    "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border tabular-nums",
+                                                    item.isDemo
+                                                        ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
+                                                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                                                )}
+                                            >
+                                                {item.isDemo ? "DEMO" : "REAL"}
                                             </span>
                                             {item.status === "APPROVED" ? (
                                                 <>
@@ -1015,7 +1053,7 @@ export function LicenseAccountsPanel({
                                                 onClick={() =>
                                                     handleCopyLicenseItem(item)
                                                 }
-                                                className="rounded-lg h-8 text-xs font-bold !text-white"
+                                                className="rounded-lg h-8 text-xs font-bold"
                                             >
                                                 {copiedId === item.id ? (
                                                     <>

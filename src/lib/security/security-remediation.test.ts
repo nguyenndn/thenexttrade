@@ -31,6 +31,9 @@ vi.mock("@/lib/prisma", () => ({
             findMany: vi.fn(),
             update: vi.fn(),
         },
+        eALicense: {
+            findMany: vi.fn(async () => []),
+        },
         journalEntry: {
             findFirst: vi.fn(),
             findMany: vi.fn(),
@@ -221,8 +224,14 @@ describe("Security Audit Remediation Suite (2026-10-31)", () => {
             vi.mocked(getAuthUser).mockResolvedValue({
                 id: "user-1",
             } as any);
+            vi.mocked(prisma.eALicense.findMany).mockResolvedValue([]);
             vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValue({
+                id: "acc-1",
                 apiKey: "secret-ea-key-123",
+                accountNumber: "1610076507",
+                broker: "STARTRADER",
+                ibAttribution: "VERIFIED",
+                proEntitlement: null,
             } as any);
 
             const req = new NextRequest(
@@ -236,6 +245,23 @@ describe("Security Audit Remediation Suite (2026-10-31)", () => {
             expect(res.headers.get("Cache-Control")).toBe(
                 "no-store, no-cache, must-revalidate, private"
             );
+
+            vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValueOnce({
+                id: "acc-unapproved",
+                apiKey: "secret-ea-key-456",
+                accountNumber: "600001145",
+                broker: "VANTAGE",
+                ibAttribution: "UNKNOWN",
+                proEntitlement: null,
+            } as any);
+
+            const deniedRes = await getRevealKey(
+                new NextRequest(
+                    "http://localhost/api/trading-accounts/acc-unapproved/reveal-key"
+                ),
+                { params: Promise.resolve({ id: "acc-unapproved" }) }
+            );
+            expect(deniedRes.status).toBe(403);
         });
 
         it("sets Cache-Control: no-store on GET /api/export/csv", async () => {

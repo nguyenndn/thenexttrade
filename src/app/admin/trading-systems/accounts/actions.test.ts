@@ -92,6 +92,23 @@ vi.mock("@/lib/ea/license-github-sync-outbox.server", () => ({
     syncLicenseBackupOrQueue: vi.fn(),
 }));
 
+vi.mock("@/lib/ea/gsn-sheet-license-sync.server", () => ({
+    DEFAULT_GSN_SHEET_START_DAY: "2025-11-05",
+    formatSheetExpiryDate: vi.fn((d?: Date | string | null) =>
+        d && d instanceof Date && d.getUTCFullYear() < 2040
+            ? d.toISOString().slice(0, 10)
+            : ""
+    ),
+    formatSheetStartDay: vi.fn(() => "2025-11-05"),
+    resolveSheetAccountType: vi.fn(
+        ({ explicitType }: { explicitType?: string | null }) =>
+            explicitType === "DEMO" ? "DEMO" : "REAL"
+    ),
+    syncAllLicensesToGsnSheet: vi
+        .fn()
+        .mockResolvedValue({ success: false, synced: false, skipped: true }),
+}));
+
 vi.mock("@/lib/services/email.service", () => ({
     sendEmailWithDetails: vi.fn(),
     buildEALicenseEmailHtml: vi.fn(),
@@ -513,5 +530,16 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
         expect(result.dbUpdated).toBe(true);
         expect(result.licenseKey).toBe("TNT-TARGET-KEY-2222");
         expect(result.githubSynced).toBe(true);
+        expect(mockSync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                sheetOp: expect.objectContaining({
+                    type: "upsert",
+                    accountNumber: "55667788",
+                    accountType: "REAL",
+                    startDay: "2025-11-05",
+                    expiryDate: "",
+                }),
+            })
+        );
     });
 });
