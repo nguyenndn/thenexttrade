@@ -7,7 +7,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 export interface TradingSystemCardData {
     id: string;
     name: string;
-    typeLabel: string;
+    typeLabel?: string;
     version: string;
     platform: string;
     description: string;
@@ -38,9 +38,6 @@ export function TradingSystemCard({ system }: { system: TradingSystemCardData })
                         <Bot size={48} />
                     </div>
                 )}
-                <span className="absolute left-3.5 top-3.5 rounded-lg border border-white/10 bg-black/80 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white/95 shadow-md backdrop-blur-md">
-                    {system.typeLabel}
-                </span>
             </Link>
 
             <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">

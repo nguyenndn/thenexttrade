@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
     getCanonicalSystemPageSlug,
     getSystemBySlug,
+    TRADING_SYSTEMS_DATA,
 } from "./trading-systems-data";
 
 describe("trading system documentation lookup", () => {
@@ -20,5 +21,47 @@ describe("trading system documentation lookup", () => {
 
     it("does not silently show another EA's documentation for an unknown slug", () => {
         expect(getSystemBySlug("unknown-ea")).toBeUndefined();
+    });
+
+    it("provides version, thumbnail, rich HTML description, and webRequestServers for every system", () => {
+        expect(TRADING_SYSTEMS_DATA).toHaveLength(4);
+        for (const sys of TRADING_SYSTEMS_DATA) {
+            expect(sys.version).toBeTruthy();
+            expect(sys.thumbnail).toMatch(/^https:\/\//);
+            expect(sys.longDescription).toContain("text-gold");
+            expect(sys.webRequestServers?.length).toBeGreaterThan(0);
+        }
+    });
+
+    it("resolves gsn-trade-manager to trade-manager", () => {
+        expect(getSystemBySlug("gsn-trade-manager")).toBe(
+            getSystemBySlug("trade-manager")
+        );
+        expect(getCanonicalSystemPageSlug("gsn-trade-manager")).toBe(
+            "trade-manager"
+        );
+    });
+
+    it("matches manual facts for each EA specification", () => {
+        const gsn = getSystemBySlug("goldscalperninja")!;
+        const mobileFaq = gsn.faqs.find((f) => /phone|mobile/i.test(f.question));
+        expect(mobileFaq?.answer).toContain("999.00");
+        expect(mobileFaq?.answer).not.toContain("888.00");
+
+        const tm = getSystemBySlug("trade-manager")!;
+        expect(tm.longDescription).toContain("S&amp;D ZONE");
+        expect(tm.longDescription).not.toContain("GOLD ZONE");
+        expect(tm.bullets.join(" ")).not.toContain("GOLD ZONE");
+        expect(
+            tm.parameters.find((p) => p.name === "Max Risk (%)")?.defaultValue
+        ).toBe("15.00%");
+
+        const sm = getSystemBySlug("shadow-matrix")!;
+        expect(sm.version).toBe("v3.34");
+
+        const snr = getSystemBySlug("snr-system")!;
+        expect(snr.version).toBe("v2.0");
+        expect(JSON.stringify(snr)).not.toContain("DELETE PENDING");
+        expect(JSON.stringify(snr)).not.toContain("profit calendar");
     });
 });

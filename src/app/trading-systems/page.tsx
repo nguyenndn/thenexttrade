@@ -1,6 +1,5 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import type { EAType, PlatformType } from "@prisma/client";
 import {
     ArrowRight,
     CheckCircle2,
@@ -17,22 +16,23 @@ import {
 import { FAQAccordion } from "@/components/tools/FAQAccordion";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getAuthUser } from "@/lib/auth-cache";
-import { prisma } from "@/lib/prisma";
-import { htmlToPlainText } from "@/lib/sanitize";
-import { getSystemBySlug } from "@/config/trading-systems-data";
+import {
+    TRADING_SYSTEMS_DATA,
+    type SystemData,
+} from "@/config/trading-systems-data";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 export const metadata: Metadata = {
     title: "MT5 Trading Systems & Expert Advisors",
     description:
-        "Professional MetaTrader 5 Expert Advisors and trade management tools. Get GoldScalperNinja EA, GSN Shadow Matrix, and Trade Manager with an eligible partner account.",
+        "Professional MetaTrader 5 Expert Advisors and trade management tools. Get GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System with an eligible partner account.",
     alternates: {
         canonical: "/trading-systems",
     },
     openGraph: {
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja, GSN Shadow Matrix, and Trade Manager.",
+            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
         url: "/trading-systems",
         siteName: "TheNextTrade",
         type: "website",
@@ -41,67 +41,45 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja, GSN Shadow Matrix, and Trade Manager.",
+            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
     },
 };
 
 export const revalidate = 60;
 
-const TYPE_LABELS: Record<EAType, string> = {
+const TYPE_LABELS: Record<SystemData["type"], string> = {
     AUTO_TRADE: "Expert Advisor",
     SEMI_AUTO: "Semi-Auto EA",
     MANUAL_ASSIST: "Manual Assist",
     INDICATOR: "Indicator",
 };
 
-const PLATFORM_LABELS: Record<PlatformType, string> = {
-    MT4: "MT4",
+const PLATFORM_LABELS: Record<SystemData["platform"], string> = {
     MT5: "MT5",
     BOTH: "MT4 / MT5",
 };
 
 const MAX_CARD_BULLETS = 4;
 
-async function getPublicTradingSystems(
-    fallbackHref: string
-): Promise<TradingSystemCardData[]> {
-    const products = await prisma.eAProduct.findMany({
-        where: { isActive: true },
-        orderBy: { createdAt: "asc" },
-        select: {
-            id: true,
-            name: true,
-            slug: true,
-            description: true,
-            type: true,
-            platform: true,
-            thumbnail: true,
-            version: true,
-        },
-    });
-
-    return products.map((product) => {
-        const system = getSystemBySlug(product.slug);
-        return {
-            id: product.id,
-            name: product.name,
-            typeLabel: TYPE_LABELS[product.type],
-            version: product.version.replace(/^v/i, ""),
-            platform: PLATFORM_LABELS[product.platform],
-            description:
-                htmlToPlainText(product.description) || system?.description || "",
-            bullets: system?.bullets.slice(0, MAX_CARD_BULLETS) ?? [],
-            thumbnail: product.thumbnail,
-            href: system ? `/trading-systems/${system.slug}` : fallbackHref,
-            ctaLabel: system ? "View Details" : "Check Access",
-        };
-    });
+function getPublicTradingSystems(): TradingSystemCardData[] {
+    return TRADING_SYSTEMS_DATA.map((system) => ({
+        id: system.slug,
+        name: system.title,
+        typeLabel: TYPE_LABELS[system.type],
+        version: (system.version || "1.0").replace(/^v/i, ""),
+        platform: PLATFORM_LABELS[system.platform],
+        description: system.description,
+        bullets: system.bullets.slice(0, MAX_CARD_BULLETS),
+        thumbnail: system.thumbnail ?? null,
+        href: `/trading-systems/${system.slug}`,
+        ctaLabel: "View Details",
+    }));
 }
 
 const SETUP_OPERATION_FAQS = [
     {
         question: "Do I need coding skills or complex configuration to use these EAs?",
-        answer: "No coding or complex technical knowledge is required. You simply copy the provided .ex5 file into your MT5 Experts folder and load the pre-optimized .set preset files. The entire setup takes less than 3 minutes.",
+        answer: "No coding is required. Copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest license URLs, and attach the EA to an XAUUSD chart. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
     },
     {
         question: "What is the recommended minimum account balance?",
@@ -113,7 +91,7 @@ const SETUP_OPERATION_FAQS = [
     },
     {
         question: "What happens during power outages, internet drops, or if I turn off my PC?",
-        answer: "Every trade opened by our systems includes a hard Stop Loss and Take Profit registered on the broker's server, protecting your capital even if your terminal disconnects. To ensure 24/5 uninterrupted execution, we strongly recommend running on a Windows VPS.",
+        answer: "Protection depends on the system. GSN SNR System attaches an individual Stop Loss and Take Profit to every limit order on the broker's server, and Trade Manager attaches SL/TP levels you configure on manual entries. By contrast, GoldScalperNinja EA, GSN Shadow Matrix, and Trade Manager SEMI DCA rely on EA-managed pruning, recovery, and basket Take Profit targets (unless you enable a global/trailing stop) — so keeping MT5 running 24/5 on a Windows VPS is essential.",
     },
     {
         question: "Does GSN Trade Manager conflict with other EAs running on the same account?",
@@ -144,7 +122,7 @@ const LICENSING_RISK_FAQS = [
     },
     {
         question: "Do these EAs automatically filter high-impact economic news?",
-        answer: "Yes. Both GoldScalperNinja EA and GSN Shadow Matrix include a built-in Economic News Filter that automatically pauses opening new orders before and after major high-impact events like NFP, CPI, and FOMC rate decisions.",
+        answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar news filter that pauses starting new cycles around high-impact USD events (open chains stay managed). GSN Shadow Matrix uses session windows and an on-chart [ LAST ROUND ] button before news rather than an automatic calendar filter, while GSN SNR System v2.00 does not block orders around news releases.",
     },
     {
         question: "What returns and drawdown levels should I expect?",
@@ -161,7 +139,7 @@ export default async function TradingSystemsIndexPage() {
         : "/auth/signup?next=/dashboard/trading-systems&source=trading_systems";
 
     const allTradingFaqs = [...SETUP_OPERATION_FAQS, ...LICENSING_RISK_FAQS];
-    const tradingSystems = await getPublicTradingSystems(primaryCtaUrl);
+    const tradingSystems = getPublicTradingSystems();
 
     return (
         <TradingSystemsPageShell maxWidth="max-w-7xl" user={user}>

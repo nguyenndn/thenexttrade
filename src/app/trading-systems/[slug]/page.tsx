@@ -6,7 +6,6 @@ import { TradingSystemsPageShell } from "@/components/trading-systems/TradingSys
 import { TradingSystemsDetailTabs } from "@/components/trading-systems/TradingSystemsDetailTabs";
 import { TradingSystemMockPanel } from "@/components/trading-systems/TradingSystemMockPanel";
 import { FAQAccordion } from "@/components/tools/FAQAccordion";
-import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { JsonLd } from "@/components/seo/JsonLd";
 import {
@@ -35,16 +34,7 @@ export async function generateMetadata({
     params,
 }: PageProps): Promise<Metadata> {
     const { slug } = await params;
-    let system = getSystemBySlug(slug);
-
-    if (!system) {
-        const productById = await prisma.eAProduct.findUnique({
-            where: { id: slug },
-        }).catch(() => null);
-        if (productById?.slug) {
-            system = getSystemBySlug(productById.slug);
-        }
-    }
+    const system = getSystemBySlug(slug);
 
     if (!system) {
         return {
@@ -76,15 +66,9 @@ export async function generateMetadata({
 
 export default async function TradingSystemDetailPage({ params }: PageProps) {
     const { slug } = await params;
-    let system = getSystemBySlug(slug);
+    const system = getSystemBySlug(slug);
 
     if (!system) {
-        const productById = await prisma.eAProduct.findUnique({
-            where: { id: slug },
-        }).catch(() => null);
-        if (productById?.slug) {
-            redirect(`/trading-systems/${productById.slug}`);
-        }
         notFound();
     }
 
@@ -96,26 +80,8 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
 
     const features = system.functions;
 
-    // Query database product stats if available
-    const dbProduct = await prisma.eAProduct.findFirst({
-        where: {
-            slug:
-                system.slug === "shadow-matrix"
-                    ? {
-                          in: [
-                              "shadow-matrix",
-                              "gsn-shadow-matrix",
-                              "gsn-shadown-matrix",
-                              "gsn-phoenix-grid",
-                          ],
-                      }
-                    : system.slug,
-        },
-    });
-
     let displayVersion =
         system.version ||
-        dbProduct?.version ||
         system.parameters.find((p) => p.name.toLowerCase() === "version")
             ?.defaultValue ||
         "1.0";
@@ -208,7 +174,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                     <div className="w-full shrink-0 flex justify-center lg:justify-end">
                         <TradingSystemMockPanel
                             slug={system.slug}
-                            fallbackImage={dbProduct?.thumbnail}
+                            fallbackImage={system.thumbnail}
                             fallbackAlt={system.title}
                         />
                     </div>
@@ -348,13 +314,15 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             )}
                             {system.slug === "snr-system" && (
                                 <p>
-                                    Risk Note: GSN SNR System places pending
-                                    limit orders with a hard stop-loss on every
-                                    order. Several limits can fill on the same
-                                    move, and DCA mode adds recovery orders that
-                                    raise exposure quickly; start in Single
-                                    mode, set the daily drawdown breaker, and
-                                    test on demo/cent before going live.
+                                    Risk Note: GSN SNR System v2.00 places
+                                    fixed-lot pending limit orders with an
+                                    individual broker-side Stop Loss and Take
+                                    Profit (no DCA or basket recovery). Multiple
+                                    resting limits on the same side can fill
+                                    during a strong trend, and optional
+                                    protections (auto breakeven, daily drawdown
+                                    limit) start OFF — verify runtime timeframe
+                                    presets and test on demo before live use.
                                 </p>
                             )}
                         </div>
