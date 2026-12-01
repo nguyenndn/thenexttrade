@@ -518,6 +518,10 @@ public class Mt5NativeRunner extends AbstractJni {
         return fieldStore.computeIfAbsent(obj, k -> new LinkedHashMap<>());
     }
 
+    private static boolean isBrokerAdjustmentAction(int action) {
+        return (action >= 4 && action <= 12) || (action >= 15 && action <= 20);
+    }
+
     public Mt5NativeRunner(File apkFile, File workDir) {
         this.workDir = workDir;
         File androidFilesHost = new File(workDir, "rootfs" + ANDROID_FILES_DIR);
@@ -1923,11 +1927,13 @@ public class Mt5NativeRunner extends AbstractJni {
                                 writer.write("]");
 
                                 // Stream recent deals sample (capped at 200 for summary compatibility)
+                                // and collect all non-trade broker adjustment deals in range.
                                 writer.write(",\"deals\":[");
                                 boolean firstDeal = true;
                                 int dealsWritten = 0;
                                 int olderDealStreak = 0;
-                                for (int i = dealsCnt - 1; i >= 0 && dealsWritten < 200; i--) {
+                                List<Map<String, Object>> adjustmentsOut = new ArrayList<>();
+                                for (int i = dealsCnt - 1; i >= 0; i--) {
                                     DvmObject<?> dealObj = termTradeObj.callJniMethodObject(
                                             emulator,
                                             "tradeHistoryDealAt(I)Lnet/metaquotes/metatrader5/types/TradeDeal;",
@@ -1937,10 +1943,16 @@ public class Mt5NativeRunner extends AbstractJni {
                                     long date = ((Number) m.getOrDefault("date", 0L)).longValue();
                                     long dateMs = date > 10000000000L ? date : date * 1000L;
                                     if (dateMs >= effectiveFromMs && dateMs <= effectiveToMs) {
-                                        if (!firstDeal) writer.write(",");
-                                        firstDeal = false;
-                                        writer.write(toJson(m));
-                                        dealsWritten++;
+                                        if (dealsWritten < 200) {
+                                            if (!firstDeal) writer.write(",");
+                                            firstDeal = false;
+                                            writer.write(toJson(m));
+                                            dealsWritten++;
+                                        }
+                                        int action = ((Number) m.getOrDefault("action", -1)).intValue();
+                                        if (isBrokerAdjustmentAction(action)) {
+                                            adjustmentsOut.add(m);
+                                        }
                                         olderDealStreak = 0;
                                     } else if (dateMs < effectiveFromMs) {
                                         olderDealStreak++;
@@ -1950,6 +1962,11 @@ public class Mt5NativeRunner extends AbstractJni {
                                         }
                                     }
                                     fieldStore.remove(dealObj);
+                                }
+                                writer.write("],\"adjustments\":[");
+                                for (int j = 0; j < adjustmentsOut.size(); j++) {
+                                    if (j > 0) writer.write(",");
+                                    writer.write(toJson(adjustmentsOut.get(j)));
                                 }
                                 writer.write("]}");
                             }
@@ -1984,8 +2001,9 @@ public class Mt5NativeRunner extends AbstractJni {
                         }
 
                         List<Map<String, Object>> dealsOut = new ArrayList<>();
+                        List<Map<String, Object>> adjustmentsOut = new ArrayList<>();
                         int olderDealStreak = 0;
-                        for (int i = dealsCnt - 1; i >= 0 && dealsOut.size() < 200; i--) {
+                        for (int i = dealsCnt - 1; i >= 0; i--) {
                             DvmObject<?> dealObj = termTradeObj.callJniMethodObject(
                                     emulator,
                                     "tradeHistoryDealAt(I)Lnet/metaquotes/metatrader5/types/TradeDeal;",
@@ -1995,14 +2013,22 @@ public class Mt5NativeRunner extends AbstractJni {
                             long date = ((Number) m.getOrDefault("date", 0L)).longValue();
                             long dateMs = date > 10000000000L ? date : date * 1000L;
                             if (dateMs >= effectiveFromMs && dateMs <= effectiveToMs) {
-                                dealsOut.add(m);
+                                if (dealsOut.size() < 200) {
+                                    dealsOut.add(m);
+                                }
+                                int action = ((Number) m.getOrDefault("action", -1)).intValue();
+                                if (isBrokerAdjustmentAction(action)) {
+                                    adjustmentsOut.add(m);
+                                }
                                 olderDealStreak = 0;
                             } else if (dateMs < effectiveFromMs) {
                                 olderDealStreak++;
                                 if (dealsCnt > 2500 && olderDealStreak >= 2000) {
+                                    fieldStore.remove(dealObj);
                                     break;
                                 }
                             }
+                            fieldStore.remove(dealObj);
                         }
 
                         Map<String, Object> payload = new LinkedHashMap<>();
@@ -2019,6 +2045,7 @@ public class Mt5NativeRunner extends AbstractJni {
                         payload.put("positionSummary", posSummaryMap);
                         payload.put("positions", positionsOut);
                         payload.put("deals", dealsOut);
+                        payload.put("adjustments", adjustmentsOut);
                         payload.put("openPositions", openPositionsOut);
                         payload.put("ordersCount", ordCnt);
 

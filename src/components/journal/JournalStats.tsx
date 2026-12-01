@@ -1,9 +1,14 @@
 import { Activity, Trophy, Layers, Target, Scale, Receipt, Repeat } from "lucide-react";
 import { formatDashboardCurrency } from "@/lib/utils/cent-account";
+import { BrokerAdjustmentTooltip } from "@/components/journal/BrokerAdjustmentTooltip";
+import type { BrokerAdjustmentItem } from "@/lib/broker-adjustments";
 
 interface StatsProps {
     stats: {
         totalPnL: number;
+        brokerAdjustments?: number;
+        brokerAdjustmentsBreakdown?: BrokerAdjustmentItem[];
+        mt5TotalPnL?: number;
         winRate: number;
         totalTrades: number;
         winCount: number;
@@ -16,6 +21,10 @@ interface StatsProps {
 }
 
 export default function JournalStats({ stats, currency = "USD" }: StatsProps) {
+    const brokerAdjustments = stats.brokerAdjustments ?? 0;
+    const hasBrokerAdjustments = Math.abs(brokerAdjustments) > 0.005;
+    const mt5TotalPnL =
+        stats.mt5TotalPnL ?? Number((stats.totalPnL + brokerAdjustments).toFixed(2));
     const cards = [
         {
             title: "Total Trades",
@@ -115,8 +124,19 @@ export default function JournalStats({ stats, currency = "USD" }: StatsProps) {
                 return (
                     <div
                         key={index}
-                        className={`${card.hideOnMobile ? "hidden sm:block " : ""}${card.mobileMatrixBorder ? `${card.mobileMatrixBorder} ` : ""}sm:rounded-xl sm:border sm:border-dashboard sm:dark:border-dashboard sm:bg-white sm:dark:bg-[#1E2028] py-2 px-2.5 sm:p-4 sm:shadow-sm sm:hover:shadow-md transition-all duration-200 cursor-default min-w-0`}
+                        className={`relative ${card.hideOnMobile ? "hidden sm:block " : ""}${card.mobileMatrixBorder ? `${card.mobileMatrixBorder} ` : ""}sm:rounded-xl sm:border sm:border-dashboard sm:dark:border-dashboard sm:bg-white sm:dark:bg-[#1E2028] py-2 px-2.5 sm:p-4 sm:shadow-sm sm:hover:shadow-md transition-all duration-200 cursor-default min-w-0`}
                     >
+                        {card.title === "Net Profit" && hasBrokerAdjustments && (
+                            <div className="absolute top-2 right-2">
+                                <BrokerAdjustmentTooltip
+                                    tradingNetPnL={stats.totalPnL}
+                                    brokerAdjustments={brokerAdjustments}
+                                    mt5TotalPnL={mt5TotalPnL}
+                                    breakdown={stats.brokerAdjustmentsBreakdown}
+                                    currency={currency}
+                                />
+                            </div>
+                        )}
                         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                             <div
                                 className={`w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-lg flex items-center justify-center ${card.bg} ${card.color}`}

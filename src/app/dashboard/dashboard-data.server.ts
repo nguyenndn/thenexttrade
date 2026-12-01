@@ -47,6 +47,11 @@ import {
     normalizeCurrencyCode,
 } from "@/lib/utils/cent-account";
 import { isAccountIncludedInTotalBalance } from "@/lib/trading-account-status";
+import {
+    EMPTY_BROKER_ADJUSTMENTS_SUMMARY,
+    getAccountAdjustmentsSummary,
+    type BrokerAdjustmentItem,
+} from "@/lib/broker-adjustments";
 
 // ─── Write-path throttling ──────────────────────────────────────────────
 // Signal persistence, milestone checks and coach notifications are
@@ -80,6 +85,9 @@ export interface DashboardData {
     streak: number;
     todayPnL: number;
     periodPnL: number;
+    brokerAdjustments?: number;
+    brokerAdjustmentsBreakdown?: BrokerAdjustmentItem[];
+    mt5TotalPnL?: number;
     profitFactor: number;
     avgWin: number;
     avgLoss: number;
@@ -488,6 +496,9 @@ export async function getEmptyDashboardData(
             winRateChange: 0,
             streak: userData?.streak || 0,
             periodPnL: 0,
+            brokerAdjustments: 0,
+            brokerAdjustmentsBreakdown: [],
+            mt5TotalPnL: 0,
             todayPnL: 0,
             profitFactor: 0,
             avgWin: 0,
@@ -601,6 +612,41 @@ export async function getFullDashboardData(
         where: { id: userId },
         select: { streak: true, name: true, settings: true },
     });
+    const accountsPromise = prisma.tradingAccount.findMany({
+        where: accountFilter,
+        select: {
+            id: true,
+            balance: true,
+            currency: true,
+            server: true,
+            lastSync: true,
+            lastHeartbeat: true,
+            appLastHeartbeat: true,
+            syncSource: true,
+            proEntitlement: { select: { status: true } },
+            vipRequests: {
+                select: { status: true },
+                orderBy: { createdAt: "desc" as const },
+                take: 1,
+            },
+        },
+    });
+    const adjustmentsPromise = !filters
+        ? accountsPromise.then((accts) =>
+              getAccountAdjustmentsSummary({
+                  userId,
+                  accountId,
+                  dateFilter:
+                      startDate || endDate
+                          ? {
+                                ...(startDate ? { gte: startDate } : {}),
+                                ...(endDate ? { lte: endDate } : {}),
+                            }
+                          : undefined,
+                  userAccounts: accts,
+              })
+          )
+        : Promise.resolve(EMPTY_BROKER_ADJUSTMENTS_SUMMARY);
     const dashboardStatsPromise = getCachedDashboardStats(
         userId,
         accountId,
@@ -756,27 +802,11 @@ export async function getFullDashboardData(
         weeklyReviewEligibility,
         coachGraph,
         intradayTrades,
+        adjustmentsSummary,
     ] = await measurePerformance("dashboard_data_fetch", "db", () =>
         Promise.all([
             userDataPromise,
-            prisma.tradingAccount.findMany({
-                where: accountFilter,
-                select: {
-                    balance: true,
-                    currency: true,
-                    server: true,
-                    lastSync: true,
-                    lastHeartbeat: true,
-                    appLastHeartbeat: true,
-                    syncSource: true,
-                    proEntitlement: { select: { status: true } },
-                    vipRequests: {
-                        select: { status: true },
-                        orderBy: { createdAt: "desc" as const },
-                        take: 1,
-                    },
-                },
-            }),
+            accountsPromise,
             prisma.journalEntry.findMany({
                 where: {
                     userId,
@@ -861,6 +891,7 @@ export async function getFullDashboardData(
             weeklyReviewPromise,
             coachAndGrowthPromise,
             intradayPromise,
+            adjustmentsPromise,
         ])
     );
 
@@ -947,6 +978,11 @@ export async function getFullDashboardData(
         winRateChange: 0,
         streak: userData?.streak || 0,
         periodPnL: stats.totalPnL,
+        brokerAdjustments: adjustmentsSummary.total,
+        brokerAdjustmentsBreakdown: adjustmentsSummary.breakdown,
+        mt5TotalPnL: Number(
+            ((stats.totalPnL ?? 0) + adjustmentsSummary.total).toFixed(2)
+        ),
         todayPnL: 0,
         profitFactor: stats.profitFactor,
         avgWin: stats.avgWin,

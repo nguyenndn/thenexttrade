@@ -992,6 +992,9 @@ class TradesBase {
       const posSummaryRaw = nativeResult.positionSummary || {};
       const nativePositions = Array.isArray(nativeResult.positions) ? nativeResult.positions : [];
       const nativeDeals = Array.isArray(nativeResult.deals) ? nativeResult.deals : [];
+      const nativeAdjustments = Array.isArray(nativeResult.adjustments)
+        ? nativeResult.adjustments
+        : [];
       const totalOrdersCount = Number(nativeResult.ordersCount || 0);
       const tradeAllowed = Boolean(nativeResult.tradeAllowed ?? !isInvestor);
       isInvestor = !tradeAllowed;
@@ -1084,7 +1087,58 @@ class TradesBase {
       }
 
       const dealsList = [];
-      const ACTION_MAP = { 0: 'BUY', 1: 'SELL', 2: 'BALANCE', 3: 'CREDIT', 4: 'CHARGE', 5: 'CORRECTION', 6: 'BONUS' };
+      const brokerAdjustments = [];
+      const seenAdjustmentTickets = new Set();
+      const ACTION_MAP = {
+        0: 'BUY',
+        1: 'SELL',
+        2: 'BALANCE',
+        3: 'CREDIT',
+        4: 'CHARGE',
+        5: 'CORRECTION',
+        6: 'BONUS',
+        7: 'COMMISSION',
+        8: 'COMMISSION_DAILY',
+        9: 'COMMISSION_MONTHLY',
+        10: 'AGENT_DAILY',
+        11: 'AGENT_MONTHLY',
+        12: 'INTERESTRATE',
+        13: 'BUY_CANCELED',
+        14: 'SELL_CANCELED',
+        15: 'DIVIDEND',
+        16: 'DIVIDEND_FRANKED',
+        17: 'TAX',
+        18: 'AGENT',
+        19: 'SO_COMPENSATION',
+        20: 'SO_COMPENSATION_CREDIT'
+      };
+      const BROKER_ADJUSTMENT_ACTION_CODES = new Set([
+        4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20
+      ]);
+      const pushBrokerAdjustment = (d) => {
+        if (!d) return;
+        const actionCode = Number(d.action);
+        if (!BROKER_ADJUSTMENT_ACTION_CODES.has(actionCode)) return;
+        const ticket = String(d.deal || 0);
+        if (!ticket || ticket === '0' || seenAdjustmentTickets.has(ticket)) return;
+        const swap = Number(Number(d.swap || 0).toFixed(2));
+        const comm = Number((Number(d.commission || 0) + Number(d.commissionFee || 0)).toFixed(2));
+        const profit = Number(Number(d.profit || 0).toFixed(2));
+        const amount = Number((profit + comm + swap).toFixed(2));
+        if (Math.abs(amount) <= 0.0001) return;
+        const rawDate = Number(d.date || 0);
+        const timeSec = rawDate > 10000000000 ? Math.floor(rawDate / 1000) : Math.floor(rawDate);
+        seenAdjustmentTickets.add(ticket);
+        brokerAdjustments.push({
+          ticket,
+          actionCode,
+          type: ACTION_MAP[actionCode] || `ACTION_${actionCode}`,
+          amount,
+          symbol: String(d.symbol || ''),
+          comment: String(d.comment || ''),
+          time: timeSec
+        });
+      };
       const ENTRY_MAP = { 0: 'IN', 1: 'OUT', 2: 'INOUT', 3: 'OUT_BY' };
       const sortedDeals = [...nativeDeals].sort(
         (a, b) => Number(b.date || 0) - Number(a.date || 0) || Number(b.deal || 0) - Number(a.deal || 0)
@@ -1092,23 +1146,33 @@ class TradesBase {
       for (let i = 0; i < Math.min(sortedDeals.length, maxItems); i++) {
         const d = sortedDeals[i];
         if (!d) continue;
+        const actionCode = Number(d.action);
         const rawDate = Number(d.date || 0);
         const timeSec = rawDate > 10000000000 ? Math.floor(rawDate / 1000) : Math.floor(rawDate);
+        const dealTypeLabel = ACTION_MAP[actionCode] || `ACTION_${actionCode}`;
+        const swap = Number(Number(d.swap || 0).toFixed(2));
+        const comm = Number((Number(d.commission || 0) + Number(d.commissionFee || 0)).toFixed(2));
+        const profit = Number(Number(d.profit || 0).toFixed(2));
         dealsList.push({
           ticket: Number(d.deal || 0),
           order: Number(d.order || 0),
           position_id: Number(d.positionId || 0),
           time: timeSec,
-          type: ACTION_MAP[Number(d.action)] || String(d.action),
+          action: actionCode,
+          type: dealTypeLabel,
           entry: ENTRY_MAP[Number(d.entry)] || String(d.entry),
           symbol: String(d.symbol || ''),
           volume: toVolLots(d.volume),
           price: Number(d.priceOpen || 0),
-          swap: Number(Number(d.swap || 0).toFixed(2)),
-          commission: Number((Number(d.commission || 0) + Number(d.commissionFee || 0)).toFixed(2)),
-          profit: Number(Number(d.profit || 0).toFixed(2)),
+          swap,
+          commission: comm,
+          profit,
           comment: String(d.comment || '')
         });
+        pushBrokerAdjustment(d);
+      }
+      for (const adjDeal of nativeAdjustments) {
+        pushBrokerAdjustment(adjDeal);
       }
 
       // libcommon.so timestamps are already in broker server time (UTC representation), so gmtOffset = 0
@@ -1161,6 +1225,7 @@ class TradesBase {
 
       const syncEnvelope = {
         trades: specTrades,
+        adjustments: brokerAdjustments,
         productSlug: 'trade-manager',
         eaName: 'GoldScalperNinja - TradeManager',
         eaVersion: '2.4.0',
@@ -1233,6 +1298,7 @@ class TradesBase {
         },
         positions: closedPositionsJson,
         trades: specTrades,
+        adjustments: brokerAdjustments,
         crmDeals: specTrades,
         deals: dealsList,
         orders: [],

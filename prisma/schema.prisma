@@ -75,6 +75,7 @@ model User {
   improvementExperiments   ImprovementExperiment[]
   loyaltyClaims            LoyaltyClaim[]
   competitionParticipants  CompetitionParticipant[]
+  accountAdjustments       AccountAdjustment[]
 
   @@index([createdAt])
   @@index([email])
@@ -460,6 +461,7 @@ model TradingAccount {
   insightSnapshots         TraderInsightSnapshot[]
   improvementExperiments   ImprovementExperiment[]
   competitionParticipants  CompetitionParticipant[]
+  accountAdjustments       AccountAdjustment[]
   fundingVerifiedAt        DateTime?                 @map("funding_verified_at") @db.Timestamptz(6)
   fundingAmount            Float?                    @map("funding_amount")
   fundingLastVerifiedAt    DateTime?                 @map("funding_last_verified_at") @db.Timestamptz(6)
@@ -2094,6 +2096,30 @@ model LicenseGitHubSyncJob {
 
   @@index([status, nextAttemptAt])
   @@map("license_github_sync_jobs")
+}
+
+model AccountAdjustment {
+  id             String         @id @default(cuid())
+  userId         String         @map("user_id") @db.Uuid
+  accountId      String         @map("account_id")
+  externalTicket String         @map("external_ticket") @db.VarChar(100)
+  actionCode     Int            @map("action_code")
+  type           String         @db.VarChar(40)
+  amount         Float
+  symbol         String?        @db.VarChar(32)
+  comment        String?
+  occurredAt     DateTime       @map("occurred_at") @db.Timestamptz(6)
+  syncSource     String         @default("CLOUD_WORKER") @map("sync_source") @db.VarChar(20)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  account        TradingAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, externalTicket])
+  @@index([userId, accountId, occurredAt])
+  @@index([userId, occurredAt])
+  @@map("account_adjustments")
 }
 
 

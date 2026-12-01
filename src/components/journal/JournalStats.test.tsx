@@ -52,5 +52,38 @@ describe("JournalStats Component", () => {
         expect(screen.getByText(/Total Commission/i)).toBeDefined();
         expect(screen.getByText(/Total Swap/i)).toBeDefined();
         expect(screen.getAllByText("$0.00").length).toBeGreaterThanOrEqual(2);
+        expect(screen.queryByText(/MT5:/i)).toBeNull();
+        expect(
+            screen.queryByLabelText(/View Net Profit breakdown with broker adjustments/i)
+        ).toBeNull();
+    });
+
+    it("renders top-right breakdown tooltip trigger without extra MT5 text line when broker adjustments are non-zero", () => {
+        const mockStats = {
+            totalTrades: 10232,
+            winRate: 43.1,
+            totalPnL: -23874.98,
+            brokerAdjustments: 103.09,
+            mt5TotalPnL: -23771.89,
+            brokerAdjustmentsBreakdown: [
+                { type: "SO_COMPENSATION", label: "SO Compensation", amount: 103.07, count: 1 },
+                { type: "DIVIDEND", label: "Dividend", amount: 0.04, count: 2 },
+                { type: "TAX", label: "Dividend Tax", amount: -0.02, count: 2 },
+            ],
+            winCount: 4408,
+            lossCount: 3905,
+            totalLots: 2915.09,
+            totalCommission: -3612.44,
+            totalSwap: -706.73,
+        };
+
+        render(<JournalStats stats={mockStats} />);
+
+        expect(screen.getByText("-$23,874.98")).toBeDefined();
+        expect(screen.queryByText(/MT5:/i)).toBeNull();
+        expect(
+            screen.getAllByLabelText(/View Net Profit breakdown with broker adjustments/i)
+                .length
+        ).toBeGreaterThanOrEqual(1);
     });
 });

@@ -18,6 +18,11 @@ import { isLiveTradingPayload } from "@/lib/trading-account-classification";
 import { decryptPassword, encryptPassword } from "@/lib/crypto";
 import { rateLimit } from "@/lib/rate-limit";
 import { isInternalError, toPublicErrorMessage } from "@/lib/errors/public-error";
+import {
+    extractBrokerAdjustmentsFromDeals,
+    syncAccountAdjustments,
+    type RawBrokerAdjustment,
+} from "@/lib/broker-adjustments";
 
 const brokerSearchRateLimiter = rateLimit({
     interval: 60_000,
@@ -670,6 +675,22 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
                 closed += upd.count;
             }
         }
+
+        const rawAdjustments: RawBrokerAdjustment[] = Array.isArray(
+            syncResult.syncEnvelope?.adjustments
+        )
+            ? syncResult.syncEnvelope.adjustments
+            : Array.isArray(syncResult.adjustments)
+              ? syncResult.adjustments
+              : extractBrokerAdjustmentsFromDeals(
+                    Array.isArray(syncResult.deals) ? syncResult.deals : []
+                );
+        await syncAccountAdjustments({
+            userId,
+            accountId,
+            adjustments: rawAdjustments,
+            syncSource: "CLOUD_WORKER",
+        });
 
         const skipped = Math.max(0, received - inserted - closed);
         const summaryMessage = `Synced ${received} trades (${inserted} new, ${closed} updated, ${skipped} already synced).`;

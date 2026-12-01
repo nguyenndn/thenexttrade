@@ -19,6 +19,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { NumberTicker } from "@/components/ui/NumberTicker";
 import { getCurrencyTickerProps } from "@/lib/utils/cent-account";
+import { BrokerAdjustmentTooltip } from "@/components/journal/BrokerAdjustmentTooltip";
 
 export type HeroWidgetType =
     | "TOTAL_BALANCE"
@@ -115,6 +116,11 @@ export function DashboardHero({
 
     const totalBalance = data.dashboardData.totalBalance;
     const periodPnL = data.dashboardData.periodPnL;
+    const brokerAdjustments = data.dashboardData.brokerAdjustments || 0;
+    const hasBrokerAdjustments = Math.abs(brokerAdjustments) > 0.005;
+    const mt5TotalPnL =
+        data.dashboardData.mt5TotalPnL ??
+        Number((periodPnL + brokerAdjustments).toFixed(2));
     const winRate = data.dashboardData.winRate;
     const tradeScore = data.tradeScore;
     const profitFactor = data.dashboardData.profitFactor;
@@ -528,6 +534,20 @@ export function DashboardHero({
                                     "opacity-40 scale-[0.98] outline-amber-500 bg-amber-500/5"
                             )}
                         >
+                            {type === "PERIOD_PNL" && hasBrokerAdjustments && (
+                                <div className="absolute top-1.5 right-1.5 lg:top-0 lg:right-0">
+                                    <BrokerAdjustmentTooltip
+                                        tradingNetPnL={periodPnL}
+                                        brokerAdjustments={brokerAdjustments}
+                                        mt5TotalPnL={mt5TotalPnL}
+                                        breakdown={
+                                            data.dashboardData
+                                                .brokerAdjustmentsBreakdown
+                                        }
+                                        currency={currency}
+                                    />
+                                </div>
+                            )}
                             <div className="mb-1 sm:mb-1.5 flex items-center justify-center gap-1 sm:gap-1.5">
                                 <p className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-600 dark:text-gray-300 truncate">
                                     {config.label}

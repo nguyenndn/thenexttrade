@@ -14,6 +14,10 @@ import {
     normalizeCurrencyCode,
     normalizeLotSize,
 } from "@/lib/utils/cent-account";
+import {
+    EMPTY_BROKER_ADJUSTMENTS_SUMMARY,
+    getAccountAdjustmentsSummary,
+} from "@/lib/broker-adjustments";
 
 const httpsImageArraySchema = z
     .array(
@@ -181,8 +185,8 @@ export async function getJournalEntries(
             status === "OPEN"
                 ? [{ entryDate: dateFilter }]
                 : status === "CLOSED"
-                  ? [{ exitDate: dateFilter }]
-                  : [
+                    ? [{ exitDate: dateFilter }]
+                    : [
                         { status: "CLOSED" as TradeStatus, exitDate: dateFilter },
                         { status: "OPEN" as TradeStatus, entryDate: dateFilter },
                     ];
@@ -264,14 +268,14 @@ export async function getJournalEntries(
     const userAccounts =
         !isSingleAccount && prisma.tradingAccount?.findMany
             ? await prisma.tradingAccount.findMany({
-                  where: { userId: user.id },
-                  select: {
-                      id: true,
-                      currency: true,
-                      server: true,
-                      accountType: true,
-                  },
-              })
+                where: { userId: user.id },
+                select: {
+                    id: true,
+                    currency: true,
+                    server: true,
+                    accountType: true,
+                },
+            })
             : [];
     const hasNonUsdAccount = userAccounts.some(
         (acc) =>
@@ -280,6 +284,18 @@ export async function getJournalEntries(
     );
     const useSingleAggregate = isSingleAccount || !hasNonUsdAccount;
 
+    const includeAdjustments =
+        status !== "OPEN" &&
+        !symbol &&
+        !effectiveDirection &&
+        !result &&
+        !tag &&
+        !strategy &&
+        !comment &&
+        !magicNumber &&
+        !hasImages &&
+        source !== "MANUAL";
+
     const [
         entries,
         total,
@@ -287,6 +303,7 @@ export async function getJournalEntries(
         perAccountAggregates,
         resultsGrouped,
         statsTotal,
+        adjustmentsSummary,
     ] = await Promise.all([
         prisma.journalEntry.findMany({
             where,
@@ -321,68 +338,68 @@ export async function getJournalEntries(
         prisma.journalEntry.count({ where }),
         useSingleAggregate
             ? prisma.journalEntry.aggregate({
-                  where: statsWhere,
-                  _sum: {
-                      pnl: true,
-                      swap: true,
-                      commission: true,
-                      lotSize: true,
-                  },
-              })
+                where: statsWhere,
+                _sum: {
+                    pnl: true,
+                    swap: true,
+                    commission: true,
+                    lotSize: true,
+                },
+            })
             : Promise.resolve(null),
         !useSingleAggregate
             ? Promise.all([
-                  ...userAccounts.map(async (acc) => {
-                      const [baseAgg, manualCentAgg] = await Promise.all([
-                          prisma.journalEntry.aggregate({
-                              where: { AND: [statsWhere, { accountId: acc.id }] },
-                              _sum: {
-                                  pnl: true,
-                                  swap: true,
-                                  commission: true,
-                                  lotSize: true,
-                              },
-                          }),
-                          isCentAccount(acc)
-                              ? prisma.journalEntry.aggregate({
-                                    where: {
-                                        AND: [
-                                            statsWhere,
-                                            { accountId: acc.id },
-                                            {
-                                                OR: [
-                                                    { syncSource: "MANUAL" },
-                                                    { syncSource: null },
-                                                ],
-                                            },
-                                        ],
-                                    },
-                                    _sum: { lotSize: true },
-                                })
-                              : Promise.resolve(null),
-                      ]);
-                      return {
-                          acc,
-                          baseAgg,
-                          manualCentLots: manualCentAgg?._sum.lotSize || 0,
-                      };
-                  }),
-                  prisma.journalEntry
-                      .aggregate({
-                          where: { AND: [statsWhere, { accountId: null }] },
-                          _sum: {
-                              pnl: true,
-                              swap: true,
-                              commission: true,
-                              lotSize: true,
-                          },
-                      })
-                      .then((baseAgg) => ({
-                          acc: null,
-                          baseAgg,
-                          manualCentLots: 0,
-                      })),
-              ])
+                ...userAccounts.map(async (acc) => {
+                    const [baseAgg, manualCentAgg] = await Promise.all([
+                        prisma.journalEntry.aggregate({
+                            where: { AND: [statsWhere, { accountId: acc.id }] },
+                            _sum: {
+                                pnl: true,
+                                swap: true,
+                                commission: true,
+                                lotSize: true,
+                            },
+                        }),
+                        isCentAccount(acc)
+                            ? prisma.journalEntry.aggregate({
+                                where: {
+                                    AND: [
+                                        statsWhere,
+                                        { accountId: acc.id },
+                                        {
+                                            OR: [
+                                                { syncSource: "MANUAL" },
+                                                { syncSource: null },
+                                            ],
+                                        },
+                                    ],
+                                },
+                                _sum: { lotSize: true },
+                            })
+                            : Promise.resolve(null),
+                    ]);
+                    return {
+                        acc,
+                        baseAgg,
+                        manualCentLots: manualCentAgg?._sum.lotSize || 0,
+                    };
+                }),
+                prisma.journalEntry
+                    .aggregate({
+                        where: { AND: [statsWhere, { accountId: null }] },
+                        _sum: {
+                            pnl: true,
+                            swap: true,
+                            commission: true,
+                            lotSize: true,
+                        },
+                    })
+                    .then((baseAgg) => ({
+                        acc: null,
+                        baseAgg,
+                        manualCentLots: 0,
+                    })),
+            ])
             : Promise.resolve([]),
         prisma.journalEntry.groupBy({
             by: ["result"],
@@ -392,6 +409,14 @@ export async function getJournalEntries(
         status === "OPEN"
             ? Promise.resolve(0)
             : prisma.journalEntry.count({ where: statsWhere }),
+        includeAdjustments
+            ? getAccountAdjustmentsSummary({
+                userId: user.id,
+                accountId,
+                dateFilter,
+                userAccounts,
+            })
+            : Promise.resolve(EMPTY_BROKER_ADJUSTMENTS_SUMMARY),
     ]);
 
     let winCount = 0;
@@ -422,8 +447,8 @@ export async function getJournalEntries(
             status === "OPEN"
                 ? 0
                 : (singlePnlResult._sum.pnl || 0) +
-                  totalSwap +
-                  totalCommission;
+                totalSwap +
+                totalCommission;
     } else {
         for (const item of perAccountAggregates) {
             const acctCurrency = item.acc?.currency;
@@ -459,9 +484,15 @@ export async function getJournalEntries(
         }
     }
 
+    const roundedTotalPnL = Number(totalPnL.toFixed(2));
     const stats = {
         // B2: Never sum floating PnL of OPEN positions into realized P&L
-        totalPnL: Number(totalPnL.toFixed(2)),
+        totalPnL: roundedTotalPnL,
+        brokerAdjustments: adjustmentsSummary.total,
+        brokerAdjustmentsBreakdown: adjustmentsSummary.breakdown,
+        mt5TotalPnL: Number(
+            (roundedTotalPnL + adjustmentsSummary.total).toFixed(2)
+        ),
         totalTrades: status === "OPEN" ? total : statsTotal,
         winCount,
         lossCount,
@@ -479,14 +510,14 @@ export async function getJournalEntries(
             pnl: isOpen
                 ? 0
                 : entry.pnl != null
-                  ? Number(
+                    ? Number(
                         (
                             entry.pnl +
                             (entry.swap || 0) +
                             (entry.commission || 0)
                         ).toFixed(2)
                     )
-                  : null,
+                    : null,
             commission: entry.commission ?? 0,
             swap: entry.swap ?? 0,
             entryDate: entry.entryDate.toISOString(),
@@ -912,10 +943,10 @@ export async function getDailyPnlForCalendar(accountId?: string) {
         const netPnl = validAccountId
             ? rawNetPnl
             : convertToUsdEquivalent(
-                  rawNetPnl,
-                  trade.account?.currency,
-                  trade.account?.server
-              );
+                rawNetPnl,
+                trade.account?.currency,
+                trade.account?.server
+            );
 
         const existing = dailyMap.get(dateKey);
         if (existing) {
@@ -1112,8 +1143,8 @@ export async function exportJournalEntries(filters: {
                 pnl: isOpen
                     ? 0
                     : (entry.pnl || 0) +
-                      (entry.commission || 0) +
-                      (entry.swap || 0),
+                    (entry.commission || 0) +
+                    (entry.swap || 0),
                 strategy: entry.strategy || "",
                 tags: entry.tags.join("; "),
                 mistakes: ((entry.mistakes as string[]) || []).join("; "),
@@ -1239,11 +1270,11 @@ export async function getDayDetails(
                 validAccountId || (t.syncSource && t.syncSource !== "MANUAL")
                     ? t.lotSize || 0
                     : normalizeLotSize(t.lotSize || 0, {
-                          currency: t.account?.currency,
-                          server: t.account?.server,
-                          accountType: t.account?.accountType,
-                          symbol: t.symbol,
-                      });
+                        currency: t.account?.currency,
+                        server: t.account?.server,
+                        accountType: t.account?.accountType,
+                        symbol: t.symbol,
+                    });
 
             if (t.type === "BUY") buys++;
             if (t.type === "SELL") sells++;
@@ -1332,8 +1363,8 @@ export async function getDayDetails(
                     grossLoss > 0
                         ? grossProfit / grossLoss
                         : grossProfit > 0
-                          ? 99
-                          : 0,
+                            ? 99
+                            : 0,
                 expectancy: trades.length
                     ? (grossProfit - grossLoss) / trades.length
                     : 0,
