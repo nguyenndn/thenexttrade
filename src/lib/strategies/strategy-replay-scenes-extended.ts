@@ -52,8 +52,8 @@ export const EXTENDED_SCENE_REPLAY_CONFIGS: Record<
         steps: [
             {
                 id: "poi-sweep", barIdx: 13, pauseMs: 850,
-                primary: { shortLabel: "1. H4 Zone & Sweep", title: "Base Buy (H4) & SSL Sweep", caption: "Price touches H4 Demand zone and sweeps stop orders below the low." },
-                mirrored: { shortLabel: "1. H4 Zone & Sweep", title: "Base Sell (H4) & BSL Sweep", caption: "Price touches H4 Supply zone and sweeps stop orders above the high." },
+                primary: { shortLabel: "1. H4 Zone & Sweep", title: "Base Buy (H4) & Liquidity Sweep", caption: "Price touches H4 Demand zone and sweeps liquidity below the M15 low." },
+                mirrored: { shortLabel: "1. H4 Zone & Sweep", title: "Base Sell (H4) & Liquidity Sweep", caption: "Price touches H4 Supply zone and sweeps liquidity above the M15 high." },
             },
             {
                 id: "mss-break", barIdx: 18, pauseMs: 950,
@@ -107,18 +107,18 @@ export const EXTENDED_SCENE_REPLAY_CONFIGS: Record<
         ],
     },
     "london-sweep": {
-        levelLineRevealBars: { 0: 12 },
-        levelBadgeRevealBars: { 0: 19 },
+        levelLineRevealBars: { 0: 13 },
+        levelBadgeRevealBars: { 0: 18 },
         steps: [
             {
-                id: "asian-range", barIdx: 13, pauseMs: 800,
-                primary: { shortLabel: "1. Asian Range", title: "Mark Asian High & Low Box", caption: "Sideways Asian box stacks stop orders above High and below Low." },
-                mirrored: { shortLabel: "1. Asian Range", title: "Mark Asian High & Low Box", caption: "Sideways Asian box stacks stop orders above High and below Low." },
+                id: "asian-range", barIdx: 14, pauseMs: 800,
+                primary: { shortLabel: "1. Asian Range", title: "Mark Asian High & Low Box", caption: "Sideways Asian box builds liquidity above High and below Low." },
+                mirrored: { shortLabel: "1. Asian Range", title: "Mark Asian High & Low Box", caption: "Sideways Asian box builds liquidity above High and below Low." },
             },
             {
                 id: "london-sweep", barIdx: 16, pauseMs: 900,
-                primary: { shortLabel: "2. London Sweep", title: "London Wick Sweeps Asian Low", caption: "Fast London Open spike clears stops below Asian Low then reverses up." },
-                mirrored: { shortLabel: "2. London Sweep", title: "London Wick Sweeps Asian High", caption: "Fast London Open spike clears stops above Asian High then reverses down." },
+                primary: { shortLabel: "2. Liquidity Sweep", title: "London Open Liquidity Sweep", caption: "Fast London Open spike sweeps liquidity below Asian Low then rejects up." },
+                mirrored: { shortLabel: "2. Liquidity Sweep", title: "London Open Liquidity Sweep", caption: "Fast London Open spike sweeps liquidity above Asian High then rejects down." },
             },
             {
                 id: "mss-fvg", barIdx: 19, pauseMs: 900,
@@ -169,9 +169,10 @@ export const EXTENDED_SCENE_REPLAY_CONFIGS: Record<
         ],
     },
     "break-retest": {
+        levelLineRevealBars: { 0: 4 },
         steps: [
             {
-                id: "key-pivot", barIdx: 10, pauseMs: 800,
+                id: "key-pivot", barIdx: 11, pauseMs: 800,
                 primary: { shortLabel: "1. Key Level", title: "Resistance Pivot Tested Twice", caption: "Buyers press twice against a clear H4/H1 horizontal resistance ceiling." },
                 mirrored: { shortLabel: "1. Key Level", title: "Support Pivot Tested Twice", caption: "Sellers press twice against a clear H4/H1 horizontal support floor." },
             },

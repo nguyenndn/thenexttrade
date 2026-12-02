@@ -51,6 +51,8 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
             "/dashboard/strategies/templates/choch-three-tier-entry"
         );
         expect(screen.queryByRole("dialog")).toBeNull();
+        expect(screen.queryByText(/Avoid:/i)).toBeNull();
+        expect(screen.queryByText(/Selling breakdowns at the bottom before CHoCH confirms/i)).toBeNull();
     }, 15000);
 
     it("renders enlarged full-width Hero, keeps user-selected chart LONG/SHORT across tabs, and switches cleanly across all 3 tabs", () => {

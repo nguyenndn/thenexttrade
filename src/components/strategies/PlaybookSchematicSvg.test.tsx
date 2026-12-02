@@ -11,7 +11,7 @@ import { AXIS_X, PLOT_LEFT, VIEW_H } from "./SchematicAxisAndTags";
 import { calculateGoldPips, normToScenePrice } from "./schematic-candle-builder";
 
 describe("PlaybookSchematicSvg", () => {
-    it("renders 36–42 continuous TradingView candles (o[i] === c[i-1]) for all 23 numbered templates", () => {
+    it("renders 36–48 continuous TradingView candles (o[i] === c[i-1]) for all 23 numbered templates", () => {
         const types = PLAYBOOK_PRESETS.map((p) => p.schematicType);
         expect(PLAYBOOK_PRESETS).toHaveLength(23);
         expect(types).toHaveLength(23);
@@ -54,7 +54,7 @@ describe("PlaybookSchematicSvg", () => {
         for (const [type, scene] of entries) {
             expect(scene.symbol, `${type} must use XAUUSD`).toBe("XAUUSD");
             expect(scene.candles.length).toBeGreaterThanOrEqual(36);
-            expect(scene.candles.length).toBeLessThanOrEqual(42);
+            expect(scene.candles.length).toBeLessThanOrEqual(48);
 
             for (let i = 1; i < scene.candles.length; i++) {
                 expect(scene.candles[i].o).toBe(scene.candles[i - 1].c);
@@ -246,5 +246,111 @@ describe("PlaybookSchematicSvg", () => {
             expect(html).toContain(`SL ${slPips}p`);
             expect(html).toContain(`TP ${tpPips}p`);
         }
+    });
+
+    it("encloses the full bullish origin candle (Low to High) before bearish breakdown in post-dump-flip and snr-above-bos (and mirrors to bearish origin candle for LONG)", () => {
+        for (const type of ["post-dump-flip", "snr-above-bos"] as const) {
+            const scene = SCHEMATIC_SCENES[type];
+            const zone = scene.zones![0];
+            const origin = scene.candles[zone.startIdx];
+            const nextBar = scene.candles[zone.startIdx + 1];
+
+            expect(origin.c, `${type} origin candle must be bullish`).toBeGreaterThan(origin.o);
+            expect(nextBar.c, `${type} next candle must drop bearish`).toBeLessThan(nextBar.o);
+            expect(zone.bottomPrice, `${type} zone bottom must match origin Low`).toBe(origin.l);
+            expect(zone.topPrice, `${type} zone top must match origin High`).toBe(origin.h);
+            expect(scene.position.entryPrice, `${type} SHORT entry sits on zone bottom`).toBe(zone.bottomPrice);
+            expect(scene.position.slPrice, `${type} SHORT SL sits above zone top`).toBeGreaterThan(zone.topPrice);
+
+            const mirrored = mirrorSchematicScene(scene);
+            const mZone = mirrored.zones![0];
+            const mOrigin = mirrored.candles[mZone.startIdx];
+            expect(mOrigin.c, `${type} mirrored origin must be bearish`).toBeLessThan(mOrigin.o);
+            expect(mZone.bottomPrice).toBe(mOrigin.l);
+            expect(mZone.topPrice).toBe(mOrigin.h);
+        }
+    });
+
+    it("visually proves Fresh (Untouched) S/R origin and >= 14 untouched bars before Bollinger Band confluence in bb-snr-touch and bb-snr-wick-rejection", () => {
+        const touch = SCHEMATIC_SCENES["bb-snr-touch"];
+        expect(touch.candles).toHaveLength(46);
+        expect(touch.levels![0].price).toBe(72);
+        expect(touch.candles[2].c).toBe(72);
+        for (let i = 5; i <= 22; i++) {
+            expect(touch.candles[i].h, `bb-snr-touch bar #${i} must stay strictly below 72`).toBeLessThan(72);
+        }
+        expect(touch.candles[23].h).toBeGreaterThan(72);
+        expect(touch.position.triggerIdx).toBe(23);
+
+        const wick = SCHEMATIC_SCENES["bb-snr-wick-rejection"];
+        expect(wick.candles).toHaveLength(46);
+        expect(wick.levels![0].price).toBe(68);
+        expect(wick.candles[1].c).toBe(68);
+        expect(wick.candles[4].c).toBe(68);
+        expect(wick.candles[6].c).toBeLessThan(60);
+        for (let i = 7; i <= 21; i++) {
+            expect(wick.candles[i].h, `bb-snr-wick-rejection bar #${i} must stay strictly below 68`).toBeLessThan(68);
+        }
+        expect(wick.candles[22].h).toBeGreaterThan(78);
+        expect(wick.candles[22].c).toBeLessThan(68);
+        expect(wick.position.triggerIdx).toBe(23);
+    });
+
+    it("models rare-snr-gap-doji as a Rally-Doji-Rally base (o === c) enclosed Low-to-High and flipped by bearish breakdown", () => {
+        const scene = SCHEMATIC_SCENES["rare-snr-gap-doji"];
+        const zone = scene.zones![0];
+        expect(scene.candles[1].c).toBeGreaterThan(scene.candles[1].o);
+        expect(scene.candles[2].o).toBe(scene.candles[2].c);
+        expect(scene.candles[3].c).toBeGreaterThan(scene.candles[3].o);
+        expect(zone.startIdx).toBe(2);
+        expect(zone.bottomPrice).toBe(scene.candles[2].l);
+        expect(zone.topPrice).toBe(scene.candles[2].h);
+        expect(scene.candles[7].c).toBeLessThan(zone.bottomPrice);
+        for (let i = 8; i <= 19; i++) {
+            expect(scene.candles[i].h, `rare-snr-gap-doji bar #${i} must stay below Doji zone`).toBeLessThan(zone.bottomPrice);
+        }
+        expect(scene.candles[20].h).toBeGreaterThan(zone.bottomPrice);
+    });
+
+    it("keeps london-sweep Asian candles inside ASIAN RANGE (46..74) and opens a true 36..44 50% FVG at entry 40", () => {
+        const scene = SCHEMATIC_SCENES["london-sweep"];
+        const asianZone = scene.zones![0];
+        const fvgZone = scene.zones![1];
+        expect(asianZone.label).toBe("ASIAN RANGE");
+        for (let i = 0; i <= 14; i++) {
+            expect(scene.candles[i].h, `london-sweep bar #${i} high exceeds Asian box`).toBeLessThanOrEqual(asianZone.topPrice);
+            expect(scene.candles[i].l, `london-sweep bar #${i} low breaches Asian box`).toBeGreaterThanOrEqual(asianZone.bottomPrice);
+        }
+        expect(scene.candles[16].l).toBe(26);
+        expect(scene.candles[17].h).toBe(36);
+        expect(scene.candles[19].l).toBe(44);
+        expect(fvgZone.bottomPrice).toBe(36);
+        expect(fvgZone.topPrice).toBe(44);
+        expect(scene.position.entryPrice).toBe(40);
+    });
+
+    it("encloses the full bearish base candle (Low to High) before breakout in break-retest FLIP ZONE (BUY)", () => {
+        const scene = SCHEMATIC_SCENES["break-retest"];
+        const zone = scene.zones![0];
+        const baseCandle = scene.candles[zone.startIdx];
+        const nextBar = scene.candles[zone.startIdx + 1];
+
+        expect(zone.label).toBe("FLIP ZONE (BUY)");
+        expect(baseCandle.c).toBeLessThan(baseCandle.o);
+        expect(nextBar.c).toBeGreaterThan(zone.topPrice);
+        expect(zone.bottomPrice).toBe(baseCandle.l);
+        expect(zone.topPrice).toBe(baseCandle.h);
+        expect(scene.position.entryPrice).toBe(zone.topPrice);
+        expect(scene.position.slPrice).toBeLessThan(zone.bottomPrice);
+        for (let i = zone.startIdx + 2; i < scene.position.triggerIdx; i++) {
+            expect(scene.candles[i].l, `break-retest bar #${i} must stay above FLIP ZONE`).toBeGreaterThan(zone.topPrice);
+        }
+
+        const mirrored = mirrorSchematicScene(scene);
+        const mZone = mirrored.zones![0];
+        const mOrigin = mirrored.candles[mZone.startIdx];
+        expect(mOrigin.c).toBeGreaterThan(mOrigin.o);
+        expect(mZone.bottomPrice).toBe(mOrigin.l);
+        expect(mZone.topPrice).toBe(mOrigin.h);
     });
 });

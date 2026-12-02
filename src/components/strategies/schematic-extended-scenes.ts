@@ -22,22 +22,24 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         candles: buildContinuousCandles(
             70,
             [
-                66, 59, 65, 64, 59, 60, 65, 64, 59, 58,
-                63, 58, 44, 31, 29, 39, 38, 46, 45, 52,
-                51, 54, 55, 57, 45, 46, 36, 35, 37, 29,
+                66, 59, 64, 63, 59, 60, 64, 63, 59, 59,
+                65, 48, 32, 29, 39, 38, 46, 45, 52, 51,
+                54, 55, 56, 59, 46, 47, 36, 35, 37, 29,
                 28, 25, 27, 23, 25, 22, 24, 21,
             ],
             {
-                12: { h: 59, l: 43 },
-                13: { h: 45, l: 30 },
-                23: { h: 61 }, // Retest flipped support ceiling (58)
+                10: { l: 58, h: 67 }, // Last bullish candle before breakdown (enclosed 100% by FLIP ZONE)
+                11: { h: 66, l: 47 },
+                12: { h: 49, l: 31 },
+                13: { l: 28 },
+                23: { h: 63 }, // First retest into flipped Sell zone (58..67)
                 35: { l: 20 },
             }
         ),
         zones: [
-            { startIdx: 0, endIdx: 25, topPrice: 63, bottomPrice: 56, tone: "red", label: "FLIP ZONE (SELL)" },
+            { startIdx: 10, endIdx: 25, topPrice: 67, bottomPrice: 58, tone: "red", label: "FLIP ZONE (SELL)" },
         ],
-        callouts: [{ idx: 13, price: 29, label: "Breakdown", tone: "red", pos: "below" }],
+        callouts: [{ idx: 13, price: 28, label: "Breakdown", tone: "red", pos: "below" }],
         position: {
             startIdx: 23, endIdx: 37.4, triggerIdx: 23,
             direction: "SHORT", entryPrice: 58, slPrice: 74, tpPrice: 26, rrLabel: "2.0R",
@@ -52,29 +54,31 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         direction: "SHORT",
         rrLabel: "3.0R",
         candles: buildContinuousCandles(
-            78,
+            64,
             [
-                72, 71, 76, 75, 77, 73, 74, 68, 54, 41,
-                38, 48, 47, 56, 55, 62, 61, 64, 67, 66,
+                53, 49, 61, 72, 71, 78, 65, 53, 51, 38,
+                37, 47, 46, 55, 54, 61, 60, 64, 67, 66,
                 68, 71, 58, 59, 47, 46, 48, 37, 36, 30,
                 31, 24, 23, 25, 21, 23, 20, 22,
             ],
             {
-                4: { h: 79 },
-                9: { l: 39 }, // BOS breakdown candle
-                21: { h: 75 }, // Deep pullback tapping Sideways SNR above BOS
+                1: { l: 48 }, // Prior support low broken by BOS
+                5: { l: 70, h: 80 }, // Last bullish candle before BOS drop (enclosed 100% by BASE SELL)
+                6: { h: 79, l: 64 },
+                9: { l: 37 }, // BOS breakdown candle below 48
+                21: { h: 76 }, // Deep pullback into upper Sell zone (70..80)
                 36: { l: 19 },
             }
         ),
         zones: [
-            { startIdx: 0, endIdx: 24, topPrice: 78, bottomPrice: 70, tone: "gold", label: "BASE SELL ABOVE BOS" },
+            { startIdx: 5, endIdx: 23, topPrice: 80, bottomPrice: 70, tone: "gold", label: "BASE SELL ABOVE BOS" },
         ],
         levels: [
-            { startIdx: 5, endIdx: 19, price: 48, tone: "red", dashed: true, badge: "BOS", badgeIdx: 12, badgePos: "below" },
+            { startIdx: 1, endIdx: 18, price: 48, tone: "red", dashed: true, badge: "BOS", badgeIdx: 12, badgePos: "below" },
         ],
         position: {
             startIdx: 21, endIdx: 37.4, triggerIdx: 21,
-            direction: "SHORT", entryPrice: 72, slPrice: 88, tpPrice: 24, rrLabel: "3.0R",
+            direction: "SHORT", entryPrice: 70, slPrice: 86, tpPrice: 22, rrLabel: "3.0R",
         },
     },
 
@@ -86,38 +90,47 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         direction: "SHORT",
         rrLabel: "2.0R",
         candles: buildContinuousCandles(
-            48,
+            54,
             [
-                54, 53, 55, 45, 58, 57, 59, 53, 62, 61,
-                66, 65, 68, 67, 70, 69, 71, 58, 59, 49,
-                48, 50, 44, 43, 38, 42, 37, 41, 36, 40,
-                38, 42, 39, 41, 38, 40, 39, 38,
+                62, 69, 72, 71, 58, 46, 42, 43, 38, 45,
+                44, 50, 49, 44, 46, 53, 52, 58, 57, 63,
+                62, 67, 66, 71, 58, 59, 49, 48, 50, 43,
+                42, 38, 41, 37, 40, 36, 39, 38, 41, 39,
+                40, 37, 39, 38, 37, 38,
             ],
             {
-                16: { h: 75 }, // Touches Upper Bollinger Band & Fresh SNR (72)
-                24: { l: 36 },
+                2: { h: 73.5 },
+                3: { h: 73.5 },
+                4: { h: 72 },
+                8: { l: 36 },
+                21: { h: 68.5 },
+                22: { h: 68 },
+                23: { h: 74.5 }, // Exact touch of Upper BB + Fresh S/R (72)
+                24: { h: 72 },
+                31: { l: 36 },
             }
         ),
         polylines: [
             {
                 tone: "cyan",
-                points: [[0, 60], [8, 66], [16, 73], [24, 65], [32, 56], [37, 52]],
+                points: [[0, 76], [9, 58], [16, 63], [23, 72.5], [31, 62], [39, 53], [45, 50]],
             },
             {
                 tone: "slate",
                 dashed: true,
-                points: [[0, 48], [8, 53], [16, 58], [24, 51], [32, 43], [37, 40]],
+                points: [[0, 62], [9, 46], [16, 51], [23, 58], [31, 48], [39, 41], [45, 39]],
             },
             {
                 tone: "cyan",
-                points: [[0, 36], [8, 40], [16, 43], [24, 37], [32, 30], [37, 28]],
+                points: [[0, 48], [9, 34], [16, 39], [23, 43.5], [31, 34], [39, 29], [45, 28]],
             },
         ],
         levels: [
-            { startIdx: 4, endIdx: 22, price: 72, tone: "gold", badge: "Upper BB + Fresh S/R", badgeIdx: 12, badgePos: "above" },
+            { startIdx: 2, endIdx: 27, price: 72, tone: "gold", badge: "Upper BB + Fresh S/R", badgeIdx: 13.5, badgePos: "above" },
         ],
+        callouts: [{ idx: 3, price: 74, label: "S/R Start", tone: "gold", pos: "above" }],
         position: {
-            startIdx: 16, endIdx: 37.4, triggerIdx: 16,
+            startIdx: 23, endIdx: 45.4, triggerIdx: 23,
             direction: "SHORT", entryPrice: 72, slPrice: 88, tpPrice: 40, rrLabel: "2.0R",
         },
     },
@@ -130,39 +143,52 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         direction: "SHORT",
         rrLabel: "2.5R",
         candles: buildContinuousCandles(
-            80,
+            84,
             [
-                68, 69, 57, 56, 58, 47, 46, 39, 41, 40,
-                50, 51, 49, 58, 59, 61, 66, 64, 63, 50,
-                51, 39, 38, 40, 29, 28, 31, 23, 22, 24,
-                17, 15, 18, 14, 17, 13, 15, 12,
+                74, 68, 75, 74, 68, 73, 57, 56, 43, 39,
+                38, 45, 44, 50, 49, 45, 52, 51, 57, 56,
+                61, 65, 64, 51, 52, 40, 39, 41, 30, 29,
+                31, 23, 22, 24, 17, 14, 17, 15, 16, 13,
+                15, 14, 16, 13, 12, 13,
             ],
             {
-                17: { h: 81, l: 61 }, // Long wick rejection piercing Upper BB + SNR (68)
-                35: { l: 11 },
+                1: { l: 67.5 },
+                4: { l: 67.5 },
+                5: { h: 74.5 },
+                6: { h: 73.5, l: 56 },
+                10: { l: 36 },
+                20: { h: 63 },
+                21: { h: 66 },
+                22: { h: 81, l: 62 }, // Long Pinbar wick piercing Upper BB (70) + Fresh S/R (68)
+                23: { h: 65 },
+                35: { l: 12 },
+                44: { l: 11 },
             }
         ),
         polylines: [
             {
                 tone: "cyan",
-                points: [[0, 86], [9, 64], [17, 70], [26, 54], [37, 36]],
+                points: [[0, 88], [6, 80], [12, 62], [22, 70], [32, 48], [45, 32]],
             },
             {
                 tone: "slate",
                 dashed: true,
-                points: [[0, 74], [9, 52], [17, 56], [26, 40], [37, 24]],
+                points: [[0, 76], [6, 67], [12, 50], [22, 56], [32, 35], [45, 21]],
             },
             {
                 tone: "cyan",
-                points: [[0, 62], [9, 40], [17, 42], [26, 26], [37, 12]],
+                points: [[0, 64], [6, 54], [12, 38], [22, 42], [32, 22], [45, 10]],
             },
         ],
         levels: [
-            { startIdx: 2, endIdx: 21, price: 68, tone: "gold", dashed: true, badge: "BB + S/R ZONE", badgeIdx: 11, badgePos: "above" },
+            { startIdx: 1, endIdx: 25, price: 68, tone: "gold", dashed: true, badge: "Upper BB + Fresh S/R", badgeIdx: 14, badgePos: "above" },
         ],
-        callouts: [{ idx: 17, price: 81, label: "PINBAR REJECT", tone: "red", pos: "above" }],
+        callouts: [
+            { idx: 4, price: 66.5, label: "S/R Start", tone: "gold", pos: "below" },
+            { idx: 22, price: 81, label: "PINBAR REJECT", tone: "red", pos: "above" },
+        ],
         position: {
-            startIdx: 18, endIdx: 37.4, triggerIdx: 18,
+            startIdx: 23, endIdx: 45.4, triggerIdx: 23,
             direction: "SHORT", entryPrice: 64, slPrice: 84, tpPrice: 14, rrLabel: "2.5R",
         },
     },
@@ -175,29 +201,39 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         direction: "SHORT",
         rrLabel: "2.5R",
         candles: buildContinuousCandles(
-            62,
+            46,
             [
-                69, 73, 71, 72, 72, 66, 51, 38, 34, 36,
-                32, 42, 43, 41, 52, 53, 60, 62, 65, 52,
-                53, 42, 41, 43, 33, 32, 24, 26, 20, 17,
-                19, 15, 18, 14, 16, 15,
+                56, 68, 68, 77, 80, 78, 73, 56, 42, 36,
+                34, 35, 43, 42, 50, 49, 56, 55, 60, 62,
+                64, 50, 51, 39, 38, 40, 31, 30, 32, 24,
+                23, 25, 18, 17, 19, 14, 16, 13, 15, 12,
+                14, 13,
             ],
             {
-                4: { h: 77, l: 69 }, // Doji SnR pivot before Gap drop
-                6: { h: 67, l: 50 }, // Momentum Flipzone break
-                18: { h: 69 }, // Flipzone retest below Invalidation SL (84)
-                33: { l: 13 },
+                1: { h: 68.5 },
+                2: { l: 64, h: 72 }, // Exact mid-rally Doji (o=68, c=68, enclosed 100% Low..High)
+                3: { l: 67.5 },
+                4: { h: 81.5 }, // Swing High right below MAX SL (82)
+                5: { h: 81.5 },
+                6: { h: 79 },
+                7: { h: 73.5, l: 55 }, // Strong breakdown candle slicing straight through Doji (64..72)
+                10: { l: 32 },
+                18: { h: 61.5 },
+                19: { h: 63 },
+                20: { h: 70 }, // First upward retest into DOJI FLIP ZONE (64..72)
+                21: { h: 65 },
+                39: { l: 11 },
             }
         ),
         zones: [
-            { startIdx: 3, endIdx: 22, topPrice: 72, bottomPrice: 64, tone: "gold", label: "DOJI FLIP ZONE" },
+            { startIdx: 2, endIdx: 23, topPrice: 72, bottomPrice: 64, tone: "gold", label: "DOJI FLIP ZONE" },
         ],
         levels: [
-            { startIdx: 2, endIdx: 24, price: 84, tone: "red", dashed: true, badge: "MAX SL", badgeIdx: 13, badgePos: "above" },
+            { startIdx: 4, endIdx: 23, price: 82, tone: "red", dashed: true, badge: "MAX SL", badgeIdx: 13.5, badgePos: "above" },
         ],
         position: {
-            startIdx: 18, endIdx: 35.4, triggerIdx: 18,
-            direction: "SHORT", entryPrice: 66, slPrice: 86, tpPrice: 16, rrLabel: "2.5R",
+            startIdx: 20, endIdx: 41.4, triggerIdx: 20,
+            direction: "SHORT", entryPrice: 64, slPrice: 84, tpPrice: 14, rrLabel: "2.5R",
         },
     },
 

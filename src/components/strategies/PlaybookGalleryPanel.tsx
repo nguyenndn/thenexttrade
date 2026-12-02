@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, BookOpen, Check, Copy, Search } from "lucide-react";
+import { BookOpen, Check, Copy, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { PremiumInput } from "@/components/ui/PremiumInput";
@@ -183,19 +183,6 @@ export function PlaybookGalleryPanel({
                                     </p>
                                     <p className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 line-clamp-2 leading-relaxed">
                                         {preset.description}
-                                    </p>
-                                </div>
-
-                                <div className="p-2.5 rounded-lg bg-red-500/[0.04] dark:bg-red-500/[0.06] border border-red-500/15 flex items-start gap-2">
-                                    <AlertTriangle
-                                        size={13}
-                                        className="text-red-500 shrink-0 mt-0.5"
-                                    />
-                                    <p className="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2 leading-snug">
-                                        <span className="font-bold text-red-600 dark:text-red-400">
-                                            Avoid:{" "}
-                                        </span>
-                                        {preset.commonTrap}
                                     </p>
                                 </div>
                             </div>

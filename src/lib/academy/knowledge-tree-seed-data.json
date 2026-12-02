@@ -921,7 +921,7 @@
       "duration": 6,
       "metaDescription": "Combine ICT Fair Value Gaps with Fibonacci Optimal Trade Entry (0.618-0.79) for disciplined pullback entries.",
       "schematicType": "fib-ote",
-      "presetIds": ["choch-fib-ote", "ict-htf-poi-ote", "htf-structure-ote-confirm"],
+      "presetIds": ["choch-fib-ote", "h4-zone-liquidity-sweep-fvg", "htf-structure-ote-confirm"],
       "objective": "Anchor limit orders strictly inside overlapping Fair Value Gaps and Fibonacci 0.618-0.79 Discount/Premium pockets after CHoCH/MSS displacement.",
       "steps": [
         "1. Anchor Fibonacci strictly from the exact Impulse Origin (0/1) to Impulse Extreme after a confirmed CHoCH/BOS — matching GSN SNR Module 2 OTE rules.",

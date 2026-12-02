@@ -52,13 +52,22 @@ export const LEGACY_STRATEGY_NAME_ALIASES: Record<string, string[]> = {
     "line-chart body s/r & quasimodo (qml)": ["msnr line-chart body & qml"],
     "fresh base zone beyond bos": ["unmitigated sideways s/r beyond bos"],
     "trend break (choch) + fib 0.618–0.79 pullback": ["choch + fibonacci ote (0.618–0.79)"],
-    "range stop sweep & trend continuation": ["swing liquidity sweep & trend continuation"],
+    "range liquidity sweep & trend continuation": [
+        "range stop sweep & trend continuation",
+        "swing liquidity sweep & trend continuation",
+    ],
     "gap & doji support-resistance flip": ["gap & doji s/r flip (sbr / rbs)"],
     "dual-bos base pullback swing": ["dual-bos engulfing s/r pullback"],
     "trendline 3rd-touch & fresh s/r": ["trendline 3rd-touch & fresh s/r confluence"],
-    "h4 key zone + stop sweep + fvg pullback": ["ict htf poi + mss + fvg ote"],
+    "h4 key zone + liquidity sweep + fvg pullback": [
+        "h4 key zone + stop sweep + fvg pullback",
+        "ict htf poi + mss + fvg ote",
+    ],
     "h4 trend + fib pullback + m15 confirmation": ["htf structure + ote + ltf confirmation"],
-    "london session stop sweep & reversal": ["smc london liquidity sweep"],
+    "london session liquidity sweep & reversal": [
+        "london session stop sweep & reversal",
+        "smc london liquidity sweep",
+    ],
     "ny 10–11 am fvg scalp (silver bullet)": ["ict silver bullet macro scalp"],
     "supply & demand break-and-flip": ["supply / demand zone flip (sbr / rbs)"],
     "volume profile value area to poc": ["session volume profile val/vah to poc"],
@@ -317,17 +326,17 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         referenceImages: [],
     },
     {
-        id: "ict-htf-poi-ote",
-        name: "Strategy 14 - H4 Key Zone + Stop Sweep + FVG Pullback",
+        id: "h4-zone-liquidity-sweep-fvg",
+        name: "Strategy 14 - H4 Key Zone + Liquidity Sweep + FVG Pullback",
         description:
-            "Trade at an H4 demand or supply zone: wait for an M15 stop sweep, a strong breakout shift (CHoCH), and enter on a Fair Value Gap + Fib pullback.",
-        formula: "H4 Key Zone → M15 Stop Sweep & Break → FVG + Fib Pullback",
+            "Trade at an H4 demand or supply zone: wait for an M15 liquidity sweep, a strong breakout shift (CHoCH), and enter on a Fair Value Gap + Fib pullback.",
+        formula: "H4 Key Zone → M15 Liquidity Sweep & Break → FVG + Fib Pullback",
         commonTrap:
-            "Placing unconfirmed limits at an H4 zone before an M15 stop sweep and breakout close, or forcing trades without an FVG pullback.",
+            "Placing unconfirmed limits at an H4 zone before an M15 liquidity sweep and breakout close, or forcing trades without an FVG pullback.",
         style: "Intraday",
         market: "Forex & Gold",
         schematicType: "ict-ote",
-        rules: "1. Price touches pre-marked H4 Demand/Supply zone near pending stops\n2. M15 sweeps stops and closes a strong breakout candle\n3. Breakout leg leaves a clean Fair Value Gap overlapping 0.62-0.79 Fib\n4. Enter inside FVG + Fib zone with hard SL beyond sweep wick\n5. Require >= 2R target distance to major H4 swing high/low",
+        rules: "1. Price touches pre-marked H4 Demand/Supply zone near range liquidity\n2. M15 sweeps liquidity and closes a strong breakout candle\n3. Breakout leg leaves a clean Fair Value Gap overlapping 0.62-0.79 Fib\n4. Enter inside FVG + Fib zone with hard SL beyond sweep wick\n5. Require >= 2R target distance to major H4 swing high/low",
         ruleItems: [
             {
                 title: "Pre-mark H4 Key Zone (Base / FVG) before dropping to M15/M5",
@@ -335,7 +344,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Wait for M15/M5 stop sweep and strong candle-body breakout shift",
+                title: "Wait for M15/M5 liquidity sweep and strong candle-body breakout shift",
                 category: "ENTRY",
                 severity: "HIGH",
             },
@@ -568,16 +577,16 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "swing-liquidity-sweep",
-        name: "Strategy 10 - Range Stop Sweep & Trend Continuation",
+        name: "Strategy 10 - Range Liquidity Sweep & Trend Continuation",
         description:
-            "Wait for a counter-trend wick to sweep pending stops past equal range highs or lows, close back inside the box, and trade with the main trend.",
-        formula: "Main Trend → Range Highs/Lows → Stop Sweep & Reclaim → Trend Entry",
+            "Wait for a counter-trend wick to make a Liquidity Sweep past equal range highs or lows, close back inside the box, and trade with the main trend.",
+        formula: "Main Trend → Range Highs/Lows → Liquidity Sweep & Reclaim → Trend Entry",
         commonTrap:
-            "Chasing false breakout wicks against the main trend, or entering early inside the range before stops are swept.",
+            "Chasing false breakout wicks against the main trend, or entering early inside the range before liquidity is swept.",
         style: "Intraday",
         market: "Forex & Gold",
         schematicType: "liquidity-sweep",
-        rules: "1. Identify clear main trend pausing in a sideways range\n2. Mark visible equal Swing High / Swing Low stop orders\n3. Wait for candle wick to sweep stops and close back inside the box\n4. Enter with main trend; SL beyond sweep wick tip\n5. Exit early if a later candle body closes outside the swept swing",
+        rules: "1. Identify clear main trend pausing in a sideways range\n2. Mark visible equal Swing High / Swing Low liquidity levels\n3. Wait for candle wick to sweep liquidity and close back inside the box\n4. Enter with main trend; SL beyond sweep wick tip\n5. Exit early if a later candle body closes outside the swept swing",
         ruleItems: [
             {
                 title: "Confirm clear H1/H4 main trend before range consolidation starts",
@@ -585,7 +594,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Counter-trend wick sweeps Swing High/Low stops and closes back inside range",
+                title: "Counter-trend wick sweeps Swing High/Low liquidity and closes back inside range",
                 category: "ENTRY",
                 severity: "HIGH",
             },
@@ -609,9 +618,9 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         setupType: "Continuation",
         timeframes: ["H1", "M15"],
         pairs: ["XAUUSD", "GBPUSD", "US30"],
-        idealEntry: "Close of stop-sweep candle reclaiming back inside the range",
-        idealStopLoss: "Beyond the stop-sweep candle wick tip",
-        idealTakeProfit: "Stop orders beyond the opposite side of the range",
+        idealEntry: "Close of liquidity-sweep candle reclaiming back inside the range",
+        idealStopLoss: "Beyond the liquidity-sweep candle wick tip",
+        idealTakeProfit: "Liquidity beyond the opposite side of the range",
         riskRewardMin: 2.5,
         referenceImages: [],
     },
@@ -666,16 +675,16 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "smc-london-sweep",
-        name: "Strategy 16 - London Session Stop Sweep & Reversal",
+        name: "Strategy 16 - London Session Liquidity Sweep & Reversal",
         description:
-            "Sweep of Asian session high or low during London Open followed by an M15 breakout shift and 50% FVG pullback entry.",
-        formula: "Asian Range → London Sweep → M15 Structure Break → 50% FVG Limit",
+            "Liquidity sweep of Asian session high or low during London Open followed by an M15 breakout shift and 50% FVG pullback entry.",
+        formula: "Asian Range → Liquidity Sweep → M15 Structure Break → 50% FVG Limit",
         commonTrap:
             "Selling or buying against the London spike right away before M15 confirms a reversal close.",
         style: "Intraday",
         market: "Forex & Gold",
         schematicType: "london-sweep",
-        rules: "1. Mark Asian session range (Asian High / Asian Low)\n2. Wait for London Open stop sweep above/below Asian range\n3. Confirm M15 structure shift reversal (body close)\n4. Enter limit order at 50% FVG or base candle",
+        rules: "1. Mark Asian session range (Asian High / Asian Low)\n2. Wait for London Open liquidity sweep above/below Asian range\n3. Confirm M15 structure shift reversal (body close)\n4. Enter limit order at 50% FVG or base candle",
         ruleItems: [
             {
                 title: "Mark Asian session range (Asian High / Asian Low)",
@@ -683,7 +692,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "MEDIUM",
             },
             {
-                title: "Wait for London Open stop sweep above/below Asian range",
+                title: "Wait for London Open liquidity sweep above/below Asian range",
                 category: "ENTRY",
                 severity: "HIGH",
             },

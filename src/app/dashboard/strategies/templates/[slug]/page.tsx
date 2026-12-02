@@ -22,13 +22,15 @@ import { PlaybookDetailWorkspace } from "@/components/strategies/detail/Playbook
 
 export const dynamic = "force-dynamic";
 
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = { "ict-htf-poi-ote": "h4-zone-liquidity-sweep-fvg" };
+
 export async function generateMetadata({
     params,
 }: {
     params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
     const { slug } = await params;
-    const preset = getPlaybookPresetById(slug);
+    const preset = getPlaybookPresetById(LEGACY_SLUG_REDIRECTS[slug] ?? slug);
     if (!preset) return { title: "Strategy Not Found | TheNextTrade" };
     return {
         title: `${preset.name} | Strategy Playbook | TheNextTrade`,
@@ -45,6 +47,7 @@ export default async function PlaybookTemplateDetailPage({
     if (!user) redirect("/auth/login");
 
     const { slug } = await params;
+    if (LEGACY_SLUG_REDIRECTS[slug]) redirect(`/dashboard/strategies/templates/${LEGACY_SLUG_REDIRECTS[slug]}`);
     const preset = getPlaybookPresetById(slug);
     const guide = preset ? getPlaybookDeepGuide(preset.id) : undefined;
     if (!preset || !guide) notFound();

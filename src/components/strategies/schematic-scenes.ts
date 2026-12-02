@@ -156,7 +156,7 @@ export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
         levels: [
             { startIdx: 8, endIdx: 19, price: 52, tone: "cyan", dashed: true, badge: "M15 BREAK", badgeIdx: 13, badgePos: "above" },
         ],
-        callouts: [{ idx: 13, price: 12, label: "SSL Sweep", tone: "red", pos: "below" }],
+        callouts: [{ idx: 13, price: 12, label: "LIQUIDITY SWEEP", tone: "red", pos: "below" }],
         position: {
             startIdx: 29, endIdx: 41.4, triggerIdx: 29,
             direction: "LONG", entryPrice: 42, slPrice: 22, tpPrice: 92, rrLabel: "2.5R",
@@ -319,28 +319,38 @@ export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
         direction: "SHORT",
         rrLabel: "2.5R",
         candles: buildContinuousCandles(
-            78,
+            88,
             [
-                65, 66, 53, 52, 45, 57, 56, 65, 51, 49,
-                46, 58, 59, 65, 52, 51, 46, 59, 60, 58,
-                49, 50, 65, 62, 62, 56, 43, 44, 33, 32,
-                34, 25, 24, 26, 19, 18, 20, 13,
+                78, 79, 65, 53, 46, 56, 55, 63, 65, 52,
+                51, 46, 58, 59, 65, 52, 51, 46, 57, 58,
+                49, 50, 65, 60, 61, 65, 62, 49, 50, 38,
+                39, 31, 30, 32, 24, 23, 25, 18, 17, 19,
+                12, 11,
             ],
             {
-                7: { h: 67 },
-                13: { h: 67 },
+                3: { h: 65.5 },
+                4: { l: 44 },
+                8: { h: 67 },
+                9: { h: 65.5 },
+                11: { l: 44 },
+                14: { h: 67 },
+                15: { h: 65.5 },
+                17: { l: 44 },
                 22: { h: 67 },
-                24: { h: 81, l: 57 }, // Counter-trend XAUUSD Liquidity Raid wick above 67 + close inside
+                23: { h: 65.5 },
+                25: { h: 66 },
+                26: { h: 80, l: 60 }, // Bearish Liquidity Sweep wick above 67 + close inside at 62
+                27: { h: 63 },
             }
         ),
         levels: [
-            { startIdx: 5, endIdx: 25, price: 67, tone: "gold", dashed: true, badge: "EQUAL HIGHS", badgeIdx: 14, badgePos: "above" },
-            { startIdx: 5, endIdx: 28, price: 44, tone: "slate", dashed: true },
+            { startIdx: 6, endIdx: 27, price: 67, tone: "gold", dashed: true, badge: "EQUAL HIGHS", badgeIdx: 15, badgePos: "above" },
+            { startIdx: 4, endIdx: 30, price: 44, tone: "slate", dashed: true },
         ],
-        callouts: [{ idx: 24, price: 81, label: "STOP SWEEP", tone: "red", pos: "above" }],
+        callouts: [{ idx: 26, price: 80, label: "LIQUIDITY SWEEP", tone: "red", pos: "above" }],
         position: {
-            startIdx: 25, endIdx: 37.4, triggerIdx: 25,
-            direction: "SHORT", entryPrice: 64, slPrice: 84, tpPrice: 14, rrLabel: "2.5R",
+            startIdx: 27, endIdx: 41.4, triggerIdx: 27,
+            direction: "SHORT", entryPrice: 62, slPrice: 82, tpPrice: 12, rrLabel: "2.5R",
         },
     },
 
@@ -387,29 +397,64 @@ export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
         direction: "LONG",
         rrLabel: "3.0R",
         candles: buildContinuousCandles(
-            52,
+            56,
             [
-                59, 60, 50, 49, 58, 60, 59, 49, 48, 59,
-                61, 60, 50, 51, 48, 42, 31, 36, 49, 66,
-                68, 67, 73, 61, 60, 52, 53, 45, 42, 56,
-                55, 69, 68, 78, 77, 84, 83, 85, 89, 89,
+                68, 72, 58, 48, 49, 64, 71, 70, 54, 49,
+                50, 63, 55, 56, 48, 32, 35, 34, 60, 66,
+                68, 63, 64, 55, 56, 49, 50, 44, 47, 58,
+                57, 69, 68, 77, 76, 83, 82, 86, 89, 88,
             ],
             {
-                16: { l: 26 }, // London Open Liquidity Sweep below Asian Low (46)
-                17: { h: 38 },
-                18: { l: 34, h: 50 }, // M15 Displacement
-                19: { l: 46 }, // Leaves 36..46 FVG
-                28: { l: 39.5 }, // FVG retest fill at 40
+                0: { l: 54, h: 71 },
+                1: { l: 66, h: 74 },
+                2: { l: 56, h: 73 },
+                3: { l: 46, h: 60 },
+                4: { l: 46.5, h: 52 },
+                5: { l: 48, h: 66 },
+                6: { l: 62, h: 74 },
+                7: { l: 67, h: 73.5 },
+                8: { l: 52, h: 71 },
+                9: { l: 46, h: 56 },
+                10: { l: 47, h: 53 },
+                11: { l: 49, h: 66 },
+                12: { l: 53, h: 65 },
+                13: { l: 53, h: 58 }, // Pre-sweep M15 swing high
+                14: { l: 46, h: 57 },
+                15: { l: 31, h: 49 },
+                16: { l: 26, h: 36 }, // London Open Liquidity Sweep below Asian Low (46)
+                17: { l: 31, h: 36 }, // FVG candle 1 top = 36
+                18: { l: 33, h: 61 }, // M15 bullish breakout body close above 58
+                19: { l: 44, h: 68 }, // FVG candle 3 bottom = 44 (leaves open 36..44 FVG)
+                20: { l: 64, h: 70 },
+                21: { l: 61, h: 69 },
+                22: { l: 61, h: 66 },
+                23: { l: 53, h: 65 },
+                24: { l: 53, h: 58 },
+                25: { l: 47, h: 57 },
+                26: { l: 47.5, h: 52 },
+                27: { l: 42.5, h: 51 },
+                28: { l: 39.5, h: 49 }, // Exact 50% FVG fill at 40
+                29: { l: 46, h: 60 },
+                30: { l: 55, h: 60 },
+                31: { l: 56, h: 71 },
+                32: { l: 66, h: 71 },
+                33: { l: 67, h: 79 },
+                34: { l: 74, h: 79 },
+                35: { l: 75, h: 85 },
+                36: { l: 80, h: 85 },
+                37: { l: 81, h: 87.5 },
+                38: { l: 85, h: 90 },
+                39: { l: 86, h: 90 },
             }
         ),
         zones: [
-            { startIdx: 0, endIdx: 14, topPrice: 64, bottomPrice: 46, tone: "slate", label: "ASIAN RANGE (54P)", dashed: true },
-            { startIdx: 17, endIdx: 30, topPrice: 46, bottomPrice: 36, tone: "emerald", label: "50% FVG" },
+            { startIdx: 0, endIdx: 14, topPrice: 74, bottomPrice: 46, tone: "slate", label: "ASIAN RANGE", dashed: true },
+            { startIdx: 17, endIdx: 30, topPrice: 44, bottomPrice: 36, tone: "emerald", label: "50% FVG" },
         ],
         levels: [
-            { startIdx: 12, endIdx: 19.5, price: 56, tone: "cyan", dashed: true, badge: "M15 BREAK", badgeIdx: 15.8, badgePos: "above" },
+            { startIdx: 13, endIdx: 19.5, price: 58, tone: "cyan", dashed: true, badge: "M15 BREAK", badgeIdx: 15.8, badgePos: "above" },
         ],
-        callouts: [{ idx: 16, price: 26, label: "London Sweep", tone: "red", pos: "below" }],
+        callouts: [{ idx: 16, price: 26, label: "LIQUIDITY SWEEP", tone: "red", pos: "below" }],
         position: {
             startIdx: 28, endIdx: 39.4, triggerIdx: 28,
             direction: "LONG", entryPrice: 40, slPrice: 24, tpPrice: 88, rrLabel: "3.0R",
@@ -426,24 +471,58 @@ export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
         candles: buildContinuousCandles(
             18,
             [
-                29, 28, 39, 40, 48, 50, 41, 40, 42, 49,
-                50, 42, 41, 48, 64, 76, 75, 78, 77, 65,
-                66, 57, 58, 55, 56, 68, 67, 77, 76, 84,
-                83, 86, 89, 88, 92, 91,
+                29, 28, 41, 40, 50, 41, 35, 36, 45, 44,
+                51, 45, 63, 75, 74, 78, 77, 67, 68, 60,
+                61, 56, 57, 54, 56, 68, 67, 77, 76, 84,
+                83, 87, 90, 89, 93, 92,
             ],
             {
-                5: { h: 52 },
-                10: { h: 52 },
-                14: { h: 65, l: 47 }, // Clean breakout candle
-                24: { l: 47.5, h: 57 }, // Pinbar rejection on flipped support (52)
-                34: { h: 94 },
+                0: { l: 16, h: 31 },
+                1: { l: 26, h: 31 },
+                2: { l: 27, h: 43 },
+                3: { l: 38, h: 43 },
+                4: { l: 39, h: 52 }, // 1st resistance test at 52
+                5: { l: 39, h: 52 },
+                6: { l: 33, h: 42 },
+                7: { l: 33.5, h: 38 },
+                8: { l: 35, h: 47 },
+                9: { l: 42, h: 47 },
+                10: { l: 43, h: 52 }, // 2nd resistance test at 52
+                11: { l: 44, h: 52 }, // Last bearish (red) base candle (51 -> 45) enclosed 100% by FLIP ZONE (BUY)
+                12: { l: 44.5, h: 65 }, // Strong bullish breakout body close above 52
+                13: { l: 62, h: 77 },
+                14: { l: 72, h: 77 },
+                15: { l: 73, h: 80 },
+                16: { l: 75, h: 79 },
+                17: { l: 65, h: 78 },
+                18: { l: 65.5, h: 70 },
+                19: { l: 58, h: 69 },
+                20: { l: 58.5, h: 63 },
+                21: { l: 54.5, h: 62 },
+                22: { l: 55, h: 59 },
+                23: { l: 53, h: 58 },
+                24: { l: 46, h: 57.5 }, // Bullish Pinbar rejection inside FLIP ZONE (BUY) (44..52)
+                25: { l: 55, h: 70 },
+                26: { l: 65, h: 70 },
+                27: { l: 66, h: 79 },
+                28: { l: 74, h: 79 },
+                29: { l: 75, h: 86 },
+                30: { l: 81, h: 86 },
+                31: { l: 82, h: 89 },
+                32: { l: 86, h: 91.5 },
+                33: { l: 87, h: 91.5 },
+                34: { l: 88, h: 94.5 },
+                35: { l: 90, h: 94 },
             }
         ),
         zones: [
-            { startIdx: 2, endIdx: 27, topPrice: 53, bottomPrice: 46, tone: "blue", label: "FLIP ZONE (BUY)" },
+            { startIdx: 11, endIdx: 27, topPrice: 52, bottomPrice: 44, tone: "blue", label: "FLIP ZONE (BUY)" },
+        ],
+        levels: [
+            { startIdx: 4, endIdx: 12, price: 52, tone: "slate", dashed: true },
         ],
         callouts: [
-            { idx: 15, price: 78, label: "Breakout", tone: "emerald", pos: "above" },
+            { idx: 15, price: 80, label: "Breakout", tone: "emerald", pos: "above" },
             { idx: 24, price: 45, label: "Pinbar", tone: "gold", pos: "below" },
         ],
         position: {
@@ -476,7 +555,7 @@ export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
             }
         ),
         zones: [
-            { startIdx: 0, endIdx: 17, topPrice: 48, bottomPrice: 20, tone: "gold", label: "ASIAN SIDEWAYS (84P < 100P)", dashed: true },
+            { startIdx: 0, endIdx: 17, topPrice: 48, bottomPrice: 20, tone: "gold", label: "ASIAN SIDEWAYS", dashed: true },
         ],
         levels: [
             { startIdx: 17, endIdx: 27, price: 34, tone: "red", dashed: true, badge: "50% MID STOP", badgeIdx: 21.5, badgePos: "below" },

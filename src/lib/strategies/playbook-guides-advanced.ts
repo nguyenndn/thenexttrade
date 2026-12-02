@@ -367,12 +367,12 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Minimum profit goal: >= 1:2.5 R:R or at least 100 pips on swing trades (50 pips on scalps).",
         ],
     },
-    "ict-htf-poi-ote": {
-        presetId: "ict-htf-poi-ote",
+    "h4-zone-liquidity-sweep-fvg": {
+        presetId: "h4-zone-liquidity-sweep-fvg",
         coreProblem:
             "Placing unconfirmed limits at H4 Key Zones puts accounts at risk during deeper sweeps, while chasing M15 breakouts forces wide stops.",
         institutionalEdge:
-            "Pairing an H4 Key Zone touch with an M15/M5 SSL Sweep or BSL Sweep, a CHoCH break, and an FVG inside 0.62–0.79 Fib gives tight entries on real reversals.",
+            "Pairing an H4 Key Zone touch with an M15/M5 Liquidity Sweep, a CHoCH break, and an FVG inside 0.62–0.79 Fib gives tight entries on real reversals.",
         sessionBestWindow: "London & NY Open Sessions",
         xauusdPipCalibration:
             "M5/M15 Gold Fib entries inside H4 Key Zones keep Stop-Loss tight at 35–60 pips ($3.50–$6.00), targeting >= 100–200 pips toward the opposite H4 swing (>= 1:2.5 R:R).",
@@ -383,14 +383,14 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 title: "Price Touches H4 Key Zone",
                 checks: [
                     "Marked H4 Demand/FVG",
-                    "Near pending sell stops",
+                    "Near short-term liquidity",
                     "Wait for live touch",
                 ],
                 mirror: {
                     title: "Price Touches H4 Supply Zone",
                     checks: [
                         "Marked H4 Supply/FVG",
-                        "Near pending buy stops",
+                        "Near short-term liquidity",
                         "Wait for live touch",
                     ],
                 },
@@ -398,16 +398,16 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 stepLabel: "#2",
                 timeframeTag: "M15/M5",
-                title: "Spot M15 SSL Sweep",
+                title: "Spot M15 Liquidity Sweep",
                 checks: [
-                    "Sweep below M15/M5 low",
+                    "Liquidity sweep below M15 low",
                     "Inside H4 Key Zone",
                     "No early market buys",
                 ],
                 mirror: {
-                    title: "Spot M15 BSL Sweep",
+                    title: "Spot M15 Liquidity Sweep",
                     checks: [
-                        "Sweep above M15/M5 high",
+                        "Liquidity sweep above M15 high",
                         "Inside H4 Key Zone",
                         "No early market sells",
                     ],
@@ -471,7 +471,7 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 definition:
                     "Mark clear H4/D1 Key Zones first before dropping down to M15 or M5 charts.",
                 howToIdentify: [
-                    "Mark the clearest H4 Demand/Base/FVG sitting below pending sell stops (for Buys) or Supply above buy stops (for Sells).",
+                    "Mark the clearest H4 Demand/Base/FVG sitting below short-term liquidity (for Buys) or Supply above liquidity (for Sells).",
                     "Check that the higher-timeframe target sits cleanly in the opposite direction.",
                     "Wait patiently until live price actually touches your marked H4 Key Zone edge.",
                 ],
@@ -480,16 +480,16 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
             {
                 stepNumber: 2,
-                title: "Drop to M15 / M5 for Stop Sweep",
+                title: "Drop to M15 / M5 for Liquidity Sweep",
                 definition:
-                    "Wait for price to sweep nearby stop orders inside the H4 Key Zone before you switch bias.",
+                    "Wait for price to sweep nearby liquidity inside the H4 Key Zone before you switch bias.",
                 howToIdentify: [
                     "Switch to M15 or M5 only after price touches the H4 Key Zone.",
-                    "Spot a clean SSL Sweep below a short-term low (for Buys) or BSL Sweep above a high (for Sells).",
+                    "Spot a clean Liquidity Sweep below a short-term low (for Buys) or above a short-term high (for Sells).",
                     "Wait for the sweep and reversal instead of placing an unconfirmed market order.",
                 ],
                 validityCondition:
-                    "Clear M15/M5 stop sweep finishes cleanly inside the H4 Key Zone.",
+                    "Clear M15/M5 liquidity sweep finishes cleanly inside the H4 Key Zone.",
                 warningNote:
                     "Buying untouched H4 zones without an M15/M5 sweep and breakout shift leads to frequent stop-outs.",
             },
@@ -534,10 +534,10 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
         ],
         oppositeSideMirror: {
-            directionLabel: "SHORT (Sell) Setup Mirror — H4 Supply Zone + BSL Sweep + Bearish CHoCH",
+            directionLabel: "SHORT (Sell) Setup Mirror — H4 Supply Zone + Liquidity Sweep + Bearish CHoCH",
             bullets: [
                 "Wait for XAUUSD to rally directly into a marked H4 Supply or Base Key Zone.",
-                "Wait for an M5/M15 BSL Sweep above a short-term high inside the H4 Key Zone.",
+                "Wait for an M5/M15 Liquidity Sweep above a short-term high inside the H4 Key Zone.",
                 "Wait for a strong candle closing below the M15/M5 swing low and leaving a clean Bearish FVG.",
                 "Check that the Bearish FVG sits inside 0.62–0.79 Fib, place Sell Limit, and set SL above sweep high + spread.",
             ],
@@ -734,7 +734,7 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         coreProblem:
             "Early London spikes outside the Asian box trap breakout traders in fake moves, or tempt counter-traders to enter before a reversal confirms.",
         institutionalEdge:
-            "Waiting for London Open to print a London Sweep past Asian High/Low, an M15 CHoCH reversal, and a 50% FVG limit captures the daily false breakout cleanly.",
+            "Waiting for London Open to print a Liquidity Sweep past Asian High/Low, an M15 CHoCH reversal, and a 50% FVG limit captures the daily false breakout cleanly.",
         sessionBestWindow: "London Open Session",
         xauusdPipCalibration:
             "Set Stop-Loss beyond the swept London wick tip + 10–20 pips ($1.00–$2.00) XAUUSD buffer (~35–55 pips total), aiming for >= 100–160 pips across the Asian box (>= 1:3.0 R:R).",
@@ -760,17 +760,17 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 stepLabel: "#2",
                 timeframeTag: "M15",
-                title: "London Sweep Below Low",
+                title: "Liquidity Sweep Below Low",
                 checks: [
-                    "07:00–09:00 UTC SSL Sweep",
-                    "Clears Asian Low stops",
+                    "07:00–09:00 UTC Liquidity Sweep",
+                    "Sweeps Asian Low liquidity",
                     "Wait before buying spike",
                 ],
                 mirror: {
-                    title: "London Sweep Above High",
+                    title: "Liquidity Sweep Above High",
                     checks: [
-                        "07:00–09:00 UTC BSL Sweep",
-                        "Clears Asian High stops",
+                        "07:00–09:00 UTC Liquidity Sweep",
+                        "Sweeps Asian High liquidity",
                         "Wait before selling spike",
                     ],
                 },
@@ -815,11 +815,11 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         glossary: [
             {
                 term: "Asian Range (High / Low)",
-                meaning: "Sideways price box built during quiet Tokyo hours (00:00–06:00 UTC) with stop orders sitting above and below.",
+                meaning: "Sideways price box built during quiet Tokyo hours (00:00–06:00 UTC) with buy and sell liquidity sitting above and below.",
             },
             {
-                term: "London Sweep (False Breakout)",
-                meaning: "Early London Open move spiking past Asian High or Low (BSL Sweep / SSL Sweep) to clear stops before reversing inside.",
+                term: "Liquidity Sweep (False Breakout)",
+                meaning: "Early London Open move spiking past Asian High or Low to sweep liquidity before reversing back inside.",
             },
             {
                 term: "M15 CHoCH + 50% FVG",
@@ -831,7 +831,7 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 1,
                 title: "Mark the Asian Session High & Low",
                 definition:
-                    "Mark where buy and sell stop orders sit before Frankfurt and London Open.",
+                    "Mark where Asian High and Low liquidity sits before Frankfurt and London Open.",
                 howToIdentify: [
                     "Draw horizontal lines at the exact Asian High and Asian Low before 06:30 UTC.",
                     "Check that H4 trend direction supports a reversal back inside from the sweep side.",
@@ -842,16 +842,16 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
             {
                 stepNumber: 2,
-                title: "Wait for London Sweep Beyond Asian Edge",
+                title: "Wait for Liquidity Sweep Beyond Asian Edge",
                 definition:
-                    "Wait for London Open volume to make an SSL Sweep below Asian Low or BSL Sweep above Asian High.",
+                    "Wait for London Open volume to print a Liquidity Sweep below Asian Low or above Asian High.",
                 howToIdentify: [
                     "Watch 07:00–09:00 UTC for a clear spike below Asian Low (for Buys) or above Asian High (for Sells).",
                     "Check that the sweep reaches into a nearby H1/H4 level or earlier swing wicks.",
                     "Wait for confirmation instead of entering against the first spike.",
                 ],
                 validityCondition:
-                    "Price cleanly sweeps past the Asian High or Asian Low stop orders.",
+                    "Price cleanly sweeps past the Asian High or Asian Low liquidity.",
                 warningNote:
                     "Entering against a London spike before M15 CHoCH confirmation fails whenever London starts a real trend.",
             },
@@ -876,7 +876,7 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "Mark the 50% midpoint of the M15/M5 Fair Value Gap.",
                     "Place a Buy Limit (for Buys) or Sell Limit (for Sells) at the 50% FVG or base candle edge.",
-                    "Set Stop-Loss beyond the London Sweep wick tip + 10–20 pips ($1.00–$2.00) Gold buffer.",
+                    "Set Stop-Loss beyond the Liquidity Sweep wick tip + 10–20 pips ($1.00–$2.00) Gold buffer.",
                 ],
                 validityCondition:
                     "R:R to the opposite Asian edge measures >= 1:3.0 (>= 100 pips profit goal).",
@@ -885,7 +885,7 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 5,
                 title: "Take Profit at Opposite Asian Edge",
                 definition:
-                    "Hold the reversal across the Asian box toward the stop orders waiting on the far side.",
+                    "Hold the reversal across the Asian box toward the liquidity waiting on the far side.",
                 howToIdentify: [
                     "Take partial profit at +1.0R or box midpoint and move SL to Breakeven.",
                     "Take Profit at the opposite Asian High (after Low sweep) or Asian Low (after High sweep).",
@@ -896,12 +896,12 @@ export const ADVANCED_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
         ],
         oppositeSideMirror: {
-            directionLabel: "SHORT (Sell) Setup Mirror — London Sweep Above Asian High",
+            directionLabel: "SHORT (Sell) Setup Mirror — Liquidity Sweep Above Asian High",
             bullets: [
                 "Mark the Asian High and Asian Low cleanly on your chart before 07:00 UTC.",
-                "Wait for London Open to spike above the Asian High (BSL Sweep) and clear Buy Stops.",
+                "Wait for London Open to spike above the Asian High (Liquidity Sweep) and clear liquidity above the high.",
                 "Wait for a strong M15 bearish CHoCH candle closing below the pre-sweep swing low.",
-                "Place Sell Limit at 50% Bearish FVG, set SL above London Sweep high + 10–20 pips buffer, and target Asian Low.",
+                "Place Sell Limit at 50% Bearish FVG, set SL above the Liquidity Sweep high + 10–20 pips buffer, and target Asian Low.",
             ],
         },
         mt5ExecutionNotes: [

@@ -223,6 +223,45 @@ describe("Playbook deep strategy guides", () => {
         const strategy19 = PLAYBOOK_PRESETS.find((p) => p.id === "asian-range-squeeze");
         expect(strategy19?.name).toContain("Sideway");
         const sidewayZoneLabel = SCHEMATIC_SCENES["range-squeeze"].zones?.[0]?.label ?? "";
-        expect(sidewayZoneLabel).toContain("ASIAN SIDEWAY");
+        expect(sidewayZoneLabel).toBe("ASIAN SIDEWAYS");
+
+        const strategy10 = PLAYBOOK_PRESETS.find((p) => p.id === "swing-liquidity-sweep");
+        expect(strategy10?.name).toContain("Liquidity Sweep");
+        expect(strategy10?.name).not.toMatch(/stop[\s-]*sweep/i);
+        const strategy10Combined = JSON.stringify({
+            preset: strategy10,
+            guide: getPlaybookDeepGuide("swing-liquidity-sweep"),
+            callouts: SCHEMATIC_SCENES["liquidity-sweep"].callouts,
+            replay: CORE_SCENE_REPLAY_CONFIGS["liquidity-sweep"],
+        });
+        expect(strategy10Combined).toContain("LIQUIDITY SWEEP");
+        expect(strategy10Combined).not.toMatch(/stop[\s-]*sweep/i);
+
+        expect(PLAYBOOK_PRESETS.find((p) => p.id === "ict-htf-poi-ote")).toBeUndefined();
+        const strategy14 = PLAYBOOK_PRESETS.find((p) => p.id === "h4-zone-liquidity-sweep-fvg");
+        expect(strategy14?.name).toContain("Liquidity Sweep");
+        const strategy14Combined = JSON.stringify({
+            preset: strategy14,
+            guide: getPlaybookDeepGuide("h4-zone-liquidity-sweep-fvg"),
+            callouts: SCHEMATIC_SCENES["ict-ote"].callouts,
+            replay: EXTENDED_SCENE_REPLAY_CONFIGS["ict-ote"],
+        });
+        expect(strategy14Combined).toContain("LIQUIDITY SWEEP");
+        expect(strategy14Combined).not.toMatch(/stop[\s-]*sweep|ssl[\s-]*sweep|bsl[\s-]*sweep/i);
+
+        const strategy16 = PLAYBOOK_PRESETS.find((p) => p.id === "smc-london-sweep");
+        expect(strategy16?.name).toBe("Strategy 16 - London Session Liquidity Sweep & Reversal");
+        expect(strategy16?.name).not.toMatch(/stop[\s-]*sweep/i);
+        expect(SCHEMATIC_SCENES["london-sweep"].zones?.[0]?.label).toBe("ASIAN RANGE");
+        expect(SCHEMATIC_SCENES["london-sweep"].zones?.[0]?.label).not.toContain("54P");
+        const strategy16Combined = JSON.stringify({
+            preset: strategy16,
+            guide: getPlaybookDeepGuide("smc-london-sweep"),
+            zones: SCHEMATIC_SCENES["london-sweep"].zones,
+            callouts: SCHEMATIC_SCENES["london-sweep"].callouts,
+            replay: EXTENDED_SCENE_REPLAY_CONFIGS["london-sweep"],
+        });
+        expect(strategy16Combined).toContain("LIQUIDITY SWEEP");
+        expect(strategy16Combined).not.toMatch(/stop[\s-]*sweep|ssl[\s-]*sweep|bsl[\s-]*sweep/i);
     });
 });

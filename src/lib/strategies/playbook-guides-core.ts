@@ -1628,9 +1628,9 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
     "swing-liquidity-sweep": {
         presetId: "swing-liquidity-sweep",
         coreProblem:
-            "Breakout orders pile up cleanly outside sideways highs and lows. Sharp wicks often sweep those retail stops before the main H1/H4 trend continues without them.",
+            "Breakout orders build up above sideways highs and below sideways lows. Sharp wicks often make a liquidity sweep past those edges before the main H1/H4 trend continues.",
         institutionalEdge:
-            "Mark clear range stop orders early, wait for a counter-trend wick to sweep them, and enter only after the candle body closes back inside. Cleared stops now sit behind your SL.",
+            "Mark clear range liquidity levels early, wait for a counter-trend wick to sweep them, and enter only after the candle body closes back inside. Swept liquidity now sits behind your SL.",
         sessionBestWindow: "London & NY Open",
         xauusdPipCalibration:
             "H1/M15 Gold sweep stops sit just past the sweep wick tip (40–70 pips / $4.00–$7.00). Aim for >= 100 pips profit and >= 1:2.5 R:R to the opposite edge of the range.",
@@ -1654,15 +1654,15 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 stepLabel: "#2",
                 timeframeTag: "H1/M15",
-                title: "Mark Swing Stop Orders",
+                title: "Mark Range Liquidity",
                 checks: [
-                    "Clean equal highs (Buy Stops)",
+                    "Clean equal highs liquidity",
                     "Opposite range floor target set",
                 ],
                 mirror: {
-                    title: "Mark Swing Stop Orders",
+                    title: "Mark Range Liquidity",
                     checks: [
-                        "Clean equal lows (Sell Stops)",
+                        "Clean equal lows liquidity",
                         "Opposite range ceiling target set",
                     ],
                 },
@@ -1670,15 +1670,15 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 stepLabel: "#3",
                 timeframeTag: "M15",
-                title: "Sweep & Reclaim Close",
+                title: "Liquidity Sweep & Close",
                 checks: [
-                    "Wick spikes above Buy Stops",
+                    "Wick sweeps equal highs",
                     "Body closes firmly back inside",
                 ],
                 mirror: {
-                    title: "Sweep & Reclaim Close",
+                    title: "Liquidity Sweep & Close",
                     checks: [
-                        "Wick spikes below Sell Stops",
+                        "Wick sweeps equal lows",
                         "Body closes firmly back inside",
                     ],
                 },
@@ -1702,19 +1702,19 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         ],
         glossary: [
             {
-                term: "Buy Stops / Sell Stops (BSL / SSL)",
+                term: "Equal Highs / Equal Lows Liquidity",
                 meaning:
-                    "Clean equal highs holding pending Buy Stops (BSL) and equal lows holding pending Sell Stops (SSL).",
+                    "Flat swing highs or lows where pending orders cluster just outside the sideways range.",
             },
             {
-                term: "Wick Sweep & Close Inside",
+                term: "Liquidity Sweep & Reclaim",
                 meaning:
-                    "A candle wick spikes past the stop orders to trigger breakouts, then closes its body firmly back inside.",
+                    "A candle wick spikes past the range edge to sweep liquidity, then closes its body firmly back inside.",
             },
             {
-                term: "Opposite Range Target",
+                term: "Opposite Range Liquidity",
                 meaning:
-                    "Fresh (Untouched) stops sitting beyond the opposite edge of the sideways box.",
+                    "Fresh (Untouched) liquidity sitting beyond the opposite edge of the sideways box.",
             },
         ],
         executionSteps: [
@@ -1722,7 +1722,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 1,
                 title: "Confirm Main H1/H4 Trend and Pause Range",
                 definition:
-                    "Sweep trades win most often when they sweep against the main trend and then continue with it.",
+                    "Liquidity Sweep trades win most often when they sweep against the main trend and then continue with it.",
                 howToIdentify: [
                     "Check for clear H1/H4 trend direction leading straight into a sideways box.",
                     "Check that price is pausing inside a tight high/low box for 8+ bars.",
@@ -1733,29 +1733,29 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
             {
                 stepNumber: 2,
-                title: "Mark Clean Swing High / Low Stop Orders",
+                title: "Mark Clean Equal High / Low Liquidity",
                 definition:
-                    "Draw crisp dashed lines across clear equal highs (Buy Stops) or equal lows (Sell Stops).",
+                    "Draw crisp dashed lines across clear equal highs or equal lows.",
                 howToIdentify: [
                     "Mark a horizontal line across 2–3 clean Swing Highs (for Sells) or Swing Lows (for Buys).",
                     "Mark the opposite line across the range floor or ceiling as your profit target.",
                     "Skip messy sideways price action that lacks clear horizontal highs or lows.",
                 ],
                 validityCondition:
-                    "Clean, obvious stop-order line visible even on a zoomed-out chart.",
+                    "Clean, obvious liquidity line visible even on a zoomed-out chart.",
             },
             {
                 stepNumber: 3,
-                title: "Wait for Counter-Trend Wick Sweep and Close Inside",
+                title: "Wait for Liquidity Sweep and Close Inside",
                 definition:
                     "Never enter before the sweep candle closes BACK INSIDE the range boundary.",
                 howToIdentify: [
-                    "Wait for a spike wick to push clearly past the Buy Stops or Sell Stops line.",
+                    "Wait for a spike wick to push clearly past the equal highs or lows line.",
                     "Wait patiently until candle close confirms the body sits strictly back inside the range.",
                     "Skip any candle whose body closes strong and full outside the swept line.",
                 ],
                 validityCondition:
-                    "Spiking wick past the stop orders plus candle body closed back inside the range.",
+                    "Liquidity sweep wick past the range edge plus candle body closed back inside.",
                 warningNote:
                     "Entering before candle close loses whenever a real breakout keeps running.",
             },
@@ -1787,12 +1787,12 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
         ],
         oppositeSideMirror: {
-            directionLabel: "LONG (Buy) Setup Mirror — Bullish Trend SSL Sweep & Reclaim",
+            directionLabel: "LONG (Buy) Setup Mirror — Bullish Trend Liquidity Sweep & Reclaim",
             bullets: [
                 "Check for a strong bullish H1/H4 uptrend pausing inside a clean horizontal box.",
-                "Mark clean Swing Low Sell Stops (SSL) right below the range floor.",
-                "Wait for a sharp wick to sweep Sell Stops (SSL Sweep) and close its body back inside.",
-                "Enter Buy on close inside, set SL below sweep wick + spread, and target Buy Stops (>= 2.5R).",
+                "Mark clean Equal Lows liquidity right below the range floor.",
+                "Wait for a sharp wick to make a Liquidity Sweep below the lows and close its body back inside.",
+                "Enter Buy on close inside, set SL below sweep wick + spread, and target opposite range highs (>= 2.5R).",
             ],
         },
         mt5ExecutionNotes: [
