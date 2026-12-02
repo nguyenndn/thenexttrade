@@ -106,7 +106,12 @@ export function PlaybookDetailHeader({
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     <div className="lg:col-span-8 space-y-3">
                         <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20">
-                            <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-gold">Step-by-Step</p>
+                            <div className="flex items-center justify-between gap-2">
+                                <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-gold">Step-by-Step</p>
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-amber-700/75 dark:text-gold/75">
+                                    {`Primary ${primaryDirection}`}
+                                </span>
+                            </div>
                             <p className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 tabular-nums">{preset.formula}</p>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -117,7 +122,7 @@ export function PlaybookDetailHeader({
                                     const tag = dir === primaryDirection ? "Primary" : "Opposite";
                                     const activeCls = dir === "LONG" ? "bg-[#089981] text-white hover:bg-[#089981]/90 hover:text-white" : "bg-[#F23645] text-white hover:bg-[#F23645]/90 hover:text-white";
                                     return (
-                                        <Button key={dir} type="button" size="sm" variant="ghost" onClick={() => onSelectDirection(dir)} className={cn("h-auto px-2.5 py-1 rounded-lg text-[11px] font-bold gap-1", active && activeCls)}>
+                                        <Button key={dir} type="button" size="sm" variant="ghost" aria-pressed={active} onClick={() => onSelectDirection(dir)} className={cn("h-auto px-2.5 py-1 rounded-lg text-[11px] font-bold gap-1", active && activeCls)}>
                                             <span>{dir === "LONG" ? "LONG (Buy)" : "SHORT (Sell)"}</span><span className="opacity-75 text-[10px] font-semibold">· {tag}</span>
                                         </Button>
                                     );
@@ -125,7 +130,6 @@ export function PlaybookDetailHeader({
                             </div>
                         </div>
                         <StrategyStepReplayPlayer type={preset.schematicType} accentColor={preset.color} mirrored={selectedDirection !== primaryDirection} />
-                        <p className="text-[11px] text-gray-500 dark:text-gray-400">XAUUSD chart example · $1.00 price move = 10 pips (100 points).</p>
                     </div>
                     <PlaybookHeroSpecsSidebar
                         preset={preset}

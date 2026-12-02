@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeftRight, Layers, ShieldAlert, TrendingUp } from "lucide-react";
+import { Layers, ShieldAlert, TrendingUp } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import type { PlaybookPreset } from "@/lib/strategies/playbook-presets";
 import type {
@@ -9,7 +9,6 @@ import type {
     PlaybookRuleStat,
 } from "@/lib/strategies/playbook-guides-types";
 import { PlaybookBlueprintTabContent } from "./PlaybookGuideStepsSection";
-import { PlaybookMirrorAndNotesSection } from "./PlaybookMirrorAndNotesSection";
 import {
     PlaybookChecklistTabContent,
     PlaybookTelemetryTabContent,
@@ -34,11 +33,9 @@ export function PlaybookDetailTabs({
     onTabChange,
     primaryDirection,
 }: PlaybookDetailTabsProps) {
-    const oppositeDir = primaryDirection === "LONG" ? "SHORT" : "LONG";
     const tabItems = [
         { value: "blueprint", label: "Step-by-Step Guide", icon: Layers },
         { value: "checklist", label: `Trading Checklist (${preset.ruleItems.length})`, icon: ShieldAlert },
-        { value: "mirror", label: `${oppositeDir} Setup & MT5 Tips`, icon: ArrowLeftRight },
         { value: "telemetry", label: `My Trade Results (${telemetry.totalTrades})`, icon: TrendingUp },
     ];
 
@@ -67,13 +64,10 @@ export function PlaybookDetailTabs({
 
                 <div className="p-4 sm:p-6">
                     <TabsContent value="blueprint" className="mt-0">
-                        <PlaybookBlueprintTabContent guide={guide} />
+                        <PlaybookBlueprintTabContent guide={guide} primaryDirection={primaryDirection} />
                     </TabsContent>
                     <TabsContent value="checklist" className="mt-0">
                         <PlaybookChecklistTabContent preset={preset} ruleStatsByTitle={ruleStatsByTitle} />
-                    </TabsContent>
-                    <TabsContent value="mirror" className="mt-0">
-                        <PlaybookMirrorAndNotesSection guide={guide} primaryDirection={primaryDirection} />
                     </TabsContent>
                     <TabsContent value="telemetry" className="mt-0">
                         <PlaybookTelemetryTabContent telemetry={telemetry} />

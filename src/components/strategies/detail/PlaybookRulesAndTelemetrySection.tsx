@@ -49,8 +49,19 @@ export function PlaybookChecklistTabContent({
     );
 }
 
+function formatTradePrice(symbol: string, price: number | null) {
+    if (price === null) return "Open";
+    const isTwoDecimal = symbol.includes("XAU") || symbol.includes("US30") || symbol.includes("JPY");
+    return price.toFixed(isTwoDecimal ? 2 : 4);
+}
+
+function formatTradeDate(iso: string) {
+    return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric", timeZone: "UTC" });
+}
+
 export function PlaybookTelemetryTabContent({ telemetry }: { telemetry: PlaybookDetailTelemetry }) {
     const bloomTrades = Math.min(telemetry.totalTrades, telemetry.requiredTrades);
+    const isScrollable = telemetry.recentTrades.length >= 6;
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -71,7 +82,7 @@ export function PlaybookTelemetryTabContent({ telemetry }: { telemetry: Playbook
                 <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-[#151925] p-3">
                     <p className="text-[10px] font-bold uppercase text-gray-400">Net P&amp;L (USD)</p>
                     <p className={cn("text-lg font-black mt-0.5", telemetry.totalPnL >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>
-                        {telemetry.totalTrades > 0 ? `${telemetry.totalPnL >= 0 ? "+" : ""}$${telemetry.totalPnL.toFixed(2)}` : "—"}
+                        {telemetry.totalTrades > 0 ? `${telemetry.totalPnL >= 0 ? "+" : "-"}$${Math.abs(telemetry.totalPnL).toFixed(2)}` : "—"}
                     </p>
                 </div>
                 <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-[#151925] p-3">
@@ -82,18 +93,19 @@ export function PlaybookTelemetryTabContent({ telemetry }: { telemetry: Playbook
                 </div>
             </div>
             {telemetry.recentTrades.length > 0 ? (
-                <div className="overflow-x-auto rounded-xl border border-gray-200/80 dark:border-white/10">
+                <div className={cn("overflow-x-auto rounded-xl border border-gray-200/80 dark:border-white/10", isScrollable && "max-h-[216px] overflow-y-auto custom-scrollbar")}>
                     <table className="w-full text-xs tabular-nums">
-                        <thead className="bg-gray-50 dark:bg-[#151925] text-gray-500 uppercase text-[10px]">
-                            <tr><th className="text-left px-3 py-2">Symbol</th><th className="text-left px-3 py-2">Side</th><th className="text-left px-3 py-2">Entry → Exit</th><th className="text-right px-3 py-2">Net P&amp;L</th></tr>
+                        <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-[#151925] text-gray-500 uppercase text-[10px]">
+                            <tr className="h-8"><th className="text-left px-3 py-2">Date</th><th className="text-left px-3 py-2">Symbol</th><th className="text-left px-3 py-2">Side</th><th className="text-left px-3 py-2">Entry → Exit</th><th className="text-right px-3 py-2">Net P&amp;L</th></tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100 dark:divide-white/5">
                             {telemetry.recentTrades.map((t) => (
-                                <tr key={t.id}>
+                                <tr key={t.id} className="h-9">
+                                    <td className="px-3 py-2 text-gray-500 dark:text-gray-400 whitespace-nowrap">{formatTradeDate(t.dateIso)}</td>
                                     <td className="px-3 py-2 font-bold text-gray-900 dark:text-white">{t.symbol}</td>
-                                    <td className="px-3 py-2 font-semibold">{t.type}</td>
-                                    <td className="px-3 py-2 text-gray-600 dark:text-gray-300">{`${t.entryPrice} → ${t.exitPrice ?? "Open"}`}</td>
-                                    <td className={cn("px-3 py-2 text-right font-bold", t.netPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>{`${t.netPnl >= 0 ? "+" : ""}$${t.netPnl.toFixed(2)}`}</td>
+                                    <td className="px-3 py-2"><span className={cn("px-1.5 py-0.5 rounded-lg text-[10px] font-bold uppercase", t.type.toUpperCase() === "BUY" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-red-500/10 text-red-500")}>{t.type}</span></td>
+                                    <td className="px-3 py-2 text-gray-600 dark:text-gray-300 whitespace-nowrap">{`${formatTradePrice(t.symbol, t.entryPrice)} → ${formatTradePrice(t.symbol, t.exitPrice)}`}</td>
+                                    <td className={cn("px-3 py-2 text-right font-bold whitespace-nowrap", t.netPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>{`${t.netPnl >= 0 ? "+" : "-"}$${Math.abs(t.netPnl).toFixed(2)}`}</td>
                                 </tr>
                             ))}
                         </tbody>

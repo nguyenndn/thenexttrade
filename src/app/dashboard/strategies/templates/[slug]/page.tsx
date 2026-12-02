@@ -109,7 +109,7 @@ export default async function PlaybookTemplateDetailPage({
         winRate: normalized.length > 0 ? (wins / normalized.length) * 100 : 0,
         totalPnL: Number(totalPnL.toFixed(2)),
         requiredTrades: BLOOM_REQUIRED_TRADES,
-        recentTrades: normalized.slice(0, 5),
+        recentTrades: normalized,
     };
 
     const matchedIds = new Set(userStrategies.filter((s) => matchesPresetName(s.name)).map((s) => s.id));

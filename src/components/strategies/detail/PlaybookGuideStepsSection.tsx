@@ -5,11 +5,14 @@ import { AlertTriangle, BookOpen, CheckCircle2, ChevronDown, Layers } from "luci
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import type { PlaybookDeepGuide } from "@/lib/strategies/playbook-guides-types";
+import { PlaybookMt5TipsCard } from "./PlaybookMt5TipsCard";
 
 export function PlaybookBlueprintTabContent({
     guide,
+    primaryDirection,
 }: {
     guide: PlaybookDeepGuide;
+    primaryDirection: "LONG" | "SHORT";
 }) {
     const [isTermsOpen, setIsTermsOpen] = useState(false);
 
@@ -21,9 +24,14 @@ export function PlaybookBlueprintTabContent({
                         <Layers size={16} className="text-amber-600 dark:text-gold shrink-0" />
                         <h2 className="text-sm sm:text-base font-black text-gray-900 dark:text-white">Step-by-Step Guide</h2>
                     </div>
-                    <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-gold text-[11px] font-bold tabular-nums">
-                        {`${guide.executionSteps.length} Steps`}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                        <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 text-[10px] font-bold uppercase tracking-wider">
+                            {`Primary ${primaryDirection}`}
+                        </span>
+                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-gold text-[11px] font-bold tabular-nums">
+                            {`${guide.executionSteps.length} Steps`}
+                        </span>
+                    </div>
                 </div>
 
                 <div className="hidden md:grid md:grid-cols-12 md:divide-x divide-gray-200/70 dark:divide-white/5 border-b border-dashboard bg-gray-50/40 dark:bg-white/[0.02] text-[10px] font-black uppercase tracking-wider text-gray-400">
@@ -74,6 +82,8 @@ export function PlaybookBlueprintTabContent({
                     ))}
                 </div>
             </section>
+
+            <PlaybookMt5TipsCard guide={guide} />
 
             {guide.glossary.length > 0 && (
                 <div className="rounded-xl border border-dashboard bg-gray-50/60 dark:bg-[#151925]/60 p-3 sm:px-4">

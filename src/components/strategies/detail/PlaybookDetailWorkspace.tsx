@@ -37,15 +37,6 @@ export function PlaybookDetailWorkspace({
     const [selectedDirection, setSelectedDirection] = useState<"LONG" | "SHORT">(primaryDirection);
     const [activeTab, setActiveTab] = useState("blueprint");
 
-    const handleTabChange = (nextTab: string) => {
-        setActiveTab(nextTab);
-        if (nextTab === "mirror") {
-            setSelectedDirection(primaryDirection === "LONG" ? "SHORT" : "LONG");
-        } else if (nextTab === "blueprint") {
-            setSelectedDirection(primaryDirection);
-        }
-    };
-
     return (
         <>
             <PlaybookDetailHeader
@@ -65,7 +56,7 @@ export function PlaybookDetailWorkspace({
                 telemetry={telemetry}
                 ruleStatsByTitle={ruleStatsByTitle}
                 activeTab={activeTab}
-                onTabChange={handleTabChange}
+                onTabChange={setActiveTab}
                 primaryDirection={primaryDirection}
             />
             <PlaybookPrevNextFooter prevPreset={prevPreset} nextPreset={nextPreset} />

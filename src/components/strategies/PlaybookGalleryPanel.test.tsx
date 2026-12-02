@@ -53,7 +53,7 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
     }, 15000);
 
-    it("renders enlarged full-width Hero, auto-flips chart LONG/SHORT across tabs, and switches cleanly across all 4 tabs", () => {
+    it("renders enlarged full-width Hero, keeps user-selected chart LONG/SHORT across tabs, and switches cleanly across all 3 tabs", () => {
         const s1 = PLAYBOOK_PRESETS.find((p) => p.id === "choch-open-retest")!;
         const g1 = getPlaybookDeepGuide(s1.id)!;
         const s2 = PLAYBOOK_PRESETS.find((p) => p.id === "choch-three-tier-entry")!;
@@ -118,6 +118,10 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(screen.getAllByText("Valid Setup Check").length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText("01")).toBeTruthy();
         expect(screen.getByText("05")).toBeTruthy();
+        expect(screen.getByText(/MT5 & Gold Trading Tips/i)).toBeTruthy();
+        expect(screen.getByText("Gold (XAUUSD) Pip Guide")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /Setup & MT5 Tips/i })).toBeNull();
+        expect(screen.queryByText(/Opposite-Side Setup/i)).toBeNull();
 
         expect(screen.queryByRole("button", { name: /^Trading Terms$/i })).toBeNull();
         expect(screen.getByText("Key Trading Terms")).toBeTruthy();
@@ -130,25 +134,19 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         fireEvent.click(screen.getByRole("button", { name: /Hide Terms/i }));
         expect(screen.queryByText("HH (Higher High)")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: /Trading Checklist \(6\)/i }));
-        expect(screen.getByText("Trading Checklist (6 Rules)")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: /LONG Setup & MT5 Tips/i }));
-        expect(screen.getByText(/Opposite-Side Setup/i)).toBeTruthy();
-        expect(screen.getByText(/MT5 & Gold Trading Tips/i)).toBeTruthy();
-        expect(screen.getByText("Gold (XAUUSD) Pip Guide")).toBeTruthy();
-        expect(container.textContent).toContain("LONG1:2.5");
-        expect(screen.getByText("BUY SETUP")).toBeTruthy();
-
-        fireEvent.click(screen.getByRole("button", { name: /Step-by-Step Guide/i }));
-        expect(container.textContent).toContain("SHORT1:2.5");
-        expect(screen.getByText("SELL SETUP")).toBeTruthy();
-
         fireEvent.click(screen.getByRole("button", { name: /LONG \(Buy\)/i }));
         expect(container.textContent).toContain("LONG1:2.5");
         expect(screen.getByText("BUY SETUP")).toBeTruthy();
 
+        fireEvent.click(screen.getByRole("button", { name: /Trading Checklist \(6\)/i }));
+        expect(screen.getByText("Trading Checklist (6 Rules)")).toBeTruthy();
+
+        fireEvent.click(screen.getByRole("button", { name: /Step-by-Step Guide/i }));
+        expect(container.textContent).toContain("LONG1:2.5");
+        expect(screen.getByText("BUY SETUP")).toBeTruthy();
+
         fireEvent.click(screen.getByRole("button", { name: /SHORT \(Sell\)/i }));
+        expect(container.textContent).toContain("SHORT1:2.5");
         expect(screen.getByText("SELL SETUP")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: /My Trade Results \(0\)/i }));
@@ -172,5 +170,107 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(htmlScalp).toContain("or min 50 / 100 pips profit");
         expect(htmlScalp).not.toContain("font-mono");
         expect(htmlScalp).not.toContain("/dashboard/academy");
+    });
+
+    it("shows empty state when 0 trades on ict-silver-bullet, omits scroll when < 6 trades, and enables 5-row vertical scroll when >= 6 real trades", () => {
+        const sb = PLAYBOOK_PRESETS.find((p) => p.id === "ict-silver-bullet")!;
+        const guideSb = getPlaybookDeepGuide(sb.id)!;
+
+        const { unmount: unmountZero } = render(
+            <PlaybookDetailWorkspace
+                preset={sb}
+                guide={guideSb}
+                primaryDirection="LONG"
+                isInitiallyCloned={false}
+                telemetry={{
+                    totalTrades: 0,
+                    winRate: 0,
+                    totalPnL: 0,
+                    requiredTrades: 5,
+                    recentTrades: [],
+                }}
+                ruleStatsByTitle={{}}
+                prevPreset={null}
+                nextPreset={null}
+            />
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: /My Trade Results \(0\)/i }));
+        expect(screen.queryByText("Sample HTML Preview")).toBeNull();
+        expect(screen.getByText(/No closed trades tagged with this strategy yet/i)).toBeTruthy();
+
+        unmountZero();
+
+        const sampleRealTrades = [
+            { id: "r1", symbol: "XAUUSD", type: "BUY", entryPrice: 2642.5, exitPrice: 2648.9, netPnl: 320, dateIso: "2026-12-02T15:38:00.000Z" },
+            { id: "r2", symbol: "EURUSD", type: "SELL", entryPrice: 1.0562, exitPrice: 1.0534, netPnl: 140, dateIso: "2026-12-01T15:44:00.000Z" },
+            { id: "r3", symbol: "XAUUSD", type: "BUY", entryPrice: 2635.0, exitPrice: 2632.5, netPnl: -75, dateIso: "2026-11-28T15:26:00.000Z" },
+        ];
+
+        const { container: container3, unmount: unmount3 } = render(
+            <PlaybookDetailWorkspace
+                preset={sb}
+                guide={guideSb}
+                primaryDirection="LONG"
+                isInitiallyCloned={true}
+                telemetry={{
+                    totalTrades: 3,
+                    winRate: 66.7,
+                    totalPnL: 385,
+                    requiredTrades: 5,
+                    recentTrades: sampleRealTrades,
+                }}
+                ruleStatsByTitle={{}}
+                prevPreset={null}
+                nextPreset={null}
+            />
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: /My Trade Results \(3\)/i }));
+        expect(screen.queryByText("Sample HTML Preview")).toBeNull();
+        expect(screen.getByText("+$385.00")).toBeTruthy();
+        expect(screen.getByText("67%")).toBeTruthy();
+        expect(screen.getByText("3/5")).toBeTruthy();
+        expect(container3.querySelector("table")!.parentElement!.className).not.toContain("max-h-[216px]");
+
+        unmount3();
+
+        const sixRealTrades = [
+            ...sampleRealTrades,
+            { id: "r4", symbol: "US30", type: "BUY", entryPrice: 44720, exitPrice: 44810, netPnl: 180, dateIso: "2026-11-27T15:19:00.000Z" },
+            { id: "r5", symbol: "XAUUSD", type: "SELL", entryPrice: 2628.4, exitPrice: 2622.6, netPnl: 230, dateIso: "2026-11-26T15:41:00.000Z" },
+            { id: "r6", symbol: "EURUSD", type: "BUY", entryPrice: 1.0495, exitPrice: 1.0479, netPnl: -80, dateIso: "2026-11-25T15:33:00.000Z" },
+        ];
+
+        const { container: container6 } = render(
+            <PlaybookDetailWorkspace
+                preset={sb}
+                guide={guideSb}
+                primaryDirection="LONG"
+                isInitiallyCloned={true}
+                telemetry={{
+                    totalTrades: 6,
+                    winRate: 66.7,
+                    totalPnL: 715,
+                    requiredTrades: 5,
+                    recentTrades: sixRealTrades,
+                }}
+                ruleStatsByTitle={{}}
+                prevPreset={null}
+                nextPreset={null}
+            />
+        );
+
+        fireEvent.click(screen.getByRole("button", { name: /My Trade Results \(6\)/i }));
+        const table6 = container6.querySelector("table")!;
+        const scrollWrapper6 = table6.parentElement!;
+        expect(scrollWrapper6.className).toContain("max-h-[216px]");
+        expect(scrollWrapper6.className).toContain("overflow-y-auto");
+        expect(scrollWrapper6.className).toContain("custom-scrollbar");
+        expect(table6.querySelector("thead")!.className).toContain("sticky");
+        expect(table6.querySelector("thead")!.className).toContain("top-0");
+        expect(screen.getByText("44720.00 → 44810.00")).toBeTruthy();
+        expect(screen.getByText("+$715.00")).toBeTruthy();
+        expect(screen.getByText("5/5")).toBeTruthy();
     });
 });
