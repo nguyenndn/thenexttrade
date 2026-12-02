@@ -5,6 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { PublicLessonView } from "@/components/academy/PublicLessonView";
 import { LESSON_TO_ARTICLE_CANONICAL_MAP } from "@/config/seo-topic-map";
 import { parseFaq } from "@/lib/parseFaq";
+import { getTreeLessonMeta } from "@/lib/academy/knowledge-tree-curriculum";
+import { buildPresetMasteryStatuses } from "@/lib/academy/knowledge-tree";
 import {
     resolveSeoDescription,
     resolveSeoTitle,
@@ -201,6 +203,11 @@ export default async function PublicLessonPage({
         fallbackTitle: `${lesson.title} — ${level.title}`,
     });
 
+    const treeLessonMeta = getTreeLessonMeta(lesson.slug);
+    const presetStatuses = treeLessonMeta
+        ? buildPresetMasteryStatuses(treeLessonMeta.presetIds, [], {})
+        : [];
+
     return (
         <PublicLessonView
             lesson={{ ...lesson, content: displayContent }}
@@ -212,6 +219,8 @@ export default async function PublicLessonPage({
             canonicalArticle={canonicalArticle}
             resolvedDescription={resolvedDescription}
             faqList={isPremiumLocked ? [] : faqList}
+            treeLessonMeta={treeLessonMeta}
+            presetStatuses={presetStatuses}
         />
     );
 }

@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { AlertTriangle, Check, Copy, Eye, Search } from "lucide-react";
+import { AlertTriangle, BookOpen, Check, Copy, Search } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { PremiumInput } from "@/components/ui/PremiumInput";
 import { createStrategy } from "@/actions/strategies";
 import {
     PLAYBOOK_PRESETS,
+    getAllStrategyMatchKeys,
+    stripStrategyNumberPrefix,
     type PlaybookPreset,
     type PlaybookStyle,
 } from "@/lib/strategies/playbook-presets";
 import { PlaybookSchematicSvg } from "./PlaybookSchematicSvg";
-import { PlaybookTemplatePreviewModal } from "./PlaybookTemplatePreviewModal";
+import { cn } from "@/lib/utils";
 
 interface PlaybookGalleryPanelProps {
     existingStrategyNames: string[];
@@ -27,13 +31,17 @@ export function PlaybookGalleryPanel({
 }: PlaybookGalleryPanelProps) {
     const [styleFilter, setStyleFilter] = useState<StyleFilter>("ALL");
     const [query, setQuery] = useState("");
-    const [previewPreset, setPreviewPreset] = useState<PlaybookPreset | null>(null);
     const [cloningId, setCloningId] = useState<string | null>(null);
 
-    const existingSet = useMemo(
-        () => new Set(existingStrategyNames.map((n) => n.trim().toLowerCase())),
-        [existingStrategyNames]
-    );
+    const existingSet = useMemo(() => {
+        const keys = new Set<string>();
+        for (const name of existingStrategyNames) {
+            for (const k of getAllStrategyMatchKeys(name)) {
+                keys.add(k);
+            }
+        }
+        return keys;
+    }, [existingStrategyNames]);
 
     const filteredPresets = useMemo(() => {
         const q = query.trim().toLowerCase();
@@ -55,9 +63,11 @@ export function PlaybookGalleryPanel({
         setCloningId(preset.id);
         try {
             const baseName = preset.name;
-            const targetName = existingSet.has(baseName.toLowerCase())
-                ? `${baseName} (Copy)`
-                : baseName;
+            const targetName =
+                existingSet.has(baseName.toLowerCase()) ||
+                existingSet.has(stripStrategyNumberPrefix(baseName).toLowerCase())
+                    ? `${baseName} (Copy)`
+                    : baseName;
 
             const res = await createStrategy({
                 name: targetName,
@@ -79,7 +89,6 @@ export function PlaybookGalleryPanel({
             if (res.error) throw new Error(res.error);
 
             toast.success(`Cloned "${targetName}" with ${preset.ruleItems.length} rules!`);
-            setPreviewPreset(null);
             onCloned();
         } catch (err) {
             toast.error(
@@ -123,7 +132,9 @@ export function PlaybookGalleryPanel({
             {/* Illustrated Template Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                 {filteredPresets.map((preset) => {
-                    const isCloned = existingSet.has(preset.name.toLowerCase());
+                    const isCloned =
+                        existingSet.has(preset.name.toLowerCase()) ||
+                        existingSet.has(stripStrategyNumberPrefix(preset.name).toLowerCase());
                     const isCloning = cloningId === preset.id;
 
                     return (
@@ -132,10 +143,16 @@ export function PlaybookGalleryPanel({
                             className="rounded-xl border border-dashboard bg-white dark:bg-[#1E2028] p-3.5 flex flex-col justify-between gap-3 shadow-sm hover:border-amber-500/40 transition-all min-w-0"
                         >
                             <div className="space-y-3">
-                                <PlaybookSchematicSvg
-                                    type={preset.schematicType}
-                                    accentColor={preset.color}
-                                />
+                                <Link
+                                    href={`/dashboard/strategies/templates/${preset.id}`}
+                                    aria-label={`View ${preset.name} full guide`}
+                                    className="block rounded-lg hover:ring-2 hover:ring-amber-500/35 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60 transition-shadow"
+                                >
+                                    <PlaybookSchematicSvg
+                                        type={preset.schematicType}
+                                        accentColor={preset.color}
+                                    />
+                                </Link>
 
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                     <div className="flex items-center gap-1.5">
@@ -146,7 +163,7 @@ export function PlaybookGalleryPanel({
                                             {preset.setupType}
                                         </span>
                                     </div>
-                                    <span className="text-[10px] font-mono tabular-nums font-bold text-emerald-500">
+                                    <span className="text-[10px] tabular-nums font-bold text-emerald-500">
                                         Min 1:{preset.riskRewardMin.toFixed(1)} R:R ·{" "}
                                         {preset.ruleItems.length} Rules
                                     </span>
@@ -154,9 +171,14 @@ export function PlaybookGalleryPanel({
 
                                 <div>
                                     <h3 className="text-sm sm:text-base font-black text-gray-900 dark:text-white leading-snug">
-                                        {preset.name}
+                                        <Link
+                                            href={`/dashboard/strategies/templates/${preset.id}`}
+                                            className="hover:text-amber-600 dark:hover:text-gold transition-colors focus:outline-none focus-visible:underline"
+                                        >
+                                            {preset.name}
+                                        </Link>
                                     </h3>
-                                    <p className="text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400 mt-1 line-clamp-1">
+                                    <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 mt-1 line-clamp-1">
                                         {preset.formula}
                                     </p>
                                     <p className="text-xs text-gray-600 dark:text-gray-400 mt-1.5 line-clamp-2 leading-relaxed">
@@ -171,7 +193,7 @@ export function PlaybookGalleryPanel({
                                     />
                                     <p className="text-[11px] text-gray-600 dark:text-gray-300 line-clamp-2 leading-snug">
                                         <span className="font-bold text-red-600 dark:text-red-400">
-                                            Trap:{" "}
+                                            Avoid:{" "}
                                         </span>
                                         {preset.commonTrap}
                                     </p>
@@ -179,16 +201,16 @@ export function PlaybookGalleryPanel({
                             </div>
 
                             <div className="pt-2 border-t border-gray-100 dark:border-white/5 flex items-center gap-1.5">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setPreviewPreset(preset)}
-                                    className="flex-1 px-2 gap-1 text-[11px] font-bold min-w-0"
+                                <Link
+                                    href={`/dashboard/strategies/templates/${preset.id}`}
+                                    className={cn(
+                                        buttonVariants({ variant: "outline", size: "sm" }),
+                                        "flex-1 px-2 gap-1 text-[11px] font-bold min-w-0"
+                                    )}
                                 >
-                                    <Eye size={12} className="shrink-0" />
-                                    <span className="truncate">Rules</span>
-                                </Button>
+                                    <BookOpen size={12} className="shrink-0" />
+                                    <span className="truncate">Full Guide</span>
+                                </Link>
                                 <Button
                                     type="button"
                                     variant={isCloned ? "outline" : "gold"}
@@ -219,20 +241,6 @@ export function PlaybookGalleryPanel({
                     );
                 })}
             </div>
-
-            <PlaybookTemplatePreviewModal
-                preset={previewPreset}
-                isAlreadyCloned={
-                    previewPreset
-                        ? existingSet.has(previewPreset.name.toLowerCase())
-                        : false
-                }
-                isCloning={
-                    previewPreset ? cloningId === previewPreset.id : false
-                }
-                onClose={() => setPreviewPreset(null)}
-                onClone={handleClone}
-            />
         </div>
     );
 }

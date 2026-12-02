@@ -5,17 +5,23 @@ import {
     ArrowRight,
     Zap,
     Target,
-    BookOpen,
+    Flower2,
     Award,
     Clock,
     Check,
     AlertTriangle,
+    Sprout,
 } from "lucide-react";
 import Link from "next/link";
-import { AcademyTree } from "@/components/academy/AcademyTree";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button-variants";
+import {
+    computeKnowledgeTreeState,
+    LEGACY_LIBRARY_MIN_ORDER,
+} from "@/lib/academy/knowledge-tree";
+import { KnowledgeTreeWorkspace } from "@/components/academy/tree/KnowledgeTreeWorkspace";
+import { ReferenceLibrarySection } from "@/components/academy/tree/ReferenceLibrarySection";
 
 import { getAuthUser } from "@/lib/auth-cache";
 import { redirect } from "next/navigation";
@@ -32,30 +38,17 @@ export default async function UserAcademyDashboard() {
 
     const userId = user.id;
 
-    // The AcademyTree dev-test panel (fast-forward progress) is a dev/staging
-    // tool — never render it in production for real users.
-    const academyDevMode = process.env.NODE_ENV !== "production";
-
     // Parallel Fetching for Performance
     const [
-        completedLessons,
-        totalLessons,
         levels,
         userData,
         allQuizzes,
         certificates,
-        totalLevels,
         lastProgress,
         lastQuizAttempt,
+        userStrategies,
+        strategyTradeGroups,
     ] = await Promise.all([
-        prisma.userProgress.count({
-            where: {
-                userId,
-                isCompleted: true,
-                lesson: { status: "published" },
-            },
-        }),
-        prisma.lesson.count({ where: { status: "published" } }),
         prisma.level.findMany({
             include: {
                 modules: {
@@ -82,9 +75,6 @@ export default async function UserAcademyDashboard() {
                             },
                         },
                         lessons: {
-                            // Draft lessons must never appear in a student's
-                            // tree — otherwise their full content is one
-                            // preview fetch away.
                             where: { status: "published" },
                             orderBy: { order: "asc" },
                             select: {
@@ -107,7 +97,6 @@ export default async function UserAcademyDashboard() {
             where: { id: userId },
             select: { streak: true },
         }),
-        // All quizzes with best attempt + attempt count
         prisma.quiz.findMany({
             select: {
                 id: true,
@@ -123,12 +112,10 @@ export default async function UserAcademyDashboard() {
                 },
             },
         }),
-        // Certificates earned
         prisma.certificate.findMany({
             where: { userId },
             select: { levelId: true },
         }),
-        prisma.level.count(),
         prisma.userProgress.findFirst({
             where: {
                 userId,
@@ -143,33 +130,26 @@ export default async function UserAcademyDashboard() {
             orderBy: { completedAt: "desc" },
             select: { completedAt: true },
         }),
+        prisma.strategy.findMany({
+            where: { userId },
+            select: { id: true, name: true },
+        }),
+        prisma.journalEntry.groupBy({
+            by: ["strategy"],
+            where: { userId, strategy: { not: null } },
+            _count: { _all: true },
+        }),
     ]);
 
-    // Find Next Lesson (Resume Logic)
-    let nextLesson = null;
-    let nextLessonModuleTitle = "";
+    const treeLevels = levels.filter((l) => l.order < LEGACY_LIBRARY_MIN_ORDER);
+    const libraryLevels = levels.filter(
+        (l) => l.order >= LEGACY_LIBRARY_MIN_ORDER
+    );
 
-    // Flatten and find first incomplete
-    for (const level of levels) {
-        for (const module of level.modules) {
-            for (const lesson of module.lessons) {
-                const isCompleted = lesson.progress.some((p) => p.isCompleted);
-                if (!isCompleted) {
-                    nextLesson = lesson;
-                    nextLessonModuleTitle = module.title;
-                    break;
-                }
-            }
-            if (nextLesson) break;
-        }
-        if (nextLesson) break;
-    }
-
-    // Build completed lesson IDs for gamification lock logic
     const completedLessonIds: string[] = [];
     for (const level of levels) {
-        for (const module of level.modules) {
-            for (const lesson of module.lessons) {
+        for (const mod of level.modules) {
+            for (const lesson of mod.lessons) {
                 if (lesson.progress.some((p) => p.isCompleted)) {
                     completedLessonIds.push(lesson.id);
                 }
@@ -177,11 +157,38 @@ export default async function UserAcademyDashboard() {
         }
     }
 
+    const tradeCountsByStrategyName: Record<string, number> = {};
+    for (const group of strategyTradeGroups) {
+        if (group.strategy) {
+            tradeCountsByStrategyName[group.strategy] = group._count._all;
+        }
+    }
+
+    const treeState = computeKnowledgeTreeState({
+        treeLevels,
+        completedLessonIds,
+        userStrategies,
+        tradeCountsByStrategyName,
+    });
+
+    const totalLevels = treeLevels.length;
+    const completedLessons = treeState.totalLeavesEarned;
+    const totalLessons = treeState.totalLeaves;
     const overallProgress =
         totalLessons > 0 ? (completedLessons / totalLessons) * 100 : 0;
     const currentStreak = userData?.streak || 0;
     const hasStarted = completedLessons > 0;
     const earnedCerts = certificates.length;
+
+    const nextLesson = treeState.nextActionLesson
+        ? {
+              slug: treeState.nextActionLesson.slug,
+              title: treeState.nextActionLesson.title,
+              duration: treeState.nextActionLesson.duration,
+          }
+        : null;
+    const nextLessonModuleTitle =
+        treeState.nextActionLesson?.nodeTitle ?? "";
 
     // Calculate Inactivity Days
     const lastActivityDate = [
@@ -201,17 +208,17 @@ export default async function UserAcademyDashboard() {
         <div className="space-y-2 md:space-y-4">
             <PageHeader
                 title="Academy"
-                description="Curated execution playbooks, risk math, and structured trader curriculum."
+                description="Grow your Personal Knowledge Tree, unlock MT5 Playbook strategies, and bloom branches with real Journal trades."
             >
                 <div className="flex items-center gap-1.5 sm:gap-3 text-sm font-bold w-full sm:w-auto">
-                    <div className="flex items-center justify-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/[0.05] border border-dashboard dark:border-white/[0.08] px-3 sm:px-3.5 py-1.5 rounded-lg flex-1 sm:flex-none text-xs font-semibold font-mono tabular-nums">
-                        <GraduationCap size={15} className="text-amber-600 dark:text-gold shrink-0" />
-                        <span className="truncate">{Math.round(overallProgress)}% Complete</span>
+                    <div className="flex items-center justify-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/[0.05] border border-dashboard dark:border-white/[0.08] px-3 sm:px-3.5 py-1.5 rounded-lg flex-1 sm:flex-none text-xs font-semibold tabular-nums">
+                        <Sprout size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
+                        <span className="truncate">{Math.round(overallProgress)}% · {completedLessons}/{totalLessons} Leaves</span>
                     </div>
-                    <div className="flex items-center justify-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/[0.05] border border-dashboard dark:border-white/[0.08] px-3 sm:px-3.5 py-1.5 rounded-lg flex-1 sm:flex-none text-xs font-semibold font-mono tabular-nums">
-                        <BookOpen size={15} className="text-amber-600 dark:text-gold shrink-0" />
+                    <div className="flex items-center justify-center gap-1.5 text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-white/[0.05] border border-dashboard dark:border-white/[0.08] px-3 sm:px-3.5 py-1.5 rounded-lg flex-1 sm:flex-none text-xs font-semibold tabular-nums">
+                        <Flower2 size={15} className="text-amber-600 dark:text-gold shrink-0" />
                         <span className="truncate">
-                            {completedLessons}/{totalLessons} Lessons
+                            {treeState.totalBlooms}/4 Gold Blooms
                         </span>
                     </div>
                 </div>
@@ -237,8 +244,14 @@ export default async function UserAcademyDashboard() {
                 </Link>
             </div>
 
+            {/* Interactive Personal Knowledge Tree */}
+            <KnowledgeTreeWorkspace
+                treeState={treeState}
+                basePath="/dashboard/academy"
+            />
+
             <div className="grid lg:grid-cols-3 gap-2 md:gap-4">
-                {/* Main Map Column */}
+                {/* Main Next Action & Reference Archive Column */}
                 <div className="lg:col-span-2 space-y-2 md:space-y-4">
                     {/* Focus Banner (Next Lesson) */}
                     {nextLesson ? (
@@ -257,12 +270,12 @@ export default async function UserAcademyDashboard() {
                                         <div className="w-2 h-2 rounded-full bg-emerald-500" />
                                         <span className="text-emerald-600 dark:text-emerald-400 font-bold text-xs uppercase tracking-wider">
                                             {hasStarted
-                                                ? "Ready to Resume"
-                                                : "Get Started"}
+                                                ? "Next Tree Lesson"
+                                                : "Plant Your Roots"}
                                         </span>
                                     </div>
                                     {idleDays >= 7 && (
-                                        <span className="flex items-center gap-1 bg-gold/10 text-amber-600 dark:text-gold font-bold font-mono tabular-nums text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-lg border border-gold/20">
+                                        <span className="flex items-center gap-1 bg-gold/10 text-amber-600 dark:text-gold font-bold tabular-nums text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-lg border border-gold/20">
                                             <Clock
                                                 size={10}
                                                 className="shrink-0"
@@ -277,7 +290,7 @@ export default async function UserAcademyDashboard() {
                                         {nextLesson.title}
                                     </h3>
                                     <p className="text-gray-500 text-sm font-medium">
-                                        In module: {nextLessonModuleTitle}
+                                        Branch: {nextLessonModuleTitle}
                                     </p>
                                 </div>
 
@@ -286,9 +299,7 @@ export default async function UserAcademyDashboard() {
                                         <AlertTriangle size={15} className="shrink-0 mt-0.5" />
                                         <span>
                                             You paused your learning path for{" "}
-                                            <span className="font-mono tabular-nums">{idleDays}</span> days. Let&apos;s resume
-                                            to keep your trading routine sharp
-                                            and refine your edge!
+                                            <span className="tabular-nums">{idleDays}</span> days. Resume to keep your execution discipline sharp.
                                         </span>
                                     </p>
                                 )}
@@ -304,17 +315,16 @@ export default async function UserAcademyDashboard() {
                                         })}
                                     >
                                         {hasStarted
-                                            ? "Continue Learning"
-                                            : "Start Learning"}{" "}
+                                            ? "Continue Growing Tree"
+                                            : "Start Root Lesson"}{" "}
                                         <ArrowRight
                                             size={14}
                                             className="group-hover:translate-x-0.5 transition-transform"
                                         />
                                     </Link>
                                     {nextLesson.duration && (
-                                        <span className="text-xs font-mono tabular-nums text-gray-400 dark:text-gray-500 font-semibold">
-                                            Estimated: {nextLesson.duration}{" "}
-                                            mins
+                                        <span className="text-xs tabular-nums text-gray-400 dark:text-gray-500 font-semibold">
+                                            Estimated: {nextLesson.duration} mins
                                         </span>
                                     )}
                                 </div>
@@ -324,26 +334,19 @@ export default async function UserAcademyDashboard() {
                         <div className="p-4 sm:p-6 rounded-xl bg-gold/10 border border-gold/20 text-amber-600 dark:text-gold flex items-center gap-4">
                             <Trophy size={24} className="shrink-0" />
                             <div>
-                                <h3 className="font-bold">Mission Complete!</h3>
+                                <h3 className="font-bold">All Tree Leaves Complete!</h3>
                                 <p className="text-sm opacity-80">
-                                    You have completed all available lessons.
-                                    Stay tuned for Phase 6!
+                                    Keep logging tagged trades in your Journal so every branch blooms gold.
                                 </p>
                             </div>
                         </div>
                     )}
 
-                    {/* Visual Journey Tree with Gamified Module Quest Modal */}
-                    <div id="onborda-academy-tree">
-                        <AcademyTree
-                            levels={levels as unknown as React.ComponentProps<typeof AcademyTree>["levels"]}
-                            basePath="/dashboard/academy"
-                            isGuest={false}
-                            completedLessonIds={completedLessonIds}
-                            devMode={academyDevMode}
-                            className="rounded-xl border border-dashboard dark:border-white/[0.08] shadow-sm"
-                        />
-                    </div>
+                    {/* Reference Library (Legacy 133 SEO Lessons Preserved under Option A) */}
+                    <ReferenceLibrarySection
+                        libraryLevels={libraryLevels}
+                        basePath="/dashboard/academy"
+                    />
                 </div>
 
                 {/* Sidebar Stats */}
@@ -366,7 +369,7 @@ export default async function UserAcademyDashboard() {
                                 Daily discipline and playbook consistency.
                             </p>
                             <div className="flex items-baseline gap-2">
-                                <span className="text-4xl font-black text-gray-900 dark:text-white font-mono tabular-nums">
+                                <span className="text-4xl font-black text-gray-900 dark:text-white tabular-nums">
                                     {currentStreak}
                                 </span>
                                 <span className="text-gray-500 dark:text-gray-400 text-xs font-bold uppercase tracking-wider">
@@ -374,6 +377,19 @@ export default async function UserAcademyDashboard() {
                                 </span>
                             </div>
                         </div>
+                    </div>
+
+                    {/* Gold Bloom Rule Guide */}
+                    <div className="bg-white dark:bg-[#1E2028] p-3.5 sm:p-5 rounded-xl border border-dashboard dark:border-white/[0.08] shadow-sm space-y-2.5">
+                        <h3 className="font-extrabold text-sm text-gray-700 dark:text-white flex items-center gap-2 tracking-wider uppercase">
+                            <GraduationCap size={17} className="text-amber-600 dark:text-gold shrink-0" />{" "}
+                            How Your Tree Blooms
+                        </h3>
+                        <ul className="space-y-2 text-xs text-gray-600 dark:text-gray-400">
+                            <li>1. Finish the 4 Roots &amp; Trunk lessons to unlock all 4 Execution Branches.</li>
+                            <li>2. Pass each lesson quiz (3/3) to grow an Emerald Leaf and unlock its Playbook.</li>
+                            <li>3. Tag 5+ real trades with that Strategy in Journal to trigger a Gold Bloom.</li>
+                        </ul>
                     </div>
 
                     {/* Available Quizzes */}

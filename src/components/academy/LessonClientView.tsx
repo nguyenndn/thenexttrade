@@ -1,12 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import DOMPurify from "isomorphic-dompurify";
 import { SPRING_SOFT, backdropVariants, panelVariants } from "@/lib/animations";
+import type { KnowledgeTreeLessonSpec } from "@/lib/academy/knowledge-tree-curriculum";
+import type { PresetMasteryStatus } from "@/lib/academy/knowledge-tree";
+import { LessonInteractiveTabs } from "@/components/academy/lesson/LessonInteractiveTabs";
+import { LessonQuickQuizCard } from "@/components/academy/lesson/LessonQuickQuizCard";
+import { LessonStrategyUnlockCard } from "@/components/academy/lesson/LessonStrategyUnlockCard";
 import {
     ChevronLeft,
     ChevronRight,
@@ -60,6 +65,8 @@ interface Props {
     isLastLessonInModule?: boolean;
     isDashboard?: boolean;
     completedLessonIds?: string[];
+    treeLessonMeta?: KnowledgeTreeLessonSpec;
+    presetStatuses?: PresetMasteryStatus[];
 }
 
 export default function LessonClientView({
@@ -72,6 +79,8 @@ export default function LessonClientView({
     isLastLessonInModule,
     isDashboard,
     completedLessonIds = [],
+    treeLessonMeta,
+    presetStatuses = [],
 }: Props) {
     const router = useRouter();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -79,9 +88,16 @@ export default function LessonClientView({
     const [isCompleted, setIsCompleted] = useState(
         completedLessonIds.includes(lesson.id)
     );
+    const [quizPassed, setQuizPassed] = useState(
+        completedLessonIds.includes(lesson.id) ||
+            !treeLessonMeta?.quickQuiz?.length
+    );
     const [lockedDialogLesson, setLockedDialogLesson] = useState<string | null>(
         null
     );
+    const handleQuizPassChange = useCallback((passed: boolean) => {
+        setQuizPassed(passed);
+    }, []);
 
     const lessonPath = (slug: string) =>
         isDashboard
@@ -133,22 +149,28 @@ export default function LessonClientView({
                 // Celebration effect
                 await celebrateXP({
                     xp: data.gamification?.xpEarned || 50,
-                    message: "Lesson Completed!",
+                    message:
+                        presetStatuses.length > 0
+                            ? "Lesson Completed — Playbook Unlocked!"
+                            : "Lesson Completed!",
                     badge: data.gamification?.newBadge?.name || null,
                     leveledUp: data.gamification?.leveledUp || false,
                 });
 
-                setTimeout(() => {
-                    if (isFinalModuleLesson && quiz) {
-                        router.push(
-                            isDashboard
-                                ? `/dashboard/academy/quiz/${quiz.id}`
-                                : `/academy/quiz/${quiz.id}`
-                        );
-                    } else if (nextLesson) {
-                        router.push(lessonPath(nextLesson.slug));
-                    }
-                }, 1500);
+                router.refresh();
+                if (presetStatuses.length === 0) {
+                    setTimeout(() => {
+                        if (isFinalModuleLesson && quiz) {
+                            router.push(
+                                isDashboard
+                                    ? `/dashboard/academy/quiz/${quiz.id}`
+                                    : `/academy/quiz/${quiz.id}`
+                            );
+                        } else if (nextLesson) {
+                            router.push(lessonPath(nextLesson.slug));
+                        }
+                    }, 1500);
+                }
             } else {
                 const errData = await res.json().catch(() => null);
                 toast.error(errData?.error || "Failed to mark lesson complete.");
@@ -240,13 +262,28 @@ export default function LessonClientView({
                             </h1>
                         </div>
                         <div className="h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
-                        <article
-                            className="p-3.5 sm:p-6 lg:p-8 prose prose-base dark:prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-dashboard dark:prose-h2:border-white/5 prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3 prose-p:leading-relaxed prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-semibold prose-img:rounded-lg prose-img:shadow-md prose-img:mx-auto prose-blockquote:border-l-primary prose-blockquote:bg-gray-50 dark:prose-blockquote:bg-white/5 prose-blockquote:rounded-r-lg prose-blockquote:py-1 prose-blockquote:px-2 prose-li:text-gray-600 dark:prose-li:text-gray-300 prose-strong:text-gray-700 dark:prose-strong:text-white prose-pre:bg-gray-800 prose-pre:text-gray-100 prose-pre:rounded-lg prose-pre:p-5 prose-pre:text-sm prose-pre:leading-relaxed prose-pre:overflow-x-auto prose-code:bg-gray-100 dark:prose-code:bg-white/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-lg prose-code:text-sm prose-code:font-semibold prose-code:text-gray-800 dark:prose-code:text-gray-200 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-100 [&_pre_code]:font-mono [&_table]:block [&_table]:overflow-x-auto sm:[&_table]:table [&_table]:w-full [&_table]:border-collapse [&_th]:bg-gray-50 dark:[&_th]:bg-white/5 [&_th]:px-4 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_th]:border [&_th]:border-dashboard dark:[&_th]:border-white/10 [&_td]:px-4 [&_td]:py-2 [&_td]:border [&_td]:border-dashboard dark:[&_td]:border-white/10 [&_figure]:text-center [&_figure]:my-8 [&_figcaption]:text-center [&_figcaption]:italic [&_figcaption]:text-sm [&_figcaption]:text-gray-500 dark:[&_figcaption]:text-gray-400 [&_figcaption]:mt-3 lesson-footer-compact"
-                            dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(lesson.content),
-                            }}
-                        />
+                        {treeLessonMeta ? (
+                            <LessonInteractiveTabs
+                                meta={treeLessonMeta}
+                                contentHtml={lesson.content}
+                            />
+                        ) : (
+                            <article
+                                className="p-3.5 sm:p-6 lg:p-8 prose prose-base dark:prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-dashboard dark:prose-h2:border-white/5 prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3 prose-p:leading-relaxed prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-a:text-primary prose-a:no-underline hover:prose-a:underline prose-a:font-semibold prose-img:rounded-lg prose-img:shadow-md prose-img:mx-auto prose-blockquote:border-l-primary prose-blockquote:bg-gray-50 dark:prose-blockquote:bg-white/5 prose-blockquote:rounded-r-lg prose-blockquote:py-1 prose-blockquote:px-2 prose-li:text-gray-600 dark:prose-li:text-gray-300 prose-strong:text-gray-700 dark:prose-strong:text-white prose-pre:bg-gray-800 prose-pre:text-gray-100 prose-pre:rounded-lg prose-pre:p-5 prose-pre:text-sm prose-pre:leading-relaxed prose-pre:overflow-x-auto prose-code:bg-gray-100 dark:prose-code:bg-white/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-lg prose-code:text-sm prose-code:font-semibold prose-code:text-gray-800 dark:prose-code:text-gray-200 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-100 [&_pre_code]:font-mono [&_table]:block [&_table]:overflow-x-auto sm:[&_table]:table [&_table]:w-full [&_table]:border-collapse [&_th]:bg-gray-50 dark:[&_th]:bg-white/5 [&_th]:px-4 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_th]:border [&_th]:border-dashboard dark:[&_th]:border-white/10 [&_td]:px-4 [&_td]:py-2 [&_td]:border [&_td]:border-dashboard dark:[&_td]:border-white/10 [&_figure]:text-center [&_figure]:my-8 [&_figcaption]:text-center [&_figcaption]:italic [&_figcaption]:text-sm [&_figcaption]:text-gray-500 dark:[&_figcaption]:text-gray-400 [&_figcaption]:mt-3 lesson-footer-compact"
+                                dangerouslySetInnerHTML={{
+                                    __html: DOMPurify.sanitize(lesson.content),
+                                }}
+                            />
+                        )}
                     </div>
+
+                    {treeLessonMeta && treeLessonMeta.quickQuiz.length > 0 && (
+                        <LessonQuickQuizCard
+                            questions={treeLessonMeta.quickQuiz}
+                            isAlreadyCompleted={isCompleted}
+                            onPassChange={handleQuizPassChange}
+                        />
+                    )}
 
                     {/* Completion + Navigation */}
                     <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard shadow-sm p-3.5 sm:p-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
@@ -264,13 +301,22 @@ export default function LessonClientView({
                         <Button
                             size="md"
                             onClick={handleComplete}
-                            disabled={isCompleted || completing}
+                            disabled={
+                                isCompleted ||
+                                completing ||
+                                (!isCompleted &&
+                                    !!treeLessonMeta?.quickQuiz?.length &&
+                                    !quizPassed)
+                            }
                             className={cn(
                                 "order-1 sm:order-2 w-full sm:w-auto group rounded-lg font-bold px-8 shadow-lg transition-all",
                                 isCompleted
                                     ? "bg-green-50 dark:bg-green-900/10 text-green-600 border-green-200 dark:border-green-800/30 cursor-default"
                                     : "bg-gold hover:bg-amber-600 text-white shadow-amber-500/20",
-                                !isCompleted && !completing && "hover:scale-105"
+                                !isCompleted &&
+                                    !completing &&
+                                    quizPassed &&
+                                    "hover:scale-105"
                             )}
                         >
                             {isCompleted ? (
@@ -278,11 +324,17 @@ export default function LessonClientView({
                                     {" "}
                                     <CheckCircle size={18} /> Completed{" "}
                                 </>
+                            ) : !quizPassed && treeLessonMeta?.quickQuiz?.length ? (
+                                <>
+                                    <Lock size={16} /> Pass 3/3 Check to Complete
+                                </>
                             ) : (
                                 <>
                                     {completing
                                         ? "Completing..."
-                                        : "Mark as Complete"}
+                                        : presetStatuses.length > 0
+                                          ? "Complete & Unlock Strategy"
+                                          : "Mark as Complete"}
                                     <Trophy
                                         size={18}
                                         className={cn(
@@ -342,6 +394,15 @@ export default function LessonClientView({
                             <span className="order-3"></span>
                         )}
                     </div>
+
+                    {presetStatuses.length > 0 && (
+                        <LessonStrategyUnlockCard
+                            slug={lesson.slug}
+                            isLessonCompleted={isCompleted}
+                            isGuest={!isDashboard}
+                            presetStatuses={presetStatuses}
+                        />
+                    )}
                 </div>
 
                 {/* ── Sidebar ── */}

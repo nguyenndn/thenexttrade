@@ -16,6 +16,13 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BreadcrumbJsonLd } from "@/components/seo/BreadcrumbJsonLd";
 import { absoluteUrl } from "@/lib/url";
+import type { KnowledgeTreeLessonSpec } from "@/lib/academy/knowledge-tree-curriculum";
+import {
+    LEGACY_LIBRARY_MIN_ORDER,
+    type PresetMasteryStatus,
+} from "@/lib/academy/knowledge-tree";
+import { LessonInteractiveTabs } from "@/components/academy/lesson/LessonInteractiveTabs";
+import { LessonStrategyUnlockCard } from "@/components/academy/lesson/LessonStrategyUnlockCard";
 
 interface LessonNavItem {
     id: string;
@@ -49,6 +56,8 @@ interface PublicLessonViewProps {
     canonicalArticle?: { slug: string; title: string } | null;
     resolvedDescription?: string;
     faqList?: { question: string; answer: string }[];
+    treeLessonMeta?: KnowledgeTreeLessonSpec;
+    presetStatuses?: PresetMasteryStatus[];
 }
 
 export function PublicLessonView({
@@ -61,6 +70,8 @@ export function PublicLessonView({
     canonicalArticle,
     resolvedDescription,
     faqList = [],
+    treeLessonMeta,
+    presetStatuses = [],
 }: PublicLessonViewProps) {
     const schemaDescription =
         resolvedDescription ||
@@ -234,14 +245,56 @@ export function PublicLessonView({
 
                     {/* Content */}
                     <div
-                        className={`relative ${isPremiumLocked ? "max-h-[36rem] overflow-hidden mb-0" : "mb-10"}`}
+                        className={`relative ${isPremiumLocked ? "max-h-[36rem] overflow-hidden mb-0" : "mb-10 space-y-6"}`}
                     >
-                        <article
-                            className="p-6 lg:p-8 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm prose prose-base dark:prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-gray-200 dark:prose-h2:border-white/10 prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3 prose-p:leading-relaxed prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-a:text-amber-600 dark:prose-a:text-gold prose-a:no-underline hover:prose-a:underline prose-a:font-semibold prose-img:rounded-lg prose-img:shadow-md prose-img:mx-auto prose-blockquote:border-l-gold prose-blockquote:bg-gray-50 dark:prose-blockquote:bg-[#151925] prose-blockquote:rounded-r-lg prose-blockquote:py-1 prose-blockquote:px-2 prose-li:text-gray-600 dark:prose-li:text-gray-300 prose-strong:text-gray-700 dark:prose-strong:text-white prose-pre:bg-gray-800 prose-pre:text-gray-100 prose-pre:rounded-lg prose-pre:p-5 prose-pre:text-sm prose-pre:leading-relaxed prose-pre:overflow-x-auto prose-code:bg-gray-100 dark:prose-code:bg-white/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-lg prose-code:text-sm prose-code:font-semibold prose-code:text-gray-800 dark:prose-code:text-gray-200 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-100 [&_pre_code]:font-mono [&_table]:block [&_table]:w-max [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:whitespace-nowrap [&_table]:border-collapse [&_th]:bg-gray-50 dark:[&_th]:bg-[#151925] [&_th]:px-4 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_th]:border [&_th]:border-gray-200 dark:[&_th]:border-white/10 [&_td]:px-4 [&_td]:py-2 [&_td]:border [&_td]:border-gray-200 dark:[&_td]:border-white/10 [&_figure]:text-center [&_figure]:my-8 [&_figcaption]:text-center [&_figcaption]:text-sm [&_figcaption]:text-gray-500 dark:[&_figcaption]:text-gray-400 [&_figcaption]:mt-3"
-                            dangerouslySetInnerHTML={{
-                                __html: DOMPurify.sanitize(lesson.content),
-                            }}
-                        />
+                        {!isPremiumLocked && treeLessonMeta ? (
+                            <div className="rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm overflow-hidden">
+                                <LessonInteractiveTabs
+                                    meta={treeLessonMeta}
+                                    contentHtml={lesson.content}
+                                />
+                            </div>
+                        ) : (
+                            <article
+                                className="p-6 lg:p-8 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm prose prose-base dark:prose-invert max-w-none prose-headings:font-bold prose-headings:tracking-tight prose-h2:text-xl prose-h2:mt-10 prose-h2:mb-4 prose-h2:pb-2 prose-h2:border-b prose-h2:border-gray-200 dark:prose-h2:border-white/10 prose-h3:text-lg prose-h3:mt-6 prose-h3:mb-3 prose-p:leading-relaxed prose-p:text-gray-600 dark:prose-p:text-gray-300 prose-a:text-amber-600 dark:prose-a:text-gold prose-a:no-underline hover:prose-a:underline prose-a:font-semibold prose-img:rounded-lg prose-img:shadow-md prose-img:mx-auto prose-blockquote:border-l-gold prose-blockquote:bg-gray-50 dark:prose-blockquote:bg-[#151925] prose-blockquote:rounded-r-lg prose-blockquote:py-1 prose-blockquote:px-2 prose-li:text-gray-600 dark:prose-li:text-gray-300 prose-strong:text-gray-700 dark:prose-strong:text-white prose-pre:bg-gray-800 prose-pre:text-gray-100 prose-pre:rounded-lg prose-pre:p-5 prose-pre:text-sm prose-pre:leading-relaxed prose-pre:overflow-x-auto prose-code:bg-gray-100 dark:prose-code:bg-white/10 prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded-lg prose-code:text-sm prose-code:font-semibold prose-code:text-gray-800 dark:prose-code:text-gray-200 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-gray-100 [&_pre_code]:font-mono [&_table]:block [&_table]:w-max [&_table]:max-w-full [&_table]:overflow-x-auto [&_table]:whitespace-nowrap [&_table]:border-collapse [&_th]:bg-gray-50 dark:[&_th]:bg-[#151925] [&_th]:px-4 [&_th]:py-2 [&_th]:text-left [&_th]:font-bold [&_th]:border [&_th]:border-gray-200 dark:[&_th]:border-white/10 [&_td]:px-4 [&_td]:py-2 [&_td]:border [&_td]:border-gray-200 dark:[&_td]:border-white/10 [&_figure]:text-center [&_figure]:my-8 [&_figcaption]:text-center [&_figcaption]:text-sm [&_figcaption]:text-gray-500 dark:[&_figcaption]:text-gray-400 [&_figcaption]:mt-3"
+                                dangerouslySetInnerHTML={{
+                                    __html: DOMPurify.sanitize(lesson.content),
+                                }}
+                            />
+                        )}
+
+                        {!isPremiumLocked && presetStatuses.length > 0 && (
+                            <LessonStrategyUnlockCard
+                                slug={lesson.slug}
+                                isLessonCompleted={false}
+                                isGuest
+                                presetStatuses={presetStatuses}
+                            />
+                        )}
+
+                        {!isPremiumLocked && level.order >= LEGACY_LIBRARY_MIN_ORDER && (
+                            <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div className="space-y-1">
+                                    <p className="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-gold">
+                                        Reference Library Archive
+                                    </p>
+                                    <p className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+                                        Want the XAUUSD execution blueprint + unlockable MT5 Strategy Playbook?
+                                    </p>
+                                </div>
+                                <Link
+                                    href="/academy"
+                                    className={buttonVariants({
+                                        variant: "primary",
+                                        size: "sm",
+                                        className: "rounded-lg shrink-0 gap-1.5 font-bold text-xs whitespace-nowrap",
+                                    })}
+                                >
+                                    <span>Explore Knowledge Tree</span>
+                                    <ArrowRight size={13} />
+                                </Link>
+                            </div>
+                        )}
                         {/* References & Sources */}
                         {lesson.sourceUrls && lesson.sourceUrls.length > 0 && (
                             <div className="mt-8 p-6 bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-xl mb-12">

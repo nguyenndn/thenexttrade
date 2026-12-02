@@ -17,6 +17,7 @@ export const metadata: Metadata = {
 const VALID_TABS: ReadonlySet<StrategiesHubTab> = new Set([
     "strategies",
     "templates",
+    "tips",
     "global-rules",
     "compliance",
 ]);

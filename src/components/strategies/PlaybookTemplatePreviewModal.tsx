@@ -10,12 +10,16 @@ import {
     DialogFooter,
 } from "@/components/ui/Dialog";
 import { PlaybookSchematicSvg } from "./PlaybookSchematicSvg";
-import type { PlaybookPreset } from "@/lib/strategies/playbook-presets";
+import {
+    PRESET_MIN_PROFIT_PIPS_SUFFIX,
+    type PlaybookPreset,
+} from "@/lib/strategies/playbook-presets";
 
 interface PlaybookTemplatePreviewModalProps {
     preset: PlaybookPreset | null;
     isAlreadyCloned: boolean;
     isCloning: boolean;
+    cloneDisabledLabel?: string;
     onClose: () => void;
     onClone: (preset: PlaybookPreset) => void;
 }
@@ -24,6 +28,7 @@ export function PlaybookTemplatePreviewModal({
     preset,
     isAlreadyCloned,
     isCloning,
+    cloneDisabledLabel,
     onClose,
     onClone,
 }: PlaybookTemplatePreviewModalProps) {
@@ -69,20 +74,20 @@ export function PlaybookTemplatePreviewModal({
                 </DialogHeader>
 
                 <div className="space-y-4 mt-2">
+                    {/* Execution Formula Banner */}
+                    <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20">
+                        <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-gold">
+                            Step-by-Step
+                        </p>
+                        <p className="text-xs font-bold text-gray-800 dark:text-gray-100 mt-0.5 tabular-nums">
+                            {preset.formula}
+                        </p>
+                    </div>
+
                     <PlaybookSchematicSvg
                         type={preset.schematicType}
                         accentColor={preset.color}
                     />
-
-                    {/* Execution Formula Banner */}
-                    <div className="p-3 rounded-xl bg-amber-500/[0.06] border border-amber-500/20">
-                        <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-gold">
-                            Execution Sequence
-                        </p>
-                        <p className="text-xs font-bold font-mono text-gray-800 dark:text-gray-100 mt-0.5">
-                            {preset.formula}
-                        </p>
-                    </div>
 
                     {/* Common Retail Trap Callout */}
                     <div className="p-3 rounded-xl bg-red-500/[0.05] border border-red-500/20 flex items-start gap-2.5">
@@ -92,7 +97,7 @@ export function PlaybookTemplatePreviewModal({
                         />
                         <div className="min-w-0">
                             <p className="text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400">
-                                Common Trader Trap to Avoid
+                                Mistake to Avoid
                             </p>
                             <p className="text-xs text-gray-700 dark:text-gray-300 mt-0.5 leading-relaxed">
                                 {preset.commonTrap}
@@ -106,7 +111,7 @@ export function PlaybookTemplatePreviewModal({
                             <p className="text-[10px] font-bold uppercase text-gray-400">
                                 Timeframes
                             </p>
-                            <p className="text-xs font-black font-mono text-gray-800 dark:text-white mt-0.5">
+                            <p className="text-xs font-black tabular-nums text-gray-800 dark:text-white mt-0.5">
                                 {preset.timeframes.join(" · ")}
                             </p>
                         </div>
@@ -114,21 +119,24 @@ export function PlaybookTemplatePreviewModal({
                             <p className="text-[10px] font-bold uppercase text-gray-400">
                                 Target Pairs
                             </p>
-                            <p className="text-xs font-black font-mono text-gray-800 dark:text-white mt-0.5 truncate">
+                            <p className="text-xs font-black text-gray-800 dark:text-white mt-0.5 truncate">
                                 {preset.pairs.join(", ")}
                             </p>
                         </div>
                         <div className="p-3">
                             <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Minimum R:R
+                                Min Profit (R:R)
                             </p>
-                            <p className="text-xs font-black font-mono text-emerald-500 mt-0.5">
-                                1 : {preset.riskRewardMin.toFixed(1)}
+                            <p className="text-xs font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 leading-snug">
+                                {`1 : ${preset.riskRewardMin.toFixed(1)}`}
+                                <span className="font-semibold text-gray-600 dark:text-gray-300">
+                                    {` · ${PRESET_MIN_PROFIT_PIPS_SUFFIX}`}
+                                </span>
                             </p>
                         </div>
                         <div className="p-3">
                             <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Hard Invalidation SL
+                                Stop-Loss (Invalidation)
                             </p>
                             <p className="text-xs font-bold text-gray-700 dark:text-gray-200 mt-0.5 line-clamp-1">
                                 {preset.idealStopLoss}
@@ -141,10 +149,10 @@ export function PlaybookTemplatePreviewModal({
                         <div className="flex items-center justify-between">
                             <h4 className="text-xs font-black uppercase tracking-wider text-gray-700 dark:text-gray-200 flex items-center gap-1.5">
                                 <ShieldAlert size={14} className="text-gold" />
-                                Auditable Rule Checklist ({preset.ruleItems.length} Rules)
+                                Trading Checklist ({preset.ruleItems.length} Rules)
                             </h4>
                             <span className="text-[10px] font-semibold text-gray-400">
-                                Cloned directly into Journal grading
+                                Included automatically when cloned
                             </span>
                         </div>
                         <div className="divide-y divide-gray-100 dark:divide-white/5">
@@ -154,7 +162,7 @@ export function PlaybookTemplatePreviewModal({
                                     className="py-2 flex items-start justify-between gap-3"
                                 >
                                     <div className="flex items-start gap-2 min-w-0">
-                                        <span className="text-[10px] font-mono tabular-nums font-black text-amber-600 dark:text-gold mt-0.5">
+                                        <span className="text-[10px] tabular-nums font-black text-amber-600 dark:text-gold mt-0.5">
                                             0{idx + 1}
                                         </span>
                                         <p className="text-xs font-semibold text-gray-700 dark:text-gray-200 leading-snug">
@@ -176,12 +184,14 @@ export function PlaybookTemplatePreviewModal({
                     </Button>
                     <Button
                         type="button"
-                        variant={isAlreadyCloned ? "outline" : "gold"}
-                        disabled={isCloning}
+                        variant={isAlreadyCloned || cloneDisabledLabel ? "outline" : "gold"}
+                        disabled={isCloning || Boolean(cloneDisabledLabel)}
                         onClick={() => onClone(preset)}
                         className="gap-1.5 font-bold"
                     >
-                        {isAlreadyCloned ? (
+                        {cloneDisabledLabel ? (
+                            <span>{cloneDisabledLabel}</span>
+                        ) : isAlreadyCloned ? (
                             <>
                                 <Check size={15} className="text-emerald-500" />
                                 <span>Added — Clone Copy</span>

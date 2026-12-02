@@ -207,4 +207,64 @@ describe("POST /api/lessons/[id]/complete", () => {
         expect(res.status).toBe(403);
         expect(prisma.userProgress.upsert).not.toHaveBeenCalled();
     });
+
+    it("unlocks Branch 3 Lesson 1 in parallel once Root (order 1) lessons are completed", async () => {
+        vi.mocked(prisma.lesson.findUnique).mockResolvedValue({
+            status: "published",
+            module: {
+                level: {
+                    order: 3,
+                    modules: [{ lessons: [{ id: "branch3-l1" }] }],
+                },
+            },
+        } as any);
+        vi.mocked(prisma.lesson.findMany).mockResolvedValue([
+            { id: "root-1" },
+            { id: "root-2" },
+        ] as any);
+        vi.mocked(prisma.userProgress.count)
+            .mockResolvedValueOnce(2)
+            .mockResolvedValueOnce(3);
+        vi.mocked(prisma.userProgress.upsert).mockResolvedValue({
+            id: "p-b3",
+        } as any);
+
+        const [req, params] = makeRequest("branch3-l1");
+        const res = await POST(req, params);
+
+        expect(res.status).toBe(200);
+        expect(prisma.lesson.findMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    module: { level: { order: 1 } },
+                }),
+            })
+        );
+        expect(prisma.userProgress.upsert).toHaveBeenCalledOnce();
+    });
+
+    it("allows completing any Reference Library lesson (order >= 100) without sequential locks", async () => {
+        vi.mocked(prisma.lesson.findUnique).mockResolvedValue({
+            status: "published",
+            module: {
+                level: {
+                    order: 105,
+                    modules: [
+                        { lessons: [{ id: "lib-1" }, { id: "lib-2" }] },
+                    ],
+                },
+            },
+        } as any);
+        vi.mocked(prisma.userProgress.upsert).mockResolvedValue({
+            id: "p-lib",
+        } as any);
+        vi.mocked(prisma.userProgress.count).mockResolvedValue(1);
+
+        const [req, params] = makeRequest("lib-2");
+        const res = await POST(req, params);
+
+        expect(res.status).toBe(200);
+        expect(prisma.lesson.findMany).not.toHaveBeenCalled();
+        expect(prisma.userProgress.upsert).toHaveBeenCalledOnce();
+    });
 });

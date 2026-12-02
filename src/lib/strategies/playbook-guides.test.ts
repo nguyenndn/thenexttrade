@@ -1,0 +1,228 @@
+import { describe, expect, it } from "vitest";
+import { PLAYBOOK_PRESETS } from "./playbook-presets";
+import { getPlaybookDeepGuide } from "./playbook-guides";
+import { SCHEMATIC_SCENES } from "@/components/strategies/schematic-scenes";
+import { CORE_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-core";
+import { EXTENDED_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-extended";
+import { TRADING_SOP_PILLARS } from "./trading-tips-sop";
+
+const BANNED_TERMS = [
+    "unlock your potential",
+    "elevate your trading",
+    "empowering traders",
+    "seamlessly",
+    "deep dive",
+    "delve into",
+    "master the art",
+    "game-changing",
+    "revolutionize",
+    "supercharge",
+    "breek",
+    "tradingmientrung",
+    "xr boom",
+    "hooking trendline",
+    "rare snr",
+    "post-dump",
+    "post-pump",
+    "knife-catch",
+    "falling knife",
+    "unfresh",
+    "non-fresh",
+    "roadblock",
+    "clean air",
+    "harvest",
+    "battlefield",
+    "no-man's-land",
+    "asian squeeze",
+    "range squeeze",
+    "coiled spring",
+    "secret of 411",
+    "isl and hsl",
+    "isl + hsl",
+    "isl / hsl",
+    "ul/ll",
+    "ul / ll",
+    "upper limit (ul)",
+    "lower limit (ll)",
+    "poc magnet",
+    "∩",
+    "gsn trade manager",
+    "gold bloom",
+    "void seam",
+    "wick seam",
+    "thin seam",
+    "open-close seam",
+    "refined seam",
+    "inflection",
+    "vertices",
+    "vertex",
+    "handoff",
+    "judas swing",
+    "consequent encroachment",
+    "entry tf - 1",
+    "3:3:3",
+    "sibling pending",
+    "atomic order",
+    "unfair auction",
+    "stop raid",
+    "asymmetry",
+    "asymmetric",
+    "polarity",
+    "2σ",
+    "asian sideway ",
+    "sideway s/r",
+    "unmitigated",
+    "mitigated",
+    "displacement",
+    "displaces",
+    "invalidation",
+    "equilibrium",
+    "balanced auction",
+    "encapsulating",
+    "intervening",
+    "unobstructed",
+    "msnr",
+];
+
+const BANNED_WORD_PATTERNS: RegExp[] = [
+    /\broom\b/i,
+    /\bshelf\b|\bshelves\b/i,
+    /\bretir(e|ed|es|ing)\b/i,
+    /\btap(s|ped|ping)?\b/i,
+    /\bstay(ing)? flat\b/i,
+    /\bblind(ly)?\b/i,
+    /\bfad(e|es|ed|ing)\b/i,
+    /\bchop(py)?\b/i,
+    /\bpocket(s)?\b/i,
+    /\bripples\b/i,
+    /\brunway\b/i,
+    /\bgrazed\b/i,
+    /\bsmash(es|ed|ing)?\b/i,
+    /\bunderwater\b/i,
+    /\btilt\b/i,
+    /\bcramped\b/i,
+    /\brunner(s)?\b/i,
+    /\bresting\b/i,
+    /\b(stop|wick) pool(s)?\b/i,
+    /\bkillzone(s)?\b/i,
+    /\bmarubozu\b/i,
+    /\bmss\b/i,
+    /\bote\b/i,
+    /\bpoi\b/i,
+    /\bconfluence\b/i,
+    /\bopposing\b/i,
+    /\b(external|internal) (h4|d1|m15|m5|swing|s\/r|pullback|high|low|liquidity|structure|target)\b/i,
+    /\b3-tier\b|\btier [123]\b|\btiers 1\b/i,
+    /\btrend draw\b/i,
+    /\bdelivery\b/i,
+    /\bimpuls(e|es|ive)\b/i,
+    /\bstale\b/i,
+    /\bawait(s|ed|ing)?\b/i,
+    /\b(beneath|underneath)\b/i,
+    /\banchor(s|ed|ing)?\b/i,
+    /\bextreme(s)?\b/i,
+    /\borigin\b/i,
+    /\bclearance\b/i,
+    /\bcalibrat(e|ed|es|ing)\b/i,
+    /\b(htf|ltf)\b/i,
+    /\bdecisive(ly)?\b/i,
+    /\bfuel(s|ed|ing)?\b/i,
+    /\b(pays|yields)\b/i,
+    /\bdemand a\b|\bdemands a\b|\bdemanding\b/i,
+    /\b(compresses|blended|outranks?)\b/i,
+    /\bpierc(e|es|ed|ing)\b/i,
+];
+
+function assertCleanGlobalTraderCopy(rawText: string, scopeLabel: string) {
+    const lowered = rawText.toLowerCase();
+    for (const banned of BANNED_TERMS) {
+        expect(lowered, `${scopeLabel} contains "${banned}"`).not.toContain(banned);
+    }
+    for (const pattern of BANNED_WORD_PATTERNS) {
+        expect(rawText, `${scopeLabel} matches ${pattern}`).not.toMatch(pattern);
+    }
+}
+
+describe("Playbook deep strategy guides", () => {
+    it("provides complete structured execution guides for all 23 gallery strategies", () => {
+        expect(PLAYBOOK_PRESETS).toHaveLength(23);
+
+        for (const preset of PLAYBOOK_PRESETS) {
+            const guide = getPlaybookDeepGuide(preset.id);
+            expect(guide, `Missing deep guide for ${preset.id}`).toBeDefined();
+            if (!guide) continue;
+
+            expect(guide.presetId).toBe(preset.id);
+            expect(guide.coreProblem.trim().length).toBeGreaterThan(20);
+            expect(guide.institutionalEdge.trim().length).toBeGreaterThan(20);
+            expect(guide.xauusdPipCalibration.trim().length).toBeGreaterThan(15);
+            expect(guide.sessionBestWindow.length).toBeLessThanOrEqual(28);
+            expect(guide.sessionBestWindow).not.toMatch(/[()0-9:]/);
+            expect(guide.glossary.length).toBeGreaterThanOrEqual(3);
+            expect(guide.executionSteps.length).toBeGreaterThanOrEqual(5);
+
+            guide.executionSteps.forEach((step, idx) => {
+                expect(step.stepNumber).toBe(idx + 1);
+                expect(step.title.trim().length).toBeGreaterThan(3);
+                expect(step.definition.trim().length).toBeGreaterThan(15);
+                expect(step.howToIdentify.length).toBeGreaterThanOrEqual(3);
+                expect(step.validityCondition.trim().length).toBeGreaterThan(10);
+            });
+
+            expect(guide.oppositeSideMirror.bullets.length).toBeGreaterThanOrEqual(4);
+            expect(guide.mt5ExecutionNotes.length).toBeGreaterThanOrEqual(3);
+            expect(guide.reasonsOfEntry).toHaveLength(4);
+            guide.reasonsOfEntry.forEach((reason, idx) => {
+                expect(reason.stepLabel).toBe(`#${idx + 1}`);
+                expect(reason.checks.length).toBeGreaterThanOrEqual(2);
+                expect(reason.mirror.checks.length).toBeGreaterThanOrEqual(2);
+            });
+
+            const { id: _id, schematicType: _st, ...presetCopy } = preset;
+            const { presetId: _pid, ...guideCopy } = guide;
+            const scene = SCHEMATIC_SCENES[preset.schematicType];
+            const sceneLabels = [
+                ...(scene.zones?.map((z) => z.label ?? "") ?? []),
+                ...(scene.levels?.map((lv) => lv.badge ?? "") ?? []),
+                ...(scene.callouts?.map((c) => c.label) ?? []),
+                scene.timeBand?.label ?? "",
+            ];
+
+            const rawCopy = JSON.stringify({ presetCopy, guideCopy, sceneLabels });
+            assertCleanGlobalTraderCopy(rawCopy, preset.id);
+        }
+
+        const replayEntries = Object.entries({
+            ...CORE_SCENE_REPLAY_CONFIGS,
+            ...EXTENDED_SCENE_REPLAY_CONFIGS,
+        });
+        for (const [sceneKey, config] of replayEntries) {
+            const stepText = JSON.stringify(
+                config.steps.map((s) => ({
+                    primary: s.primary,
+                    mirrored: s.mirrored,
+                }))
+            );
+            assertCleanGlobalTraderCopy(stepText, `replay:${sceneKey}`);
+        }
+
+        for (const pillar of TRADING_SOP_PILLARS) {
+            const pillarText = JSON.stringify({
+                title: pillar.title,
+                subtitle: pillar.subtitle,
+                badgeLabel: pillar.badgeLabel,
+                items: pillar.items.map((item) => ({
+                    title: item.title,
+                    detail: item.detail,
+                    ruleDraft: item.ruleDraft,
+                })),
+            });
+            assertCleanGlobalTraderCopy(pillarText, `sop:${pillar.id}`);
+        }
+
+        const strategy19 = PLAYBOOK_PRESETS.find((p) => p.id === "asian-range-squeeze");
+        expect(strategy19?.name).toContain("Sideway");
+        const sidewayZoneLabel = SCHEMATIC_SCENES["range-squeeze"].zones?.[0]?.label ?? "";
+        expect(sidewayZoneLabel).toContain("ASIAN SIDEWAY");
+    });
+});

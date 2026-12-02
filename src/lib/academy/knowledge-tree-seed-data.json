@@ -1,0 +1,1730 @@
+{
+  "nodes": [
+    {
+      "order": 1,
+      "id": "root-foundations",
+      "kind": "root",
+      "shortLabel": "Roots & Trunk",
+      "title": "MT5 & Cold Risk Foundations",
+      "subtitle": "Spread friction, MT5 order mechanics, XAUUSD position sizing, and cloud sync."
+    },
+    {
+      "order": 2,
+      "id": "branch-msnr",
+      "kind": "branch",
+      "shortLabel": "Malaysian SnR",
+      "title": "Malaysian SnR & Body Levels",
+      "subtitle": "A/V/GAP candle-body levels, MISS freshness, SBR/RBS flipzones, and 411 roadblocks."
+    },
+    {
+      "order": 3,
+      "id": "branch-ict-ote",
+      "kind": "branch",
+      "shortLabel": "ICT & OTE",
+      "title": "ICT Structure, Sweep & OTE",
+      "subtitle": "Protected swings, CHoCH retests, liquidity raids, FVG + 0.618-0.79 OTE, and killzones."
+    },
+    {
+      "order": 4,
+      "id": "branch-volume-mtf",
+      "kind": "branch",
+      "shortLabel": "Volume & Multi-TF",
+      "title": "Volume Profile & Multi-TF",
+      "subtitle": "Session POC/VAH/VAL walls, Asian range squeezes, top-down alignment, and news defense."
+    },
+    {
+      "order": 5,
+      "id": "branch-mt5-execution",
+      "kind": "branch",
+      "shortLabel": "MT5 & Semi-Auto",
+      "title": "MT5 & Semi-Auto Governance",
+      "subtitle": "3-target Split-TP, Auto-BE discipline, recovery lot math, and the 10-Trade Sprint."
+    }
+  ],
+  "modules": [
+    {
+      "levelOrder": 1,
+      "order": 1,
+      "title": "MT5 Friction & Order Mechanics",
+      "description": "Eliminate broker spread surprises, stop-level rejections, and rollover slippage before risking real margin."
+    },
+    {
+      "levelOrder": 1,
+      "order": 2,
+      "title": "Cold Risk Math & Cloud Sync",
+      "description": "Calibrate XAUUSD lot sizes across account tiers and tie every MT5 deal to your review loop."
+    },
+    {
+      "levelOrder": 2,
+      "order": 1,
+      "title": "Candle-Body Levels & Polarity",
+      "description": "Extract clean open/close A-peaks and V-valleys without wick noise, then enforce strict invalidation."
+    },
+    {
+      "levelOrder": 2,
+      "order": 2,
+      "title": "411 Engulfing & Multi-TF Roadblocks",
+      "description": "Grade level strength with dual-break engulfing triggers and exact lower-timeframe exit walls."
+    },
+    {
+      "levelOrder": 3,
+      "order": 1,
+      "title": "Structure Shifts & Liquidity Sweeps",
+      "description": "Read protected swings, spot retail stop runs, and demand candle-body confirmation before entry."
+    },
+    {
+      "levelOrder": 3,
+      "order": 2,
+      "title": "FVG Discount Zones & Killzone Timing",
+      "description": "Combine imbalance gaps, 0.618-0.79 Fibonacci OTE, and institutional session windows."
+    },
+    {
+      "levelOrder": 4,
+      "order": 1,
+      "title": "Auction Value Areas & Asian Sideway Breakouts",
+      "description": "Anchor targets on Daily POC magnets and trade London liquidity sweeps out of Asian compression."
+    },
+    {
+      "levelOrder": 4,
+      "order": 2,
+      "title": "Top-Down Alignment & No-Trade Filters",
+      "description": "Synchronize H4/H1/M15 structure and enforce hard stand-aside rules during chop and USD news."
+    },
+    {
+      "levelOrder": 5,
+      "order": 1,
+      "title": "Split-TP & Semi-Auto Execution",
+      "description": "Standardize 3-target scaling and automated breakeven on MT5 to strip manual hesitation."
+    },
+    {
+      "levelOrder": 5,
+      "order": 2,
+      "title": "Recovery Math & 10-Trade Sprint Loop",
+      "description": "Govern semi-auto recovery margins safely and measure strategy compliance in 10-trade sprints."
+    }
+  ],
+  "lessons": [
+    {
+      "levelOrder": 1,
+      "moduleOrder": 1,
+      "order": 1,
+      "slug": "tnt-mt5-spread-rollover-mechanics",
+      "title": "XAUUSD Spread, Rollover & Stop-Level Friction",
+      "duration": 6,
+      "metaDescription": "Control XAUUSD spread spikes, rollover windows, and broker stop-level rejections on MetaTrader 5.",
+      "schematicType": "gold-spread-buffer",
+      "presetIds": [],
+      "objective": "Protect tight Gold stops from being tagged by Bid/Ask spread expansion and the 21:00-01:00 UTC rollover window.",
+      "steps": [
+        "1. Measure your broker's normal XAUUSD spread in points (e.g., 15-30 points = $0.15-$0.30) during London and NY overlap.",
+        "2. Add at least 20-30% spread + noise buffer outside any structural wick before placing a Buy Stop-Loss (Bid exits) or Sell Stop-Loss (Ask exits).",
+        "3. Mark 21:00-01:00 UTC (daily market rollover) as a hard No-New-Entry zone because raw spreads routinely triple while liquidity thins.",
+        "4. Check Symbol Specification -> Stops Level on MT5 so pending limits and Auto-BE adjustments never fail with [Invalid stops]."
+      ],
+      "invalidationRule": "If live XAUUSD spread exceeds 2.5x your session baseline or Stop Level blocks your intended SL distance, stand aside until liquidity normalizes.",
+      "contentHtml": "<h2>Why textbook stops fail on live MT5 Gold feeds</h2><p>On a 2-decimal XAUUSD feed, <strong>10 pips equals 100 points equals a $1.00 move in price</strong>. Textbook advice telling traders to place a 2-pip Stop Loss on Gold ignores live execution friction: even a tight 20-point ($0.20) ECN spread consumes 100% of that stop the moment an Ask/Bid quote ticks.</p><h2>Directional Exit Mechanics on MT5</h2><table><thead><tr><th>Position Side</th><th>Opened At</th><th>Closed / Stopped Out At</th><th>Hidden Friction</th></tr></thead><tbody><tr><td>BUY (Long)</td><td>Ask price</td><td>Bid price</td><td>Widening spread drags chart Bid below your SL even when chart Mid looks safe</td></tr><tr><td>SELL (Short)</td><td>Bid price</td><td>Ask price</td><td>Ask triggers your Sell SL and Buy Limit fills earlier than visible Bid candles</td></tr></tbody></table><h2>High-Friction Windows to Avoid</h2><ul><li><strong>Daily Rollover (21:00-01:00 UTC):</strong> Liquidity providers widen spreads during swap settlement; even valid swing stops get wicked cleanly.</li><li><strong>Tier-1 USD Releases:</strong> NFP, CPI, and FOMC widen spreads and trigger slippage on stop orders.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Enable 'Show Ask Line' on every MT5 XAUUSD chart (F8 -> Show).",
+          "Keep a fixed spread buffer outside structural wicks on all SELL orders.",
+          "Inspect Symbol Properties -> Stops Level before running automated breakeven."
+        ],
+        "dontList": [
+          "Do not open fresh intraday setups during 21:00-01:00 UTC rollover.",
+          "Do not size XAUUSD stops tighter than 2x the peak session spread.",
+          "Do not blame broker manipulation when Ask price hits a Sell SL above candle highs."
+        ]
+      },
+      "drill": {
+        "title": "Audit Your Live Broker XAUUSD Spec on MT5",
+        "tasks": [
+          "Right-click XAUUSD in MT5 Market Watch -> Specification and note Digits, Contract Size (100 oz), and Stops Level.",
+          "Press F8 on your Gold chart and enable Ask line visibility to observe Bid/Ask distance during Asia vs London.",
+          "Run the Pip Value Calculator to verify how much $1.00 price movement equals at 0.01, 0.05, and 0.10 lots."
+        ],
+        "toolHref": "/tools/pip-value-calculator",
+        "toolLabel": "Open Pip Value Calculator"
+      },
+      "glossary": [
+        { "term": "Ask-Triggered Stop", "definition": "Short positions close at the Ask price, which sits one spread width above the visible Bid candles on MT5." },
+        { "term": "Stops Level", "definition": "Minimum distance in points required by the broker between current market price and any SL, TP, or pending order." },
+        { "term": "Rollover Window", "definition": "Daily transition period around 21:00-01:00 UTC when liquidity drops and spreads spike during swap calculation." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Which price triggers the Stop Loss of an open SELL position on MetaTrader 5?",
+          "options": [
+            "The visible Bid price",
+            "The Ask price (Bid + Spread)",
+            "The mid-point between Bid and Ask",
+            "The previous H1 candle close"
+          ],
+          "correctIndex": 1,
+          "explanation": "Short trades open on Bid and must buy back on Ask, so a Sell Stop Loss triggers as soon as Ask touches the SL line."
+        },
+        {
+          "question": "On standard 2-decimal XAUUSD (100 oz contract), what does a $1.00 price move equal?",
+          "options": [
+            "1 pip (10 points)",
+            "10 pips (100 points)",
+            "100 pips (1,000 points)",
+            "0.1 pip (1 point)"
+          ],
+          "correctIndex": 1,
+          "explanation": "On 2-decimal Gold quotes (e.g., 2650.00 to 2651.00), 1.00 equals 100 points or 10 standard pips."
+        },
+        {
+          "question": "What happens if an EA attempts to move SL tighter than the broker's Stops Level?",
+          "options": [
+            "MT5 doubles the lot size automatically",
+            "The broker executes the trade at zero spread",
+            "MT5 rejects the modification with an Invalid stops error",
+            "The pending order converts into a market buy"
+          ],
+          "correctIndex": 2,
+          "explanation": "Brokers enforce a minimum Stops Level buffer in points; violating it causes [Invalid stops] rejections."
+        }
+      ]
+    },
+    {
+      "levelOrder": 1,
+      "moduleOrder": 1,
+      "order": 2,
+      "slug": "tnt-mt5-order-types-slippage-control",
+      "title": "Market vs Pending Limit Execution on MT5",
+      "duration": 5,
+      "metaDescription": "Stop chasing extended candles: execute BUY LIMIT and SELL LIMIT orders cleanly with controlled slippage.",
+      "schematicType": "pending-snr",
+      "presetIds": [],
+      "objective": "Eliminate impulse market fills by placing BUY LIMIT and SELL LIMIT orders strictly at predefined price zones with a pre-attached hard Stop Loss.",
+      "steps": [
+        "1. Distinguish Limit orders (better price: BUY LIMIT below market, SELL LIMIT above market) from Stop orders (breakout chasing: BUY STOP above, SELL STOP below).",
+        "2. Compute exact Risk % and Stop Loss distance BEFORE choosing market vs limit execution.",
+        "3. Use Pending Limit orders whenever price is still > 0.5 ATR away from your structural zone to preserve R:R.",
+        "4. Configure explicit expiration or manual side cancellation so stale resting limits never trigger hours later after invalidation."
+      ],
+      "invalidationRule": "Never remove an attached Stop Loss on a pending order or widen SL after placement to keep a limit setup alive.",
+      "contentHtml": "<h2>Stop Chasing Candles: Limit Discipline vs Impulse Clicks</h2><p>Retails blow R:R by clicking Buy/Sell Market after a 40-pip displacement candle has already printed. Shifting 80% of entries to <strong>BUY LIMIT</strong> and <strong>SELL LIMIT</strong> forces you to define both entry and invalidation before volatility triggers emotion.</p><h2>MT5 Pending Order Reference</h2><table><thead><tr><th>Order Type</th><th>Placement vs Current Price</th><th>Use Case</th></tr></thead><tbody><tr><td>BUY LIMIT</td><td>Below current Ask</td><td>Buying pullbacks into support, fresh SNR, or OTE discount zones</td></tr><tr><td>SELL LIMIT</td><td>Above current Bid</td><td>Selling rallies into resistance, flipzones, or VAH supply</td></tr><tr><td>BUY STOP</td><td>Above current Ask</td><td>Momentum breakout or trailing stop entry confirmation</td></tr><tr><td>SELL STOP</td><td>Below current Bid</td><td>Breakdown confirmation or structural support failure</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Attach Stop Loss and Take Profit simultaneously when placing any pending order.",
+          "Check free margin capacity across all active resting limits before volatility opens.",
+          "Delete resting limits immediately when the higher-timeframe thesis breaks."
+        ],
+        "dontList": [
+          "Do not convert a missed limit entry into a late market chase after price moves +1R.",
+          "Do not stack multiple resting limits closer than your minimum spread/noise spacing.",
+          "Do not leave Friday pending limits open over the weekend gap."
+        ]
+      },
+      "drill": {
+        "title": "Practice Zero-Chase Pending Execution on Demo",
+        "tasks": [
+          "Open an MT5 Demo chart on M15 XAUUSD and mark one fresh support and one resistance level.",
+          "Place a 0.01 BUY LIMIT and SELL LIMIT with hard SL and minimum 1:2 TP attached in the order window.",
+          "Modify one SL/TP level directly on the chart and cancel a stale limit before rollover."
+        ],
+        "toolHref": "/dashboard/accounts",
+        "toolLabel": "Connect MT5 Account"
+      },
+      "glossary": [
+        { "term": "Limit Order", "definition": "Pending instruction to enter at your specified price or better (BUY LIMIT below price, SELL LIMIT above price)." },
+        { "term": "Slippage", "definition": "Difference between expected order price and actual fill price during thin liquidity or news spikes." },
+        { "term": "Weekend Gap Risk", "definition": "Price jump between Friday close and Sunday open where stops can fill far beyond their intended level." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Where must a SELL LIMIT pending order be placed relative to current market price?",
+          "options": [
+            "Below the current Bid price",
+            "Above the current Bid price",
+            "Exactly at the Bid price only",
+            "Below the daily low"
+          ],
+          "correctIndex": 1,
+          "explanation": "A SELL LIMIT targets a better (higher) short entry price above current market price before reversing lower."
+        },
+        {
+          "question": "Why should resting pending limits be cancelled ahead of high-impact weekend closes?",
+          "options": [
+            "Brokers charge double commission on pending orders",
+            "Weekend price gaps can fill limits at terrible slippage or bypass tight stops",
+            "MT5 automatically converts limits into Buy Stops on Sunday",
+            "Pending orders stop charts from scrolling"
+          ],
+          "correctIndex": 1,
+          "explanation": "Unfilled limits exposed over weekend gaps risk gapping through stops with severe unintended drawdown."
+        },
+        {
+          "question": "What happens when a trader chases an already-extended candle with a Market order?",
+          "options": [
+            "Effective Stop Loss shrinks automatically",
+            "Stop Loss distance expands and Risk:Reward compresses sharply",
+            "Spread drops to zero",
+            "Broker guarantees a 1:3 R:R fill"
+          ],
+          "correctIndex": 1,
+          "explanation": "Entering late moves price further from structural invalidation, inflating SL distance and ruining R:R."
+        }
+      ]
+    },
+    {
+      "levelOrder": 1,
+      "moduleOrder": 2,
+      "order": 1,
+      "slug": "tnt-gold-position-sizing-risk-math",
+      "title": "Cold Risk Math: Sizing XAUUSD on $200, $1k & $10k",
+      "duration": 7,
+      "metaDescription": "Use exact risk-per-trade formulas across $200, $1,000, and $10,000 MT5 accounts, including Cent accounts.",
+      "schematicType": "break-retest",
+      "presetIds": [],
+      "objective": "Calculate exact XAUUSD lot sizes from dollar risk and SL distance so no 5-trade losing streak threatens account survival.",
+      "steps": [
+        "1. Lock your hard Risk % per setup (1.0% standard, 0.5% during drawdown recovery, never > 2.0%).",
+        "2. Measure SL distance in dollars of Gold price (e.g., entry 2650.00 to SL 2645.00 = $5.00 distance = 50 pips = 500 points).",
+        "3. Apply the Gold Lot Formula: Lot Size = Risk ($) / (SL Distance ($) x 100).",
+        "4. Check if your capital is too small for 0.01 Standard ($5 SL = $5 loss = 2.5% on $200): switch to a Cent account (USC) to preserve 0.5-1% fractional sizing."
+      ],
+      "invalidationRule": "If the formula yields less than 0.01 Standard lots at your safe risk %, NEVER round up to 0.01 on Standard — scale to a Cent account or widen your account buffer.",
+      "contentHtml": "<h2>Why Random Lot Sizing Blows Good Strategies</h2><p>Two traders using the exact same entry signal achieve opposite results because one sizes dynamically by Stop Loss distance while the other clicks fixed 0.05 lots regardless of whether SL is $3 or $12 wide.</p><h2>XAUUSD Cold Risk Math Reference ($5.00 / 50-pip SL)</h2><table><thead><tr><th>Account Capital</th><th>1.0% Risk Target</th><th>Max Safe Lot ($5 SL)</th><th>Recommended Account Type</th></tr></thead><tbody><tr><td>$200 USD (20,000 USC)</td><td>$2.00 / trade</td><td>0.40 Cent lots (= 0.004 Std)</td><td>Cent Account (USC) — Standard 0.01 is 2.5% risk</td></tr><tr><td>$1,000 USD</td><td>$10.00 / trade</td><td>0.02 Standard lots</td><td>Standard / Raw Spread</td></tr><tr><td>$10,000 USD</td><td>$100.00 / trade</td><td>0.20 Standard lots</td><td>Raw / Zero Spread ECN</td></tr></tbody></table><p><strong>Drawdown Recovery Truth:</strong> Losing 10% requires +11.1% to break even. Losing 50% requires +100% just to return to starting equity. Drawdown control beats aggressive sizing every cycle.</p>",
+      "doDont": {
+        "doList": [
+          "Compute lot size strictly from Risk ($) / (SL Price Distance x 100) before every order.",
+          "Cut risk per trade in half (from 1% to 0.5%) whenever equity dips -5% below peak.",
+          "Use Cent accounts when practicing multi-target or small-capital XAUUSD execution under $500."
+        ],
+        "dontList": [
+          "Do not risk fixed 0.05 or 0.10 lots on both 25-pip scalps and 100-pip swings.",
+          "Do not double lot sizes after a loss to 'make it back' on the next setup.",
+          "Do not forget that $5.00 Gold SL price distance costs $5 per 0.01 Standard lot, not $5 flat across all lot sizes."
+        ]
+      },
+      "drill": {
+        "title": "Build Your XAUUSD Sizing Lookup Card",
+        "tasks": [
+          "Open the Position Size Calculator and compute exact lots for your live balance at $3, $5, $8, and $10 Gold SL distances.",
+          "Simulate a 6-loss streak in the Drawdown Calculator at 1% risk vs 5% risk to see recovery asymmetry.",
+          "Record your hard Daily Max Loss limit (e.g., 2% or 3% of balance) on paper beside your monitor."
+        ],
+        "toolHref": "/tools/position-size-calculator",
+        "toolLabel": "Open Position Size Calculator"
+      },
+      "glossary": [
+        { "term": "Cold Risk Math", "definition": "Mechanical position sizing strictly derived from Dollar Risk divided by Stop Loss distance, zero emotion." },
+        { "term": "Cent Account (USC)", "definition": "Broker account displaying $1 USD as 100 USC, allowing fractional sizing down to $0.05 risk per pip/lot step." },
+        { "term": "Asymmetric Drawdown", "definition": "Mathematical reality that deeper losses require exponentially larger percentage gains to recover to breakeven." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "On a $1,000 Standard account risking 1% ($10), what XAUUSD lot size fits a $5.00 (50-pip) Stop Loss?",
+          "options": [
+            "0.01 lots",
+            "0.02 lots",
+            "0.05 lots",
+            "0.20 lots"
+          ],
+          "correctIndex": 1,
+          "explanation": "$10 / ($5 x 100) = 0.02 Standard lots. One full SL loss equals -$10 (1%)."
+        },
+        {
+          "question": "Why is 0.01 Standard lots dangerous on a $200 account when Gold SL is $8.00 wide?",
+          "options": [
+            "Brokers ban 0.01 lots on Tuesday",
+            "A single loss costs $8 (4% of balance), turning 5 losses into a -20% drawdown",
+            "0.01 lots pays triple commission",
+            "MT5 cannot attach Take Profit to 0.01 lots"
+          ],
+          "correctIndex": 1,
+          "explanation": "On $200, an $8 loss equals 4% risk per trade — four times higher than disciplined 1% sizing."
+        },
+        {
+          "question": "If an account drops 50% in drawdown, how much gain is needed just to break even?",
+          "options": [
+            "50%",
+            "75%",
+            "100%",
+            "200%"
+          ],
+          "correctIndex": 2,
+          "explanation": "From $500 back to $1,000 requires gaining $500 on $500, which is +100%."
+        }
+      ]
+    },
+    {
+      "levelOrder": 1,
+      "moduleOrder": 2,
+      "order": 2,
+      "slug": "tnt-one-page-plan-cloud-sync",
+      "title": "Your 1-Page Execution Plan & MT5 Cloud Sync",
+      "duration": 5,
+      "metaDescription": "Replace vague rules with a 1-page trading plan and connect live MT5 trade telemetry into your TheNextTrade Journal.",
+      "schematicType": "choch-retest",
+      "presetIds": [],
+      "objective": "Establish a single-page rulebook covering permitted sessions, max daily loss, and automated MT5 trade telemetry synchronization.",
+      "steps": [
+        "1. Lock 4 hard boundaries on one page: Primary Pair (XAUUSD), Active Sessions (London / NY), Risk per Trade (<= 1%), and Daily Loss Stop (-2% to -3%).",
+        "2. Connect your MT5 account inside TheNextTrade (/dashboard/accounts) so executed trades sync directly without manual spreadsheet errors.",
+        "3. Never analyze a single trade outcome in isolation; group execution into 10-Trade Sprints tied to a single Strategy Playbook.",
+        "4. After completing this root foundation lesson, ALL FOUR specialized Knowledge Tree branches unlock in parallel."
+      ],
+      "invalidationRule": "If Daily Realized + Floating Loss hits your -2% / -3% circuit breaker, close the terminal for the remainder of the broker day.",
+      "contentHtml": "<h2>One Page Beats a 40-Page Theory Notebook</h2><p>During fast XAUUSD price action, you cannot read paragraphs of theory. A real execution plan fits on four concrete lines and syncs automatically to objective trade telemetry.</p><h2>The 1-Page Blueprint</h2><ul><li><strong>Market & Windows:</strong> XAUUSD on London Open (07:00-10:00 UTC) and NY Overlap (12:30-16:00 UTC).</li><li><strong>Sizing Ceiling:</strong> Max 1.0% risk per setup; max 2 concurrent setups; zero Martingale escalation on discretionary trades.</li><li><strong>Daily Circuit Breaker:</strong> Stop trading immediately after 2 consecutive losses or -2.5% daily drawdown.</li><li><strong>Review Telemetry:</strong> Sync MT5 closed deals to TheNextTrade Journal, assign Strategy + Rule Checkboxes, and grade A+ / B / C compliance.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Write binary YES/NO conditions in your 1-page plan.",
+          "Connect your MT5 account telemetry so Broker Adjustments and trading P&L stay cleanly separated.",
+          "Pick one primary Branch on your Knowledge Tree next (Malaysian SnR or ICT & OTE) and stick to it for 10 trades."
+        ],
+        "dontList": [
+          "Do not switch strategies every two losing trades before completing a 10-trade sample.",
+          "Do not cherry-pick only winning screenshots when reviewing your journal.",
+          "Do not skip post-trade mistake tagging on impulsive entries."
+        ]
+      },
+      "drill": {
+        "title": "Connect Account Telemetry & Unlock Your Tree Branches",
+        "tasks": [
+          "Verify your active MT5 account sync status inside TheNextTrade Accounts.",
+          "Finish this lesson's 3-question check to finish rooting your Knowledge Tree and unlock all 4 Execution Branches.",
+          "Choose your first specialization Branch right from the Academy Knowledge Tree."
+        ],
+        "toolHref": "/dashboard/accounts",
+        "toolLabel": "Open Trading Accounts"
+      },
+      "glossary": [
+        { "term": "10-Trade Sprint", "definition": "Structured execution block where one strategy is tested across 10 consecutive rule-compliant trades before judging expectancy." },
+        { "term": "Circuit Breaker", "definition": "Pre-committed daily loss or consecutive-loss cap that halts new trading until the next session day." },
+        { "term": "Execution Compliance", "definition": "Percentage of checklist rules followed regardless of whether the individual trade ended green or red." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Why should strategy performance be evaluated across a 10-Trade Sprint rather than 1-2 trades?",
+          "options": [
+            "Because brokers require 10 trades to pay spreads",
+            "Random short-term variance hides true expectancy until a minimum sample is logged with consistent rules",
+            "MT5 only syncs batches of 10 deals",
+            "To double lot sizes every 10th trade"
+          ],
+          "correctIndex": 1,
+          "explanation": "Even a 55% win-rate edge experiences 4-5 trade losing streaks; judging after 1-2 trades causes constant strategy hopping."
+        },
+        {
+          "question": "What belongs in an effective 1-Page Execution Plan?",
+          "options": [
+            "Ten unrelated indicators and five exotic pairs",
+            "Binary entry rules, exact risk %, permitted sessions, and a daily drawdown stop",
+            "Motivational quotes without stop-loss numbers",
+            "Social media price forecasts"
+          ],
+          "correctIndex": 1,
+          "explanation": "Real execution plans specify objective triggers, hard sizing limits, session hours, and daily loss locks."
+        },
+        {
+          "question": "What should happen immediately when your daily circuit breaker triggers?",
+          "options": [
+            "Switch to a lower M1 timeframe to scalp losses back",
+            "Double the lot size on the next trade",
+            "Halt new entries for the rest of the trading day and review mistakes in the Journal",
+            "Delete your trading plan"
+          ],
+          "correctIndex": 2,
+          "explanation": "A daily circuit breaker exists to prevent revenge tilt from turning a normal -2% day into a blown account."
+        }
+      ]
+    },
+    {
+      "levelOrder": 2,
+      "moduleOrder": 1,
+      "order": 1,
+      "slug": "tnt-msnr-candle-body-levels",
+      "title": "A-Peaks, V-Valleys & Line-Chart Body Levels",
+      "duration": 6,
+      "metaDescription": "Map clean Malaysian SNR levels strictly from candle open/close bodies (A, V, GAP) without wick clutter.",
+      "schematicType": "msnr-qml",
+      "presetIds": ["msnr-line-body-levels"],
+      "objective": "Identify exact A-peak resistance, V-valley support, and same-color GAP junctions strictly from candle bodies rather than noisy wicks.",
+      "steps": [
+        "1. Toggle MT5 to Line Chart (Alt+3) on H1 or H4 to expose true candle-close inflection peaks (A) and valleys (V).",
+        "2. Switch back to Candlesticks (Alt+2) and mark horizontal levels strictly across the candle open/close bodies.",
+        "3. Spot GAP SNR levels: exact price seams where two consecutive same-color candles open and close cleanly without overlap.",
+        "4. Combine these body seams with nearby Quasimodo (QML) shoulder flips for high-clarity zones used by GSN SNR System."
+      ],
+      "invalidationRule": "If a full H1/H4 candle closes cleanly beyond the body zone (or beyond the QML head extreme), mark the level broken rather than forcing it.",
+      "contentHtml": "<h2>Why Candle Bodies Beat Wicks on Gold</h2><p>XAUUSD throws frequent 20-40 pip stop-hunt wicks during session transitions. Retail lines drawn across wick tips miss real institutional settlement prices. <strong>Malaysian SNR (MSNR)</strong> anchors levels strictly at candle <em>open/close bodies</em> — identical to how Module 1 of our GSN SNR System scans A, V, and GAP patterns.</p><h2>Three Core Body Shapes &amp; Quasimodo (QML)</h2><ul><li><strong>A-Shape Peak (Resistance):</strong> Sharp upward close followed immediately by a bearish reversal open/close body.</li><li><strong>V-Shape Valley (Support):</strong> Sharp downward close followed immediately by a bullish reversal body.</li><li><strong>GAP Junction:</strong> Price seam between two strong same-direction candles where institutional momentum paused and launched.</li><li><strong>QML (Quasimodo Structure):</strong> Four-step liquidity trap — price forms a Left Shoulder (High → Low), sweeps above into a Higher High (Head), breaks below with a Lower Low, then returns to trigger a Limit right at the untouched Left Shoulder candle body while SL sits safely beyond the Head extreme.</li></ul><h2>Fewer Levels, Higher Quality (2–3 Fresh Rule)</h2><p>Never crowd your XAUUSD chart with 15 old horizontal rays. Keep only <strong>2 to 3 of the cleanest untouched Fresh H4/H1 levels</strong> immediately bracketing current price (one key overhead Supply/A-peak, one key underfoot Demand/V-valley) and delete tapped or broken lines right away.</p>",
+      "doDont": {
+        "doList": [
+          "Toggle Line Chart (Alt+3) on H1/H4 to strip wick noise in seconds.",
+          "Mark exact candle open/close prices with thin clean horizontal rays.",
+          "Grade levels on H4 and H1 before refining entries down to M15."
+        ],
+        "dontList": [
+          "Do not clutter charts with 15 random wick trendlines across M1/M5.",
+          "Do not force an A or V peak inside a flat sideways chop box.",
+          "Do not ignore the line-chart close when a wick spikes through during news."
+        ]
+      },
+      "drill": {
+        "title": "Mark 5 Body Levels on H1 XAUUSD & Unlock Playbook",
+        "tasks": [
+          "Open H1 XAUUSD, press Alt+3 (Line Chart), and mark the 3 cleanest A-peaks and 2 V-valleys of the past 100 bars.",
+          "Press Alt+2 to confirm exact candle body open/close prices align with your lines.",
+          "Complete the 3-question check below to unlock the MSNR Line-Chart Body & QML Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "Line Chart (Alt+3)", "definition": "MT5 hotkey plotting only closing prices to reveal clean A/V structural bodies instantly." },
+        { "term": "GAP SNR", "definition": "Horizontal junction formed between consecutive same-color candles marking unfilled momentum." },
+        { "term": "QML (Quasimodo Level)", "definition": "Reversal structure where price sweeps a prior high/low, breaks structure opposite, and retests the left shoulder body." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Why does Malaysian SNR draw support and resistance from candle bodies instead of wick tips?",
+          "options": [
+            "Wicks are invisible on MT5 Mobile",
+            "Candle bodies reflect accepted open/close settlement prices without Gold spike noise",
+            "Wicks cannot trigger Limit orders",
+            "Brokers hide candle bodies during London open"
+          ],
+          "correctIndex": 1,
+          "explanation": "Gold wicks frequently reflect thin stop hunts; candle bodies anchor levels to true closed price acceptance."
+        },
+        {
+          "question": "Which MT5 keyboard shortcut switches to Line Chart for instant A/V peak recognition?",
+          "options": [
+            "Ctrl + Z",
+            "Alt + 1",
+            "Alt + 3",
+            "F9"
+          ],
+          "correctIndex": 2,
+          "explanation": "Alt+3 toggles Line Chart on MetaTrader 5 (Alt+2 returns to Candlesticks)."
+        },
+        {
+          "question": "What forms a GAP SNR junction?",
+          "options": [
+            "Two consecutive candles of the same color sharing an open/close momentum seam",
+            "A weekend market gap only",
+            "A 200-period moving average crossover",
+            "Three Doji candles in Asia session"
+          ],
+          "correctIndex": 0,
+          "explanation": "A GAP junction sits at the exact open/close transition between consecutive same-direction impulse candles."
+        }
+      ]
+    },
+    {
+      "levelOrder": 2,
+      "moduleOrder": 1,
+      "order": 2,
+      "slug": "tnt-msnr-miss-freshness-pending",
+      "title": "The MISS Freshness Rule & First-Touch Pending Limits",
+      "duration": 5,
+      "metaDescription": "Use the Malaysian SNR MISS freshness filter so you only rest pending BUY/SELL limits on untouched levels.",
+      "schematicType": "pending-snr",
+      "presetIds": ["pending-fresh-snr"],
+      "objective": "Filter out exhausted levels using the MISS rule and execute clean first-touch BUY LIMIT / SELL LIMIT entries with fixed hard stops.",
+      "steps": [
+        "1. Verify MISS Freshness: inspect every bar formed after the A, V, or GAP body level — ZERO wicks or closes may have retested that zone yet.",
+        "2. Discard any zone already touched once or twice (Non-Fresh levels drain resting liquidity and fail far more often).",
+        "3. Rest a single BUY LIMIT or SELL LIMIT right on the Fresh level open/body edge when distance from current price >= minimum spacing.",
+        "4. Attach an immediate hard Stop Loss beyond the outer wick extreme and set minimum 1:2 R:R toward the opposing fresh roadblock."
+      ],
+      "invalidationRule": "If price tags within 1-2 pips of the zone and reacts away BEFORE touching your limit (front-run), cancel the pending limit — the level is no longer fresh.",
+      "contentHtml": "<h2>Fresh Levels Hold Orders; Touched Levels Leak</h2><p>Every time price revisits a support or resistance shelf, resting institutional orders get filled and absorbed. By the 3rd or 4th touch, the shelf breaks. That is why our <strong>GSN SNR System</strong> enforces the <strong>MISS Freshness Rule</strong> before allowing any limit order.</p><h2>Fresh vs Non-Fresh Decision Matrix</h2><table><thead><tr><th>Condition After Formation</th><th>Classification</th><th>Action</th></tr></thead><tbody><tr><td>Zero wicks crossed the body level</td><td>Fresh Level</td><td>Valid for first-touch pending Limit</td></tr><tr><td>One prior wick pierced or tapped zone</td><td>Non-Fresh / Used</td><td>Skip or drop weight — demand LTF confirmation</td></tr><tr><td>Price chopped multiple times through body</td><td>Broken / Exhausted</td><td>Delete level from chart immediately</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Audit every candle to the right of your A/V level before placing a limit order.",
+          "Trade strictly the FIRST return back to a fresh unmitigated zone.",
+          "Delete front-run pending limits once price bounces away before filling you."
+        ],
+        "dontList": [
+          "Do not buy support for the 4th time expecting the exact same bounce.",
+          "Do not chase a front-run level by entering late mid-swing.",
+          "Do not stack multiple pending limits on the exact same price zone."
+        ]
+      },
+      "drill": {
+        "title": "MISS Freshness Filter Drill & Playbook Unlock",
+        "tasks": [
+          "Review your last 10 support/resistance trades and mark which zones were Fresh (0 touches) vs Used (>= 1 touch).",
+          "Identify 2 currently Fresh H1 levels on XAUUSD and record their exact distance to price.",
+          "Complete the quiz to unlock the Single-Touch Pending Fresh SNR Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "MISS Rule", "definition": "Validation check confirming price has NOT wicked back into or touched a body level since formation." },
+        { "term": "First-Touch Entry", "definition": "Entering strictly on the initial return to an untouched fresh zone where reaction liquidity is strongest." },
+        { "term": "Front-Run", "definition": "Price reversing right before reaching a pending limit, consuming nearby liquidity and weakening subsequent retests." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Under the MISS rule, what makes a Malaysian SNR level 'Fresh'?",
+          "options": [
+            "It formed during the last 5 minutes only",
+            "Zero candles or wicks have returned to touch or pierce the level since formation",
+            "Price has bounced off it at least three times",
+            "RSI is above 70"
+          ],
+          "correctIndex": 1,
+          "explanation": "A level remains Fresh only if zero subsequent wicks or bodies have retested it."
+        },
+        {
+          "question": "What should you do if price reverses strongly just 3 pips away from your resting SELL LIMIT?",
+          "options": [
+            "Leave the limit active forever",
+            "Double the limit lot size",
+            "Cancel the limit because the level was front-run and consumed liquidity",
+            "Remove the Stop Loss"
+          ],
+          "correctIndex": 2,
+          "explanation": "Front-run reactions absorb resting orders; leaving the stale limit invites getting ran over on the next return."
+        },
+        {
+          "question": "Why are 1st-touch pending limits statistically cleaner than 3rd-touch entries?",
+          "options": [
+            "Brokers widen spreads only on 1st touch",
+            "Unfilled institutional liquidity concentrates on the first retest and depletes with each tap",
+            "3rd-touch entries cannot use Stop Losses",
+            "MT5 prioritizes 1st-touch tickets"
+          ],
+          "correctIndex": 1,
+          "explanation": "Each retest absorbs resting liquidity until support/resistance eventually gives way."
+        }
+      ]
+    },
+    {
+      "levelOrder": 2,
+      "moduleOrder": 2,
+      "order": 1,
+      "slug": "tnt-msnr-sbr-rbs-flipzones",
+      "title": "SBR / RBS Polarity Flips & UL/LL Invalidation",
+      "duration": 6,
+      "metaDescription": "Trade Support-Become-Resistance (SBR) and Resistance-Become-Support (RBS) breaks with crisp UL/LL stop boundaries.",
+      "schematicType": "supply-demand-flip",
+      "presetIds": ["supply-demand-flip", "rare-snr-flipped-gap-doji", "post-dump-sr-retest"],
+      "objective": "Identify valid Marubozu body breaks across A/V levels to trade SBR/RBS flipzones with binary UL (Upper Limit) and LL (Lower Limit) stop lines.",
+      "steps": [
+        "1. Wait for a clear Marubozu / strong candle body CLOSE beyond an existing A-resistance (RBS setup) or V-support (SBR setup).",
+        "2. Define the Flipzone boundaries: mark UL (Upper Limit = candle high/zone ceiling) and LL (Lower Limit = candle low/zone floor).",
+        "3. Wait for a clean pullback retest into the flipped seam (former resistance now acting as support, or Doji/Gap SnR flip).",
+        "4. Enforce binary invalidation: a Sell at Fresh Resistance / SBR fails immediately if an H1/M15 candle closes above UL; a Buy fails if a candle closes below LL."
+      ],
+      "invalidationRule": "SELL setups invalidate immediately when a confirming candle closes above UL; BUY setups invalidate immediately when a candle closes below LL.",
+      "contentHtml": "<h2>Polarity: Why Broken Floors Become Ceilings</h2><p>Trapped buyers who bought support panic-exit at breakeven when price breaks down and returns to the scene of the crime. Combined with fresh short sellers stepping in at the same price seam, <strong>Support Becomes Resistance (SBR)</strong> — and broken ceilings flip into <strong>Resistance Becomes Support (RBS)</strong>.</p><h2>Doji SnR &amp; Flipped Gap Refinement</h2><p>When a momentum Marubozu slices straight through an A, V, or tight <strong>Doji SnR</strong> seam, isolate the compact Doji/Gap body where polarity shifted rather than drawing a 60-pip wide box.</p><h2>UL &amp; LL Invalidation Discipline</h2><ul><li><strong>Upper Limit (UL):</strong> Hard ceiling of a Bearish Gap / SBR Flipzone. Any body close above UL invalidates the short idea.</li><li><strong>Lower Limit (LL):</strong> Hard floor of a Bullish Gap / RBS Flipzone. Any body close below LL invalidates the long idea.</li></ul><p>Never hope a broken UL/LL reverses — take the planned 1R stop and wait for the next clean flip.</p>",
+      "doDont": {
+        "doList": [
+          "Require a decisive candle body close through the old level — wicks alone do NOT confirm an SBR/RBS flip.",
+          "Mark UL and LL explicitly before submitting your order.",
+          "Exit immediately if a candle closes past UL (on Shorts) or LL (on Longs)."
+        ],
+        "dontList": [
+          "Do not call a weak wick poke a breakout.",
+          "Do not keep averaging a Flipzone short after H1 closes clearly above UL.",
+          "Do not trade SBR/RBS flips inside tight pre-news range chop."
+        ]
+      },
+      "drill": {
+        "title": "Map 3 SBR/RBS Flipzones & Claim Strategy",
+        "tasks": [
+          "Locate 3 decisive H1 Marubozu breaks on XAUUSD this week that flipped former support into resistance (SBR) or vice-versa (RBS).",
+          "Mark exact UL/LL boundaries and observe how price reacted on the first return.",
+          "Pass the quiz to unlock the Supply / Demand Zone Flip (SBR / RBS) Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "SBR (Support Becomes Resistance)", "definition": "Former support level decisively broken by a bearish body close that subsequently caps upward pullbacks." },
+        { "term": "RBS (Resistance Becomes Support)", "definition": "Former resistance peak decisively cleared by a bullish body close that acts as new pullback support." },
+        { "term": "UL / LL Boundaries", "definition": "Upper Limit and Lower Limit structural borders defining hard invalidation beyond a SNR/Gap zone." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "What confirms a valid SBR (Support Becomes Resistance) flip?",
+          "options": [
+            "A thin wick piercing below support and closing back inside",
+            "A decisive candle body close clearly below the support level",
+            "Two moving averages crossing",
+            "Spread widening at midnight"
+          ],
+          "correctIndex": 1,
+          "explanation": "A wick poke is just a sweep; SBR requires an actual candle body close through the level."
+        },
+        {
+          "question": "When is a Sell setup at a Fresh Resistance / SBR Flipzone invalidated under Gap & Doji S/R Flip rules?",
+          "options": [
+            "After 10 minutes pass",
+            "When a candle closes clearly above Upper Limit (UL)",
+            "When Stochastics crosses 50",
+            "Whenever profit hits +5 pips"
+          ],
+          "correctIndex": 1,
+          "explanation": "UL is the hard structural ceiling; a candle close above UL proves sellers lost control."
+        },
+        {
+          "question": "Why does an RBS pullback frequently produce a clean 1:2+ bounce?",
+          "options": [
+            "Stuck shorts cover at breakeven while breakout buyers reload at the flipped floor",
+            "Brokers pay rebates on RBS trades",
+            "Spread drops negative on retests",
+            "Gold always doubles on Fridays"
+          ],
+          "correctIndex": 0,
+          "explanation": "Short-covering + fresh long demand converge at the exact same broken body seam."
+        }
+      ]
+    },
+    {
+      "levelOrder": 2,
+      "moduleOrder": 2,
+      "order": 2,
+      "slug": "tnt-msnr-411-engulfing-roadblocks",
+      "title": "411 Dual-Break Engulfing & Multi-TF Roadblocks",
+      "duration": 6,
+      "metaDescription": "Use 411 engulfing triggers inside HTF zones and map lower-timeframe roadblocks for crisp TP and SL placement.",
+      "schematicType": "engulfing-411",
+      "presetIds": ["snr-engulfing-411", "snr-hooking-trendline"],
+      "objective": "Confirm HTF SNR entries with LTF dual-break engulfing candles and place realistic Take Profits strictly before the next opposing roadblock.",
+      "steps": [
+        "1. Wait for price to tap your H4/H1 Fresh SNR or Flipzone (never guess early).",
+        "2. Drop one timeframe lower (e.g., H1 -> M15 or M15 -> M5) and look for a clear Engulfing candle swallowing both the opposing body and prior structure (ISL/HSL break).",
+        "3. Check Timeframe TP/SL alignment: if entering on H1, respect H1/M30 opposing zones as primary Take-Profit Roadblocks.",
+        "4. Place SL cleanly beyond the Engulfing sweep extreme and refuse any trade whose opposing roadblock sits closer than 1.5R."
+      ],
+      "invalidationRule": "If an opposing Fresh SNR roadblock sits under 1.5R away from your entry trigger, skip the setup — reward does not pay for the risk.",
+      "contentHtml": "<h2>Why Good Entries Die at Unseen Roadblocks</h2><p>Many traders catch the exact right reversal on H1, watch it go +1.2R, and get stopped out at breakeven because they ignored a fresh <strong>M15/M30 opposing roadblock</strong> sitting directly in front of price. Under the 411 Multi-Timeframe framework, your opposing entry zone IS your Take Profit ceiling.</p><h2>Higher-Timeframe Priority Rule (D1 &gt; H4 &gt; H1 &gt; M15)</h2><p>Always grant strict hierarchy to higher timeframes: a <strong>Fresh H4 or D1 SNR level</strong> carries far heavier institutional resting volume than an opposing M15 level. Never fade a fresh H4 reaction just because a minor M15 shelf sits nearby — align with HTF zones first, then refine execution one or two timeframes lower.</p><h2>Timeframe TP / SL Execution Map</h2><table><thead><tr><th>Entry Timeframe</th><th>Check Roadblock / TP On</th><th>Refined Structural SL Placement</th></tr></thead><tbody><tr><td>H4 Swing</td><td>H4 / H1 opposing Fresh SNR</td><td>Beyond H4 or H1 engulfing extreme</td></tr><tr><td>H1 Intraday</td><td>H1 / M30 opposing Fresh SNR</td><td>Beyond H1 or M30 sweep extreme</td></tr><tr><td>M15 Execution</td><td>M15 opposing Fresh SNR</td><td>Beyond M15 sweep + Gold spread buffer</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Scan opposing Fresh SNR zones one timeframe lower BEFORE clicking buy/sell.",
+          "Wait for full candle-close engulfing confirmation inside HTF zones when trading non-fresh levels.",
+          "Pay yourself at the first opposing HTF/MTF roadblock instead of holding blindly for 1:5."
+        ],
+        "dontList": [
+          "Do not sell directly into a fresh H1/M30 bullish demand shelf only 15 pips below entry.",
+          "Do not count an unfinished live candle as an Engulfing trigger.",
+          "Do not move TP further out once price hits a major opposing roadblock."
+        ]
+      },
+      "drill": {
+        "title": "Map Roadblocks & Unlock Dual-Break 411 Playbook",
+        "tasks": [
+          "Inspect 2 past winning trades that turned into losses and check if an opposing M15/M30 Fresh SNR sat right where price reversed.",
+          "Measure R:R strictly to the first opposing roadblock before placing your next setup.",
+          "Pass the quiz to unlock Dual-Break SnR & Engulfing (411) into your Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "Roadblock", "definition": "Opposing fresh SNR or S&D zone along your trade path likely to halt momentum and cause a sharp bounce." },
+        { "term": "Dual-Break Engulfing", "definition": "Strong reversal candle whose body closes past both the preceding candle body and a local micro-swing level." },
+        { "term": "ISL / HSL", "definition": "Internal Swing Level vs Highest/Lowest Swing Level separating minor pullback pivots from major structural borders." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "In the 411 Roadblock rule, where should primary Take Profit (TP) be placed?",
+          "options": [
+            "At a fixed 200 pips on every trade",
+            "Before or at the nearest opposing Fresh SNR roadblock on your execution/lower timeframe",
+            "Strictly at round number 3000.00",
+            "Wherever RSI hits 50"
+          ],
+          "correctIndex": 1,
+          "explanation": "Opposing fresh zones trigger counter-flow; banking TP before hitting the wall protects realized expectancy."
+        },
+        {
+          "question": "When is an opposing roadblock reason to SKIP a trade altogether?",
+          "options": [
+            "When the roadblock sits more than 4R away",
+            "When the opposing roadblock blocks price under 1.5R away from your entry",
+            "When spread is narrow",
+            "During London overlap"
+          ],
+          "correctIndex": 1,
+          "explanation": "Entering directly into an opposing fresh wall with < 1.5R clearance creates poor risk-to-reward math."
+        },
+        {
+          "question": "How should you confirm an Engulfing trigger inside a higher-timeframe zone?",
+          "options": [
+            "Enter halfway through the candle while it is still moving",
+            "Wait for the candle to close completely so the body break is confirmed",
+            "Ignore candle closes completely",
+            "Wait for 5 consecutive Dojis"
+          ],
+          "correctIndex": 1,
+          "explanation": "Unclosed candles frequently reverse into long wicks by bar close; patience prevents fake triggers."
+        }
+      ]
+    },
+    {
+      "levelOrder": 3,
+      "moduleOrder": 1,
+      "order": 1,
+      "slug": "tnt-ict-bos-choch-open-retest",
+      "title": "Protected Swings, BOS vs CHoCH & Open Retests",
+      "duration": 6,
+      "metaDescription": "Distinguish real structural BOS from fake wicks, spot M15/H1 CHoCH shifts, and execute open-price retests.",
+      "schematicType": "choch-retest",
+      "presetIds": ["choch-open-retest", "upper-snr-above-bos"],
+      "objective": "Read true candle-body BOS and CHoCH shifts cleanly so you never short an uptrend on a minor pullback or miss the first CHoCH retest.",
+      "steps": [
+        "1. Define Protected Highs/Lows: only a swing that caused a new candle-body Break of Structure (BOS) is structurally protected.",
+        "2. Confirm Break of Structure (BOS) strictly with a full candle body close beyond the previous impulse extreme — wicks alone represent a Sweep, NOT a BOS.",
+        "3. Spot Change of Character (CHoCH): the first candle-body close through the Protected Swing against the prior trend.",
+        "4. Mark the last opposing open-price origin / engulfed candle open behind the CHoCH impulse and execute on its clean retest."
+      ],
+      "invalidationRule": "If price closes a full body back past the CHoCH extreme that initiated the shift, the reversal thesis is invalidated.",
+      "contentHtml": "<h2>BOS vs CHoCH: Stop Trading Fake Reversals</h2><p>Calling every 3-candle pullback a 'Change of Character' destroys win rate. A true <strong>CHoCH</strong> requires breaking the exact swing low (in an uptrend) or swing high (in a downtrend) that launched the most recent <strong>BOS</strong>.</p><h2>Body Close vs Wick Sweep Rule</h2><ul><li><strong>Wick Past Swing, Body Closes Inside:</strong> Liquidity Sweep / Stop Run — trend often continues or reverses aggressively.</li><li><strong>Full Body Closes Beyond Swing:</strong> Structural Break (BOS or CHoCH) — prepares pullback limit entry at the origin open price.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Track which swing actually produced the last BOS so you mark true CHoCH levels.",
+          "Wait for H1/M30 CHoCH confirmation after liquidity sweeps before fighting an active Gold trend.",
+          "Keep SL beyond the full swing extreme, not inside the middle of the origin candle."
+        ],
+        "dontList": [
+          "Do not label an internal M1 pullback break as an H4 CHoCH reversal.",
+          "Do not treat a news wick poking a high by 2 pips as a confirmed BOS.",
+          "Do not step in front of a runaway trend before the Protected Swing actually breaks."
+        ]
+      },
+      "drill": {
+        "title": "Label Protected Swings & Claim CHoCH Retest Playbook",
+        "tasks": [
+          "Open H1 XAUUSD and circle the last 3 BOS closes and the exact Protected Swing behind each.",
+          "Trace the open price of the last down/up candle that preceded the first CHoCH break.",
+          "Pass the quiz to unlock the CHoCH Open-Price Retest Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "Protected Swing", "definition": "Swing high or low responsible for creating a confirmed candle-body Break of Structure." },
+        { "term": "BOS (Break of Structure)", "definition": "Trend-continuation candle body close beyond the prior impulse high/low." },
+        { "term": "CHoCH (Change of Character)", "definition": "First candle-body break through the current Protected Swing signaling potential trend shift." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "What separates a real Break of Structure (BOS) from a Liquidity Sweep?",
+          "options": [
+            "A BOS uses a full candle body close beyond the swing extreme, while a sweep only wicks past and closes back inside",
+            "BOS happens only on Fridays",
+            "Sweeps only happen on EURUSD",
+            "BOS uses RSI divergence"
+          ],
+          "correctIndex": 0,
+          "explanation": "Candle body acceptance confirms displacement; wick rejections without a close indicate liquidity grabs."
+        },
+        {
+          "question": "Which swing level defines a true CHoCH in an uptrend?",
+          "options": [
+            "Any random M1 red candle",
+            "The Protected Swing Low that directly launched the most recent Higher High BOS",
+            "The 50-EMA",
+            "Yesterday's Asian midpoint"
+          ],
+          "correctIndex": 1,
+          "explanation": "Until the swing that produced the latest BOS gives way, the trend structure remains bullish."
+        },
+        {
+          "question": "Where does the CHoCH Open-Price Retest setup place its limit entry?",
+          "options": [
+            "At the exact candle open/origin level behind the CHoCH displacement move",
+            "100 pips past the swing extreme",
+            "Right at the market mid-candle before close",
+            "At Friday's close"
+          ],
+          "correctIndex": 0,
+          "explanation": "Retests back into the origin candle open behind the CHoCH break maximize R:R with a tight structural stop."
+        }
+      ]
+    },
+    {
+      "levelOrder": 3,
+      "moduleOrder": 1,
+      "order": 2,
+      "slug": "tnt-ict-liquidity-raids-sweeps",
+      "title": "Equal Highs/Lows, Stop Runs & Liquidity Sweeps",
+      "duration": 6,
+      "metaDescription": "Stop providing exit liquidity: detect Equal Highs/Lows, raid wicks, and enter after institutional stop runs.",
+      "schematicType": "liquidity-sweep",
+      "presetIds": ["swing-liquidity-sweep"],
+      "objective": "Identify resting Buy-Side (BSL) and Sell-Side (SSL) stop clusters so you wait for the sweep BEFORE entering instead of putting your SL inside the herd.",
+      "steps": [
+        "1. Spot obvious Equal Highs (EQH), Equal Lows (EQL), or clean retail double-tops/bottoms where stops cluster densely.",
+        "2. Refuse to enter BEFORE the sweep — wait patiently for Gold to spike past the cluster with a fast rejection wick.",
+        "3. Require displacement (strong opposite close or M5/M15 MSS) confirming the raid was a trap rather than a genuine breakout.",
+        "4. Enter on the displacement pullback with SL safely past the newly printed sweep wick extreme."
+      ],
+      "invalidationRule": "If price spikes past Equal Highs/Lows and consolidates/closes full bodies above the pool without an aggressive rejection snap, it is a real expansion — abort the fade.",
+      "contentHtml": "<h2>If You Cannot Spot the Liquidity Pool, You Are the Liquidity</h2><p>Large orders need deep counterparty flow to fill without massive slippage. The densest resting order pools on XAUUSD sit right above <strong>Equal Highs (Buy-Side Liquidity / BSL)</strong> and right below <strong>Equal Lows (Sell-Side Liquidity / SSL)</strong>.</p><h2>Why Retail Double-Top Stops Get Hunted</h2><ul><li>Short sellers hide Stop Losses (Buy Stop orders) 5-15 pips above Equal Highs.</li><li>Market makers push Gold just past that ridge, triggering those Buy Stops to fill institutional Short supply, then snap price back below the highs within 1-2 M15 bars.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Mark clean EQH / EQL pools on H1/M15 as price magnets rather than unbreakable walls.",
+          "Wait for the sweep candle to close back inside the prior range before executing.",
+          "Place your Stop Loss past the fresh sweep wick + Gold spread buffer."
+        ],
+        "dontList": [
+          "Do not tuck your Stop Loss 5 pips above an obvious retail double-top.",
+          "Do not blindly fade every breakout candle before seeing a rejection close.",
+          "Do not confuse thin Asian range noise with major London/NY liquidity raids."
+        ]
+      },
+      "drill": {
+        "title": "Hunt 3 Liquidity Sweeps & Claim Strategy",
+        "tasks": [
+          "Scroll back 10 trading days on H1 XAUUSD and mark 3 sweeps of Equal Highs/Lows that snapped back sharply.",
+          "Measure how many points past the Equal High/Low Gold typically swept (often 150-400 points / $1.50-$4.00).",
+          "Complete the quiz to unlock Swing Liquidity Raid & Trend Run into your Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "BSL / SSL", "definition": "Buy-Side Liquidity (stops resting above highs) and Sell-Side Liquidity (stops resting below lows)." },
+        { "term": "Liquidity Sweep", "definition": "Sharp price spike beyond an obvious high/low that triggers resting stops before snapping back inside range." },
+        { "term": "Displacement", "definition": "Energetic impulsive candle sequence signaling institutional aggression and leaving Fair Value Gaps behind." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Where do retail traders concentrate Buy Stop losses that create Buy-Side Liquidity (BSL)?",
+          "options": [
+            "Below Equal Lows",
+            "Directly above Equal Highs, double tops, and prior session highs",
+            "Inside sideways Doji bodies",
+            "Only on the Weekly open"
+          ],
+          "correctIndex": 1,
+          "explanation": "Short sellers place protective Buy Stops just above clean Equal Highs and session peaks."
+        },
+        {
+          "question": "What confirms a Liquidity Sweep rather than an authentic upside breakout?",
+          "options": [
+            "Candle wicks above the pool and closes back below it, followed by bearish displacement",
+            "Price closes 3 full H1 bodies above the highs",
+            "Volume disappears completely",
+            "Spread narrows to zero"
+          ],
+          "correctIndex": 0,
+          "explanation": "Immediate rejection back inside the range plus opposite displacement reveals a trapped breakout."
+        },
+        {
+          "question": "Where should your Stop Loss sit after catching a valid Bearish Liquidity Sweep reversal?",
+          "options": [
+            "At the entry price immediately",
+            "Just beyond the newly printed sweep wick extreme + spread buffer",
+            "1 pip above the swept Equal High",
+            "No Stop Loss needed"
+          ],
+          "correctIndex": 1,
+          "explanation": "Once the raid prints a higher liquidity high, the new extreme protects your stop against normal retest noise."
+        }
+      ]
+    },
+    {
+      "levelOrder": 3,
+      "moduleOrder": 2,
+      "order": 1,
+      "slug": "tnt-ict-fvg-fibonacci-ote",
+      "title": "Displacement FVGs & 0.618-0.79 OTE Pockets",
+      "duration": 6,
+      "metaDescription": "Combine ICT Fair Value Gaps with Fibonacci Optimal Trade Entry (0.618-0.79) for disciplined pullback entries.",
+      "schematicType": "fib-ote",
+      "presetIds": ["choch-fib-ote", "ict-htf-poi-ote", "htf-structure-ote-confirm"],
+      "objective": "Anchor limit orders strictly inside overlapping Fair Value Gaps and Fibonacci 0.618-0.79 Discount/Premium pockets after CHoCH/MSS displacement.",
+      "steps": [
+        "1. Anchor Fibonacci strictly from the exact Impulse Origin (0/1) to Impulse Extreme after a confirmed CHoCH/BOS — matching GSN SNR Module 2 OTE rules.",
+        "2. Isolate the Optimal Trade Entry (OTE) pocket: 0.618, 0.705 (sweet spot), and 0.786/0.79 retracement.",
+        "3. Check confluence with a Fair Value Gap (3-candle imbalance) sitting inside that 0.618-0.79 pocket.",
+        "4. Place a Limit order at the FVG proximal / 0.705 sweet spot with hard SL beyond 1.00 swing extreme (or 0.886 aggressive) and target -0.27 / opposing liquidity."
+      ],
+      "invalidationRule": "If a full candle body closes past the 1.00 swing origin (or 0.886 structure threshold), delete the OTE limit immediately.",
+      "contentHtml": "<h2>Stop Buying Premium: The Discount / OTE Filter</h2><p>Entering at 0.236 or 0.382 forces wide stops and weak 1:1.2 payoffs. Waiting for price to retrace into the <strong>0.618-0.79 OTE Pocket</strong> — ideally overlapping a <strong>Fair Value Gap (FVG)</strong> left by CHoCH displacement — compresses Stop Loss distance while boosting R:R past 1:2.5.</p><h2>OTE Confluence Zones</h2><ul><li><strong>0.618 Level:</strong> Upper threshold of institutional discount/premium value.</li><li><strong>0.705 Sweet Spot:</strong> Equilibrium anchor inside the OTE box for single-limit placement.</li><li><strong>0.786 / 0.79 Level:</strong> Deepest pullback entry before 0.886 / 1.00 structural invalidation.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Confirm an actual BOS/CHoCH occurred BEFORE pulling Fibonacci OTE.",
+          "Prioritize FVGs that sit inside the 0.618-0.79 Discount (for Buys) or Premium (for Sells).",
+          "Use the GSN Fibonacci Calculator or MT5 Fib levels (0, 0.618, 0.705, 0.786, 1.0) cleanly."
+        ],
+        "dontList": [
+          "Do not buy an FVG sitting above 0.50 (Premium) when trading a bullish retracement.",
+          "Do not force an OTE setup when no real displacement or FVG printed.",
+          "Do not place Stop Loss tighter than the swing origin if volatility is elevated."
+        ]
+      },
+      "drill": {
+        "title": "Configure MT5 OTE Levels & Unlock 2 ICT Playbooks",
+        "tasks": [
+          "Customize your MT5 Fibonacci Retracement tool to highlight 0.618, 0.705, 0.786, and 1.0.",
+          "Find 2 Gold M15 CHoCH swings from this week where an FVG aligned directly inside 0.618-0.79.",
+          "Pass the quiz to unlock CHoCH + Fibonacci OTE and ICT HTF POI + MSS + FVG OTE."
+        ],
+        "toolHref": "/tools/fibonacci-calculator",
+        "toolLabel": "Open Fibonacci Calculator"
+      },
+      "glossary": [
+        { "term": "Fair Value Gap (FVG)", "definition": "Three-candle imbalance where candle 1 wick and candle 3 wick fail to meet across candle 2's impulsive body." },
+        { "term": "OTE (Optimal Trade Entry)", "definition": "Deep retracement zone spanning 0.618 to 0.786/0.79 Fibonacci levels offering tight stops and 1:2+ payoff." },
+        { "term": "Discount vs Premium", "definition": "Lower 50% of a dealing range (Discount, ideal for Buys) vs upper 50% (Premium, ideal for Sells)." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Which Fibonacci retracement window defines the Optimal Trade Entry (OTE) pocket?",
+          "options": [
+            "0.236 - 0.382",
+            "0.382 - 0.500",
+            "0.618 - 0.786 / 0.79",
+            "1.272 - 1.618"
+          ],
+          "correctIndex": 2,
+          "explanation": "The OTE pocket spans 0.618 to 0.786/0.79 (centered around 0.705) deep in Discount/Premium."
+        },
+        {
+          "question": "Why should you avoid buying an FVG that sits above the 50% equilibrium of an upward swing?",
+          "options": [
+            "Because price is in Premium, worsening your Stop Loss distance and risk-reward",
+            "MT5 prohibits buying above 50%",
+            "FVGs above 50% have double commission",
+            "Brokers cancel orders above 50%"
+          ],
+          "correctIndex": 0,
+          "explanation": "Buying in Premium forces an oversized SL relative to target; institutional discounts sit below 0.50."
+        },
+        {
+          "question": "How is a 3-candle Fair Value Gap (FVG) visually identified?",
+          "options": [
+            "Three identical Dojis side by side",
+            "A price gap left between Candle 1's wick and Candle 3's wick across Candle 2's displacement body",
+            "Price crossing a 200 SMA",
+            "A weekend market open gap"
+          ],
+          "correctIndex": 1,
+          "explanation": "Lack of wick overlap between candles 1 and 3 reveals one-sided algorithmic delivery."
+        }
+      ]
+    },
+    {
+      "levelOrder": 3,
+      "moduleOrder": 2,
+      "order": 2,
+      "slug": "tnt-ict-silver-bullet-killzones",
+      "title": "London & NY Silver Bullet 60-Minute Windows",
+      "duration": 5,
+      "metaDescription": "Concentrate M5/M1 scalp execution inside high-liquidity 60-minute Killzones instead of overtrading all day.",
+      "schematicType": "silver-bullet",
+      "presetIds": ["ict-silver-bullet"],
+      "objective": "Trade strictly inside institutional Silver Bullet time windows to avoid midday dead chop and cut daily screen fatigue by 70%.",
+      "steps": [
+        "1. Lock your execution calendar to high-velocity 60-minute windows: London Open (03:00-04:00 AM NY / 07:00-09:00 UTC) and NY AM Silver Bullet (10:00-11:00 AM NY).",
+        "2. Check if price has swept a clear Asian or London session high/low just before or inside the hour.",
+        "3. Drop to M5/M1 only AFTER the sweep, mark the newly created displacement FVG, and set a single Limit order.",
+        "4. Hard rule: if no clean sweep + FVG forms inside the 60-minute window, stand down — zero forced trades outside Killzones."
+      ],
+      "invalidationRule": "If a Silver Bullet window ends with zero setups, or an open position stalls past the session close without reaching target, flatten or trail aggressively.",
+      "contentHtml": "<h2>Time Before Price: Why Timing Fixes Overtrading</h2><p>The identical M5 FVG pattern produces crisp 3R runs at 10:15 AM New York time and choppy stop-outs at 12:45 PM NY lunch. Algorithms reprice liquidity during scheduled equity opens and bond fixes — not during dead hours.</p><h2>Core XAUUSD Killzone Schedule</h2><table><thead><tr><th>Window</th><th>New York Time (EST/EDT)</th><th>Typical Liquidity Catalyst</th></tr></thead><tbody><tr><td>London Killzone</td><td>03:00 - 05:00 AM NY</td><td>Sweep of Asian Range High/Low</td></tr><tr><td>NY AM Silver Bullet</td><td>10:00 - 11:00 AM NY</td><td>NY Equities open sweep + FVG continuation/reversal</td></tr><tr><td>NY PM Silver Bullet</td><td>02:00 - 03:00 PM NY</td><td>Afternoon macro rebalance</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Set a recurring 10-minute pre-window alarm to mark BSL/SSL pools ahead of time.",
+          "Cap yourself at 1-2 clean shots per Killzone window.",
+          "Tag your tradingSession in TheNextTrade Journal to verify which hour makes or loses money."
+        ],
+        "dontList": [
+          "Do not stare at M1 XAUUSD candles for 10 hours a day.",
+          "Do not force Silver Bullet entries during NY lunch (12:00-13:30 NY).",
+          "Do not confuse timezone daylight savings shifts (EST vs EDT) when reading broker time."
+        ]
+      },
+      "drill": {
+        "title": "Audit Your Session Telemetry & Unlock Silver Bullet",
+        "tasks": [
+          "Verify active London and NY Killzone hours against your broker's server time in Market Hours.",
+          "Inspect your past trades by hour in Dashboard Sessions Analytics to find your leak hours.",
+          "Complete the quiz to unlock the ICT Silver Bullet Macro Scalp Playbook."
+        ],
+        "toolHref": "/tools/market-hours",
+        "toolLabel": "Open Market Hours"
+      },
+      "glossary": [
+        { "term": "Killzone", "definition": "High-volume session opening window where institutional liquidity sweeps and trend expansions concentrate." },
+        { "term": "NY Lunch Trap", "definition": "Low-volume consolidation roughly 12:00-13:30 New York time famous for choppy false breakouts." },
+        { "term": "Macro Window", "definition": "Tight 20-to-60 minute execution window around key equity or fixed-income price discovery opens." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Which 60-minute window defines the classic NY AM Silver Bullet setup?",
+          "options": [
+            "12:00 - 1:00 AM NY",
+            "10:00 - 11:00 AM NY",
+            "5:00 - 6:00 PM NY rollover",
+            "2:00 - 3:00 AM Asian mid-session"
+          ],
+          "correctIndex": 1,
+          "explanation": "The NY AM Silver Bullet targets liquidity sweeps and displacement FVGs between 10:00 and 11:00 AM New York time."
+        },
+        {
+          "question": "Why does an identical M5 FVG perform poorly during NY Lunch compared to Killzones?",
+          "options": [
+            "FVG indicators stop calculating at noon",
+            "Institutional order flow drops sharply, creating directionless range chop",
+            "Brokers disable Limit orders at noon",
+            "Gold freezes completely"
+          ],
+          "correctIndex": 1,
+          "explanation": "Without institutional displacement flow behind the imbalance, midday FVGs frequently fill right through."
+        },
+        {
+          "question": "What two prerequisites must appear before pulling a Silver Bullet trigger?",
+          "options": [
+            "RSI 50 cross and Doji close",
+            "Inside the time window + clear sweep of session BSL/SSL followed by a displacement FVG",
+            "Friday 4:55 PM market close",
+            "Five consecutive losing trades"
+          ],
+          "correctIndex": 1,
+          "explanation": "Time window + prior liquidity raid + FVG displacement keep you out of random noise."
+        }
+      ]
+    },
+    {
+      "levelOrder": 4,
+      "moduleOrder": 1,
+      "order": 1,
+      "slug": "tnt-vp-poc-vah-val-auction",
+      "title": "Session Volume Profile: VAL/VAH Walls to Daily POC",
+      "duration": 6,
+      "metaDescription": "Use Institutional Auction Market Theory (POC, VAH, VAL) inside GSN Trade Manager Tab 2 to place high-edge limits.",
+      "schematicType": "volume-profile-poc",
+      "presetIds": ["volume-profile-val-poc"],
+      "objective": "Trade mean-reversion rotations from Session VAL/VAH value boundaries back toward the Daily Point of Control (POC) without opening trades in the chopped middle.",
+      "steps": [
+        "1. Open GSN Trade Manager Tab 2 (S&D ZONE) or a Session Volume Profile overlay to display Daily POC, VAH (upper 70% edge), and VAL (lower 70% edge).",
+        "2. NEVER initiate fresh entries directly on top of the Daily POC Magnet — price auctions sideways around fair value.",
+        "3. Look for Long setups only when an unmitigated M15 Demand zone overlaps VAL (Support Wall); look for Shorts when M15 Supply overlaps VAH (Rejection Wall).",
+        "4. Use 'Snap TP to POC' for your primary target (TP1) and leave a runner toward the opposite value wall if momentum expands."
+      ],
+      "invalidationRule": "If price breaks and holds 2+ M15 candle bodies outside VAH/VAL with expanding volume (Value Migration), stop fading the wall — trend acceptance has begun.",
+      "contentHtml": "<h2>Stop Getting Chopped Inside the Daily POC</h2><p>Volume Profile measures where actual contracts traded horizontally across price rather than time. Seventy percent of session volume clusters inside the <strong>Value Area</strong> between <strong>VAL</strong> and <strong>VAH</strong>, pivoting around the highest-volume fair-value node: the <strong>Daily POC (Point of Control)</strong>.</p><h2>Auction Market Rules (Trade Manager Tab 2)</h2><ul><li><strong>VAL (Value Area Low):</strong> Institutional discount floor where buyers defend value when aligned with M15 Demand.</li><li><strong>VAH (Value Area High):</strong> Upper 70% supply ceiling where sellers defend value when aligned with M15 Supply.</li><li><strong>Daily POC Magnet:</strong> Target magnet for exits, NOT an entry trigger.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Wait for overlap between VAL/VAH walls and an actual price-action Demand/Supply zone.",
+          "Lock partial profits at the Daily POC Magnet where counter-auction friction rises.",
+          "Respect Value Migration when strong news drives acceptance outside the prior day's VA."
+        ],
+        "dontList": [
+          "Do not open fresh buys or sells right on the Daily POC line.",
+          "Do not keep fading VAH during an aggressive news breakout holding above value.",
+          "Do not use Volume Profile alone without structural stop invalidation."
+        ]
+      },
+      "drill": {
+        "title": "Map Today's Value Area & Unlock Volume Profile Playbook",
+        "tasks": [
+          "Mark yesterday's VAH, VAL, and POC on H1 XAUUSD and watch how London reacts on first touch.",
+          "Practice spotting whether today is rotating inside Value (fade walls to POC) or migrating away (trade retests).",
+          "Complete the quiz to unlock the Session Volume Profile VAL/VAH to POC Playbook."
+        ]
+      },
+      "glossary": [
+        { "term": "POC (Point of Control)", "definition": "Price level containing the highest traded volume of the session, acting as an equilibrium magnet." },
+        { "term": "VAH / VAL", "definition": "Upper and lower boundaries enclosing roughly 70% of session volume around the Point of Control." },
+        { "term": "Value Migration", "definition": "Sustained acceptance above VAH or below VAL signaling institutional repricing rather than range rotation." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "How should you use the Daily POC Magnet inside an intraday range?",
+          "options": [
+            "Open aggressive market entries right on top of the POC",
+            "Treat it primarily as a Take-Profit magnet while entering near VAL/VAH walls",
+            "Place Stop Losses directly on the POC",
+            "Trade only when price touches POC 5 times"
+          ],
+          "correctIndex": 1,
+          "explanation": "Buying/selling directly on fair value (POC) has poor R:R; enter at value extremes (VAL/VAH) and target POC."
+        },
+        {
+          "question": "What confluence validates a Long entry at Session VAL?",
+          "options": [
+            "An unmitigated M15/H1 Demand zone overlapping VAL + bullish rejection",
+            "Price slicing straight through VAL on a CPI spike",
+            "RSI reading 85",
+            "Rollover spread widening"
+          ],
+          "correctIndex": 0,
+          "explanation": "Structural Demand + Volume Profile VAL creates two-sided institutional support."
+        },
+        {
+          "question": "When should you STOP fading VAH or VAL walls?",
+          "options": [
+            "After 2 winning trades",
+            "When strong bodies accept and hold outside the Value Area (Value Migration)",
+            "Every time a 1-minute candle wicks past VAL",
+            "Only on Mondays"
+          ],
+          "correctIndex": 1,
+          "explanation": "Sustained acceptance outside VAH/VAL signals an imbalanced trend day; fading trends wipes out range traders."
+        }
+      ]
+    },
+    {
+      "levelOrder": 4,
+      "moduleOrder": 1,
+      "order": 2,
+      "slug": "tnt-asian-squeeze-london-sweep",
+      "title": "Asian Sideway Breakout & London Open Sweep",
+      "duration": 5,
+      "metaDescription": "Turn tight Asian session compression into clean London Open Judas Swing reversals and breakouts.",
+      "schematicType": "london-sweep",
+      "presetIds": ["asian-range-squeeze", "smc-london-sweep"],
+      "objective": "Measure the 00:00-07:00 UTC Asian box cleanly, catch the false London Open Judas Swing sweep, and ride expansion toward the opposing range edge.",
+      "steps": [
+        "1. Draw a box around XAUUSD Asian Session High & Low (00:00-07:00 UTC) before Frankfurt/London opens.",
+        "2. Verify Asian range width is compressed (< 0.5x normal ATR / under ~120 pips on Gold) so spring tension exists.",
+        "3. Wait during 07:00-09:30 UTC for London to sweep ONE side of the Asian box (Judas Swing trap) followed by an M15/M5 MSS back inside.",
+        "4. Enter on the displacement FVG or flipped edge with SL past the sweep wick and target the untouched opposite Asian boundary."
+      ],
+      "invalidationRule": "If the Asian session itself already ran 180+ pips in a wild trend, do NOT expect a classic tight-range London sweep reversal.",
+      "contentHtml": "<h2>The Daily Gold Trap: Asia Builds Orders, London Raids Them</h2><p>During Tokyo hours, XAUUSD frequently compresses into a tight rectangular range while orders stack above Asian High and below Asian Low. At 07:00 UTC, London rarely runs in the true day's direction first — it pushes into one side to grab fuel (the <strong>Judas Swing</strong>) before delivering the real daily trend.</p><h2>Session Checklist</h2><ul><li><strong>00:00-07:00 UTC Box:</strong> Mark exact Asian High and Asian Low on M15.</li><li><strong>07:00-10:00 UTC Sweep Window:</strong> Wait for stop run + M5/M15 body close back inside the box.</li><li><strong>Opposing Pool Target:</strong> Aim first for the untouched opposite end of the Asian Range.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Skip days where Asia already expanded excessively (> 60% of 14-day ADR).",
+          "Demand an M5/M15 Market Structure Shift back inside before fading the London sweep.",
+          "Scale out or move to BE once price clears the Asian range midpoint."
+        ],
+        "dontList": [
+          "Do not buy the top breakout of the Asian range without waiting for a clean retest.",
+          "Do not trade inside the middle 30% of a tight Asian box before London opens.",
+          "Do not trade without verifying daylight saving shift between UTC and your chart time."
+        ]
+      },
+      "drill": {
+        "title": "Backtest 5 Asian Boxes & Unlock London Playbooks",
+        "tasks": [
+          "Mark the 00:00-07:00 UTC box across the last 5 sessions on M15 XAUUSD and note which side London swept first.",
+          "Check how often price rotated all the way across to the opposite Asian edge.",
+          "Pass the quiz to unlock Asian Sideway Breakout & Expansion and SMC London Liquidity Sweep."
+        ]
+      },
+      "glossary": [
+        { "term": "Asian Range", "definition": "Consolidation ceiling and floor established between 00:00 and 07:00 UTC ahead of European liquidity." },
+        { "term": "Judas Swing", "definition": "False initial move at session open designed to trap breakout traders and sweep Asian liquidity." },
+        { "term": "ADR (Average Daily Range)", "definition": "Rolling average daily High-to-Low distance used to gauge how much room a pair still has to expand." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Why should you check Asian Range width relative to ADR before trading a London Sweep setup?",
+          "options": [
+            "Brokers restrict lots when ADR is high",
+            "If Asia already expanded heavily, daily ADR is partially exhausted and choppy continuation is likelier",
+            "Tight ranges pay higher swaps",
+            "London closes when Asia is wide"
+          ],
+          "correctIndex": 1,
+          "explanation": "A tight Asian compression (< 0.5x ADR) preserves fuel for sharp London/NY expansion."
+        },
+        {
+          "question": "What marks the 'Judas Swing' during London Open?",
+          "options": [
+            "A flat line with zero ticks",
+            "An initial deceptive push sweeping one Asian boundary before reversing cleanly back into the opposite direction",
+            "Closing all trades on Friday",
+            "Turning off Algo Trading"
+          ],
+          "correctIndex": 1,
+          "explanation": "The false breakout cleans out resting stops on one side of the Asian box before true directional delivery."
+        },
+        {
+          "question": "Where is the natural primary Take-Profit target after a confirmed London sweep of Asian High?",
+          "options": [
+            "Untouched Asian Session Low (opposing liquidity pool)",
+            "5 pips below entry",
+            "Monthly High",
+            "Random trailing stop"
+          ],
+          "correctIndex": 0,
+          "explanation": "After sweeping BSL above Asian High, opposing SSL rests cleanly below Asian Low."
+        }
+      ]
+    },
+    {
+      "levelOrder": 4,
+      "moduleOrder": 2,
+      "order": 1,
+      "slug": "tnt-mtf-confluence-break-retest",
+      "title": "H4/H1/M15 Alignment & Structural Break-Retest",
+      "duration": 6,
+      "metaDescription": "Eliminate directional confusion with top-down H4 bias, H1 key-level breaks, and M15 confirmation triggers.",
+      "schematicType": "break-retest",
+      "presetIds": ["break-and-retest", "bb-snr-confluence", "bb-snr-wick-rejection"],
+      "objective": "Align Higher-Timeframe Direction (H4), Location (H1), and Execution Trigger (M15) so lower-timeframe noise stops shaking you out.",
+      "steps": [
+        "1. Step 1 — Direction (H4 / D1): Identify whether Gold is printing higher highs/lows or lower highs/lows, matching GSN Trade Manager Tab 3 Confluence.",
+        "2. Step 2 — Location (H1): Mark the exact H1 structural key level or Fresh SNR where a decisive break-and-retest or trend pullback sits.",
+        "3. Step 3 — Entry Trigger (M15): Drop to M15 ONLY when price enters your H1 location, then wait for an engulfing close or M15 CHoCH.",
+        "4. Enforce the 35-pip XAUUSD ceiling check on intraday break-retests: if required SL exceeds max acceptable risk width, pass or refine."
+      ],
+      "invalidationRule": "Never take an M5/M15 counter-trend signal that runs straight into an opposing H4 supply/demand wall.",
+      "contentHtml": "<h2>Each Timeframe Owns Strictly One Job</h2><p>Losing traders stare at M5 trying to guess direction, location, and trigger all at once. Institutional workflow separates responsibilities cleanly across three timeframes:</p><table><thead><tr><th>Timeframe</th><th>Strict Role</th><th>Question Answered</th></tr></thead><tbody><tr><td>H4 / D1</td><td>Bias &amp; Narrative</td><td>Which side carries higher expectancy — Long or Short?</td></tr><tr><td>H1</td><td>Key Location</td><td>Where is the broken S&amp;R flip or Fresh SNR worth bidding?</td></tr><tr><td>M15 / M5</td><td>Execution Trigger</td><td>Is rejection confirmed right now with a tight SL?</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Write down your H4 bias BEFORE opening M15/M5 charts each session.",
+          "Wait for H1 body confirmation through structural levels on Break & Retest continuation setups.",
+          "Pass on any break-retest if required structural SL exceeds your symbol max stop threshold."
+        ],
+        "dontList": [
+          "Do not change your H4 narrative because two M5 red candles printed.",
+          "Do not zoom into M1 unless price is actively sitting inside a pre-marked H1 zone.",
+          "Do not stack 4 conflicting indicators when pure 3-TF structure already says range."
+        ]
+      },
+      "drill": {
+        "title": "Top-Down 3-TF Alignment & Unlock Playbook",
+        "tasks": [
+          "Perform a 3-minute top-down scan on XAUUSD: H4 Bias -> H1 Retest Level -> M15 Trigger check.",
+          "Record why any current counter-H4 M5 signal must be filtered out.",
+          "Complete the quiz to unlock Break & Retest Trend Continuation."
+        ]
+      },
+      "glossary": [
+        { "term": "Top-Down Analysis", "definition": "Workflow anchoring macro directional bias on H4/D1 before selecting exact entry triggers on M15/M5." },
+        { "term": "Break & Retest", "definition": "Trend-continuation setup buying/selling the first pullback to a decisively broken H1/H4 horizontal level." },
+        { "term": "Confluence Matrix", "definition": "Multi-engine directional consensus check (e.g., Trade Manager Tab 3 across M1-D1) filtering low-odds setups." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "What is the sole job of the H4/D1 timeframe in a 3-timeframe workflow?",
+          "options": [
+            "Scalping 5-pip bounces",
+            "Defining macro directional bias and major opposing roadblocks",
+            "Checking broker spread",
+            "Clicking one-click buys"
+          ],
+          "correctIndex": 1,
+          "explanation": "H4/D1 anchors macro direction and key pools; H1 picks location; M15 executes the trigger."
+        },
+        {
+          "question": "Why should you refuse to drop down to M5 before price enters a pre-marked H1 zone?",
+          "options": [
+            "Because M5 charts do not show Gold prices",
+            "Staring at M5 away from key locations tricks you into trading meaningless midday noise",
+            "MT5 charges extra for M5 switching",
+            "M5 candles never close"
+          ],
+          "correctIndex": 1,
+          "explanation": "M5 confirmation is valid ONLY inside an H1/H4 Point of Interest."
+        },
+        {
+          "question": "When should you pass on a Break & Retest setup even if the chart pattern looks clean?",
+          "options": [
+            "When R:R is above 1:3",
+            "When required structural SL exceeds your hard width cap (e.g., > 35 pips intraday) or faces an immediate H4 wall",
+            "When spread is narrow",
+            "When it occurs during London overlap"
+          ],
+          "correctIndex": 1,
+          "explanation": "Respecting maximum SL width and HTF roadblocks protects account expectancy."
+        }
+      ]
+    },
+    {
+      "levelOrder": 4,
+      "moduleOrder": 2,
+      "order": 2,
+      "slug": "tnt-red-folder-news-no-trade-filter",
+      "title": "High-Impact USD News & Chop No-Trade Filters",
+      "duration": 5,
+      "metaDescription": "Build an explicit No-Trade checklist for FOMC, NFP, CPI spikes, and overlapping range chop on Gold.",
+      "schematicType": "london-sweep",
+      "presetIds": ["smc-london-sweep"],
+      "objective": "Know the exact market states where cash is a position: high-impact USD news windows, messy overlaps, and blown daily drawdowns.",
+      "steps": [
+        "1. Check the Economic Calendar every morning BEFORE opening MT5 charts for red-folder USD events (NFP, CPI, Core PCE, FOMC).",
+        "2. Clear or lock resting pending limits 15-30 minutes ahead of Tier-1 USD releases unless your EA explicitly enforces a news filter (note: GSN SNR v2.0 has NO blocking news filter — manage manually).",
+        "3. Identify Chop State: if the last 8-12 H1 candles alternate red/green with overlapping wicks inside yesterday's range, cut frequency or stand aside.",
+        "4. After news releases, let the initial 5-15 minute spread whip settle before trading post-news structure flips."
+      ],
+      "invalidationRule": "If red-folder USD news drops within 15 minutes or H1 displays overlapping inside-bar chop, stand aside — do NOT force trades.",
+      "contentHtml": "<h2>Sitting Out Chop Is an Active Profit Edge</h2><p>Over 40% of trading leaks come not from bad trend setups, but from clicking buttons during choppy sideways ranges and blind news gamblers. Knowing when NOT to pull the trigger instantly boosts net win rate without touching your entry rules.</p><h2>Mandatory Stand-Aside Signals</h2><ul><li><strong>15 Min Pre-News Freeze:</strong> Clear resting limits and pause automated fresh cycles (like [LAST ROUND] on Shadow Matrix or DELETE BUY/SELL on SNR).</li><li><strong>Post-News Wait-and-React:</strong> Let spread normalize and trade the swept/flipped structure 15 minutes AFTER the release.</li><li><strong>Inside-Bar / Bank Holiday Chop:</strong> Skip days when major US/UK banks are closed.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Audit high-impact USD releases every Monday and each morning before London Open.",
+          "Manually clear resting SNR limits before FOMC, NFP, and CPI releases.",
+          "Wait 15 minutes post-release for spreads to normalize before reading clean post-news structure."
+        ],
+        "dontList": [
+          "Do not gamble market straddles 30 seconds before CPI hoping for zero slippage.",
+          "Do not assume every EA pauses automatically during news — verify your specific build's documentation.",
+          "Do not force trades during US/UK bank holidays on razor-thin liquidity."
+        ]
+      },
+      "drill": {
+        "title": "Build Your Weekly Red-Folder Guardrail",
+        "tasks": [
+          "Open the Economic Calendar and mark every red-folder USD release for the current week.",
+          "Check your worst losing trades in the Journal to see how many occurred within 30 minutes of high-impact news.",
+          "Pass the quiz and claim/review your session-gated Playbook rules."
+        ],
+        "toolHref": "/tools/economic-calendar",
+        "toolLabel": "Open Economic Calendar"
+      },
+      "glossary": [
+        { "term": "Red-Folder News", "definition": "Tier-1 macroeconomic releases (NFP, CPI, FOMC, GDP) capable of triggering sudden 150-400 pip Gold spikes." },
+        { "term": "Negative Slippage", "definition": "Fill executing much worse than requested stop/limit price due to thin order books during news announcements." },
+        { "term": "Wait-and-React", "definition": "Institutional discipline of waiting 15+ minutes post-news for spread stabilization and structural confirmation." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Does GSN SNR System v2.00 have an active blocking news filter built into its source?",
+          "options": [
+            "Yes, it blocks all trades 60 minutes before any currency event",
+            "No blocking news filter is active; users must pause or clear BUY/SELL pendings manually around red-folder USD news",
+            "It only blocks JPY news",
+            "It shuts down Windows automatically"
+          ],
+          "correctIndex": 1,
+          "explanation": "As documented in GSN SNR v2.00 specs, there is no blocking news filter — traders manage major USD releases manually."
+        },
+        {
+          "question": "What happens if you keep tight pending limit orders resting right through NFP or CPI?",
+          "options": [
+            "Brokers pay you bonus interest",
+            "Price can gap through both entry and Stop Loss at severe negative slippage",
+            "Spreads automatically lock to 0.1 pips",
+            "MT5 converts limits to risk-free trades"
+          ],
+          "correctIndex": 1,
+          "explanation": "Rapid news repricing skips through thin order-book levels, inflating intended Stop Loss cost dramatically."
+        },
+        {
+          "question": "When is the optimal time to evaluate a post-news setup?",
+          "options": [
+            "10 seconds before the announcement",
+            "15+ minutes after release once spreads normalize and genuine structure/flip direction settles",
+            "Strictly 1 second after release via Market Buy",
+            "During daily rollover 22:00 UTC"
+          ],
+          "correctIndex": 1,
+          "explanation": "Waiting 15 minutes bypasses erratic bid-ask whipsaws while preserving the full post-news directional move."
+        }
+      ]
+    },
+    {
+      "levelOrder": 5,
+      "moduleOrder": 1,
+      "order": 1,
+      "slug": "tnt-split-tp-auto-be-mechanics",
+      "title": "3-Target Split-TP (3:3:3), Auto-BE & Partial Trims",
+      "duration": 6,
+      "metaDescription": "Eliminate early profit panic by automating 3:3:3 split targets, TP1 breakeven protection, and smart partial trims.",
+      "schematicType": "split-tp-be",
+      "presetIds": ["trade-manager-split-tp"],
+      "objective": "Execute split-target orders cleanly via GSN Trade Manager (or MT5 split tickets) so TP1 covers risk early while TP2/TP3 capture runners.",
+      "steps": [
+        "1. Plan Entry, Stop Loss, and TP1-TP3 visually BEFORE firing so you inspect live Dollar Risk and R:R upfront.",
+        "2. Split total risk across three weighted slices (default 3:3:3 = 33.3% each across TP1, TP2, TP3).",
+        "3. Enable Auto-BE on TP1 hit (+ small offset) and Auto-Close Pending Orders on TP1 so remaining runners carry zero capital risk.",
+        "4. When managing deep floating positions manually, trim starting from heaviest drag / weakest tickets (Smart TP %) rather than stripping winners early."
+      ],
+      "invalidationRule": "Never widen the Stop Loss on remaining TP2/TP3 runners once initial SL was calculated, and never leave unfilled setup limits dangling after TP1 completes.",
+      "contentHtml": "<h2>Fix the #1 Execution Leak: Cutting Winners at +0.6R</h2><p>Discretionary traders lose long-term edge not because their entries are terrible, but because fear forces them to close full positions at +12 pips while letting losers run full -30 pips. A <strong>3-Target Split-TP (3:3:3)</strong> structure solves both psychology and math.</p><h2>Split-Target Lifecycle (Trade Manager Tab 1)</h2><ul><li><strong>TP1 Hit (1/3 closed):</strong> Locks immediate realized cash and automatically shifts SL on TP2 &amp; TP3 to Breakeven (+ offset).</li><li><strong>TP2 Hit (2/3 closed):</strong> Optional trailing locks SL at TP1 price on the final runner.</li><li><strong>Stale Pending Auto-Cancel:</strong> Deletes leftover setup limits once TP1 clears so late pullbacks never re-trigger an expired move.</li></ul>",
+      "doDont": {
+        "doList": [
+          "Verify combined Dollar Risk across all 3 split tickets <= 1.5% equity before firing.",
+          "Leave Auto-BE on TP1 enabled so winners turn risk-free automatically.",
+          "Use Smart Partial Trim to shave drag cleanly rather than panic-closing winners."
+        ],
+        "dontList": [
+          "Do not size 3 separate tickets at FULL risk each (that multiplies risk 3x!).",
+          "Do not disable Auto-BE manually out of greed right before high-impact news.",
+          "Do not ignore stale pending limits after your primary target already banked."
+        ]
+      },
+      "drill": {
+        "title": "Run a 3-Target Demo Execution & Unlock Split-TP Playbook",
+        "tasks": [
+          "On Demo MT5 (using GSN Trade Manager Tab 1 or manual 3-ticket split), execute a 3:3:3 split setup with total risk <= 1%.",
+          "Observe Auto-BE trigger after TP1 closes and notice how stress drops on TP2/TP3.",
+          "Pass the quiz to unlock 3-Target Split-TP & Auto-BE Execution."
+        ],
+        "toolHref": "/dashboard/trading-systems",
+        "toolLabel": "View Trading Systems"
+      },
+      "glossary": [
+        { "term": "3:3:3 Split-TP", "definition": "Dividing one position evenly into three tickets targeting sequential TP1, TP2, and TP3 milestones." },
+        { "term": "Auto-BE on TP1", "definition": "Automated rule moving remaining open split stops to entry price (+ offset) once TP1 fills." },
+        { "term": "Smart Partial Trim", "definition": "Reducing exposure selectively by sorting open positions to trim drag first instead of cutting prime runners." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "If your total trade risk budget is $30 (1%), how much risk should EACH of the 3 split tickets carry in a 3:3:3 split?",
+          "options": [
+            "$30 each ($90 total)",
+            "$10 each ($30 total across all 3 tickets)",
+            "$60 each",
+            "Split tickets ignore risk limits"
+          ],
+          "correctIndex": 1,
+          "explanation": "Always divide your single setup budget across the 3 splits so total combined loss stays capped at 1% ($30)."
+        },
+        {
+          "question": "Why does 'Auto Close Pending Orders on TP1 hit' protect your account?",
+          "options": [
+            "It increases broker rebates",
+            "It deletes leftover unfilled entry limits from the completed setup so price cannot trigger stale orders late on a reversal",
+            "It doubles TP3 distance",
+            "It shuts down MT5 completely"
+          ],
+          "correctIndex": 1,
+          "explanation": "Once TP1 validates that the move already played out, stale unfilled limits carry terrible late-cycle odds."
+        },
+        {
+          "question": "When trimming partial exposure manually, what common mistake ruins positive expectancy?",
+          "options": [
+            "Letting TP2/TP3 run risk-free after TP1",
+            "Closing the best winning positions first while leaving losing positions naked",
+            "Respecting the hard Stop Loss",
+            "Trimming during active overlap"
+          ],
+          "correctIndex": 1,
+          "explanation": "Cutting green runners early while keeping red exposure starves your Profit Factor."
+        }
+      ]
+    },
+    {
+      "levelOrder": 5,
+      "moduleOrder": 1,
+      "order": 2,
+      "slug": "tnt-three-tier-scaling-execution",
+      "title": "3-Tier Initiation Scaling & Runner Protection",
+      "duration": 5,
+      "metaDescription": "Deploy 3 staggered limit entries inside an institutional zone to improve average fill price without increasing total risk.",
+      "schematicType": "three-tier",
+      "presetIds": ["choch-three-tier-entry"],
+      "objective": "Distribute one pre-capped risk budget across 3 micro-levels (Entry 1, Entry 2, Entry 3) when catching fast-moving Gold reversals.",
+      "steps": [
+        "1. Lock total Dollar Risk across all 3 entries combined FIRST (e.g., split 0.03 total lots into 0.01 + 0.01 + 0.01, never 0.03 x 3).",
+        "2. Place Entry 1 at Proximal Zone Edge / CHoCH trigger, Entry 2 at 50% Zone / 0.705 OTE, and Entry 3 just ahead of distal invalidation.",
+        "3. Anchor ALL THREE Stop Losses at the exact same structural invalidation line beyond the zone.",
+        "4. Never add a 4th emergency order outside the zone if all 3 fill and price continues against you."
+      ],
+      "invalidationRule": "All 3 tiers share one hard Stop Loss beyond the distal zone edge — zero widening, zero adding tier 4 outside the plan.",
+      "contentHtml": "<h2>Scaling In Is NOT Blind Averaging</h2><p>Randomly adding losers after price breaks your thesis is Martingale gambling. Planned <strong>3-Tier Initiation Scaling</strong> splits ONE fixed risk budget inside ONE validated zone before any trade opens, tightening your average entry price while keeping worst-case loss identical.</p><h2>Controlled vs Reckless Scaling</h2><table><thead><tr><th>Dimension</th><th>3-Tier Initiation Scaling</th><th>Unplanned Averaging</th></tr></thead><tbody><tr><td>Total Risk</td><td>Pre-capped (e.g. 1% total across all 3)</td><td>Unbounded — grows each time trader panics</td></tr><tr><td>Stop Loss</td><td>Fixed single line beyond zone</td><td>None or pushed wider repeatedly</td></tr><tr><td>Entry Spacing</td><td>Locked inside valid POI before firing</td><td>Emotional chasing on deep drawdown</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Divide one risk unit (0.33R x 3) so worst-case stop-out stays strictly <= 1R.",
+          "Pre-define all 3 prices inside the zone BEFORE Entry 1 fills.",
+          "Cancel unfilled lower tiers immediately once Entry 1 hits TP1."
+        ],
+        "dontList": [
+          "Do not fire full 1% risk on Entry 1 and still keep Entry 2 & 3 waiting.",
+          "Do not push your structural Stop Loss away when Entry 3 triggers.",
+          "Do not turn a 3-tier scalp into an endless Martingale grid."
+        ]
+      },
+      "drill": {
+        "title": "Simulate 3-Tier Budget Division & Unlock Playbook",
+        "tasks": [
+          "Verify how 0.06 total lots divides across 3 tiers (0.01 + 0.02 + 0.03 weighted toward the deep OTE edge or equal 0.02 x 3) while holding worst-case SL <= 1%.",
+          "Check your Risk-of-Ruin table if a trader violates the 1% total cap across 3 tiers.",
+          "Pass the quiz to unlock CHoCH + 3-Tier Initiation Scalp."
+        ],
+        "toolHref": "/tools/risk-of-ruin-calculator",
+        "toolLabel": "Open Risk of Ruin Calculator"
+      },
+      "glossary": [
+        { "term": "Initiation Scaling", "definition": "Pre-dividing a single risk unit across 2-3 staged entries inside one structural zone before entry." },
+        { "term": "Distal Line", "definition": "Far outer edge of a supply/demand or OTE zone where structural invalidation occurs." },
+        { "term": "Proximal Line", "definition": "Near edge of a zone closest to current market price where initial reaction begins." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "What keeps 3-Tier Initiation Scaling mathematically different from Martingale averaging?",
+          "options": [
+            "Using 5 indicators",
+            "Pre-dividing ONE fixed risk budget across all 3 limits with a single shared hard Stop Loss",
+            "Trading only on GBPUSD",
+            "Removing Stop Losses"
+          ],
+          "correctIndex": 1,
+          "explanation": "Pre-capping combined exposure to <= 1R with a fixed invalidation stop prevents exponential ruin."
+        },
+        {
+          "question": "What happens to Entry 2 and Entry 3 if Entry 1 already runs straight to TP1?",
+          "options": [
+            "Keep them active all week",
+            "Cancel the unfilled Entry 2 and Entry 3 limits immediately",
+            "Triple their lot size",
+            "Convert them into Sell Stops"
+          ],
+          "correctIndex": 1,
+          "explanation": "Once price hits TP1, the move succeeded; unfilled limits left behind risk buying a late top."
+        },
+        {
+          "question": "Where must the Stop Loss sit for all 3 entry tiers?",
+          "options": [
+            "No stop loss until all 3 fill",
+            "At the exact same hard structural invalidation line beyond the distal zone extreme",
+            "Inside the middle of the zone",
+            "Only on Entry 3"
+          ],
+          "correctIndex": 1,
+          "explanation": "Every filled tier shares the zone's invalidation border so worst-case risk never blows past budget."
+        }
+      ]
+    },
+    {
+      "levelOrder": 5,
+      "moduleOrder": 2,
+      "order": 1,
+      "slug": "tnt-grid-dca-shield-risk-governance",
+      "title": "BE-Lot, Zone Box & Smart Shield Margin Math",
+      "duration": 7,
+      "metaDescription": "Understand semi-auto DCA lot caps, Zone Box fences, Smart Shield hedging, and why every EA still needs hard caps.",
+      "schematicType": "pending-snr",
+      "presetIds": ["trade-manager-split-tp"],
+      "objective": "Govern Semi-Auto recovery (Trade Manager Tab 4) and Automated Grid EAs (GoldScalperNinja / Shadow Matrix) with explicit lot caps, margin cushions, and demo verification.",
+      "steps": [
+        "1. Understand Recovery Math: exponential multipliers (1.5x-1.6x) escalate margin rapidly past order #6 unless countered by per-order/total lot caps or a Break-Even Lot solver.",
+        "2. Fence Semi-Auto DCA inside a draggable Zone Box + hard Target SL (never run infinite open-ended DCA with Target SL = 0 on unmonitored Standard capital).",
+        "3. Treat Smart Shield / Counter-Hedges as conditional containment tools — NEVER panic-close only the winning hedge leg while leaving red tiers naked.",
+        "4. Check every EA's true defaults BEFORE live use (e.g., GSN v3.1 lot caps and daily loss breakers ship OFF at 0/false; always configure limits and test 2-4 weeks on Demo/Cent on a 24/7 VPS)."
+      ],
+      "invalidationRule": "NEVER deploy any Grid or Semi-Auto DCA engine on live Standard capital without configuring Max Single Lot, Max Total/Basket Lot, Daily Loss Stop, and verifying margin tolerance to deep drawdown.",
+      "contentHtml": "<h2>Respect Recovery Math Before Touching Automation</h2><p>Automation removes manual hesitation, but it also executes math mistakes at machine speed. Whether running <strong>Trade Manager Tab 4 (SEMI)</strong>, <strong>GoldScalperNinja v3.1</strong>, or <strong>Shadow Matrix v3.34</strong>, survival hinges on knowing which protections ship OFF by default and capping total volume before turning Algo Trading green.</p><h2>Mandatory Pre-Flight Safety Audit</h2><table><thead><tr><th>System</th><th>Key Default Trap to Check</th><th>Mandatory Action</th></tr></thead><tbody><tr><td>GoldScalperNinja v3.1</td><td>Per-order &amp; total lot caps start <code>false</code>; Global SL &amp; Daily limits start <code>0</code></td><td>Enable explicit lot caps + Dollar Global SL + Daily limits before live</td></tr><tr><td>GSN Trade Manager (SEMI)</td><td>Daily Trading Limits start <code>false</code>; Target SL can be set 0</td><td>Lock Max Single &amp; Basket Lot + Zone Box + Target SL or Smart Shield</td></tr><tr><td>Shadow Matrix v3.34</td><td>Hedge distance (250 pts) is an entry trigger, NOT an equity stop</td><td>Size minimum $3k-$10k Std ($300 Cent) per 0.02 base; use [LAST ROUND] pre-news</td></tr></tbody></table>",
+      "doDont": {
+        "doList": [
+          "Audit every F7 default switch (lot caps, global SL, daily drawdown limits) on Demo first.",
+          "Host any EA or Semi-Auto recovery desk on a stable low-latency Windows VPS.",
+          "Maintain ample free margin — never run multi-order recovery near 1:30 leverage stop-out."
+        ],
+        "dontList": [
+          "Do not manually close only the green leg of a Smart Shield or hedged grid basket.",
+          "Do not assume default EA parameters automatically cap daily dollar drawdown.",
+          "Do not unplug or close your desktop MT5 expecting EA trailing or virtual stops to keep running."
+        ]
+      },
+      "drill": {
+        "title": "Verify EA Specs & Safety Defaults Before Deployment",
+        "tasks": [
+          "Open Trading Systems Specs and verify which safety defaults ship false or 0 on your chosen tool.",
+          "Calculate total cumulative lots across 6 orders under 1.5x Martingale vs BE-Lot sizing.",
+          "Complete the quiz to verify EA & Semi-Auto risk readiness."
+        ],
+        "toolHref": "/dashboard/trading-systems",
+        "toolLabel": "Inspect EA Safety Specs"
+      },
+      "glossary": [
+        { "term": "BE-Lot Solver", "definition": "Recovery calculation solving exact next volume so a fixed retrace distance closes the basket near breakeven + $1." },
+        { "term": "Smart Shield", "definition": "Protective opposite pending stop armed at a Zone Box edge to lock net exposure on a runaway breakout." },
+        { "term": "VPS Requirement", "definition": "24/7 cloud Windows host keeping MT5 connected so virtual entries, pruning, and breakeven triggers never drop offline." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "Which critical protection defaults ship disabled (false or 0) in GoldScalperNinja v3.1 unless configured?",
+          "options": [
+            "Chart candles and MT5 clock",
+            "Per-order lot cap, Total lot cap, Global stop loss, and Daily profit/loss limits",
+            "Ask/Bid price lines",
+            "Broker server connection"
+          ],
+          "correctIndex": 1,
+          "explanation": "Important caps and dollar breakers ship off by default; traders must configure them deliberately."
+        },
+        {
+          "question": "What happens if you panic-close ONLY the profitable hedged leg of a Smart Shield or Dual-Grid basket?",
+          "options": [
+            "The losing leg closes automatically for free",
+            "The losing side is left naked against a runaway trend with full unhedged drawdown risk",
+            "MT5 refunds spread automatically",
+            "Margin level doubles"
+          ],
+          "correctIndex": 1,
+          "explanation": "Hedged legs balance exposure; stripping only the green side destroys the defense."
+        },
+        {
+          "question": "Can EA-side Auto-BE, pruning, or virtual stops manage trades while your MT5 terminal is closed?",
+          "options": [
+            "Yes, brokers run EA code on your phone",
+            "No — EA logic requires a live running MT5 terminal (ideally on a 24/7 VPS)",
+            "Only on weekends",
+            "Yes, if you leave Chrome open"
+          ],
+          "correctIndex": 1,
+          "explanation": "Only broker-side hard SL/TP sit on the server; active EA trailing, pruning, and shields need MT5 running 24/5."
+        }
+      ]
+    },
+    {
+      "levelOrder": 5,
+      "moduleOrder": 2,
+      "order": 2,
+      "slug": "tnt-ten-trade-sprint-journal-loop",
+      "title": "The 10-Trade Sprint: Auditing Compliance & Gold Blooms",
+      "duration": 6,
+      "metaDescription": "Close the loop: tag live MT5 deals in your Journal, grade rule compliance, fix one behavioral leak, and bloom your Knowledge Tree.",
+      "schematicType": "choch-retest",
+      "presetIds": ["choch-open-retest"],
+      "objective": "Run structured 10-Trade Sprints inside TheNextTrade Journal so every strategy grows from Playbook theory into verified positive expectancy — blooming your Knowledge Tree.",
+      "steps": [
+        "1. Sync your MT5 trades and tag each deal with ONE active Strategy Playbook inside /dashboard/journal.",
+        "2. Check off every applicable Strategy Rule Box (and Global Guardrail) to earn an objective Playbook Compliance Grade (A+ / A / B / C).",
+        "3. Every 5+ logged trades on a Strategy unlocks the Gold Bloom on that Knowledge Tree branch — proving real-market execution, not passive reading.",
+        "4. At trade #10, run Analytics & Reports to isolate your #1 behavioral leak (e.g., Revenge Sizing or Off-Session entries) and fix ONLY that leak in Sprint #2."
+      ],
+      "invalidationRule": "If your Playbook Compliance Score drops below 70% over 5 consecutive trades, pause live lot increases immediately and return to 0.01 / Demo.",
+      "contentHtml": "<h2>How Your Knowledge Tree Actually Blooms</h2><p>Reading 100 articles builds illusion of skill. Your Personal Knowledge Tree on TheNextTrade stays strictly honest: completing lessons grows <strong>Emerald Leaves</strong>, claiming a Strategy Playbook grows an <strong>Amber Bud</strong>, and logging <strong>5+ real tagged trades in your Journal</strong> blooms that branch into a <strong>Gold Flower</strong>.</p><h2>The 10-Trade Sprint Review Loop</h2><ol><li><strong>Select 1 Strategy:</strong> Claim a Playbook right after finishing its Academy lesson.</li><li><strong>Execute 5-10 Trades:</strong> Stick strictly to its session, R:R, and invalidation rules on MT5.</li><li><strong>Grade &amp; Tag in Journal:</strong> Sync trades, tag the Strategy + Rules followed, and note mistakes honestly.</li><li><strong>Fix 1 Leak:</strong> Audit Mistake Analytics after 10 trades — fix the single biggest dollar leak first.</li></ol>",
+      "doDont": {
+        "doList": [
+          "Tag every synced MT5 deal with its matching Playbook Strategy and Rule Checkboxes.",
+          "Separate A+ rule-compliant losses (good execution) from C-grade impulsive wins (bad habit).",
+          "Use Analytics -> Reports after every 10-Trade Sprint to measure real Profit Factor."
+        ],
+        "dontList": [
+          "Do not celebrate an A+ Strategy win while hiding 3 revenge trades untagged.",
+          "Do not run 5 different strategies simultaneously on the same account.",
+          "Do not judge your edge before completing at least 5-10 properly tagged Sprint trades."
+        ]
+      },
+      "drill": {
+        "title": "Launch Your First 10-Trade Sprint & Bloom Your Tree",
+        "tasks": [
+          "Claim your primary Playbook Strategy from any unlocked Knowledge Tree lesson.",
+          "Open TheNextTrade Journal, assign that Strategy to 5+ executed trades, and grade rule compliance.",
+          "Return to Academy to watch your Knowledge Tree branch erupt into a full Gold Bloom."
+        ],
+        "toolHref": "/dashboard/journal",
+        "toolLabel": "Open Trading Journal"
+      },
+      "glossary": [
+        { "term": "Gold Bloom Mastery", "definition": "Highest branch rank on your Knowledge Tree, awarded only after completing branch lessons, claiming a Strategy, and tagging 5+ Journal trades." },
+        { "term": "Positive Expectancy", "definition": "Average dollar outcome per trade: (Win Rate x Avg Win) - (Loss Rate x Avg Loss) > 0 over valid sample size." },
+        { "term": "Behavioral Leak", "definition": "Recurring discipline violation (revenge sizing, FOMO chase, early winner exit) draining net P&L." }
+      ],
+      "quickQuiz": [
+        {
+          "question": "What triggers a 'Gold Bloom' on any execution branch of your Personal Knowledge Tree?",
+          "options": [
+            "Clicking Mark Complete in 10 seconds",
+            "Completing branch lessons, claiming a Strategy Playbook, AND logging 5+ tagged trades with it in your Journal",
+            "Leaving the browser tab open for 24 hours",
+            "Creating a blank demo account"
+          ],
+          "correctIndex": 1,
+          "explanation": "Knowledge Tree branches only bloom into Gold Flowers when study is proven through 5+ real Journal trades."
+        },
+        {
+          "question": "How should you judge a trade that broke all your rules yet closed at +$40 profit?",
+          "options": [
+            "Reward it as an A+ setup and raise lot sizes",
+            "Grade it C-compliance and tag the exact Mistake so random luck does not reinforce a dangerous habit",
+            "Delete it from MT5 history",
+            "Disable all risk rules permanently"
+          ],
+          "correctIndex": 1,
+          "explanation": "Impulsive wins build false confidence that blows accounts later; honest grading keeps telemetry clean."
+        },
+        {
+          "question": "What is the sharpest way to use Analytics after a 10-Trade Sprint?",
+          "options": [
+            "Switch to a completely new strategy every Friday",
+            "Isolate the single biggest behavioral leak or losing session and eliminate that one error in the next Sprint",
+            "Hide losing trades from the calendar",
+            "Add 6 more chart indicators"
+          ],
+          "correctIndex": 1,
+          "explanation": "Fixing one high-cost leak per 10-Trade Sprint compounds Profit Factor steadily."
+        }
+      ]
+    }
+  ]
+}

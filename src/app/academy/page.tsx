@@ -1,12 +1,17 @@
 import { prisma } from "@/lib/prisma";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { AcademyTree } from "@/components/academy/AcademyTree";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { AcademyPublicCTA } from "@/components/academy/AcademyPublicCTA";
 import { getAuthUser } from "@/lib/auth-cache";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { PlayCircle, ArrowRight, Users } from "lucide-react";
+import {
+    computeKnowledgeTreeState,
+    LEGACY_LIBRARY_MIN_ORDER,
+} from "@/lib/academy/knowledge-tree";
+import { KnowledgeTreeWorkspace } from "@/components/academy/tree/KnowledgeTreeWorkspace";
+import { ReferenceLibrarySection } from "@/components/academy/tree/ReferenceLibrarySection";
 
 import type { Metadata } from "next";
 
@@ -40,48 +45,81 @@ export default async function AcademyPage() {
     const isLoggedIn = !!user;
     const basePath = isLoggedIn ? "/dashboard/academy" : "/academy";
 
-    const [levels, userProgress] = await Promise.all([
-        prisma.level.findMany({
-            orderBy: { order: "asc" },
-            select: {
-                id: true,
-                title: true,
-                description: true,
-                order: true,
-                accessLevel: true,
-                modules: {
-                    orderBy: { order: "asc" },
-                    select: {
-                        id: true,
-                        title: true,
-                        lessons: {
-                            where: { status: "published" },
-                            orderBy: { order: "asc" },
-                            select: {
-                                id: true,
-                                slug: true,
-                                title: true,
-                                duration: true,
+    const [levels, userProgress, userStrategies, strategyTradeGroups] =
+        await Promise.all([
+            prisma.level.findMany({
+                orderBy: { order: "asc" },
+                select: {
+                    id: true,
+                    title: true,
+                    description: true,
+                    order: true,
+                    accessLevel: true,
+                    modules: {
+                        orderBy: { order: "asc" },
+                        select: {
+                            id: true,
+                            title: true,
+                            lessons: {
+                                where: { status: "published" },
+                                orderBy: { order: "asc" },
+                                select: {
+                                    id: true,
+                                    slug: true,
+                                    title: true,
+                                    duration: true,
+                                },
                             },
-                        },
-                        _count: {
-                            select: {
-                                lessons: { where: { status: "published" } },
+                            _count: {
+                                select: {
+                                    lessons: { where: { status: "published" } },
+                                },
                             },
                         },
                     },
                 },
-            },
-        }),
-        user
-            ? prisma.userProgress.findMany({
-                where: { userId: user.id, isCompleted: true },
-                select: { lessonId: true },
-            })
-            : Promise.resolve([]),
-    ]);
+            }),
+            user
+                ? prisma.userProgress.findMany({
+                      where: { userId: user.id, isCompleted: true },
+                      select: { lessonId: true },
+                  })
+                : Promise.resolve([]),
+            user
+                ? prisma.strategy.findMany({
+                      where: { userId: user.id },
+                      select: { id: true, name: true },
+                  })
+                : Promise.resolve([]),
+            user
+                ? prisma.journalEntry.groupBy({
+                      by: ["strategy"],
+                      where: { userId: user.id, strategy: { not: null } },
+                      _count: { _all: true },
+                  })
+                : Promise.resolve([]),
+        ]);
 
     const completedLessonIds = userProgress.map((p) => p.lessonId);
+    const treeLevels = levels.filter((l) => l.order < LEGACY_LIBRARY_MIN_ORDER);
+    const libraryLevels = levels.filter(
+        (l) => l.order >= LEGACY_LIBRARY_MIN_ORDER
+    );
+
+    const tradeCountsByStrategyName: Record<string, number> = {};
+    for (const group of strategyTradeGroups) {
+        if (group.strategy) {
+            tradeCountsByStrategyName[group.strategy] = group._count._all;
+        }
+    }
+
+    const treeState = computeKnowledgeTreeState({
+        treeLevels,
+        completedLessonIds,
+        userStrategies,
+        tradeCountsByStrategyName,
+        isGuest: !isLoggedIn,
+    });
 
     const totalModules = levels.reduce((s, l) => s + l.modules.length, 0);
     const totalLessons = levels.reduce(
@@ -223,13 +261,14 @@ export default async function AcademyPage() {
                     <h1 className="text-4xl md:text-6xl font-black mb-6 leading-tight tracking-tight text-gray-900 dark:text-white font-heading">
                         The Trader&apos;s{" "}
                         <span className="text-amber-600 dark:text-gold">
-                            Ascent
+                            Knowledge Tree
                         </span>
                     </h1>
                     <p className="text-lg md:text-xl mb-6 sm:mb-10 text-gray-600 dark:text-gray-300 max-w-4xl mx-auto leading-relaxed tabular-nums">
-                        <span className="font-bold text-gray-900 dark:text-white font-mono tabular-nums">{levels.length}</span> levels.{" "}
-                        <span className="font-bold text-gray-900 dark:text-white font-mono tabular-nums">{totalModules}</span> modules.{" "}
-                        <span className="font-bold text-gray-900 dark:text-white font-mono tabular-nums">{totalLessons}</span> lessons built on market structure, liquidity mechanics, and disciplined risk math.
+                        <span className="font-bold text-gray-900 dark:text-white tabular-nums">1</span> root foundation,{" "}
+                        <span className="font-bold text-gray-900 dark:text-white tabular-nums">4</span> XAUUSD execution branches, and{" "}
+                        <span className="font-bold text-gray-900 dark:text-white tabular-nums">{treeState.totalLeaves}</span>{" "}
+                        tactical lessons — complete checks to unlock MT5 Playbooks and bloom Gold Flowers with real Journal trades.
                     </p>
 
                     <AcademyPublicCTA isLoggedIn={isLoggedIn} />
@@ -241,13 +280,19 @@ export default async function AcademyPage() {
                 <div className="absolute inset-0 bg-gradient-to-r from-transparent via-amber-400 to-transparent dark:via-amber-500/70" />
             </div>
 
-            {/* ── Academy Tree (Visual Map with Gamified Module Quest Modal — Full-Bleed Edge-to-Edge) ── */}
-            <AcademyTree
-                levels={levels}
-                basePath={basePath}
-                isGuest={!isLoggedIn}
-                completedLessonIds={completedLessonIds}
-            />
+            {/* ── Personal Knowledge Tree & Reference Archive ── */}
+            <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+                <KnowledgeTreeWorkspace
+                    treeState={treeState}
+                    basePath={basePath}
+                    isGuest={!isLoggedIn}
+                />
+                <ReferenceLibrarySection
+                    libraryLevels={libraryLevels}
+                    basePath={basePath}
+                    isGuest={!isLoggedIn}
+                />
+            </div>
 
             {/* ── Bottom Banner CTA ── */}
             <section className="px-4 sm:px-6 py-12 max-w-6xl mx-auto">

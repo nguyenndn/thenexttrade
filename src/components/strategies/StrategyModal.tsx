@@ -392,8 +392,11 @@ export function StrategyModal({
                                     <ChevronDown size={12} />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-64">
-                                <div className="px-2 py-1.5 text-[10px] font-bold uppercase text-gray-400">
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-72 sm:w-80 max-h-80 overflow-y-auto custom-scrollbar"
+                            >
+                                <div className="sticky top-0 z-10 bg-white dark:bg-[#1E2028] px-2 py-1.5 text-[10px] font-bold uppercase text-gray-400 border-b border-dashboard mb-1">
                                     Load Preset Setup
                                 </div>
                                 {PLAYBOOK_PRESETS.map((preset) => (
@@ -404,7 +407,7 @@ export function StrategyModal({
                                     >
                                         <span className="font-bold text-xs text-gray-700 dark:text-white flex items-center gap-1.5">
                                             <span
-                                                className="w-2 h-2 rounded-full"
+                                                className="w-2 h-2 rounded-full shrink-0"
                                                 style={{ backgroundColor: preset.color }}
                                             />
                                             {preset.name}

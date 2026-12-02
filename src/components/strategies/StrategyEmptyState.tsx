@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import { useFeatureFlags } from "@/lib/dashboard-context";
+import { SHOW_STRATEGY_ACADEMY_LINKS } from "@/lib/strategies/playbook-presets";
 
 export function StrategyEmptyState({
     onAdd,
@@ -15,7 +16,7 @@ export function StrategyEmptyState({
     onBrowseTemplates?: () => void;
 }) {
     const { isEnabled } = useFeatureFlags();
-    const academyEnabled = isEnabled("feature_academy");
+    const academyEnabled = SHOW_STRATEGY_ACADEMY_LINKS && isEnabled("feature_academy");
 
     return (
         <div className="text-center py-16 bg-white dark:bg-[#1E2028] rounded-lg border-2 border-dashed border-dashboard mt-8">
@@ -53,7 +54,7 @@ export function StrategyEmptyState({
                 {onBrowseTemplates && (
                     <Button variant="outline" onClick={onBrowseTemplates}>
                         <LayoutTemplate size={16} />
-                        Browse Templates
+                        Browse Gallery
                     </Button>
                 )}
                 {academyEnabled && (

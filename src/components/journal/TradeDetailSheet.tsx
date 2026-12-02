@@ -28,6 +28,7 @@ import {
     Calendar,
     Trash2,
     Pencil,
+    ZoomIn,
 } from "lucide-react";
 import { PlaybookLightbox } from "@/components/strategies/PlaybookLightbox";
 import { cn } from "@/lib/utils";
@@ -54,6 +55,8 @@ function isSafeImageUrl(url: unknown): url is string {
     return (
         typeof url === "string" &&
         (url.startsWith("https://") ||
+            url.startsWith("http://localhost") ||
+            url.startsWith("http://127.0.0.1") ||
             (url.startsWith("/") && !url.startsWith("//")))
     );
 }
@@ -165,11 +168,14 @@ export function TradeDetailSheet({
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [sheetLightboxIndex, setSheetLightboxIndex] = useState<number | null>(null);
+    const [screenshotLightboxIndex, setScreenshotLightboxIndex] = useState<number | null>(null);
     const [activeCoachPlan, setActiveCoachPlan] = useState<CoachPlanSummary | null>(null);
     const [marketEvents, setMarketEvents] = useState<MarketEventItem[]>([]);
 
     useEffect(() => {
         setShowDeleteConfirm(false);
+        setSheetLightboxIndex(null);
+        setScreenshotLightboxIndex(null);
         if (isOpen && entry && !entry.id.startsWith("sample-")) {
             import("@/actions/ai-coach").then(({ getActiveCoachPlan }) => {
                 getActiveCoachPlan().then((res) => {
@@ -1303,24 +1309,26 @@ export function TradeDetailSheet({
                             </h4>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {safeEntryImages.map((imgUrl, idx) => (
-                                        <a
-                                            key={idx}
-                                            href={imgUrl}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="relative aspect-video rounded-lg overflow-hidden border border-dashboard group hover:ring-2 ring-primary transition-all"
-                                        >
-                                            <img
-                                                src={imgUrl}
-                                                alt={`Trade Screenshot ${idx + 1}`}
-                                                className="w-full h-full object-cover"
-                                            />
-                                            <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
-                                                <div className="bg-white/90 text-gray-700 text-xs font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    View Full Size
-                                                </div>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        key={`${imgUrl}-${idx}`}
+                                        onClick={() => setScreenshotLightboxIndex(idx)}
+                                        aria-label={`Zoom trade screenshot ${idx + 1}`}
+                                        className="relative aspect-video h-auto w-full p-0 rounded-lg overflow-hidden border border-dashboard group hover:ring-2 ring-primary transition-all cursor-zoom-in"
+                                    >
+                                        <img
+                                            src={imgUrl}
+                                            alt={`Trade Screenshot ${idx + 1}`}
+                                            className="w-full h-full object-cover"
+                                        />
+                                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                                            <div className="bg-white/95 text-gray-800 text-xs font-bold px-3 py-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity inline-flex items-center gap-1.5 shadow-sm">
+                                                <ZoomIn size={13} />
+                                                <span>Click to Zoom</span>
                                             </div>
-                                        </a>
+                                        </div>
+                                    </Button>
                                 ))}
                             </div>
                         </div>
@@ -1354,6 +1362,17 @@ export function TradeDetailSheet({
                     initialIndex={sheetLightboxIndex}
                     title={`${currentStrategy?.name || entry.strategy} — Reference Chart`}
                     onClose={() => setSheetLightboxIndex(null)}
+                />
+            )}
+
+            {/* Trade Screenshot Zoom Lightbox */}
+            {screenshotLightboxIndex !== null && (
+                <PlaybookLightbox
+                    isOpen={screenshotLightboxIndex !== null}
+                    images={safeEntryImages}
+                    initialIndex={screenshotLightboxIndex}
+                    title={`${entry.symbol} ${entry.type} — Trade Screenshot`}
+                    onClose={() => setScreenshotLightboxIndex(null)}
                 />
             )}
         </Sheet>

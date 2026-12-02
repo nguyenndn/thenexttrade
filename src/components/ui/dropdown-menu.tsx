@@ -167,28 +167,47 @@ export function DropdownMenuContent({
 }: DropdownMenuContentProps & { style?: React.CSSProperties }) {
     const { isOpen, triggerRef, contentRef, mounted } =
         React.useContext(DropdownMenuContext);
-    const [position, setPosition] = React.useState({
+    const [position, setPosition] = React.useState<{
+        top: number;
+        left: number;
+        width: number;
+        maxHeight?: number;
+        placeAbove?: boolean;
+    }>({
         top: 0,
         left: 0,
         width: 0,
     });
+    const externalMaxHeight = externalStyle?.maxHeight;
 
     React.useEffect(() => {
         if (isOpen && triggerRef.current) {
+            const VIEWPORT_MARGIN = 8;
+            const GAP = 4;
+
             const updatePosition = () => {
                 if (!triggerRef.current) return;
                 const triggerRect = triggerRef.current.getBoundingClientRect();
 
-                let top = triggerRect.bottom + 4;
+                let top = Math.max(VIEWPORT_MARGIN, triggerRect.bottom + GAP);
                 let left = triggerRect.left;
                 const width = triggerRect.width;
+                let maxHeight: number | undefined;
+                let placeAbove = false;
 
                 if (contentRef.current) {
+                    const el = contentRef.current;
+                    const prevMaxHeight = el.style.maxHeight;
+                    el.style.maxHeight =
+                        externalMaxHeight !== undefined
+                            ? String(externalMaxHeight)
+                            : "";
                     const contentWidth = Math.max(
-                        contentRef.current.offsetWidth,
+                        el.offsetWidth,
                         triggerRect.width
                     );
-                    const contentHeight = contentRef.current.offsetHeight;
+                    const contentHeight = el.offsetHeight;
+                    el.style.maxHeight = prevMaxHeight;
 
                     if (align === "end") {
                         left = triggerRect.right - contentWidth;
@@ -199,30 +218,71 @@ export function DropdownMenuContent({
                             contentWidth / 2;
                     }
 
-                    if (top + contentHeight > window.innerHeight) {
-                        top = triggerRect.top - contentHeight - 4;
+                    const spaceBelow =
+                        window.innerHeight -
+                        triggerRect.bottom -
+                        GAP -
+                        VIEWPORT_MARGIN;
+                    const spaceAbove = triggerRect.top - GAP - VIEWPORT_MARGIN;
+
+                    if (contentHeight <= spaceBelow) {
+                        top = Math.max(
+                            VIEWPORT_MARGIN,
+                            triggerRect.bottom + GAP
+                        );
+                        maxHeight = undefined;
+                        placeAbove = false;
+                    } else if (spaceAbove > spaceBelow) {
+                        const fitted = Math.min(
+                            contentHeight,
+                            Math.max(120, spaceAbove)
+                        );
+                        top = Math.max(
+                            VIEWPORT_MARGIN,
+                            triggerRect.top - fitted - GAP
+                        );
+                        maxHeight = contentHeight > spaceAbove ? fitted : undefined;
+                        placeAbove = true;
+                    } else {
+                        top = Math.max(
+                            VIEWPORT_MARGIN,
+                            triggerRect.bottom + GAP
+                        );
+                        maxHeight = Math.max(120, spaceBelow);
+                        placeAbove = false;
                     }
+
                     if (left < 4) left = 4;
                     if (left + contentWidth > window.innerWidth - 4) {
                         left = window.innerWidth - contentWidth - 4;
                     }
                 }
 
-                setPosition({ top, left, width });
+                setPosition({ top, left, width, maxHeight, placeAbove });
+            };
+
+            const handleScroll = (event: Event) => {
+                if (
+                    event.target instanceof Node &&
+                    contentRef.current?.contains(event.target)
+                ) {
+                    return;
+                }
+                updatePosition();
             };
 
             updatePosition();
             const frameId = requestAnimationFrame(updatePosition);
 
             window.addEventListener("resize", updatePosition);
-            window.addEventListener("scroll", updatePosition, true);
+            window.addEventListener("scroll", handleScroll, true);
             return () => {
                 cancelAnimationFrame(frameId);
                 window.removeEventListener("resize", updatePosition);
-                window.removeEventListener("scroll", updatePosition, true);
+                window.removeEventListener("scroll", handleScroll, true);
             };
         }
-    }, [isOpen, triggerRef, align]);
+    }, [isOpen, triggerRef, contentRef, align, externalMaxHeight]);
 
     if (!mounted) return null;
 
@@ -241,7 +301,7 @@ export function DropdownMenuContent({
                     exit={{ opacity: 0, scale: 0.95 }}
                     transition={SPRING_SOFT}
                     className={cn(
-                        "fixed z-[200] min-w-[8rem] overflow-hidden rounded-lg border border-dashboard bg-white p-1 text-gray-950 shadow-md dark:bg-[#1E2028] dark:text-gray-50",
+                        "fixed z-[200] min-w-[8rem] overflow-y-auto overflow-x-hidden custom-scrollbar rounded-lg border border-dashboard bg-white p-1 text-gray-950 shadow-md dark:bg-[#1E2028] dark:text-gray-50",
                         className
                     )}
                     {...props}
@@ -258,7 +318,11 @@ export function DropdownMenuContent({
                                 ? `${effectiveWidth}px`
                                 : undefined,
                         maxWidth: "calc(100vw - 16px)",
-                        transformOrigin: "top",
+                        maxHeight:
+                            position.maxHeight !== undefined
+                                ? `${position.maxHeight}px`
+                                : externalStyle?.maxHeight,
+                        transformOrigin: position.placeAbove ? "bottom" : "top",
                     }}
                 >
                     {children}

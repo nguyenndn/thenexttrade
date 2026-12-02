@@ -2,6 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { notFound, redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth-cache";
 import LessonClientView from "@/components/academy/LessonClientView";
+import { getTreeLessonMeta } from "@/lib/academy/knowledge-tree-curriculum";
+import {
+    buildPresetMasteryStatuses,
+    LEGACY_LIBRARY_MIN_ORDER,
+} from "@/lib/academy/knowledge-tree";
 
 export const dynamic = "force-dynamic";
 
@@ -48,52 +53,62 @@ export default async function DashboardLessonPage({
         redirect("/auth/login");
     }
 
-    // Fetch lesson with module context + user progress
-    const [lesson, userProgress] = await Promise.all([
-        prisma.lesson.findUnique({
-            where: { slug },
-            include: {
-                module: {
-                    include: {
-                        level: {
-                            include: {
-                                modules: {
-                                    orderBy: { order: "asc" },
-                                    include: {
-                                        lessons: {
-                                            where: { status: "published" },
-                                            orderBy: { order: "asc" },
-                                            select: {
-                                                id: true,
-                                                title: true,
-                                                slug: true,
-                                                duration: true,
+    // Fetch lesson with module context + user progress + user strategies & journal counts
+    const [lesson, userProgress, userStrategies, strategyTradeGroups] =
+        await Promise.all([
+            prisma.lesson.findUnique({
+                where: { slug },
+                include: {
+                    module: {
+                        include: {
+                            level: {
+                                include: {
+                                    modules: {
+                                        orderBy: { order: "asc" },
+                                        include: {
+                                            lessons: {
+                                                where: { status: "published" },
+                                                orderBy: { order: "asc" },
+                                                select: {
+                                                    id: true,
+                                                    title: true,
+                                                    slug: true,
+                                                    duration: true,
+                                                },
                                             },
                                         },
                                     },
                                 },
                             },
-                        },
-                        quiz: true,
-                        lessons: {
-                            where: { status: "published" },
-                            orderBy: { order: "asc" },
-                            select: {
-                                id: true,
-                                title: true,
-                                slug: true,
-                                duration: true,
+                            quiz: true,
+                            lessons: {
+                                where: { status: "published" },
+                                orderBy: { order: "asc" },
+                                select: {
+                                    id: true,
+                                    title: true,
+                                    slug: true,
+                                    duration: true,
+                                },
                             },
                         },
                     },
                 },
-            },
-        }),
-        prisma.userProgress.findMany({
-            where: { userId: user.id, isCompleted: true },
-            select: { lessonId: true },
-        }),
-    ]);
+            }),
+            prisma.userProgress.findMany({
+                where: { userId: user.id, isCompleted: true },
+                select: { lessonId: true },
+            }),
+            prisma.strategy.findMany({
+                where: { userId: user.id },
+                select: { id: true, name: true },
+            }),
+            prisma.journalEntry.groupBy({
+                by: ["strategy"],
+                where: { userId: user.id, strategy: { not: null } },
+                _count: { _all: true },
+            }),
+        ]);
 
     if (!lesson || lesson.status !== "published") return notFound();
 
@@ -125,22 +140,23 @@ export default async function DashboardLessonPage({
             })
         )?.role === "ADMIN";
 
-    // Server-side cross-level + intra-level sequential lock (unless Admin)
-    if (!isAdmin) {
-        if (lesson.module.level.order > 1) {
-            const priorLevelLessons = await prisma.lesson.findMany({
+    // Server-side parallel branch + intra-branch sequential lock (Reference Library & Admins bypass)
+    const levelOrder = lesson.module.level.order;
+    if (!isAdmin && levelOrder < LEGACY_LIBRARY_MIN_ORDER) {
+        if (levelOrder > 1) {
+            const rootLessons = await prisma.lesson.findMany({
                 where: {
                     status: "published",
                     module: {
-                        level: { order: { lt: lesson.module.level.order } },
+                        level: { order: 1 },
                     },
                 },
                 select: { id: true },
             });
-            const allPriorLevelsCompleted = priorLevelLessons.every((l) =>
+            const allRootCompleted = rootLessons.every((l) =>
                 completedSet.has(l.id)
             );
-            if (!allPriorLevelsCompleted) {
+            if (!allRootCompleted) {
                 redirect("/dashboard/academy?locked=1");
             }
         }
@@ -156,6 +172,21 @@ export default async function DashboardLessonPage({
         }
     }
 
+    const tradeCountsByStrategyName: Record<string, number> = {};
+    for (const group of strategyTradeGroups) {
+        if (group.strategy) {
+            tradeCountsByStrategyName[group.strategy] = group._count._all;
+        }
+    }
+    const treeLessonMeta = getTreeLessonMeta(lesson.slug);
+    const presetStatuses = treeLessonMeta
+        ? buildPresetMasteryStatuses(
+              treeLessonMeta.presetIds,
+              userStrategies,
+              tradeCountsByStrategyName
+          )
+        : [];
+
     return (
         <LessonClientView
             lesson={lesson}
@@ -167,6 +198,8 @@ export default async function DashboardLessonPage({
             isLastLessonInModule={isLastLessonInModule}
             isDashboard
             completedLessonIds={completedLessonIds}
+            treeLessonMeta={treeLessonMeta}
+            presetStatuses={presetStatuses}
         />
     );
 }

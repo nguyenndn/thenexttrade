@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { addXP, checkAndGrantBadge, XP_AWARDS } from "@/lib/gamification";
 import { getAuthUser } from "@/lib/auth-cache";
 import { recordEdgeEventOnce } from "@/lib/edge-awards";
+import { LEGACY_LIBRARY_MIN_ORDER } from "@/lib/academy/knowledge-tree";
 
 export async function POST(
     req: Request,
@@ -85,57 +86,63 @@ export async function POST(
 
             if (!isAdmin) {
                 const currentLevelOrder = lessonRow.module?.level?.order ?? 1;
-                const priorLevelsLessons =
-                    currentLevelOrder > 1 && prisma.lesson.findMany
-                        ? await prisma.lesson.findMany({
-                              where: {
-                                  status: "published",
-                                  module: {
-                                      level: {
-                                          order: {
-                                              lt: currentLevelOrder,
+                const isReferenceLibrary =
+                    currentLevelOrder >= LEGACY_LIBRARY_MIN_ORDER;
+
+                if (!isReferenceLibrary) {
+                    // Branches (orders 2..5) unlock in parallel once Root (order 1) is complete.
+                    const priorLevelsLessons =
+                        currentLevelOrder > 1 && prisma.lesson.findMany
+                            ? await prisma.lesson.findMany({
+                                  where: {
+                                      status: "published",
+                                      module: {
+                                          level: {
+                                              order: 1,
                                           },
                                       },
                                   },
-                              },
-                              select: { id: true },
-                          })
-                        : [];
+                                  select: { id: true },
+                              })
+                            : [];
 
-                const allLessonsInLevel =
-                    lessonRow.module.level.modules.flatMap((m) => m.lessons);
-                const lessonIndex = allLessonsInLevel.findIndex(
-                    (l) => l.id === id
-                );
-                const previousInLevelIds =
-                    lessonIndex > 0
-                        ? allLessonsInLevel
-                              .slice(0, lessonIndex)
-                              .map((l) => l.id)
-                        : [];
-
-                const requiredPriorIds = Array.from(
-                    new Set([
-                        ...priorLevelsLessons.map((l) => l.id),
-                        ...previousInLevelIds,
-                    ])
-                );
-
-                if (requiredPriorIds.length > 0) {
-                    const completedPrev = await prisma.userProgress.count({
-                        where: {
-                            userId,
-                            lessonId: { in: requiredPriorIds },
-                            isCompleted: true,
-                        },
-                    });
-                    if (completedPrev < requiredPriorIds.length) {
-                        return NextResponse.json(
-                            {
-                                error: "Complete all previous lessons and prior levels first",
-                            },
-                            { status: 403 }
+                    const allLessonsInLevel =
+                        lessonRow.module.level.modules.flatMap(
+                            (m) => m.lessons
                         );
+                    const lessonIndex = allLessonsInLevel.findIndex(
+                        (l) => l.id === id
+                    );
+                    const previousInLevelIds =
+                        lessonIndex > 0
+                            ? allLessonsInLevel
+                                  .slice(0, lessonIndex)
+                                  .map((l) => l.id)
+                            : [];
+
+                    const requiredPriorIds = Array.from(
+                        new Set([
+                            ...priorLevelsLessons.map((l) => l.id),
+                            ...previousInLevelIds,
+                        ])
+                    );
+
+                    if (requiredPriorIds.length > 0) {
+                        const completedPrev = await prisma.userProgress.count({
+                            where: {
+                                userId,
+                                lessonId: { in: requiredPriorIds },
+                                isCompleted: true,
+                            },
+                        });
+                        if (completedPrev < requiredPriorIds.length) {
+                            return NextResponse.json(
+                                {
+                                    error: "Complete all previous lessons and prior levels first",
+                                },
+                                { status: 403 }
+                            );
+                        }
                     }
                 }
             }

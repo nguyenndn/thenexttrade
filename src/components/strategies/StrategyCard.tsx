@@ -53,7 +53,18 @@ export function StrategyCard({
                                 className="w-3 h-3 rounded-full flex-shrink-0 mt-1"
                                 style={{ backgroundColor: strategy.color }}
                             />
-                            <h3 className="font-bold text-sm sm:text-[15px] text-gray-700 dark:text-white flex items-center gap-1.5 flex-wrap leading-snug">
+                            <h3
+                                role="button"
+                                tabIndex={0}
+                                onClick={onEdit}
+                                onKeyDown={(e) => {
+                                    if (e.key === "Enter" || e.key === " ") {
+                                        e.preventDefault();
+                                        onEdit();
+                                    }
+                                }}
+                                className="font-bold text-sm sm:text-[15px] text-gray-700 dark:text-white flex items-center gap-1.5 flex-wrap leading-snug cursor-pointer hover:text-amber-600 dark:hover:text-gold transition-colors focus:outline-none focus-visible:underline"
+                            >
                                 {strategy.name}
                                 {isGhost && (
                                     <span className="text-[10px] bg-gray-100 dark:bg-white/10 px-2 py-0.5 rounded-lg text-gray-600 font-medium">
