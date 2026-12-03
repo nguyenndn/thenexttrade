@@ -89,8 +89,9 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
 
         expect(container.querySelector(".lg\\:col-span-8")).toBeTruthy();
         expect(screen.getByText("Min Profit (R:R)")).toBeTruthy();
-        expect(screen.getByText("1 : 2.5")).toBeTruthy();
-        expect(screen.getByText(/or min 50 \/ 100 pips profit/)).toBeTruthy();
+        const minProfitP = screen.getByText(/\/ 50pips, 100pips/).parentElement!;
+        expect(minProfitP.textContent).toBe("1:2.5 / 50pips, 100pips");
+        expect(minProfitP.className).toContain("whitespace-nowrap");
         expect(screen.getByText("Best Session")).toBeTruthy();
         expect(screen.queryByText("Entry Trigger")).toBeNull();
         expect(screen.queryByText("Take-Profit Target")).toBeNull();
@@ -140,10 +141,24 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(container.textContent).toContain("LONG1:2.5");
         expect(screen.getByText("BUY SETUP")).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: /Trading Checklist \(6\)/i }));
+        const stepTabBtn = screen.getByRole("button", { name: /Step-by-Step Guide/i });
+        const checklistTabBtn = screen.getByRole("button", { name: /Trading Checklist \(6\)/i });
+        const resultsTabBtn = screen.getByRole("button", { name: /My Trade Results \(0\)/i });
+        expect(stepTabBtn.parentElement?.className).toContain("grid");
+        expect(stepTabBtn.parentElement?.className).toContain("grid-cols-2");
+        expect(stepTabBtn.parentElement?.className).toContain("sm:flex");
+        expect(stepTabBtn.className).toContain("col-span-2");
+        expect(stepTabBtn.className).toContain("sm:col-span-1");
+        expect(stepTabBtn.className).toContain("w-full");
+        expect(checklistTabBtn.className).toContain("w-full");
+        expect(checklistTabBtn.className).not.toContain("col-span-2");
+        expect(resultsTabBtn.className).toContain("w-full");
+        expect(resultsTabBtn.className).not.toContain("col-span-2");
+
+        fireEvent.click(checklistTabBtn);
         expect(screen.getByText("Trading Checklist (6 Rules)")).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: /Step-by-Step Guide/i }));
+        fireEvent.click(stepTabBtn);
         expect(container.textContent).toContain("LONG1:2.5");
         expect(screen.getByText("BUY SETUP")).toBeTruthy();
 
@@ -151,7 +166,7 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(container.textContent).toContain("SHORT1:2.5");
         expect(screen.getByText("SELL SETUP")).toBeTruthy();
 
-        fireEvent.click(screen.getByRole("button", { name: /My Trade Results \(0\)/i }));
+        fireEvent.click(resultsTabBtn);
         expect(screen.getByText("My Trade Results")).toBeTruthy();
         expect(screen.getByText("Sample Progress")).toBeTruthy();
 
@@ -169,9 +184,13 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
                 }}
             />
         );
-        expect(htmlScalp).toContain("or min 50 / 100 pips profit");
+        expect(htmlScalp).toContain("/ 50pips, 100pips");
         expect(htmlScalp).not.toContain("font-mono");
         expect(htmlScalp).not.toContain("/dashboard/academy");
+        expect(htmlScalp).not.toContain(">My Strategies<");
+        expect(htmlScalp).toContain(">Cloned<");
+        expect(htmlScalp).not.toContain("Clone Copy");
+        expect(htmlScalp).toContain("h-8 px-2.5 py-0");
     });
 
     it("shows empty state when 0 trades on ict-silver-bullet, omits scroll when < 6 trades, and enables 5-row vertical scroll when >= 6 real trades", () => {

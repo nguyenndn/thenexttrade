@@ -128,7 +128,11 @@ export function getPresetMinProfitPips(preset: PlaybookPreset): number {
     return preset.style === "Scalp" ? 50 : 100;
 }
 
-export const PRESET_MIN_PROFIT_PIPS_SUFFIX = "or min 50 / 100 pips profit";
+export const PRESET_MIN_PROFIT_PIPS_SUFFIX = "50pips, 100pips";
+
+export function formatPresetMinRr(rr: number): string {
+    return `1:${Number.isInteger(rr) ? rr : rr.toFixed(1)}`;
+}
 
 /** Temporarily false while Academy is unpublished; flip to true when Academy launches publicly. */
 export const SHOW_STRATEGY_ACADEMY_LINKS: boolean = false;

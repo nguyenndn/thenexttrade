@@ -12,6 +12,7 @@ import {
 import { PlaybookSchematicSvg } from "./PlaybookSchematicSvg";
 import {
     PRESET_MIN_PROFIT_PIPS_SUFFIX,
+    formatPresetMinRr,
     type PlaybookPreset,
 } from "@/lib/strategies/playbook-presets";
 
@@ -123,14 +124,14 @@ export function PlaybookTemplatePreviewModal({
                                 {preset.pairs.join(", ")}
                             </p>
                         </div>
-                        <div className="p-3">
+                        <div className="p-2.5 sm:p-3">
                             <p className="text-[10px] font-bold uppercase text-gray-400">
                                 Min Profit (R:R)
                             </p>
-                            <p className="text-xs font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 leading-snug">
-                                {`1 : ${preset.riskRewardMin.toFixed(1)}`}
+                            <p className="text-[11px] sm:text-xs font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 whitespace-nowrap truncate">
+                                {formatPresetMinRr(preset.riskRewardMin)}
                                 <span className="font-semibold text-gray-600 dark:text-gray-300">
-                                    {` · ${PRESET_MIN_PROFIT_PIPS_SUFFIX}`}
+                                    {` / ${PRESET_MIN_PROFIT_PIPS_SUFFIX}`}
                                 </span>
                             </p>
                         </div>
@@ -194,7 +195,7 @@ export function PlaybookTemplatePreviewModal({
                         ) : isAlreadyCloned ? (
                             <>
                                 <Check size={15} className="text-emerald-500" />
-                                <span>Added — Clone Copy</span>
+                                <span>Cloned</span>
                             </>
                         ) : (
                             <>

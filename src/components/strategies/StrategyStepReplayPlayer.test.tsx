@@ -23,9 +23,14 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
         const { container, rerender } = render(<StrategyStepReplayPlayer type="choch-retest" />);
         expect(container.textContent).toContain("SHORT1:2.5");
         expect(screen.getByText("42/42")).toBeTruthy();
-        expect(screen.getByText("+120 PIPS · TP HIT")).toBeTruthy();
+        expect(screen.queryByText(/PIPS · TP HIT/i)).toBeNull();
+        expect(screen.getByText("1:2.5 Target Reached (+120 Pips)")).toBeTruthy();
         expect(screen.getByText("LH Open")).toBeTruthy();
         expect(screen.getByText("ENTRY")).toBeTruthy();
+        const replayBtn = screen.getByRole("button", { name: "Replay Setup" });
+        expect(replayBtn.querySelector("span")?.className).toContain("hidden sm:inline");
+        expect(screen.queryByRole("button", { name: "Toggle playback speed" })).toBeNull();
+        expect(screen.queryByText("1x")).toBeNull();
         const candleRects = container.querySelectorAll('[data-candle-layer="true"] rect');
         expect(candleRects.length).toBe(42);
         candleRects.forEach((rect) => {
@@ -38,15 +43,17 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
         expect(screen.queryByText("LH Open")).toBeNull();
         expect(screen.queryByText("ENTRY")).toBeNull();
 
-        fireEvent.click(screen.getByRole("button", { name: "4. LH Open Entry" }));
+        fireEvent.click(screen.getByRole("button", { name: "LH Open Entry" }));
         expect(screen.getByText("35/42")).toBeTruthy();
         expect(screen.getByText("LH Open")).toBeTruthy();
         expect(screen.getByText("ENTRY")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Toggle playback speed" })).toBeNull();
+        expect(screen.queryByText("1x")).toBeNull();
 
         rerender(<StrategyStepReplayPlayer type="choch-retest" mirrored={true} />);
         expect(container.textContent).toContain("LONG1:2.5");
-        expect(screen.getByRole("button", { name: "1. LL Low" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "4. HL Open Level" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "LL Low" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "HL Open Level" })).toBeTruthy();
         expect(container.innerHTML).not.toContain("font-mono");
     });
 
@@ -69,6 +76,7 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
                 expect(milestones[4].barIdx).toBe(scene.candles.length - 1);
 
                 for (const m of milestones) {
+                    expect(m.shortLabel).not.toMatch(/^\d+\./);
                     expect(resolveStrategyReplayBanner(type, scene, m.barIdx, mirrored).stepNumber).toBe(m.stepNumber);
                 }
                 const text = JSON.stringify(milestones).toLowerCase();
@@ -82,7 +90,8 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
         const samples: PlaybookSchematicType[] = ["three-tier", "msnr-qml", "bb-snr-touch", "fib-ote", "silver-bullet", "htf-storyline-ltf-rejection"];
         for (const type of samples) {
             const { container, unmount } = render(<StrategyStepReplayPlayer type={type} />);
-            expect(container.textContent).toContain("PIPS · TP HIT");
+            expect(container.textContent).not.toContain("PIPS · TP HIT");
+            expect(container.textContent).toContain("Step 5/5");
             expect(container.innerHTML).not.toContain("font-mono");
             fireEvent.click(screen.getByRole("button", { name: "Replay Setup" }));
             expect(screen.getByText(`1/${SCHEMATIC_SCENES[type].candles.length}`)).toBeTruthy();

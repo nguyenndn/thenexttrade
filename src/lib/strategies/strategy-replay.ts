@@ -79,7 +79,7 @@ export function getStrategyReplayMilestones(
             barIdx: step.barIdx,
             pauseMs: step.pauseMs,
             activeFromBar: step.activeFromBar,
-            shortLabel: formatMilestoneTokens(copy.shortLabel, tokens),
+            shortLabel: formatMilestoneTokens(copy.shortLabel, tokens).replace(/^\d+\.\s*/, ""),
             title: formatMilestoneTokens(copy.title, tokens),
             caption: formatMilestoneTokens(copy.caption, tokens),
         };

@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo } from "react";
-import { CheckCircle2 } from "lucide-react";
 import {
     AXIS_X, PLOT_LEFT, PLOT_RIGHT, PriceAxisGutter, SvgChartLabel,
     TONE_PALETTE, TV_BEAR, TV_BULL, VIEW_H, VIEW_W, idxToX, priceToY,
@@ -10,8 +9,7 @@ import { computeSchematicLayout } from "./schematic-layout";
 import { formatAxisPrice } from "./schematic-candle-builder";
 import type { SchematicScene } from "./schematic-scenes";
 import type { PlaybookSchematicType } from "@/lib/strategies/playbook-presets";
-import { computeReplayLivePips, getReplayCanvasState } from "@/lib/strategies/strategy-replay";
-import { cn } from "@/lib/utils";
+import { getReplayCanvasState } from "@/lib/strategies/strategy-replay";
 
 interface SchematicReplayCanvasProps {
     type: PlaybookSchematicType;
@@ -27,7 +25,6 @@ export function SchematicReplayCanvas({ type, scene, currentBar, accentColor }: 
     const count = scene.candles.length;
     const clampedBar = Math.max(0, Math.min(currentBar, count - 1));
     const layout = useMemo(() => computeSchematicLayout(scene, accentColor), [scene, accentColor]);
-    const livePips = useMemo(() => computeReplayLivePips(scene, clampedBar), [scene, clampedBar]);
     const canvas = useMemo(
         () => getReplayCanvasState(type, scene, clampedBar, layout.labels),
         [type, scene, clampedBar, layout.labels]
@@ -50,18 +47,6 @@ export function SchematicReplayCanvas({ type, scene, currentBar, accentColor }: 
 
     return (
         <div className="relative w-full aspect-[560/246] bg-[var(--tv-canvas)]">
-            {livePips.triggered && (
-                <div className={cn(
-                    "absolute top-2.5 left-3 z-10 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold tracking-tight tabular-nums shadow-sm",
-                    livePips.tpHit ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                        : livePips.pips >= 0 ? "border-emerald-500/30 bg-white/90 dark:bg-[#1E222D]/90 text-emerald-600 dark:text-emerald-400"
-                            : "border-rose-500/30 bg-white/90 dark:bg-[#1E222D]/90 text-rose-600 dark:text-rose-400"
-                )}>
-                    {livePips.tpHit && <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />}
-                    <span>{livePips.tpHit ? `+${livePips.targetPips} PIPS · TP HIT` : `${livePips.pips >= 0 ? "+" : ""}${livePips.pips} PIPS`}</span>
-                </div>
-            )}
-
             <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-full block" role="img" aria-label={`${scene.symbol} ${scene.timeframe} animated chart replay`}>
                 <rect x={0} y={0} width={AXIS_X} height={VIEW_H} fill="var(--tv-canvas)" />
                 {H_GRID.map((pct) => (

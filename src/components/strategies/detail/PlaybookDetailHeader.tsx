@@ -62,32 +62,30 @@ export function PlaybookDetailHeader({
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link href="/dashboard/strategies?tab=templates" className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg gap-1.5 text-xs font-bold" })}>
-                    <ArrowLeft size={14} /><span>Back to Gallery</span>
+            <div className="flex items-center justify-between gap-2">
+                <Link href="/dashboard/strategies?tab=templates" aria-label="Back to Gallery" className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg h-8 px-2.5 py-0 gap-1.5 text-xs font-bold shrink-0" })}>
+                    <ArrowLeft size={14} /><span className="hidden sm:inline">Back to Gallery</span><span className="sm:hidden">Gallery</span>
                 </Link>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     {prevPreset && (
-                        <Link href={`/dashboard/strategies/templates/${prevPreset.id}`} aria-label={`Previous strategy: ${prevPreset.name}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg gap-1 text-xs font-bold px-2.5" })}>
+                        <Link href={`/dashboard/strategies/templates/${prevPreset.id}`} aria-label={`Previous strategy: ${prevPreset.name}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg h-8 w-8 p-0 sm:w-auto sm:px-2.5 gap-1 text-xs font-bold" })}>
                             <ChevronLeft size={14} /><span className="hidden sm:inline">Prev</span>
                         </Link>
                     )}
                     {nextPreset && (
-                        <Link href={`/dashboard/strategies/templates/${nextPreset.id}`} aria-label={`Next strategy: ${nextPreset.name}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg gap-1 text-xs font-bold px-2.5" })}>
+                        <Link href={`/dashboard/strategies/templates/${nextPreset.id}`} aria-label={`Next strategy: ${nextPreset.name}`} className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg h-8 w-8 p-0 sm:w-auto sm:px-2.5 gap-1 text-xs font-bold" })}>
                             <span className="hidden sm:inline">Next</span><ChevronRight size={14} />
                         </Link>
                     )}
-                    {hasCloned && (
-                        <Link href="/dashboard/strategies" className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-lg text-xs font-bold" })}>My Strategies</Link>
-                    )}
-                    <Button type="button" size="sm" variant={hasCloned ? "outline" : "gold"} isLoading={isCloning} onClick={handleClone} className="rounded-lg gap-1.5 text-xs font-bold">
+                    <Button type="button" size="sm" variant={hasCloned ? "outline" : "gold"} isLoading={isCloning} onClick={handleClone} className="rounded-lg h-8 px-2.5 py-0 gap-1.5 text-xs font-bold shrink-0">
                         {hasCloned ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
-                        <span>{isCloning ? "Cloning Strategy..." : hasCloned ? "Added — Clone Copy" : "Clone to My Strategies"}</span>
+                        <span className="sm:hidden">{isCloning ? "Cloning..." : hasCloned ? "Cloned" : "Clone"}</span>
+                        <span className="hidden sm:inline">{isCloning ? "Cloning Strategy..." : hasCloned ? "Cloned" : "Clone to My Strategies"}</span>
                     </Button>
                 </div>
             </div>
 
-            <section className="rounded-xl border border-dashboard bg-white dark:bg-[#1E2028] p-4 sm:p-6 shadow-sm space-y-5">
+            <section className="rounded-xl border border-dashboard bg-white dark:bg-[#1E2028] p-3 sm:p-6 shadow-sm space-y-4 sm:space-y-5">
                 <div className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: preset.color }} />
@@ -114,15 +112,15 @@ export function PlaybookDetailHeader({
                             </div>
                             <p className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100 mt-0.5 tabular-nums">{preset.formula}</p>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">Chart Example</span>
-                            <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-gray-100 dark:bg-[#151925] border border-dashboard">
+                            <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 w-full sm:w-auto p-1 rounded-lg bg-gray-100 dark:bg-[#151925] border border-dashboard">
                                 {(["LONG", "SHORT"] as const).map((dir) => {
                                     const active = selectedDirection === dir;
                                     const tag = dir === primaryDirection ? "Primary" : "Opposite";
                                     const activeCls = dir === "LONG" ? "bg-[#089981] text-white hover:bg-[#089981]/90 hover:text-white" : "bg-[#F23645] text-white hover:bg-[#F23645]/90 hover:text-white";
                                     return (
-                                        <Button key={dir} type="button" size="sm" variant="ghost" aria-pressed={active} onClick={() => onSelectDirection(dir)} className={cn("h-auto px-2.5 py-1 rounded-lg text-[11px] font-bold gap-1", active && activeCls)}>
+                                        <Button key={dir} type="button" size="sm" variant="ghost" aria-pressed={active} onClick={() => onSelectDirection(dir)} className={cn("h-auto justify-center whitespace-nowrap px-2.5 py-1 rounded-lg text-[11px] font-bold gap-1", active && activeCls)}>
                                             <span>{dir === "LONG" ? "LONG (Buy)" : "SHORT (Sell)"}</span><span className="opacity-75 text-[10px] font-semibold">· {tag}</span>
                                         </Button>
                                     );

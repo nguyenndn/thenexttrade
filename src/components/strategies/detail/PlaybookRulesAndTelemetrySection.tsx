@@ -132,13 +132,13 @@ export function PlaybookPrevNextFooter({
                     <ChevronLeft size={16} className="text-gray-400 shrink-0" />
                     <div className="min-w-0"><p className="text-[10px] font-bold uppercase text-gray-400">Previous Strategy</p><p className="text-xs font-bold text-gray-900 dark:text-white truncate">{prevPreset.name}</p></div>
                 </Link>
-            ) : <div />}
+            ) : <div className="hidden sm:block" />}
             {nextPreset ? (
                 <Link href={`/dashboard/strategies/templates/${nextPreset.id}`} className="rounded-xl border border-dashboard bg-white dark:bg-[#1E2028] p-3.5 hover:border-amber-500/40 transition-colors flex items-center justify-end gap-2 text-right">
                     <div className="min-w-0"><p className="text-[10px] font-bold uppercase text-gray-400">Next Strategy</p><p className="text-xs font-bold text-gray-900 dark:text-white truncate">{nextPreset.name}</p></div>
                     <ChevronRight size={16} className="text-gray-400 shrink-0" />
                 </Link>
-            ) : <div />}
+            ) : <div className="hidden sm:block" />}
         </nav>
     );
 }

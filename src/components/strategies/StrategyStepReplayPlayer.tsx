@@ -30,7 +30,6 @@ export function StrategyStepReplayPlayer({ type = "choch-retest", accentColor = 
 
     const [currentBar, setCurrentBar] = useState(count - 1);
     const [isPlaying, setIsPlaying] = useState(false);
-    const [speed, setSpeed] = useState<1 | 2>(1);
 
     useEffect(() => {
         setIsPlaying(false);
@@ -44,16 +43,17 @@ export function StrategyStepReplayPlayer({ type = "choch-retest", accentColor = 
             return;
         }
         const hit = milestones.find((m) => m.barIdx === currentBar);
-        const delay = hit ? Math.round(hit.pauseMs / speed) : speed === 2 ? 140 : 280;
+        const delay = hit ? hit.pauseMs : 280;
         const timer = setTimeout(() => setCurrentBar((prev) => Math.min(count - 1, prev + 1)), delay);
         return () => clearTimeout(timer);
-    }, [isPlaying, currentBar, count, speed, milestones]);
+    }, [isPlaying, currentBar, count, milestones]);
 
     const activeBanner = useMemo(
         () => resolveStrategyReplayBanner(type, scene, currentBar, mirrored),
         [type, scene, currentBar, mirrored]
     );
     const isAtEnd = currentBar >= count - 1 && !isPlaying;
+    const primaryActionLabel = isAtEnd ? "Replay Setup" : isPlaying ? "Pause" : "Play";
 
     const handlePrimaryAction = () => {
         if (isAtEnd) {
@@ -87,9 +87,9 @@ export function StrategyStepReplayPlayer({ type = "choch-retest", accentColor = 
             <SchematicReplayCanvas type={type} scene={scene} currentBar={currentBar} accentColor={accentColor} />
 
             <div className="px-3 py-2.5 border-t border-[#E0E3EB] dark:border-[#2A2E39] bg-slate-50/70 dark:bg-[#161B26] space-y-2.5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-2">
+                <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <span className="inline-flex items-center rounded-md bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 tabular-nums">
                                 Step {activeBanner.stepNumber}/5
                             </span>
@@ -101,25 +101,22 @@ export function StrategyStepReplayPlayer({ type = "choch-retest", accentColor = 
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <Button type="button" size="sm" variant={isPlaying ? "outline" : "primary"} onClick={handlePrimaryAction} className="h-7 px-2.5 text-[11px] rounded-lg shrink-0">
+                    <Button type="button" size="sm" variant={isPlaying ? "outline" : "primary"} aria-label={primaryActionLabel} onClick={handlePrimaryAction} className="h-7 w-7 p-0 sm:w-auto sm:px-2.5 text-[11px] rounded-lg shrink-0">
                         {isAtEnd ? <RotateCcw className="w-3.5 h-3.5" /> : isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-                        <span>{isAtEnd ? "Replay Setup" : isPlaying ? "Pause" : "Play"}</span>
+                        <span className="hidden sm:inline">{primaryActionLabel}</span>
                     </Button>
                     <Button type="button" size="sm" variant="outline" aria-label="Previous candle" disabled={currentBar <= 0} onClick={() => jumpToBar(currentBar - 1)} className="h-7 w-7 p-0 rounded-lg shrink-0">
                         <ChevronLeft className="w-3.5 h-3.5" />
                     </Button>
-                    <input type="range" min={0} max={count - 1} value={currentBar} aria-label="Replay bar position" onChange={(e) => jumpToBar(Number(e.target.value))} className="flex-1 h-1.5 cursor-pointer accent-amber-500" />
+                    <input type="range" min={0} max={count - 1} value={currentBar} aria-label="Replay bar position" onChange={(e) => jumpToBar(Number(e.target.value))} className="flex-1 min-w-0 h-1.5 cursor-pointer accent-amber-500" />
                     <Button type="button" size="sm" variant="outline" aria-label="Next candle" disabled={currentBar >= count - 1} onClick={() => jumpToBar(currentBar + 1)} className="h-7 w-7 p-0 rounded-lg shrink-0">
                         <ChevronRight className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button type="button" size="sm" variant="outline" aria-label="Toggle playback speed" onClick={() => setSpeed((s) => (s === 1 ? 2 : 1))} className="h-7 px-2 text-[11px] font-bold rounded-lg tabular-nums shrink-0">
-                        {speed}x
                     </Button>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
                     {milestones.map((m) => (
-                        <Button key={m.id} type="button" size="sm" variant={activeBanner.stepNumber === m.stepNumber ? "primary" : "outline"} onClick={() => jumpToBar(m.barIdx)} className="h-6 px-2 text-[10px] font-semibold rounded-lg tabular-nums">
+                        <Button key={m.id} type="button" size="sm" variant={activeBanner.stepNumber === m.stepNumber ? "primary" : "outline"} onClick={() => jumpToBar(m.barIdx)} className="h-6 px-2 text-[10px] font-semibold rounded-lg tabular-nums whitespace-nowrap">
                             {m.shortLabel}
                         </Button>
                     ))}
