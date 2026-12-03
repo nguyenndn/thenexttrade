@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@prisma/client";
+import { requireAdminAuth } from "@/lib/auth-cache";
 
 export type AdminFunnelStage = {
     stage: string;
@@ -279,6 +280,7 @@ function resolveDateClause(filter: ActivationFunnelFilter): Prisma.DateTimeFilte
 export async function getAdminActivationImprovementFunnel(
     filter: ActivationFunnelFilter = 30
 ): Promise<AdminActivationFunnelReport> {
+    await requireAdminAuth();
     const dateClause = resolveDateClause(filter);
 
     // Cohort users signed up in the period
@@ -455,25 +457,41 @@ const JSON_FILTER_STAGES = new Set([
     "FIRST_INSIGHT_VIEWED",
 ]);
 
+const VALID_FUNNEL_STAGE_SET = new Set(
+    ACTIVATION_FUNNEL_STAGES.map((s) => s.stage)
+);
+
 export async function getAdminFunnelDrilldownUsers(
     stage: string,
     filter: ActivationFunnelFilter = 30,
     page: number = 1,
     limit: number = 20
 ): Promise<{ users: AdminFunnelDrilldownUser[]; total: number }> {
+    await requireAdminAuth();
+
+    if (!VALID_FUNNEL_STAGE_SET.has(stage)) {
+        return { users: [], total: 0 };
+    }
+
+    const safePage = Math.max(1, Math.floor(Number(page) || 1));
+    const safeLimit = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
     const baseWhere = { createdAt: resolveDateClause(filter) };
 
     // Prisma-resolvable stage: paginate at the DB level
     if (!JSON_FILTER_STAGES.has(stage)) {
+        const stageWhere = DRILLDOWN_PRISMA_WHERE[stage];
+        if (!stageWhere) {
+            return { users: [], total: 0 };
+        }
         const where = {
             ...baseWhere,
-            ...(DRILLDOWN_PRISMA_WHERE[stage] ?? {}),
+            ...stageWhere,
         };
         const users = (await prisma.user.findMany({
             where,
             select: COHORT_SELECT,
-            skip: (page - 1) * limit,
-            take: limit,
+            skip: (safePage - 1) * safeLimit,
+            take: safeLimit,
             orderBy: { createdAt: "desc" },
         })) as unknown as DrilldownUserRow[];
         const total = await prisma.user.count({ where });
@@ -487,6 +505,9 @@ export async function getAdminFunnelDrilldownUsers(
     })) as unknown as DrilldownUserRow[];
     const filtered = all.filter((u) => PREDICATES[stage](u));
     const total = filtered.length;
-    const users = filtered.slice((page - 1) * limit, page * limit);
+    const users = filtered.slice(
+        (safePage - 1) * safeLimit,
+        safePage * safeLimit
+    );
     return { users: mapDrilldownUsers(users), total };
 }

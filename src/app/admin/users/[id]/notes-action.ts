@@ -1,22 +1,14 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 
 export async function saveAdminNotes(userId: string, notes: string) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { success: false, error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN")
-        return { success: false, error: "Unauthorized" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { success: false, error: adminCheck.error };
+    }
 
     // user.settings is the shared store for onboarding state, milestones,
     // activation-reminder logs and notification preferences. Writing only

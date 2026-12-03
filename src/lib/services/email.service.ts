@@ -1,4 +1,13 @@
 import { createTransport, Transporter } from "nodemailer";
+import { escapeHtml } from "@/lib/sanitize";
+
+function sanitizeEmailHref(rawUrl: string): string {
+    const trimmed = String(rawUrl || "").trim();
+    if (!/^https?:\/\//i.test(trimmed) && !trimmed.startsWith("/")) {
+        return "https://thenexttrade.app";
+    }
+    return trimmed.replace(/["'<>\\\r\n]/g, "");
+}
 
 // ─── SMTP Transporter ────────────────────────────────────────────────────────
 
@@ -170,7 +179,7 @@ export function buildUnifiedEmailHtml(options: UnifiedEmailOptions): string {
             : appUrl.replace(/\/$/, "");
     const brainLogoUrl = `${assetBaseUrl}/images/logo_thenexttrade_brain.png`;
     const preheaderHtml = options.preheader
-        ? `<span style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">${options.preheader}</span>`
+        ? `<span style="display:none;font-size:1px;color:#ffffff;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;">${escapeHtml(options.preheader)}</span>`
         : "";
 
     return `<!DOCTYPE html>
@@ -182,7 +191,7 @@ export function buildUnifiedEmailHtml(options: UnifiedEmailOptions): string {
  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
  <meta name="color-scheme" content="light">
  <meta name="supported-color-schemes" content="light">
- <title>${options.subject}</title>
+ <title>${escapeHtml(options.subject)}</title>
  <!--[if mso]>
  <noscript>
   <xml>
@@ -301,7 +310,7 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
                   .map(
                       (s) =>
                           `<tr>
-                            <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#374151;">${s.name}</td>
+                            <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#374151;">${escapeHtml(s.name)}</td>
                             <td align="right" style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:700;color:${s.pnl >= 0 ? EMAIL_GOLD_COLORS.primaryGreen : EMAIL_GOLD_COLORS.dangerRed};">${s.pnl >= 0 ? "+" : ""}$${s.pnl.toFixed(0)}</td>
                           </tr>`
                   )
@@ -316,7 +325,7 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
                   .map(
                       (m) =>
                           `<tr>
-                            <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:500;color:#EF4444;">${m.name}</td>
+                            <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:500;color:#EF4444;">${escapeHtml(m.name)}</td>
                             <td align="right" style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:12px;color:#6B7280;font-weight:600;">${m.count}x</td>
                           </tr>`
                   )
@@ -326,7 +335,7 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
 
     const bodyHtml = `
   <!-- Greeting -->
-  <p style="font-size:15px;color:#374151;margin:0 0 16px">Hi ${data.userName}, here is your trading performance summary for <strong>${data.periodLabel}</strong>:</p>
+  <p style="font-size:15px;color:#374151;margin:0 0 16px">Hi ${escapeHtml(data.userName)}, here is your trading performance summary for <strong>${escapeHtml(data.periodLabel)}</strong>:</p>
 
   <!-- Big Hero Stat (Net PnL) -->
   <div style="background:#F9FAFB;border-radius:12px;padding:20px;text-align:center;margin-bottom:20px;border:1px solid #E5E7EB">
@@ -378,7 +387,7 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
 
   <!-- CTA (Gold Brand) -->
   <div style="text-align:center;margin:32px 0 16px">
-    <a href="${data.reportUrl}" style="${GOLD_CTA_BUTTON_STYLE}">View Full Report →</a>
+    <a href="${sanitizeEmailHref(data.reportUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">View Full Report →</a>
   </div>
   `;
 
@@ -403,7 +412,7 @@ export function buildNudgeEmailHtml(
   <div style="text-align:center; padding: 12px 0;">
     <h2 style="margin:0 0 12px;font-size:22px;font-weight:800;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">No Trades This ${typeLabel.charAt(0).toUpperCase() + typeLabel.slice(1)}</h2>
     <p style="font-size:15px;color:#374151;margin:0 0 24px;line-height:1.6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-      Hi ${userName}, you didn't log any trades this ${typeLabel}. 
+      Hi ${escapeHtml(userName)}, you didn't log any trades this ${typeLabel}. 
       Consistency is the foundation of trading success — even logging observations counts.
     </p>
     <p style="margin: 0; text-align: center;">
@@ -440,23 +449,23 @@ export function buildEALicenseEmailHtml(data: EALicenseEmailData): string {
   <div style="padding: 6px 0;">
     <div style="text-align: center; margin-bottom: 24px;">
       <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">Your EA Lifetime License is Active!</h2>
-      <p style="margin: 0; font-size: 14px; color: #6B7280;">Thank you for getting <strong>${data.eaName}</strong>.</p>
+      <p style="margin: 0; font-size: 14px; color: #6B7280;">Thank you for getting <strong>${escapeHtml(data.eaName)}</strong>.</p>
     </div>
 
     <p style="font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 20px;">
-      Hi ${data.userName}, your lifetime license has been generated and linked to your MT5 account. You can now download the expert advisor file and configure your algorithmic execution.
+      Hi ${escapeHtml(data.userName)}, your lifetime license has been generated and linked to your MT5 account. You can now download the expert advisor file and configure your algorithmic execution.
     </p>
 
     <!-- License Box (Matches Your 8-Digit Verification Code style from Verify Email) -->
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 24px 20px; margin: 20px 0; text-align: center;">
       <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 10px;">Lifetime License Key</div>
       <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 20px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 2px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 12px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block; word-break: break-all;">
-        ${data.licenseKey}
+        ${escapeHtml(data.licenseKey)}
       </div>
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 16px; font-size: 13px; color: #374151; border-top: 1px solid #E5E7EB; padding-top: 12px;">
         <tr>
-          <td align="left" style="padding-top: 12px; color: #6B7280;">Product: <strong style="color: #111827;">${data.eaName}</strong></td>
-          <td align="right" style="padding-top: 12px; color: #6B7280;">MT5 Account: <strong style="color: #111827;">${data.mt5Account}</strong></td>
+          <td align="left" style="padding-top: 12px; color: #6B7280;">Product: <strong style="color: #111827;">${escapeHtml(data.eaName)}</strong></td>
+          <td align="right" style="padding-top: 12px; color: #6B7280;">MT5 Account: <strong style="color: #111827;">${escapeHtml(data.mt5Account)}</strong></td>
         </tr>
       </table>
     </div>
@@ -473,10 +482,10 @@ export function buildEALicenseEmailHtml(data: EALicenseEmailData): string {
 
     <!-- CTAs -->
     <div style="text-align: center; margin: 24px 0 12px 0; font-size: 0;">
-      <a href="${data.downloadUrl}" style="${GOLD_CTA_BUTTON_STYLE} margin: 5px;">
+      <a href="${sanitizeEmailHref(data.downloadUrl)}" style="${GOLD_CTA_BUTTON_STYLE} margin: 5px;">
         Download EA (.ex5) →
       </a>
-      <a href="${data.guideUrl}" style="${GOLD_SECONDARY_BUTTON_STYLE} margin: 5px;">
+      <a href="${sanitizeEmailHref(data.guideUrl)}" style="${GOLD_SECONDARY_BUTTON_STYLE} margin: 5px;">
         Video Tutorial
       </a>
     </div>
@@ -509,25 +518,25 @@ export function buildEAUpdateEmailHtml(data: EAUpdateEmailData): string {
 
     const highlightsList = data.releaseHighlights
         .map(
-            (item) =>
-                `<li style="margin: 6px 0; color: #374151; font-size: 14px; line-height: 1.6;">${item}</li>`
-        )
-        .join("");
+        (item) =>
+            `<li style="margin: 6px 0; color: #374151; font-size: 14px; line-height: 1.6;">${escapeHtml(item)}</li>`
+    )
+    .join("");
 
     const bodyHtml = `
   <div style="padding: 6px 0;">
     <div style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">${data.eaName} ${data.version} Released!</h2>
+      <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">${escapeHtml(data.eaName)} ${escapeHtml(data.version)} Released!</h2>
       <p style="margin: 0; font-size: 14px; color: #6B7280;">Free upgrade available for all existing license holders.</p>
     </div>
 
     <p style="font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 16px;">
-      Hi ${data.userName}, we have just deployed a major update to <strong>${data.eaName}</strong>. This release brings key algorithmic performance improvements and enhanced risk guardrails.
+      Hi ${escapeHtml(data.userName)}, we have just deployed a major update to <strong>${escapeHtml(data.eaName)}</strong>. This release brings key algorithmic performance improvements and enhanced risk guardrails.
     </p>
 
     <!-- Highlights Card -->
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0;">
-      <div style="font-weight: 700; font-size: 14px; color: #111827; margin-bottom: 12px;">What's New in ${data.version}:</div>
+      <div style="font-weight: 700; font-size: 14px; color: #111827; margin-bottom: 12px;">What's New in ${escapeHtml(data.version)}:</div>
       <ul style="margin: 0; padding-left: 20px;">
         ${highlightsList}
       </ul>
@@ -538,10 +547,10 @@ export function buildEAUpdateEmailHtml(data: EAUpdateEmailData): string {
     </p>
 
     <div style="text-align: center; margin: 24px 0 12px 0; font-size: 0;">
-      <a href="${data.downloadUrl}" style="${GOLD_CTA_BUTTON_STYLE} margin: 5px;">
-        Download ${data.version} Update →
+      <a href="${sanitizeEmailHref(data.downloadUrl)}" style="${GOLD_CTA_BUTTON_STYLE} margin: 5px;">
+        Download ${escapeHtml(data.version)} Update →
       </a>
-      <a href="${data.changelogUrl}" style="${GOLD_SECONDARY_BUTTON_STYLE} margin: 5px;">
+      <a href="${sanitizeEmailHref(data.changelogUrl)}" style="${GOLD_SECONDARY_BUTTON_STYLE} margin: 5px;">
         Full Changelog
       </a>
     </div>
@@ -576,16 +585,16 @@ export function buildAcademyCertificateEmailHtml(
     const bodyHtml = `
   <div style="padding: 6px 0; text-align: center;">
     <h2 style="margin: 0 0 6px 0; font-size: 24px; font-weight: 800; color: #111827;">Congratulations, Graduate!</h2>
-    <p style="margin: 0 0 20px 0; font-size: 15px; color: #6B7280;">You have officially completed <strong>${data.pathwayName}</strong>.</p>
+    <p style="margin: 0 0 20px 0; font-size: 15px; color: #6B7280;">You have officially completed <strong>${escapeHtml(data.pathwayName)}</strong>.</p>
 
     <!-- Certificate Badge Box (Unified Light Card + Dashed Gold Credential Box) -->
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 24px 20px; margin: 24px 0; text-align: center;">
       <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 8px;">TheNextTrade Academy Certificate</div>
-      <div style="font-size: 20px; font-weight: 800; color: #111827; margin-bottom: 6px;">${data.userName}</div>
+      <div style="font-size: 20px; font-weight: 800; color: #111827; margin-bottom: 6px;">${escapeHtml(data.userName)}</div>
       <div style="font-size: 13px; color: #6B7280; margin-bottom: 16px;">Has successfully completed all 12 Levels of Core Curriculum & Discipline Mastery</div>
       
       <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 14px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 1px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 10px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block;">
-        ID: ${data.certificateId} · Issued: ${data.completionDate}
+        ID: ${escapeHtml(data.certificateId)} · Issued: ${escapeHtml(data.completionDate)}
       </div>
     </div>
 
@@ -594,7 +603,7 @@ export function buildAcademyCertificateEmailHtml(
     </p>
 
     <div style="text-align: center; margin: 28px 0 16px 0;">
-      <a href="${data.certificateUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.certificateUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         View Certificate & Badge →
       </a>
     </div>
@@ -628,19 +637,19 @@ export function buildMilestoneAchievementEmailHtml(
     const bodyHtml = `
   <div style="padding: 6px 0; text-align: center;">
     <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">New Milestone Unlocked!</h2>
-    <p style="margin: 0 0 20px 0; font-size: 15px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700;">${data.milestoneTitle}</p>
+    <p style="margin: 0 0 20px 0; font-size: 15px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700;">${escapeHtml(data.milestoneTitle)}</p>
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <div style="font-size: 14px; color: #374151; line-height: 1.6;">
-        Hi <strong>${data.userName}</strong>, consistency breeds mastery. You have earned the <strong>${data.badgeName}</strong> badge!
+        Hi <strong>${escapeHtml(data.userName)}</strong>, consistency breeds mastery. You have earned the <strong>${escapeHtml(data.badgeName)}</strong> badge!
       </div>
       <div style="background: #FFFFFF; border: 1px dashed #D1D5DB; border-radius: 8px; padding: 12px; margin-top: 14px; font-size: 13px; color: #374151;">
-        📊 <strong>Milestone Snapshot:</strong> ${data.statsSummary}
+        📊 <strong>Milestone Snapshot:</strong> ${escapeHtml(data.statsSummary)}
       </div>
     </div>
 
     <div style="text-align: center; margin: 28px 0 16px 0;">
-      <a href="${data.showcaseUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.showcaseUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         View Trophy Showcase →
       </a>
     </div>
@@ -675,13 +684,13 @@ export function buildSignupOtpEmailHtml(data: AuthOtpEmailData): string {
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 24px 20px; margin: 20px 0;">
       <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 10px;">Your 8-Digit Verification Code</div>
       <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 28px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 4px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 10px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block;">
-        ${data.otpCode}
+        ${escapeHtml(data.otpCode)}
       </div>
       <p style="margin: 14px 0 0 0; font-size: 12px; color: #6B7280;">This code will expire in <strong>10 minutes</strong>. Do not share it with anyone.</p>
     </div>
 
     <div style="text-align: center; margin: 28px 0 16px 0;">
-      <a href="${data.confirmUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.confirmUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         Confirm Email Address →
       </a>
     </div>
@@ -708,13 +717,13 @@ export function buildResendOtpEmailHtml(data: AuthOtpEmailData): string {
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 24px 20px; margin: 20px 0;">
       <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 10px;">New 8-Digit Code</div>
       <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 28px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 4px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 10px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block;">
-        ${data.otpCode}
+        ${escapeHtml(data.otpCode)}
       </div>
       <p style="margin: 14px 0 0 0; font-size: 12px; color: #6B7280;">This code replaces any previous codes and expires in <strong>10 minutes</strong>.</p>
     </div>
 
     <div style="text-align: center; margin: 28px 0 16px 0;">
-      <a href="${data.confirmUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.confirmUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         Verify & Sign In →
       </a>
     </div>
@@ -745,12 +754,12 @@ export function buildMagicLinkEmailHtml(data: MagicLinkEmailData): string {
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0;">
-        Hi <strong>${data.userName}</strong>, we received a request to log in to your TheNextTrade account without a password.
+        Hi <strong>${escapeHtml(data.userName)}</strong>, we received a request to log in to your TheNextTrade account without a password.
       </p>
     </div>
 
     <div style="text-align: center; margin: 28px 0 20px 0;">
-      <a href="${data.magicLinkUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.magicLinkUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         Log In to TheNextTrade →
       </a>
     </div>
@@ -787,12 +796,12 @@ export function buildForgotPasswordEmailHtml(
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0;">
-        Hi <strong>${data.userName}</strong>, click the button below to set a new password for your TheNextTrade account.
+        Hi <strong>${escapeHtml(data.userName)}</strong>, click the button below to set a new password for your TheNextTrade account.
       </p>
     </div>
 
     <div style="text-align: center; margin: 28px 0 20px 0;">
-      <a href="${data.resetUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.resetUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         Set New Password →
       </a>
     </div>
@@ -830,15 +839,15 @@ export function buildAdminResetPasswordEmailHtml(
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0 0 10px 0;">
-        Hi <strong>${data.userName}</strong>,
+        Hi <strong>${escapeHtml(data.userName)}</strong>,
       </p>
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0;">
-        Administrator <strong>${data.adminName}</strong> has generated a temporary password recovery link for your account. Click below to choose a new secure password.
+        Administrator <strong>${escapeHtml(data.adminName)}</strong> has generated a temporary password recovery link for your account. Click below to choose a new secure password.
       </p>
     </div>
 
     <div style="text-align: center; margin: 28px 0 20px 0;">
-      <a href="${data.resetUrl}" style="${GOLD_CTA_BUTTON_STYLE}">
+      <a href="${sanitizeEmailHref(data.resetUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
         Choose New Password →
       </a>
     </div>
@@ -867,27 +876,18 @@ export interface ContactReplyEmailData {
     originalMessage: string;
 }
 
-function escapeEmailHtml(raw: string): string {
-    return raw
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-}
-
 export function buildContactReplyEmailHtml(
     data: ContactReplyEmailData
 ): string {
     const appUrl =
         process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app";
-    const safeName = escapeEmailHtml(data.recipientName.trim() || "Trader");
-    const safeReplyHtml = escapeEmailHtml(data.replyBody.trim()).replace(
+    const safeName = escapeHtml(data.recipientName.trim() || "Trader");
+    const safeReplyHtml = escapeHtml(data.replyBody.trim()).replace(
         /\r?\n/g,
         "<br />"
     );
-    const safeOrigSubject = escapeEmailHtml(data.originalSubject.trim());
-    const safeOrigMessageHtml = escapeEmailHtml(
+    const safeOrigSubject = escapeHtml(data.originalSubject.trim());
+    const safeOrigMessageHtml = escapeHtml(
         data.originalMessage.trim()
     ).replace(/\r?\n/g, "<br />");
 

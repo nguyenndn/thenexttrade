@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { getClientIpFromHeaders } from "@/lib/security/client-ip";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
 import {
     parseUserAgent,
     generateSessionId,
@@ -39,6 +40,7 @@ interface RateLimitEntry {
     windowStart: number;
 }
 
+const MAX_TRACKED_KEYS = 10_000;
 const rateLimitMap = new Map<string, RateLimitEntry>();
 
 // =============================================================================
@@ -83,6 +85,18 @@ async function syncBlockedIPs(baseUrl: string): Promise<void> {
 const pageviewDedupeMap = new Map<string, number>();
 const PAGEVIEW_DEDUPE_TTL_MS = 5_000;
 
+function setBoundedMapEntry<K, V>(map: Map<K, V>, key: K, value: V): void {
+    if (map.has(key)) {
+        map.delete(key);
+    } else if (map.size >= MAX_TRACKED_KEYS) {
+        const oldestKey = map.keys().next().value;
+        if (oldestKey !== undefined) {
+            map.delete(oldestKey);
+        }
+    }
+    map.set(key, value);
+}
+
 function shouldDedupePageview(sessionId: string, pathname: string): boolean {
     const now = Date.now();
     const key = `${sessionId}:${pathname}`;
@@ -92,7 +106,7 @@ function shouldDedupePageview(sessionId: string, pathname: string): boolean {
         return true; // duplicate — skip tracking
     }
 
-    pageviewDedupeMap.set(key, now);
+    setBoundedMapEntry(pageviewDedupeMap, key, now);
     return false;
 }
 
@@ -125,7 +139,7 @@ function checkRateLimit(
     const entry = rateLimitMap.get(key);
 
     if (!entry || now - entry.windowStart > config.windowMs) {
-        rateLimitMap.set(key, { count: 1, windowStart: now });
+        setBoundedMapEntry(rateLimitMap, key, { count: 1, windowStart: now });
         return { allowed: true, remaining: config.max - 1 };
     }
 
@@ -271,12 +285,15 @@ function isCronRoute(pathname: string): boolean {
 function validateCronSecret(request: NextRequest): boolean {
     const cronSecret = process.env.CRON_SECRET;
     if (!cronSecret) {
-        // Fail closed in production if secret is not configured
-        return process.env.NODE_ENV !== "production";
+        // Fail closed except in explicit local development or automated tests
+        return (
+            process.env.NODE_ENV === "development" ||
+            process.env.NODE_ENV === "test"
+        );
     }
 
     const authHeader = request.headers.get("authorization");
-    return authHeader === `Bearer ${cronSecret}`;
+    return safeCompareSecret(authHeader, `Bearer ${cronSecret}`);
 }
 
 // =============================================================================
@@ -507,13 +524,11 @@ export async function proxy(request: NextRequest) {
 export const config = {
     matcher: [
         /*
-         * Match all request paths except:
-         * - _next/static (static files)
-         * - _next/image (image optimization)
-         * - favicon.ico
-         * - Static assets (svg, png, jpg, etc.)
-         * - robots.txt, sitemap.xml, feed.xml
+         * Match all request paths except known static asset prefixes and root
+         * metadata files. NEVER use a broad suffix wildcard like `.*\.(txt|xml|png)$`
+         * because App Router dynamic segments ([slug], [id]) match those paths
+         * and would skip proxy header signing, MFA, IP block, and rate limits.
          */
-        "/((?!_next/static|_next/image|api/build-id|favicon.ico|images/|uploads/|robots\\.txt|sitemap\\.xml|feed\\.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml)$).*)",
+        "/((?!_next/static|_next/image|api/build-id|favicon\\.ico|icons/|images/|uploads/|downloads/|Include/|robots\\.txt|sitemap\\.xml|feed\\.xml|manifest\\.json|site\\.webmanifest|sw\\.js|(?:android-chrome-|apple-touch-icon|favicon-|logo_shuriken|og-image)[^/]*\\.(?:png|jpg|ico)$).*)",
     ],
 };

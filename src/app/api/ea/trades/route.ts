@@ -20,6 +20,7 @@ import { recordEaProductTelemetry } from "@/lib/ea/telemetry.server";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { isLiveTradingPayload } from "@/lib/trading-account-classification";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 import zlib from "zlib";
 
 const limiter = rateLimit({
@@ -51,17 +52,32 @@ function isPayloadTooLargeError(err: unknown): boolean {
 
 export async function POST(request: NextRequest) {
     try {
-        // Rate limit by raw key
+        // Rate limit by sync key or client IP BEFORE decompressing or reading body
         const rawKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key") ||
             "";
+        const rateLimitToken =
+            rawKey || `ip:${getClientIpFromHeaders(request.headers, "anon")}`;
         try {
-            await limiter.check(30, rawKey); // 30 requests per minute per key
+            await limiter.check(30, rateLimitToken); // 30 requests per minute per key/IP
         } catch {
             return NextResponse.json(
                 { error: "Rate limit exceeded" },
                 { status: 429 }
+            );
+        }
+
+        const contentLengthHeader = Number(
+            request.headers.get("content-length") || "0"
+        );
+        if (
+            Number.isFinite(contentLengthHeader) &&
+            contentLengthHeader > MAX_COMPRESSED_BYTES
+        ) {
+            return NextResponse.json(
+                { error: "Payload exceeds 5MB limit" },
+                { status: 413 }
             );
         }
 
@@ -652,6 +668,10 @@ export async function POST(request: NextRequest) {
                         : {}),
                     ...(safeEquity !== undefined && Number.isFinite(safeEquity)
                         ? { equity: safeEquity }
+                        : {}),
+                    ...(resolvedAccountType === "DEMO" &&
+                    account.accountType !== "DEMO"
+                        ? { accountType: "DEMO" }
                         : {}),
                 },
             });

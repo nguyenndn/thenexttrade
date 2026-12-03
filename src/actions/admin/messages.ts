@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import {
     sendEmailWithDetails,
@@ -58,18 +58,7 @@ const replyMessageSchema = z.object({
 });
 
 async function requireAdmin() {
-    const user = await getAuthUser();
-    if (!user) throw new Error("Unauthorized");
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    if (!profile || profile.role !== "ADMIN") {
-        throw new Error("Forbidden: Admin access required");
-    }
-    return user;
+    return requireAdminAuth();
 }
 
 function getErrorMessage(error: unknown, fallback: string): string {

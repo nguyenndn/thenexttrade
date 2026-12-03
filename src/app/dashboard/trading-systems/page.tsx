@@ -6,6 +6,7 @@ import { AccountStatus } from "@prisma/client";
 import { TradingSystemsClient } from "@/components/dashboard/trading-systems/TradingSystemsClient";
 import { getMyVipRequest, getVipLink } from "@/actions/vip-request";
 import { ensureTradingAccountLicenseKey } from "@/lib/ea/github-license-sync.server";
+import { redactEaProductPaths } from "@/lib/ea/user-license-access.server";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { maskSyncApiKey } from "@/lib/utils/api-key";
 import type {
@@ -251,7 +252,7 @@ export default async function TradingSystemsPage() {
                 licenses={licenses}
                 accountLicenses={accountLicenses}
                 userTradingAccounts={userTradingAccounts}
-                products={products}
+                products={products.map(redactEaProductPaths)}
                 hasApprovedLicense={hasApprovedLicense}
                 hasAccount={tradingAccounts.length > 0}
                 hasDownloaded={downloadCount > 0}

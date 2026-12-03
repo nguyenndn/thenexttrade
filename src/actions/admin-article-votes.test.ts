@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { getArticleVoteAudit, purgeArticleVotesAction } from "./admin-article-votes";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -22,7 +22,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 vi.mock("@/lib/auth-cache", () => ({
-    getAuthUser: vi.fn(),
+    verifyAdminSession: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -36,7 +36,11 @@ describe("admin-article-votes server actions", () => {
 
     describe("getArticleVoteAudit", () => {
         it("returns unauthorized if user is not authenticated", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue(null);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: false,
+                status: 401,
+                error: "Unauthorized",
+            });
 
             const result = await getArticleVoteAudit();
             expect(result.success).toBe(false);
@@ -44,8 +48,11 @@ describe("admin-article-votes server actions", () => {
         });
 
         it("returns forbidden if user role is not ADMIN", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({ id: "user-123" } as any);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "USER" } as any);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: false,
+                status: 403,
+                error: "Forbidden: Admin access required",
+            });
 
             const result = await getArticleVoteAudit();
             expect(result.success).toBe(false);
@@ -53,8 +60,10 @@ describe("admin-article-votes server actions", () => {
         });
 
         it("returns audited articles and calculated totals for admin", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({ id: "admin-1" } as any);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "ADMIN" } as any);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: true,
+                id: "admin-1",
+            });
 
             const mockArticles = [
                 {
@@ -99,7 +108,11 @@ describe("admin-article-votes server actions", () => {
 
     describe("purgeArticleVotesAction", () => {
         it("blocks unauthorized callers", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue(null);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: false,
+                status: 401,
+                error: "Unauthorized",
+            });
 
             const result = await purgeArticleVotesAction({ articleId: "art-1" });
             expect(result.success).toBe(false);
@@ -107,8 +120,10 @@ describe("admin-article-votes server actions", () => {
         });
 
         it("purges all votes for an article and writes AuditLog", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({ id: "admin-1" } as any);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "ADMIN" } as any);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: true,
+                id: "admin-1",
+            });
             vi.mocked(prisma.articleVote.deleteMany).mockResolvedValue({ count: 5 } as any);
             vi.mocked(prisma.auditLog.create).mockResolvedValue({ id: "audit-1" } as any);
 
@@ -135,8 +150,10 @@ describe("admin-article-votes server actions", () => {
         });
 
         it("purges a single vote by voteId", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({ id: "admin-1" } as any);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "ADMIN" } as any);
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: true,
+                id: "admin-1",
+            });
             vi.mocked(prisma.articleVote.delete).mockResolvedValue({ id: "vote-1" } as any);
             vi.mocked(prisma.auditLog.create).mockResolvedValue({ id: "audit-2" } as any);
 

@@ -10,8 +10,21 @@ function getUnsubscribeSigningKey(): Buffer {
         process.env.ENCRYPTION_SECRET ||
         process.env.NEXTAUTH_SECRET ||
         process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        process.env.CRON_SECRET ||
-        "thenexttrade-marketing-unsubscribe-hmac-v1";
+        process.env.CRON_SECRET;
+
+    if (!rawSecret) {
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(
+                "[Unsubscribe] Missing HMAC signing secret in production."
+            );
+        }
+        return crypto
+            .createHash("sha256")
+            .update(
+                "email-marketing-unsubscribe:v1:thenexttrade-marketing-unsubscribe-hmac-v1"
+            )
+            .digest();
+    }
 
     return crypto
         .createHash("sha256")

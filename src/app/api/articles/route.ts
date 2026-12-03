@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cache } from "@/lib/cache";
 import { absoluteUrl } from "@/lib/url";
 import { notifyIndexNow } from "@/lib/seo/indexnow";
+import { requireAdmin, verifyMfaSatisfied } from "@/lib/api-auth";
 
 // DTO Schema
 const articleSchema = z.object({
@@ -35,17 +36,19 @@ export async function GET(request: Request) {
     // Public callers must never receive drafts/PENDING/ARCHIVED content. Only
     // an authenticated ADMIN may pass an explicit status filter (for admin
     // tooling); everyone else is forced to published-only regardless of input.
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
     let isAdmin = false;
-    if (user) {
-        const profile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-        isAdmin = profile?.role === "ADMIN";
+    if (status && status !== "PUBLISHED") {
+        const supabase = await createClient();
+        const {
+            data: { user },
+        } = await supabase.auth.getUser();
+        if (user && (await verifyMfaSatisfied(supabase))) {
+            const profile = await prisma.profile.findUnique({
+                where: { userId: user.id },
+                select: { role: true },
+            });
+            isAdmin = profile?.role === "ADMIN";
+        }
     }
 
     const skip = (page - 1) * limit;
@@ -114,26 +117,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    if (profile?.role !== "ADMIN") {
-        return NextResponse.json(
-            { error: "Forbidden: Admin access required" },
-            { status: 403 }
-        );
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
+    const { user } = auth;
 
     try {
         const body = await request.json();

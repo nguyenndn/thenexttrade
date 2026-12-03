@@ -11,6 +11,7 @@ import {
     normalizeLotSize,
 } from "@/lib/utils/cent-account";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
 
 interface DealPayload {
     ticket: number | string;
@@ -47,11 +48,11 @@ export async function POST(request: NextRequest) {
 
         const authHeader =
             request.headers.get("x-worker-key") ||
-            request.headers.get("authorization");
+            request.headers.get("authorization") ||
+            "";
         if (
-            !authHeader ||
-            (authHeader !== configuredWorkerKey &&
-                authHeader !== `Bearer ${configuredWorkerKey}`)
+            !safeCompareSecret(authHeader, configuredWorkerKey) &&
+            !safeCompareSecret(authHeader, `Bearer ${configuredWorkerKey}`)
         ) {
             return NextResponse.json(
                 { error: "Unauthorized worker access" },

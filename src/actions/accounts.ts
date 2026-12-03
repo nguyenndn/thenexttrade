@@ -11,7 +11,14 @@ import { getUserProAccess } from "@/lib/pro-access";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
-import { filterAccountsByBroker } from "@/lib/trading-account-identity";
+import {
+    filterAccountsByBroker,
+    normalizeBrokerKey,
+} from "@/lib/trading-account-identity";
+import {
+    isCentCurrencyOrServer,
+    isTradingAccountIdentityLocked,
+} from "@/lib/trading-account-lock.server";
 
 const accountSchema = z.object({
     name: z.string().min(1).max(50),
@@ -394,7 +401,7 @@ export async function createTradingAccount(
             success: true,
             account: {
                 ...account,
-                apiKey: syncApiKey, // Return user-level sync key for setup instructions
+                apiKey: null, // Never expose sync/legacy key before IB/license approval
                 createdAt: account.createdAt.toISOString(),
             },
         };
@@ -407,6 +414,9 @@ export async function createTradingAccount(
 export async function regenerateAccountKey(id: string) {
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
+    if (user.isImpersonated) {
+        return { error: "Action not permitted during impersonation" };
+    }
 
     try {
         const apiKey = generateApiKey();
@@ -442,10 +452,17 @@ export async function updateTradingAccount(
             select: {
                 id: true,
                 accountNumber: true,
+                broker: true,
+                server: true,
+                currency: true,
                 platform: true,
                 ibAttribution: true,
+                totalTrades: true,
                 proEntitlement: {
-                    select: { id: true, status: true },
+                    select: { id: true, status: true, expiresAt: true },
+                },
+                _count: {
+                    select: { journalEntries: true },
                 },
             },
         });
@@ -455,26 +472,66 @@ export async function updateTradingAccount(
 
         const nextAccountNumber = validation.data.accountNumber?.trim();
         const prevAccountNumber = currentAccount.accountNumber?.trim() || "";
-        if (
+        const isChangingAccountNumber =
             validation.data.accountNumber !== undefined &&
-            (nextAccountNumber || "") !== prevAccountNumber
+            (nextAccountNumber || "") !== prevAccountNumber;
+        const isChangingBroker =
+            validation.data.broker !== undefined &&
+            (validation.data.broker?.trim() || "") !==
+                (currentAccount.broker?.trim() || "");
+        const isChangingServer =
+            validation.data.server !== undefined &&
+            (validation.data.server?.trim() || "") !==
+                (currentAccount.server?.trim() || "");
+        const isChangingCurrency =
+            validation.data.currency.trim().toUpperCase() !==
+            (currentAccount.currency || "USD").trim().toUpperCase();
+
+        if (
+            isChangingAccountNumber ||
+            isChangingBroker ||
+            isChangingServer ||
+            isChangingCurrency
         ) {
-            const normalizedAttribution = (
-                currentAccount.ibAttribution || "UNVERIFIED"
-            )
-                .trim()
-                .toUpperCase();
-            const isAttributionLocked =
-                normalizedAttribution !== "UNVERIFIED" &&
-                normalizedAttribution !== "UNKNOWN";
-            const hasActiveProEntitlement = Boolean(
-                currentAccount.proEntitlement &&
-                    (currentAccount.proEntitlement.status === "ACTIVE" ||
-                        currentAccount.proEntitlement.status === "GRACE")
-            );
-            if (isAttributionLocked || hasActiveProEntitlement) {
+            const approvedLicense = prevAccountNumber
+                ? await prisma.eALicense.findFirst({
+                      where: {
+                          userId: user.id,
+                          accountNumber: prevAccountNumber,
+                          status: "APPROVED",
+                      },
+                      select: { id: true },
+                  })
+                : null;
+
+            const identityLocked = isTradingAccountIdentityLocked({
+                ibAttribution: currentAccount.ibAttribution,
+                proEntitlement: currentAccount.proEntitlement,
+                hasApprovedLicense: Boolean(approvedLicense),
+                totalTrades: currentAccount.totalTrades,
+                journalEntriesCount: currentAccount._count.journalEntries,
+            });
+
+            if (identityLocked) {
                 return {
-                    error: "Login number is already locked for this account. Add a new MT5 account instead.",
+                    error: "Account identity fields (number, broker, server, currency) are locked after trades or verification. Add a new MT5 account instead.",
+                };
+            }
+        }
+
+        // Prevent Cent -> Standard currency switching (100x P&L/balance distortion)
+        const wasCentAccount = isCentCurrencyOrServer(
+            currentAccount.currency,
+            currentAccount.server
+        );
+        if (wasCentAccount) {
+            const nextIsCent = isCentCurrencyOrServer(
+                validation.data.currency,
+                validation.data.server ?? currentAccount.server
+            );
+            if (!nextIsCent) {
+                return {
+                    error: "Cent accounts cannot be converted to standard non-Cent currency.",
                 };
             }
         }
@@ -540,6 +597,9 @@ export async function updateTradingAccount(
 export async function deleteTradingAccount(id: string) {
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
+    if (user.isImpersonated) {
+        return { error: "Action not permitted during impersonation" };
+    }
 
     try {
         const target = await prisma.tradingAccount.findUnique({
@@ -731,14 +791,79 @@ export async function deleteTradingAccount(id: string) {
 export async function revealApiKey(id: string) {
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
+    if (user.isImpersonated) {
+        return { error: "Action not permitted during impersonation" };
+    }
 
     try {
         const account = await prisma.tradingAccount.findUnique({
             where: { id, userId: user.id },
-            select: { apiKey: true },
+            select: {
+                apiKey: true,
+                accountNumber: true,
+                broker: true,
+                ibAttribution: true,
+                proEntitlement: {
+                    select: { status: true, expiresAt: true },
+                },
+            },
         });
 
         if (!account) return { error: "Account not found" };
+
+        const now = new Date();
+        const acctNum = account.accountNumber?.trim();
+        const acctBrokerKey = normalizeBrokerKey(account.broker);
+
+        const candidateLicenses = acctNum
+            ? await prisma.eALicense.findMany({
+                  where: {
+                      userId: user.id,
+                      accountNumber: acctNum,
+                  },
+                  select: {
+                      broker: true,
+                      status: true,
+                      expiryDate: true,
+                  },
+              })
+            : [];
+
+        const matchingLicenses = acctBrokerKey
+            ? candidateLicenses.filter(
+                  (lic) => normalizeBrokerKey(lic.broker) === acctBrokerKey
+              )
+            : candidateLicenses;
+
+        const hasApprovedLicense = matchingLicenses.some(
+            (lic) =>
+                lic.status === "APPROVED" &&
+                (!lic.expiryDate || lic.expiryDate >= now)
+        );
+        const hasRevokedLicense = matchingLicenses.some(
+            (lic) =>
+                lic.status === "REJECTED" ||
+                lic.status === "SUSPENDED" ||
+                lic.status === "EXPIRED"
+        );
+        const hasAccountScopedPro = Boolean(
+            account.proEntitlement &&
+                (account.proEntitlement.status === "ACTIVE" ||
+                    account.proEntitlement.status === "GRACE") &&
+                (!account.proEntitlement.expiresAt ||
+                    account.proEntitlement.expiresAt >= now)
+        );
+        const isIbApproved =
+            user.profile?.role === "ADMIN" ||
+            hasApprovedLicense ||
+            (!hasRevokedLicense &&
+                (account.ibAttribution === "VERIFIED" ||
+                    account.ibAttribution === "CONFIRMED" ||
+                    hasAccountScopedPro));
+
+        if (!isIbApproved) {
+            return { error: "License key unlocks after Admin approval." };
+        }
 
         return { success: true, apiKey: account.apiKey };
     } catch (error) {

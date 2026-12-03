@@ -1,8 +1,7 @@
 "use server";
 
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
-import { isAdminRole } from "@/lib/permissions";
 import {
     getArticleOpsData,
     generateImagePrompts,
@@ -14,19 +13,7 @@ import type { ArticleOpsFilter } from "@/lib/articles/article-readiness.shared";
 // ============================================================================
 
 async function requireAdminUser() {
-    const user = await getAuthUser();
-    if (!user) throw new Error("Unauthorized");
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    if (!profile || !isAdminRole(profile.role)) {
-        throw new Error("Forbidden: Admin access required");
-    }
-
-    return user;
+    return requireAdminAuth();
 }
 
 export async function getArticleOpsDashboard(filter?: ArticleOpsFilter) {

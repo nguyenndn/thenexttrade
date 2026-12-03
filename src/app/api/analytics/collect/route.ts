@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
 
 export const dynamic = "force-dynamic";
 
@@ -9,9 +10,9 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: NextRequest) {
     // Only accept internal requests verified by a non-empty secret configured in environment
-    const internalHeader = request.headers.get("x-internal-analytics");
-    const secret = process.env.ANALYTICS_SECRET;
-    if (!secret || !internalHeader || internalHeader !== secret) {
+    const internalHeader = request.headers.get("x-internal-analytics") || "";
+    const secret = process.env.ANALYTICS_SECRET || "";
+    if (!secret || !safeCompareSecret(internalHeader, secret)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

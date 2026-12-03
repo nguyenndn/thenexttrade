@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 import {
@@ -309,21 +309,9 @@ export async function renderEmailLabPreview(input: {
     templateId: EmailLabTemplateId;
 }): Promise<RenderPreviewResult> {
     try {
-        const user = await getAuthUser();
-        if (!user) {
-            return { success: false, message: "Unauthorized" };
-        }
-
-        const profile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-
-        if (profile?.role !== "ADMIN") {
-            return {
-                success: false,
-                message: "Forbidden: Admin role required",
-            };
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, message: adminCheck.error };
         }
 
         if (process.env.ENABLE_EMAIL_TEST_PAGE !== "true") {
@@ -357,22 +345,11 @@ export async function sendEmailLabTest(input: {
 }): Promise<SendEmailLabResult> {
     try {
         // 1. Authorize admin
-        const user = await getAuthUser();
-        if (!user) {
-            return { success: false, message: "Unauthorized" };
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, message: adminCheck.error };
         }
-
-        const profile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-
-        if (profile?.role !== "ADMIN") {
-            return {
-                success: false,
-                message: "Forbidden: Admin role required",
-            };
-        }
+        const user = { id: adminCheck.id };
 
         // 2. Check test page enabled
         if (process.env.ENABLE_EMAIL_TEST_PAGE !== "true") {

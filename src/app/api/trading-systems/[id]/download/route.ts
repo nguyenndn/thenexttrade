@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getProtectedAssetStream } from "@/lib/storage/object-storage";
 import { AccountStatus, PlatformType } from "@prisma/client";
 import { getClientIpFromHeaders } from "@/lib/security/client-ip";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 export async function GET(
     request: NextRequest,
@@ -66,7 +67,8 @@ export async function GET(
             }),
         ]);
 
-        const isAdmin = profile?.role === "ADMIN";
+        const isAdmin =
+            profile?.role === "ADMIN" && (await verifyMfaSatisfied(supabase));
         const hasGrantedProductAccess = productAccessRows.some(
             (row) =>
                 row.status === "GRANTED" &&

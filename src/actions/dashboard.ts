@@ -1,8 +1,29 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
+import { Prisma } from "@prisma/client";
+
+const DashboardWidgetSchema = z.object({
+    i: z.string().trim().min(1).max(64),
+    x: z.number().finite().min(0).max(10000),
+    y: z.number().finite().min(0).max(10000),
+    w: z.number().finite().min(1).max(10000),
+    h: z.number().finite().min(1).max(10000),
+    type: z.string().trim().min(1).max(64),
+}).passthrough();
+
+const DashboardLayoutSchema = z.union([
+    z.object({
+        grid: z.array(DashboardWidgetSchema).max(50).optional(),
+        hero: z.array(z.string().trim().min(1).max(64)).max(20).optional(),
+    }).passthrough(),
+    z.array(DashboardWidgetSchema).max(50),
+]);
+
+const DashboardNameSchema = z.string().trim().min(1).max(100);
 
 export async function getUserDashboards() {
     const user = await getAuthUser();
@@ -88,11 +109,25 @@ export async function getUserDashboards() {
 
 export async function saveDashboardLayout(
     dashboardId: string,
-    layout: any,
+    layout: unknown,
     name?: string
 ) {
     const user = await getAuthUser();
     if (!user) throw new Error("Unauthorized");
+
+    const parsedLayout = DashboardLayoutSchema.safeParse(layout);
+    if (!parsedLayout.success || JSON.stringify(parsedLayout.data).length > 32_768) {
+        throw new Error("Invalid or oversized dashboard layout");
+    }
+
+    let safeName: string | undefined;
+    if (name !== undefined) {
+        const parsedName = DashboardNameSchema.safeParse(name);
+        if (!parsedName.success) {
+            throw new Error("Invalid dashboard name");
+        }
+        safeName = parsedName.data;
+    }
 
     // Verify ownership
     const dashboard = await prisma.userDashboard.findUnique({
@@ -103,9 +138,11 @@ export async function saveDashboardLayout(
         throw new Error("Dashboard not found or unauthorized");
     }
 
-    const dataToUpdate: any = { layout };
-    if (name !== undefined) {
-        dataToUpdate.name = name;
+    const dataToUpdate: Prisma.UserDashboardUpdateInput = {
+        layout: parsedLayout.data as Prisma.InputJsonValue,
+    };
+    if (safeName !== undefined) {
+        dataToUpdate.name = safeName;
     }
 
     const updated = await prisma.userDashboard.update({
@@ -117,16 +154,25 @@ export async function saveDashboardLayout(
     return updated;
 }
 
-export async function createDashboard(name: string, layout: any = []) {
+export async function createDashboard(name: string, layout: unknown = []) {
     const user = await getAuthUser();
     if (!user) throw new Error("Unauthorized");
+
+    const parsedName = DashboardNameSchema.safeParse(name);
+    if (!parsedName.success) {
+        throw new Error("Invalid dashboard name");
+    }
+    const parsedLayout = DashboardLayoutSchema.safeParse(layout);
+    if (!parsedLayout.success || JSON.stringify(parsedLayout.data).length > 32_768) {
+        throw new Error("Invalid or oversized dashboard layout");
+    }
 
     const newDashboard = await prisma.userDashboard.create({
         data: {
             userId: user.id,
-            name,
+            name: parsedName.data,
             isDefault: false,
-            layout,
+            layout: parsedLayout.data as Prisma.InputJsonValue,
         },
     });
 

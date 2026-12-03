@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 
 export type UnifiedSyncType = "CLOUD_SYNC";
@@ -53,35 +53,11 @@ export interface SyncRequestFilterParams {
 }
 
 export async function getAdminSyncRequests(params: SyncRequestFilterParams = {}) {
-    const user = await getAuthUser();
-    if (!user) {
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
         return {
             success: false,
-            error: "Unauthorized",
-            items: [],
-            total: 0,
-            stats: {
-                totalAll: 0,
-                completedCount: 0,
-                failedCount: 0,
-                queueCount: 0,
-                cloudTotal: 0,
-                successRate: "100.0",
-            },
-            page: 1,
-            limit: 20,
-            totalPages: 1,
-        };
-    }
-
-    const adminProfile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (adminProfile?.role !== "ADMIN") {
-        return {
-            success: false,
-            error: "Forbidden: Admin access required",
+            error: adminCheck.error,
             items: [],
             total: 0,
             stats: {
@@ -267,15 +243,9 @@ export async function getAdminSyncRequests(params: SyncRequestFilterParams = {})
 }
 
 export async function retrySyncJobAdmin(jobId: string) {
-    const user = await getAuthUser();
-    if (!user) return { success: false, error: "Unauthorized" };
-
-    const adminProfile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (adminProfile?.role !== "ADMIN") {
-        return { success: false, error: "Forbidden: Admin access required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { success: false, error: adminCheck.error };
     }
 
     const job = await prisma.mt5ImportJob.findUnique({ where: { id: jobId } });
@@ -299,15 +269,9 @@ export async function retrySyncJobAdmin(jobId: string) {
 }
 
 export async function cancelSyncJobAdmin(jobId: string) {
-    const user = await getAuthUser();
-    if (!user) return { success: false, error: "Unauthorized" };
-
-    const adminProfile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (adminProfile?.role !== "ADMIN") {
-        return { success: false, error: "Forbidden: Admin access required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { success: false, error: adminCheck.error };
     }
 
     const job = await prisma.mt5ImportJob.findUnique({
@@ -334,15 +298,9 @@ export async function cancelSyncJobAdmin(jobId: string) {
 }
 
 export async function deleteSyncJobAdmin(jobId: string) {
-    const user = await getAuthUser();
-    if (!user) return { success: false, error: "Unauthorized" };
-
-    const adminProfile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (adminProfile?.role !== "ADMIN") {
-        return { success: false, error: "Forbidden: Admin access required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { success: false, error: adminCheck.error };
     }
 
     const job = await prisma.mt5ImportJob.findUnique({ where: { id: jobId } });
@@ -358,15 +316,9 @@ export async function deleteSyncJobAdmin(jobId: string) {
 }
 
 export async function deleteBulkSyncRequestsAdmin(ids: string[]) {
-    const user = await getAuthUser();
-    if (!user) return { success: false, error: "Unauthorized" };
-
-    const adminProfile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (adminProfile?.role !== "ADMIN") {
-        return { success: false, error: "Forbidden: Admin access required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { success: false, error: adminCheck.error };
     }
 
     if (!ids || ids.length === 0) {

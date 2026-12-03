@@ -4,8 +4,18 @@ function getKeyBuffer(): Buffer {
     const rawKey =
         process.env.MT5_IMPORT_ENCRYPTION_KEY ||
         process.env.NEXTAUTH_SECRET ||
-        process.env.SUPABASE_SERVICE_ROLE_KEY ||
-        "thenexttrade-mt5-cloud-sync-key-2026";
+        process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!rawKey) {
+        if (process.env.NODE_ENV === "production") {
+            throw new Error(
+                "[Crypto] Missing encryption key material in production."
+            );
+        }
+        return crypto
+            .createHash("sha256")
+            .update("thenexttrade-mt5-cloud-sync-key-2026")
+            .digest();
+    }
     return crypto.createHash("sha256").update(rawKey).digest();
 }
 

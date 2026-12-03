@@ -87,17 +87,65 @@ export async function POST(request: Request) {
 
         const validatedData = createCommentSchema.parse(body);
 
+        // Verify referenced Article / Lesson exists and is published
+        if (validatedData.articleId) {
+            const article = await prisma.article.findFirst({
+                where: {
+                    id: validatedData.articleId,
+                    status: "PUBLISHED",
+                },
+                select: { id: true },
+            });
+            if (!article) {
+                return NextResponse.json(
+                    { error: "Article not found or not published" },
+                    { status: 404 }
+                );
+            }
+        }
+        if (validatedData.lessonId) {
+            const lesson = await prisma.lesson.findFirst({
+                where: {
+                    id: validatedData.lessonId,
+                    status: "published",
+                },
+                select: { id: true },
+            });
+            if (!lesson) {
+                return NextResponse.json(
+                    { error: "Lesson not found or not published" },
+                    { status: 404 }
+                );
+            }
+        }
+
         // Flatten depth-2+ replies onto the root parent comment so nested replies never vanish
         let effectiveParentId: string | null = validatedData.parentId || null;
         if (effectiveParentId) {
             const parentComment = await prisma.comment.findUnique({
                 where: { id: effectiveParentId },
-                select: { id: true, parentId: true },
+                select: {
+                    id: true,
+                    parentId: true,
+                    articleId: true,
+                    lessonId: true,
+                },
             });
             if (!parentComment) {
                 return NextResponse.json(
                     { error: "Parent comment not found" },
                     { status: 404 }
+                );
+            }
+            if (
+                (validatedData.articleId &&
+                    parentComment.articleId !== validatedData.articleId) ||
+                (validatedData.lessonId &&
+                    parentComment.lessonId !== validatedData.lessonId)
+            ) {
+                return NextResponse.json(
+                    { error: "Parent comment does not match target post" },
+                    { status: 400 }
                 );
             }
             effectiveParentId = parentComment.parentId || parentComment.id;

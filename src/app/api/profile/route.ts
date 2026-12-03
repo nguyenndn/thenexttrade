@@ -9,6 +9,7 @@ import {
     getOnboardingState,
     updateOnboardingSettings,
 } from "@/lib/onboarding/onboarding.server";
+import { extractR2KeyFromUrl } from "@/lib/storage/object-storage";
 
 export const dynamic = "force-dynamic";
 
@@ -189,8 +190,21 @@ export async function PUT(request: Request) {
     try {
         const body = await request.json();
 
-        // Sanitize bio (only when within reasonable pre-validation length)
-        if (typeof body.bio === "string" && body.bio.length <= 1000) {
+        // Reject oversized bio BEFORE sanitization so truncation/entity expansion never masks input bounds
+        if (typeof body.bio === "string") {
+            if (body.bio.length > 500) {
+                return NextResponse.json(
+                    {
+                        error: [
+                            {
+                                path: ["bio"],
+                                message: "Bio must be at most 500 characters",
+                            },
+                        ],
+                    },
+                    { status: 400 }
+                );
+            }
             body.bio = sanitizeInput(body.bio);
         }
 
@@ -214,6 +228,28 @@ export async function PUT(request: Request) {
             validatedData.image !== undefined
                 ? validatedData.image
                 : validatedData.avatarUrl;
+
+        // Enforce R2 key ownership when caller supplies an R2 CDN / *.r2.dev image URL
+        if (typeof resolvedImage === "string" && resolvedImage.length > 0) {
+            const r2Key = extractR2KeyFromUrl(resolvedImage);
+            if (r2Key !== null) {
+                const isUserScopedKey =
+                    r2Key.startsWith(`avatars/${user.id}/`) ||
+                    r2Key.startsWith(`dev/avatars/${user.id}/`);
+                if (!isUserScopedKey) {
+                    const existingUser = await prisma.user.findUnique({
+                        where: { id: user.id },
+                        select: { image: true },
+                    });
+                    if (existingUser?.image !== resolvedImage) {
+                        return NextResponse.json(
+                            { error: "Invalid avatar URL" },
+                            { status: 400 }
+                        );
+                    }
+                }
+            }
+        }
         const hasCountry = Object.prototype.hasOwnProperty.call(
             validatedData,
             "country"

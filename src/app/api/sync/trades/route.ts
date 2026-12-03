@@ -11,6 +11,7 @@ import {
     normalizeCurrencyCode,
     normalizeLotSize,
 } from "@/lib/utils/cent-account";
+import { isNonLiveTradingPayload } from "@/lib/trading-account-classification";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 
 const limiter = rateLimit({
@@ -202,6 +203,16 @@ export async function POST(request: NextRequest) {
             if (hasTrades) {
                 accountUpdate.lastSync = new Date();
                 accountUpdate.resyncRequest = null;
+            }
+            const isPayloadDemo = isNonLiveTradingPayload({
+                accountType: (acctSync as { accountType?: string }).accountType,
+                accountTradeMode: (acctSync as { accountTradeMode?: string | number })
+                    .accountTradeMode,
+                server: server || dbAccount.server,
+                broker,
+            });
+            if (isPayloadDemo && dbAccount.accountType !== "DEMO") {
+                accountUpdate.accountType = "DEMO";
             }
 
             // Locale-tolerant numeric parsing (US "1,234.56" or EU "1.234,56",

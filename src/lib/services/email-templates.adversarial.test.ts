@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { escapeHtml } from "@/lib/sanitize";
 import {
     buildUnifiedEmailHtml,
     buildReportEmailHtml,
@@ -445,7 +446,7 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
                     otpCode: otp,
                     confirmUrl: "https://thenexttrade.vercel.app/auth/confirm",
                 });
-                expect(signupHtml).toContain(otp);
+                expect(signupHtml).toContain(escapeHtml(otp));
                 verifyHtmlWellFormed(signupHtml);
 
                 const resendHtml = buildResendOtpEmailHtml({
@@ -453,7 +454,7 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
                     otpCode: otp,
                     confirmUrl: "https://thenexttrade.vercel.app/auth/confirm",
                 });
-                expect(resendHtml).toContain(otp);
+                expect(resendHtml).toContain(escapeHtml(otp));
                 verifyHtmlWellFormed(resendHtml);
             }
         });
@@ -473,7 +474,7 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
                 guideUrl: "https://thenexttrade.vercel.app/guide?id=42#step2",
             });
 
-            expect(html).toContain("5129384 (Exness-Real12 / \"Raw Spread\" <VIP>)");
+            expect(html).toContain(escapeHtml("5129384 (Exness-Real12 / \"Raw Spread\" <VIP>)"));
             expect(html).toContain("GSN-PRO-9842-7102-4910-MT5-SPECIAL");
             expect(html).toContain("Download EA (.ex5) →");
             verifyHtmlWellFormed(html);

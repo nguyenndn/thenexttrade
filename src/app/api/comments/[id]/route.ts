@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 export async function DELETE(
     request: Request,
@@ -42,7 +43,9 @@ export async function DELETE(
         }
 
         const isAuthor = comment.userId === user.id;
-        const isAdmin = userProfile?.role === "ADMIN";
+        const isAdmin =
+            userProfile?.role === "ADMIN" &&
+            (isAuthor || (await verifyMfaSatisfied(supabase)));
 
         if (!isAuthor && !isAdmin) {
             return NextResponse.json(

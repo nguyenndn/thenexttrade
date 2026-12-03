@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -9,6 +10,7 @@ import {
     uploadProtectedAsset,
     uploadPublicAsset,
 } from "@/lib/storage/object-storage";
+import { validateImageFile } from "@/lib/storage/image-validation";
 import { checkAdminApiAccess } from "@/lib/admin/trading-systems/check-admin-api.server";
 
 const MAX_EX5_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -108,7 +110,7 @@ export async function POST(
             const baseDir = resolveStorageDirectory(
                 `trading-systems/${product.id}`
             );
-            const storageKey = `${baseDir}/mt5/${safeFileName}`;
+            const storageKey = `${baseDir}/mt5/${crypto.randomUUID()}/${safeFileName}`;
             const uploaded = await uploadProtectedAsset(
                 buffer,
                 storageKey,
@@ -180,11 +182,26 @@ export async function POST(
         }
 
         const buffer = Buffer.from(await file.arrayBuffer());
+        const validation = validateImageFile(
+            buffer,
+            safeFileName,
+            MAX_THUMBNAIL_SIZE_BYTES
+        );
+        if (!validation.valid) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    error: validation.error || "Invalid thumbnail image",
+                },
+                { status: 400 }
+            );
+        }
+
         const publicUrl = await uploadPublicAsset(
             buffer,
             `trading-systems/${product.id}`,
             safeFileName,
-            file.type || "image/png"
+            validation.detectedMime
         );
         if (!publicUrl) {
             return NextResponse.json(

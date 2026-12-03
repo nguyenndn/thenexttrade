@@ -1,7 +1,8 @@
 "use server";
 
+import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma"; // Adjust path if using different prisma client location
 import { NotificationType, NotificationPriority } from "@prisma/client";
 import { z } from "zod";
@@ -28,20 +29,11 @@ export type CreateBroadcastInput = z.infer<typeof createBroadcastSchema>;
 
 // --- Helper: Check Admin ---
 async function checkAdmin() {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { isAuthorized: false, user: null };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    const isAuthorized = profile?.role === "ADMIN";
-    return { isAuthorized, user };
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) {
+        return { isAuthorized: false, user: null };
+    }
+    return { isAuthorized: true, user: auth.user };
 }
 
 // --- Action: Create Broadcast ---

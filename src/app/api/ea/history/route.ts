@@ -10,7 +10,9 @@ import {
     normalizeLotSize,
 } from "@/lib/utils/cent-account";
 import { detectBroker } from "@/lib/ea/broker-detection";
+import { isLiveTradingPayload } from "@/lib/trading-account-classification";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 const limiter = rateLimit({
     uniqueTokenPerInterval: 500,
@@ -33,12 +35,27 @@ export async function POST(request: NextRequest) {
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key") ||
             "";
+        const rateLimitToken =
+            rawKey || `ip:${getClientIpFromHeaders(request.headers, "anon")}`;
         try {
-            await limiter.check(10, rawKey); // Lower limit for history sync (heavy payload)
+            await limiter.check(10, rateLimitToken); // Lower limit for history sync (heavy payload)
         } catch {
             return NextResponse.json(
                 { error: "Rate limit exceeded" },
                 { status: 429 }
+            );
+        }
+
+        const contentLengthHeader = Number(
+            request.headers.get("content-length") || "0"
+        );
+        if (
+            Number.isFinite(contentLengthHeader) &&
+            contentLengthHeader > MAX_BODY_BYTES
+        ) {
+            return NextResponse.json(
+                { error: "Payload exceeds 5MB limit" },
+                { status: 413 }
             );
         }
 
@@ -65,6 +82,7 @@ export async function POST(request: NextRequest) {
             accountNumber,
             broker,
             server,
+            accountTradeMode,
             gmtOffset,
         } = body as {
             trades?: unknown;
@@ -73,6 +91,7 @@ export async function POST(request: NextRequest) {
             accountNumber?: string | number;
             broker?: string;
             server?: string;
+            accountTradeMode?: string | number;
             gmtOffset?: number | string;
         };
 
@@ -126,6 +145,12 @@ export async function POST(request: NextRequest) {
                 { status: 404 }
             );
         }
+
+        const isRealAccount = isLiveTradingPayload({
+            accountTradeMode,
+            server: server || account.server,
+            broker: broker || account.broker,
+        });
 
         if (!account.autoSync) {
             return NextResponse.json(
@@ -445,6 +470,9 @@ export async function POST(request: NextRequest) {
                 data: {
                     lastSync: new Date(),
                     totalTrades: { increment: imported },
+                    ...(!isRealAccount && account.accountType !== "DEMO"
+                        ? { accountType: "DEMO" }
+                        : {}),
                 },
             });
 

@@ -1,6 +1,6 @@
 "use server";
 
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import {
@@ -11,16 +11,8 @@ import { ToolAccessSource } from "@prisma/client";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 
 async function verifyAdmin() {
-    const user = await getAuthUser();
-    if (!user) return null;
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN") return null;
-
-    return user;
+    const res = await verifyAdminSession();
+    return res.ok ? { id: res.id } : null;
 }
 
 export async function adminGrantProductAccessAction(params: {

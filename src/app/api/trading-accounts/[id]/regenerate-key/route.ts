@@ -16,6 +16,12 @@ export async function POST(
                 { status: 401 }
             );
         }
+        if (user.isImpersonated) {
+            return NextResponse.json(
+                { error: "Action not permitted during impersonation" },
+                { status: 403 }
+            );
+        }
 
         const newApiKey = generateApiKey();
 

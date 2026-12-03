@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
-import { prisma } from "@/lib/prisma";
+import { requireAdmin } from "@/lib/api-auth";
 import {
     createErrorResponse,
     createSuccessResponse,
@@ -10,28 +9,11 @@ import { loadAdminNotificationFeed } from "@/lib/admin/admin-notification-center
 
 export async function GET(request: NextRequest) {
     try {
-        const supabase = await createClient();
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-            return NextResponse.json(
-                createErrorResponse(ErrorCode.UNAUTHORIZED),
-                { status: 401 }
-            );
+        const auth = await requireAdmin();
+        if (auth instanceof NextResponse) {
+            return auth;
         }
-
-        const profile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-
-        if (profile?.role !== "ADMIN") {
-            return NextResponse.json(createErrorResponse(ErrorCode.NOT_ADMIN), {
-                status: 403,
-            });
-        }
+        const { user } = auth;
 
         const { searchParams } = new URL(request.url);
         const feed = await loadAdminNotificationFeed({

@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { deleteVipRequest } from "./vip-request";
 
 const { mockSyncLicenseBackupOrQueue, mockRevokeUserProductAccess } = vi.hoisted(
@@ -19,7 +19,7 @@ vi.mock("@/lib/admin/ib/product-usage.server", () => ({
 }));
 
 vi.mock("@/lib/auth-cache", () => ({
-    getAuthUser: vi.fn(),
+    verifyAdminSession: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -55,8 +55,7 @@ describe("deleteVipRequest sync behavior", () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        (getAuthUser as any).mockResolvedValue(adminUser);
-        (prisma.profile.findUnique as any).mockResolvedValue({ role: "ADMIN" });
+        (verifyAdminSession as any).mockResolvedValue({ ok: true, id: adminUser.id });
         mockRevokeUserProductAccess.mockResolvedValue(undefined);
         mockSyncLicenseBackupOrQueue.mockResolvedValue({
             githubSynced: true,

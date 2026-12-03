@@ -229,29 +229,60 @@ export async function uploadEAFile(
         if (!product)
             return { success: false, error: ErrorCode.PRODUCT_NOT_FOUND };
 
-        const { uploadPublicAsset, uploadProtectedAsset } = await import("@/lib/storage/object-storage");
+        const {
+            uploadPublicAsset,
+            uploadProtectedAsset,
+            resolveStorageDirectory,
+        } = await import("@/lib/storage/object-storage");
+        const { validateImageFile } = await import(
+            "@/lib/storage/image-validation"
+        );
+        const crypto = await import("crypto");
 
         const arrayBuffer = await file.arrayBuffer();
         const buffer = Buffer.from(arrayBuffer);
-
-        const folder =
-            platform === "MT5" ? "mt5" : "";
-        const name = folder
-            ? `${folder}/${safeFileName}`
-            : `thumbnail_${safeFileName}`;
 
         let path = "";
         let finalUrl = "";
 
         if (platform === "THUMBNAIL") {
-            const publicUrl = await uploadPublicAsset(buffer, `trading-systems/${product.id}`, safeFileName, file.type || "image/png");
+            const validation = validateImageFile(
+                buffer,
+                safeFileName,
+                10 * 1024 * 1024
+            );
+            if (!validation.valid) {
+                return {
+                    success: false,
+                    error: validation.error || "Invalid thumbnail image",
+                };
+            }
+            const publicUrl = await uploadPublicAsset(
+                buffer,
+                `trading-systems/${product.id}`,
+                safeFileName,
+                validation.detectedMime
+            );
             if (!publicUrl) {
                 return { success: false, error: "Thumbnail upload failed" };
             }
             finalUrl = publicUrl;
         } else {
-            path = `trading-systems/${product.id}/${name}`;
-            const success = await uploadProtectedAsset(buffer, path, file.type || "application/octet-stream");
+            if (!safeFileName.toLowerCase().endsWith(".ex5")) {
+                return {
+                    success: false,
+                    error: "Only compiled MetaTrader 5 (.ex5) files are accepted",
+                };
+            }
+            const baseDir = resolveStorageDirectory(
+                `trading-systems/${product.id}`
+            );
+            path = `${baseDir}/mt5/${crypto.randomUUID()}/${safeFileName}`;
+            const success = await uploadProtectedAsset(
+                buffer,
+                path,
+                "application/octet-stream"
+            );
             if (!success) {
                 return { success: false, error: "Protected file upload failed" };
             }

@@ -1,9 +1,15 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 
 async function performSignOut() {
+    try {
+        (await cookies()).delete("impersonate_user_id");
+    } catch {
+        // Ignore cookie clear failures outside request store
+    }
     const supabase = await createClient();
     await supabase.auth.signOut();
     revalidatePath("/", "layout");

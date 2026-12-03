@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 
@@ -30,17 +30,9 @@ export interface ArticleVoteAuditResult {
 
 export async function getArticleVoteAudit(): Promise<ArticleVoteAuditResult> {
     try {
-        const user = await getAuthUser();
-        if (!user) {
-            return { success: false, error: "Unauthorized", totalVotes: 0, votedArticlesCount: 0, items: [] };
-        }
-
-        const adminProfile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-        if (adminProfile?.role !== "ADMIN") {
-            return { success: false, error: "Forbidden: Admin access required", totalVotes: 0, votedArticlesCount: 0, items: [] };
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, error: adminCheck.error, totalVotes: 0, votedArticlesCount: 0, items: [] };
         }
 
         const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -127,18 +119,11 @@ export async function purgeArticleVotesAction(params: {
     purgeAllForArticle?: boolean;
 }): Promise<{ success: boolean; error?: string; count?: number }> {
     try {
-        const user = await getAuthUser();
-        if (!user) {
-            return { success: false, error: "Unauthorized" };
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, error: adminCheck.error };
         }
-
-        const adminProfile = await prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: { role: true },
-        });
-        if (adminProfile?.role !== "ADMIN") {
-            return { success: false, error: "Forbidden: Admin access required" };
-        }
+        const user = { id: adminCheck.id };
 
         let deletedCount = 0;
 

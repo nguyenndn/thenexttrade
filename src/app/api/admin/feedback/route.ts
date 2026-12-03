@@ -1,23 +1,10 @@
 import { NextResponse } from "next/server";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdmin } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 
-async function isAdmin() {
-    const user = await getAuthUser();
-    if (!user) return null;
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN") return null;
-    return user;
-}
-
 export async function GET() {
-    const user = await isAdmin();
-    if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const [feedbacks, stats] = await Promise.all([
@@ -56,10 +43,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
-    const user = await isAdmin();
-    if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const { id, status } = await req.json();
@@ -120,10 +105,8 @@ export async function PATCH(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-    const user = await isAdmin();
-    if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const body = await req.json().catch(() => ({}));

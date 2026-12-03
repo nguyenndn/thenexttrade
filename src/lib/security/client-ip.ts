@@ -1,29 +1,56 @@
+import net from "node:net";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
+
 /**
  * Trusted client IP resolution.
  *
  * Production sits behind Cloudflare, which overwrites `cf-connecting-ip` at the
- * edge, so that header cannot be forged by the client. The remaining headers are
- * fallbacks for local/staging setups where no Cloudflare edge is in front.
+ * edge. When `CF_ORIGIN_SECRET` is configured in production, proxy IP headers
+ * are only trusted if `x-cf-origin-secret` matches in constant time (preventing
+ * direct-to-origin spoofing). Every candidate is validated with `net.isIP`.
  *
- * Order: cf-connecting-ip → x-real-ip → x-vercel-forwarded-for (first) →
- * x-forwarded-for (first) → fallback.
+ * Order: cf-connecting-ip -> x-real-ip -> x-vercel-forwarded-for (first) ->
+ * x-forwarded-for (first) -> fallback.
  */
 
 export interface IpHeaderReader {
     get(name: string): string | null | undefined;
 }
 
+function normalizeValidatedIp(raw: string | null | undefined): string | undefined {
+    if (!raw) return undefined;
+    let candidate = raw.trim();
+    if (!candidate) return undefined;
+
+    // Strip optional :port on bracketed IPv6 ([2001:db8::1]:1234) or IPv4 (1.2.3.4:1234)
+    if (candidate.startsWith("[") && candidate.includes("]")) {
+        candidate = candidate.slice(1, candidate.indexOf("]"));
+    } else if (/^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(candidate)) {
+        candidate = candidate.split(":")[0];
+    }
+
+    return net.isIP(candidate) ? candidate : undefined;
+}
+
 function firstEntry(value: string | null | undefined): string | undefined {
-    return value?.split(",")[0]?.trim() || undefined;
+    return normalizeValidatedIp(value?.split(",")[0]);
 }
 
 export function getClientIpFromHeaders(
     headerReader: IpHeaderReader,
     fallback = "127.0.0.1"
 ): string {
+    const cfOriginSecret = process.env.CF_ORIGIN_SECRET?.trim();
+    if (cfOriginSecret) {
+        const provided = headerReader.get("x-cf-origin-secret")?.trim() || "";
+        if (!safeCompareSecret(provided, cfOriginSecret)) {
+            return fallback;
+        }
+    }
+
     return (
-        headerReader.get("cf-connecting-ip")?.trim() ||
-        headerReader.get("x-real-ip")?.trim() ||
+        normalizeValidatedIp(headerReader.get("cf-connecting-ip")) ||
+        normalizeValidatedIp(headerReader.get("x-real-ip")) ||
         firstEntry(headerReader.get("x-vercel-forwarded-for")) ||
         firstEntry(headerReader.get("x-forwarded-for")) ||
         fallback

@@ -2,13 +2,15 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth-cache";
 import {
-    getLeaderboard,
-    getLeaderboardSidebarData,
     getActiveCompetition,
     getUserCompetitionEnrollment,
     type LeaderboardType,
     type PeriodFilter,
 } from "./actions";
+import {
+    loadLeaderboardForUser,
+    loadLeaderboardSidebarDataForUser,
+} from "@/lib/leaderboard/leaderboard-preload.server";
 import { getTradingAccounts } from "@/actions/accounts";
 import { LeaderboardTabs } from "./components/LeaderboardTabs";
 import { LeaderboardContent } from "./components/LeaderboardContent";
@@ -120,7 +122,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
             activeCompetition && user
                 ? getTradingAccounts(1, 50)
                 : Promise.resolve({ accounts: [] }),
-            getLeaderboard(
+            loadLeaderboardForUser(
                 fetchType,
                 50,
                 sortBy,
@@ -128,7 +130,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 activeCompetition,
                 user?.id ?? null
             ),
-            getLeaderboardSidebarData(user?.id ?? null),
+            loadLeaderboardSidebarDataForUser(user?.id ?? null),
         ]);
 
     const userEnrollment = enrollment;

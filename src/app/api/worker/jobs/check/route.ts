@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
 
 export async function GET(request: NextRequest) {
     try {
@@ -19,11 +20,11 @@ export async function GET(request: NextRequest) {
 
         const authHeader =
             request.headers.get("x-worker-key") ||
-            request.headers.get("authorization");
+            request.headers.get("authorization") ||
+            "";
         if (
-            !authHeader ||
-            (authHeader !== configuredWorkerKey &&
-                authHeader !== `Bearer ${configuredWorkerKey}`)
+            !safeCompareSecret(authHeader, configuredWorkerKey) &&
+            !safeCompareSecret(authHeader, `Bearer ${configuredWorkerKey}`)
         ) {
             return NextResponse.json(
                 { error: "Unauthorized worker access" },

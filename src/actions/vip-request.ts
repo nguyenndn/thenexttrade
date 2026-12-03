@@ -1,12 +1,13 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import { NotificationType, NotificationPriority } from "@prisma/client";
 import { maskAccountNumber, findOrMatchTradingAccount } from "@/lib/pro-access";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
 import { resolveIbDateFilter, type IbStatsFilter } from "@/lib/admin/ib/date-filter";
+import { escapeHtml } from "@/lib/sanitize";
 
 // ============================================================================
 // USER ACTIONS
@@ -69,13 +70,8 @@ export async function getVipLink() {
 // ============================================================================
 
 export async function getVipRequestStats(range: IbStatsFilter = "30d") {
-    const user = await getAuthUser();
-    if (!user) return null;
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return null;
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return null;
 
     const { start: rangeStart, end: rangeEnd } = resolveIbDateFilter(range);
     const rangeWhere = rangeStart
@@ -104,13 +100,9 @@ export async function getVipRequestStats(range: IbStatsFilter = "30d") {
  * Approve a VIP request — creates account-scoped ProEntitlement.
  */
 export async function approveVipRequest(requestId: string) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     // Status guard — only a PENDING request can be approved. Re-approving an
     // already-reviewed request would flip status in place and re-grant.
@@ -423,13 +415,9 @@ export async function approveVipRequest(requestId: string) {
 }
 
 export async function rejectVipRequest(requestId: string, reason?: string) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     const cleanReason = reason?.trim() || null;
 
@@ -485,10 +473,10 @@ export async function rejectVipRequest(requestId: string, reason?: string) {
               <div style="padding: 6px 0;">
                 <h2 style="margin: 0 0 8px 0; font-size: 20px; font-weight: 800; color: #111827;">Partner Pro Verification Update</h2>
                 <p style="font-size: 14px; color: #374151; line-height: 1.6;">
-                  Hi <strong>${vipRequest.fullName || "Trader"}</strong>, we reviewed your Partner Pro verification request for <strong>${vipRequest.broker} #${vipRequest.accountNumber}</strong>, and could not approve it at this time.
+                  Hi <strong>${escapeHtml(vipRequest.fullName || "Trader")}</strong>, we reviewed your Partner Pro verification request for <strong>${escapeHtml(vipRequest.broker)} #${escapeHtml(vipRequest.accountNumber)}</strong>, and could not approve it at this time.
                 </p>
                 <div style="background: #FEF2F2; border: 1px solid #FECACA; border-radius: 12px; padding: 16px; margin: 18px 0; font-size: 14px; color: #991B1B;">
-                  <strong>Reason:</strong> ${cleanReason || "Account could not be verified under our partner IB code or minimum deposit criteria."}
+                  <strong>Reason:</strong> ${escapeHtml(cleanReason || "Account could not be verified under our partner IB code or minimum deposit criteria.")}
                 </div>
                 <p style="font-size: 13px; color: #6B7280; line-height: 1.6;">
                   You can update your account details or submit a new verification request anytime from your Accounts page.
@@ -524,13 +512,9 @@ export async function rejectVipRequest(requestId: string, reason?: string) {
 }
 
 export async function deleteVipRequest(requestId: string) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     const existingRequest = await prisma.vipRequest.findUnique({
         where: { id: requestId },
@@ -644,13 +628,8 @@ export async function deleteVipRequest(requestId: string) {
 }
 
 export async function clearRejectedVipRequests(userId: string) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
 
     const deleted = await prisma.vipRequest.deleteMany({
         where: {
@@ -677,13 +656,9 @@ export async function grantGracePeriod(
     days: number = 14,
     tradingAccountId?: string
 ) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     const expiresAt = new Date();
     expiresAt.setDate(expiresAt.getDate() + days);
@@ -795,13 +770,9 @@ export async function revokeProAccess(
     tradingAccountId?: string,
     entitlementId?: string
 ) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     let effectiveTradingAccountId: string | null = null;
 
@@ -1087,13 +1058,9 @@ export async function grantManualPro(
     note?: string,
     tradingAccountId?: string
 ) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return { error: "Forbidden" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return { error: adminCheck.error };
+    const user = { id: adminCheck.id };
 
     if (tradingAccountId) {
         const targetAcc = await prisma.tradingAccount.findUnique({

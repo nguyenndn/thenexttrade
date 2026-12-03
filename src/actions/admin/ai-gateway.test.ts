@@ -5,7 +5,7 @@ import {
     activateAiCredential,
 } from "./ai-gateway";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { encrypt, decrypt } from "@/lib/encryption";
 import { getAdapter } from "@/lib/ai-gateway/provider-registry";
 import { revalidatePath } from "next/cache";
@@ -27,6 +27,7 @@ vi.mock("@/lib/prisma", () => ({
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
+    requireAdminAuth: vi.fn(),
 }));
 
 vi.mock("@/lib/encryption", () => ({
@@ -45,7 +46,7 @@ vi.mock("next/cache", () => ({
 describe("AI Gateway Admin Actions - Credential Lifecycle", () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        vi.mocked(getAuthUser).mockResolvedValue({ id: "admin_1" } as any);
+        vi.mocked(requireAdminAuth).mockResolvedValue({ id: "admin_1" } as any);
         vi.mocked(prisma.profile.findUnique).mockResolvedValue({
             role: "ADMIN",
         } as any);

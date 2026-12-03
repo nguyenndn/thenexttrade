@@ -82,13 +82,17 @@ function getExtension(filename: string): string {
  */
 export function validateImageFile(
     buffer: Buffer,
-    filename: string
+    filename: string,
+    maxBytes: number = MAX_FILE_SIZE
 ): ImageValidationResult {
     // 1. Size check
-    if (buffer.length > MAX_FILE_SIZE) {
+    if (buffer.length > maxBytes) {
+        const maxMb = maxBytes >= 1024 * 1024
+            ? `${(maxBytes / 1024 / 1024).toFixed(maxBytes % (1024 * 1024) === 0 ? 0 : 1)}MB`
+            : `${Math.round(maxBytes / 1024)}KB`;
         return {
             valid: false,
-            error: `File too large (${(buffer.length / 1024 / 1024).toFixed(1)}MB). Maximum is 1MB.`,
+            error: `File too large (${(buffer.length / 1024 / 1024).toFixed(1)}MB). Maximum is ${maxMb}.`,
             detectedMime: "unknown",
         };
     }

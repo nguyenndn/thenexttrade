@@ -7,7 +7,7 @@ import {
     deleteContactMessage,
 } from "./messages";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { sendEmailWithDetails } from "@/lib/services/email.service";
 
 vi.mock("@/lib/prisma", () => ({
@@ -26,7 +26,7 @@ vi.mock("@/lib/prisma", () => ({
 }));
 
 vi.mock("@/lib/auth-cache", () => ({
-    getAuthUser: vi.fn(),
+    requireAdminAuth: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -50,7 +50,9 @@ describe("Admin Contact Messages Actions", () => {
 
     describe("Access Control", () => {
         it("fails when user is not logged in", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue(null);
+            vi.mocked(requireAdminAuth).mockRejectedValue(
+                new Error("Unauthorized")
+            );
 
             const res = await fetchAdminMessagesData();
             expect(res.success).toBe(false);
@@ -58,12 +60,9 @@ describe("Admin Contact Messages Actions", () => {
         });
 
         it("fails when user is not an ADMIN", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
-                id: "user-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "USER",
-            } as never);
+            vi.mocked(requireAdminAuth).mockRejectedValue(
+                new Error("Forbidden")
+            );
 
             const res = await fetchAdminMessagesData();
             expect(res.success).toBe(false);
@@ -73,11 +72,8 @@ describe("Admin Contact Messages Actions", () => {
 
     describe("fetchAdminMessagesData", () => {
         it("successfully fetches messages and aggregates stats for ADMIN", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
 
             const mockDate = new Date("2026-10-11T12:00:00Z");
@@ -115,11 +111,8 @@ describe("Admin Contact Messages Actions", () => {
 
     describe("updateContactMessageStatus & saveContactMessageNotes", () => {
         it("updates message status and optional internal notes", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
             vi.mocked(prisma.contactMessage.update).mockResolvedValue(
                 {} as never
@@ -139,11 +132,8 @@ describe("Admin Contact Messages Actions", () => {
         });
 
         it("saves internal notes without mutating status", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
             vi.mocked(prisma.contactMessage.update).mockResolvedValue(
                 {} as never
@@ -164,11 +154,8 @@ describe("Admin Contact Messages Actions", () => {
 
     describe("replyToContactMessage", () => {
         it("sends email via SMTP mail server and marks message as replied", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
             vi.mocked(prisma.contactMessage.findUnique).mockResolvedValue({
                 id: "msg-1",
@@ -210,11 +197,8 @@ describe("Admin Contact Messages Actions", () => {
         });
 
         it("does not mark message as replied if mail server delivery fails", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
             vi.mocked(prisma.contactMessage.findUnique).mockResolvedValue({
                 id: "msg-1",
@@ -246,11 +230,8 @@ describe("Admin Contact Messages Actions", () => {
 
     describe("deleteContactMessage", () => {
         it("deletes message by ID", async () => {
-            vi.mocked(getAuthUser).mockResolvedValue({
+            vi.mocked(requireAdminAuth).mockResolvedValue({
                 id: "admin-123",
-            } as never);
-            vi.mocked(prisma.profile.findUnique).mockResolvedValue({
-                role: "ADMIN",
             } as never);
             vi.mocked(prisma.contactMessage.delete).mockResolvedValue(
                 {} as never

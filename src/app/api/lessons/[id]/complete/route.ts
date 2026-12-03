@@ -28,6 +28,20 @@ export async function POST(
         });
         const wasAlreadyCompleted = existing?.isCompleted === true;
 
+        // Always verify lesson exists and is published (even for re-completion calls)
+        if (wasAlreadyCompleted && prisma.lesson?.findUnique) {
+            const existingLesson = await prisma.lesson.findUnique({
+                where: { id },
+                select: { status: true },
+            });
+            if (!existingLesson || existingLesson.status !== "published") {
+                return NextResponse.json(
+                    { error: "Lesson not found" },
+                    { status: 404 }
+                );
+            }
+        }
+
         // Anti-cheat guard: a NEW completion is only valid when the lesson is
         // published and every lesson ordered before it (level-wide) is already
         // completed. Without this, a logged-in user could POST this endpoint for

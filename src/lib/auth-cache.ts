@@ -3,39 +3,38 @@ import { cookies, headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { AuthUser } from "@/lib/auth-types";
-
-/**
- * Internal request header stamped by the proxy
- * (`src/lib/supabase/middleware.ts`) after it verified the Supabase session.
- * Empty string = verified anonymous request.
- * Keep both copies of this constant in sync.
- */
-const AUTH_USER_ID_HEADER = "x-auth-user-id";
+import {
+    verifyProxyAuth,
+    verifyImpersonationCookie,
+} from "@/lib/security/proxy-auth-hmac";
 
 export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
-    let forwardedUserId: string | null = null;
-    let impersonatedId: string | undefined;
+    let headerStore: Awaited<ReturnType<typeof headers>> | null = null;
+    let rawImpersonationCookie: string | undefined;
 
     try {
-        const [headerStore, cookieStore] = await Promise.all([
+        const [resolvedHeaders, cookieStore] = await Promise.all([
             headers(),
             cookies(),
         ]);
-        forwardedUserId = headerStore.get(AUTH_USER_ID_HEADER);
-        impersonatedId = cookieStore.get("impersonate_user_id")?.value;
+        headerStore = resolvedHeaders;
+        rawImpersonationCookie = cookieStore.get("impersonate_user_id")?.value;
     } catch {
         // Outside a request scope (e.g. build-time render) — fall back below.
     }
 
+    const proxyProof = headerStore
+        ? verifyProxyAuth(headerStore)
+        : ({ valid: false } as const);
+
     let userId: string;
-    if (forwardedUserId !== null && !impersonatedId) {
-        // The proxy already called Supabase for this request; trust its result
-        // instead of paying a second network round-trip here.
-        if (!forwardedUserId) return null;
-        userId = forwardedUserId;
+    if (proxyProof.valid && !rawImpersonationCookie) {
+        // Proxy already verified Supabase session and stamped an HMAC signature.
+        if (!proxyProof.userId) return null;
+        userId = proxyProof.userId;
     } else {
-        // No proxy proof (unrouted context), or impersonation is active and we
-        // need the real admin identity: verify the session ourselves.
+        // Missing/invalid/expired proxy HMAC, or impersonation active: verify
+        // session directly with Supabase so spoofed headers never bypass auth.
         const supabase = await createClient();
         const {
             data: { user },
@@ -49,24 +48,38 @@ export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
     let isImpersonated = false;
 
     try {
-        if (impersonatedId && impersonatedId !== userId) {
-            const adminCheck = await prisma.profile.findUnique({
-                where: { userId },
-                select: { role: true },
-            });
-            if (adminCheck?.role === "ADMIN") {
-                const targetExists = await prisma.user.findUnique({
-                    where: { id: impersonatedId },
-                    select: { id: true },
-                });
-                if (targetExists) {
-                    effectiveUserId = impersonatedId;
+        if (rawImpersonationCookie) {
+            const verifiedCookie = verifyImpersonationCookie(
+                rawImpersonationCookie,
+                userId
+            );
+            if (verifiedCookie.valid && verifiedCookie.targetUserId !== userId) {
+                const [adminCheck, targetUser] = await Promise.all([
+                    prisma.profile.findUnique({
+                        where: { userId },
+                        select: { role: true },
+                    }),
+                    prisma.user.findUnique({
+                        where: { id: verifiedCookie.targetUserId },
+                        select: {
+                            id: true,
+                            profile: { select: { role: true } },
+                        },
+                    }),
+                ]);
+
+                if (
+                    adminCheck?.role === "ADMIN" &&
+                    targetUser &&
+                    targetUser.profile?.role !== "ADMIN"
+                ) {
+                    effectiveUserId = verifiedCookie.targetUserId;
                     isImpersonated = true;
                 }
             }
         }
     } catch {
-        // Safe fallback if cookies() is inaccessible
+        // Safe fallback if cookies/DB check fails
     }
 
     // Additional user data from Prisma (Optimized fetch)
@@ -124,15 +137,58 @@ export const getUserProfile = cache(async (userId: string) => {
 });
 
 export const requireAdminAuth = cache(async () => {
+    let headerStore: Awaited<ReturnType<typeof headers>> | null = null;
+    let rawImpersonationCookie: string | undefined;
+
+    try {
+        const [resolvedHeaders, cookieStore] = await Promise.all([
+            headers(),
+            cookies(),
+        ]);
+        headerStore = resolvedHeaders;
+        rawImpersonationCookie = cookieStore.get("impersonate_user_id")?.value;
+    } catch {
+        // Unrouted / test context — fall back to direct Supabase checks below.
+    }
+
+    const proxyProof = headerStore
+        ? verifyProxyAuth(headerStore)
+        : ({ valid: false } as const);
+
+    // Fast path: proxy already verified Supabase session AND passed AAL2 check.
+    if (
+        !rawImpersonationCookie &&
+        proxyProof.valid &&
+        proxyProof.userId &&
+        proxyProof.aal === "mfa_ok"
+    ) {
+        const profile = await prisma.profile.findUnique({
+            where: { userId: proxyProof.userId },
+            select: { role: true },
+        });
+
+        if (profile?.role !== "ADMIN") {
+            throw new Error("Forbidden");
+        }
+
+        return { id: proxyProof.userId };
+    }
+
     const supabase = await createClient();
     const {
         data: { user },
     } = await supabase.auth.getUser();
     if (!user) throw new Error("Unauthorized");
 
-    // Enforce MFA (AAL2) if the user has 2FA enabled
-    const { data: aal, error: aalError } =
-        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    // Enforce MFA (AAL2) and fetch admin role in parallel (eliminates 1 sequential RTT)
+    const [{ data: aal, error: aalError }, profile] = await Promise.all([
+        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+        prisma.profile.findUnique({
+            where: { userId: user.id },
+            select: { role: true },
+        }),
+    ]);
+
     if (
         aalError ||
         (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
@@ -140,14 +196,43 @@ export const requireAdminAuth = cache(async () => {
         throw new Error("MFA Required");
     }
 
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
     if (profile?.role !== "ADMIN") {
         throw new Error("Forbidden");
     }
 
     return user;
 });
+
+export type VerifyAdminSessionResult =
+    | { ok: true; id: string }
+    | { ok: false; status: 401 | 403; error: string };
+
+/**
+ * Non-throwing equivalent of `requireAdminAuth()` for Server Actions that return
+ * structured `{ error }` / `{ success: false }` responses. Enforces AAL2 MFA + ADMIN role.
+ */
+export const verifyAdminSession = cache(
+    async (): Promise<VerifyAdminSessionResult> => {
+        try {
+            const admin = await requireAdminAuth();
+            return { ok: true, id: admin.id };
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : "";
+            if (msg === "Unauthorized") {
+                return { ok: false, status: 401, error: "Unauthorized" };
+            }
+            if (msg === "MFA Required") {
+                return {
+                    ok: false,
+                    status: 403,
+                    error: "Forbidden: MFA verification required",
+                };
+            }
+            return {
+                ok: false,
+                status: 403,
+                error: "Forbidden: Admin access required",
+            };
+        }
+    }
+);

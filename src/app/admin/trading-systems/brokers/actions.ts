@@ -23,9 +23,20 @@ export async function getEABrokers() {
 
 export async function getActiveEABrokers() {
     try {
+        await requireAdminAuth();
         const brokers = await prisma.eABroker.findMany({
             where: { isActive: true },
             orderBy: { order: "asc" },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                logo: true,
+                affiliateUrl: true,
+                color: true,
+                order: true,
+                isVipEligible: true,
+            },
         });
         return brokers;
     } catch (error) {

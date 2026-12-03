@@ -1,6 +1,22 @@
 import { AccountStatus, type EAProduct } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
+/**
+ * Strip raw protected R2 object keys before passing EAProduct records to Client Components
+ * while keeping truthy/null availability flags intact for UI rendering.
+ */
+export function redactEaProductPaths<
+    T extends { fileMT5: string | null; fileMT4?: string | null },
+>(product: T): T {
+    return {
+        ...product,
+        fileMT5: product.fileMT5 ? "AVAILABLE" : null,
+        ...("fileMT4" in product
+            ? { fileMT4: product.fileMT4 ? "AVAILABLE" : null }
+            : {}),
+    };
+}
+
 const SHADOW_MATRIX_SLUG_ALIASES = [
     "shadow-matrix",
     "gsn-shadow-matrix",
@@ -49,14 +65,15 @@ export async function findActiveDashboardEaProduct(
             slug: { in: candidateSlugs },
         },
     });
-    if (bySlug) return bySlug;
+    if (bySlug) return redactEaProductPaths(bySlug);
 
-    return prisma.eAProduct.findFirst({
+    const byId = await prisma.eAProduct.findFirst({
         where: {
             isActive: true,
             id: slugOrId.trim(),
         },
     });
+    return byId ? redactEaProductPaths(byId) : null;
 }
 
 export async function getUserHasApprovedEaLicense(

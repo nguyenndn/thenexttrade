@@ -8,7 +8,10 @@ import {
     buildChartAnalysisSystemPrompt,
     CHART_ANALYSIS_PROMPT_VERSION,
 } from "@/lib/ai-gateway/chart-analysis-prompt";
-import { captureTradingViewChartServerSide } from "@/lib/ai-gateway/server-chart-capture";
+import {
+    captureTradingViewChartServerSide,
+    ChartCaptureOptionsSchema,
+} from "@/lib/ai-gateway/server-chart-capture";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 import { randomUUID } from "node:crypto";
 
@@ -88,11 +91,38 @@ export async function analyzeChartImage(
     const rawPrompt = formData.get("prompt");
     const userPrompt =
         typeof rawPrompt === "string" ? rawPrompt.trim().slice(0, 1000) : "";
-    const symbol = (formData.get("symbol") as string) || "OANDA:XAUUSD";
-    const timeframe = (formData.get("timeframe") as string) || "60";
-    const theme = ((formData.get("theme") as string) || "dark") as
-        | "dark"
-        | "light";
+    const rawSymbol = formData.get("symbol");
+    const rawTimeframe = formData.get("timeframe");
+    const rawTheme = formData.get("theme");
+
+    const parsedCapture = ChartCaptureOptionsSchema.pick({
+        symbol: true,
+        interval: true,
+        theme: true,
+    }).safeParse({
+        symbol:
+            typeof rawSymbol === "string" && rawSymbol.trim()
+                ? rawSymbol.trim().toUpperCase()
+                : "OANDA:XAUUSD",
+        interval:
+            typeof rawTimeframe === "string" && rawTimeframe.trim()
+                ? rawTimeframe.trim().toUpperCase()
+                : "60",
+        theme:
+            typeof rawTheme === "string" && rawTheme.trim()
+                ? rawTheme.trim()
+                : "dark",
+    });
+
+    if (!parsedCapture.success) {
+        return {
+            ok: false,
+            error: "Invalid chart symbol, timeframe, or theme.",
+            errorCode: "INVALID_CHART_PARAMS",
+        };
+    }
+
+    const { symbol, interval: timeframe, theme } = parsedCapture.data;
 
     const hasUploadedImage = Boolean(imageFile && imageFile.size > 0);
 

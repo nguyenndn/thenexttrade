@@ -4,6 +4,7 @@ import { z } from "zod";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { deleteTradingAccount } from "@/actions/accounts";
+import { isTradingAccountIdentityLocked } from "@/lib/trading-account-lock.server";
 
 const UpdateTradingAccountSchema = z
     .object({
@@ -105,6 +106,16 @@ export async function PATCH(
                 id: true,
                 platform: true,
                 accountNumber: true,
+                broker: true,
+                server: true,
+                ibAttribution: true,
+                totalTrades: true,
+                proEntitlement: {
+                    select: { status: true, expiresAt: true },
+                },
+                _count: {
+                    select: { journalEntries: true },
+                },
             },
         });
 
@@ -116,6 +127,48 @@ export async function PATCH(
             parsed.data.accountNumber !== undefined
                 ? parsed.data.accountNumber?.trim() || null
                 : existingAccount.accountNumber?.trim() || null;
+
+        const isChangingAccountNumber =
+            parsed.data.accountNumber !== undefined &&
+            nextAccountNumber !== (existingAccount.accountNumber?.trim() || null);
+        const isChangingBroker =
+            parsed.data.broker !== undefined &&
+            (parsed.data.broker?.trim() || null) !==
+                (existingAccount.broker?.trim() || null);
+        const isChangingServer =
+            parsed.data.server !== undefined &&
+            (parsed.data.server?.trim() || null) !==
+                (existingAccount.server?.trim() || null);
+
+        if (isChangingAccountNumber || isChangingBroker || isChangingServer) {
+            const approvedLicense = existingAccount.accountNumber?.trim()
+                ? await prisma.eALicense.findFirst({
+                      where: {
+                          userId: user.id,
+                          accountNumber: existingAccount.accountNumber.trim(),
+                          status: "APPROVED",
+                      },
+                      select: { id: true },
+                  })
+                : null;
+
+            const identityLocked = isTradingAccountIdentityLocked({
+                ibAttribution: existingAccount.ibAttribution,
+                proEntitlement: existingAccount.proEntitlement,
+                hasApprovedLicense: Boolean(approvedLicense),
+                totalTrades: existingAccount.totalTrades,
+                journalEntriesCount: existingAccount._count.journalEntries,
+            });
+
+            if (identityLocked) {
+                return NextResponse.json(
+                    {
+                        error: "Account number, broker, and server cannot be changed after trades are synced or IB/license verification is active.",
+                    },
+                    { status: 403 }
+                );
+            }
+        }
 
         if (
             nextAccountNumber &&

@@ -14,8 +14,12 @@ export async function GET(request: Request) {
     if (auth instanceof NextResponse) return auth;
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
+    const rawPage = Number.parseInt(searchParams.get("page") || "1", 10);
+    const rawLimit = Number.parseInt(searchParams.get("limit") || "20", 10);
+    const page = Number.isFinite(rawPage) ? Math.max(1, rawPage) : 1;
+    const limit = Number.isFinite(rawLimit)
+        ? Math.min(100, Math.max(1, rawLimit))
+        : 20;
     const search = searchParams.get("search") || "";
 
     const skip = (page - 1) * limit;
@@ -92,13 +96,13 @@ export async function POST(request: Request) {
 
         // Process images in parallel
         // 1. Main Image: Resize if too large (>2560px), convert to WebP
-        const mainBuffer = await sharp(buffer)
+        const mainBuffer = await sharp(buffer, { limitInputPixels: 25_000_000 })
             .resize({ width: 2560, withoutEnlargement: true })
             .webp({ quality: 80 })
             .toBuffer({ resolveWithObject: true });
 
         // 2. Thumbnail: Resize to 300px width, convert to WebP
-        const thumbBuffer = await sharp(buffer)
+        const thumbBuffer = await sharp(buffer, { limitInputPixels: 25_000_000 })
             .resize({ width: 300 })
             .webp({ quality: 60 })
             .toBuffer({ resolveWithObject: true });

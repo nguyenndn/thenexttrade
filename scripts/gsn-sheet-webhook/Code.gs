@@ -187,9 +187,14 @@ function handleUpsert(sheet, accountNumber, payload) {
     : DEFAULT_START_DAY;
   const hasExpiry = payload.expiryDate !== undefined;
   const expiryDate = hasExpiry ? formatDateYmd(payload.expiryDate, true) : "";
-  const note = payload.note !== undefined ? String(payload.note).trim() : "";
-  const name = payload.name !== undefined ? String(payload.name).trim() : "";
-  const broker = payload.broker !== undefined ? String(payload.broker).trim() : "";
+  const sanitizeFormulaText = function (raw) {
+    const cleaned = String(raw || "").trim();
+    if (!cleaned) return "";
+    return /^[=+\-@|\t\r]/.test(cleaned) ? "'" + cleaned : cleaned;
+  };
+  const note = payload.note !== undefined ? sanitizeFormulaText(payload.note) : "";
+  const name = payload.name !== undefined ? sanitizeFormulaText(payload.name) : "";
+  const broker = payload.broker !== undefined ? sanitizeFormulaText(payload.broker) : "";
 
   const existingRow = findAccountRow(sheet, accountNumber);
 
@@ -209,13 +214,13 @@ function handleUpsert(sheet, accountNumber, payload) {
       sheet.getRange(existingRow, 4).setNumberFormat("@").setValue(expiryDate);
     }
     if (payload.note !== undefined) {
-      sheet.getRange(existingRow, 5).setValue(note);
+      sheet.getRange(existingRow, 5).setNumberFormat("@").setValue(note);
     }
     if (payload.name !== undefined) {
-      sheet.getRange(existingRow, 6).setValue(name);
+      sheet.getRange(existingRow, 6).setNumberFormat("@").setValue(name);
     }
     if (payload.broker !== undefined) {
-      sheet.getRange(existingRow, 7).setValue(broker);
+      sheet.getRange(existingRow, 7).setNumberFormat("@").setValue(broker);
     }
 
     return {
@@ -265,9 +270,9 @@ function handleUpsert(sheet, accountNumber, payload) {
   sheet.getRange(targetRow, 2).setValue(status);
   sheet.getRange(targetRow, 3).setNumberFormat("@").setValue(startDay);
   sheet.getRange(targetRow, 4).setNumberFormat("@").setValue(expiryDate);
-  sheet.getRange(targetRow, 5).setValue(note);
-  sheet.getRange(targetRow, 6).setValue(name);
-  sheet.getRange(targetRow, 7).setValue(broker);
+  sheet.getRange(targetRow, 5).setNumberFormat("@").setValue(note);
+  sheet.getRange(targetRow, 6).setNumberFormat("@").setValue(name);
+  sheet.getRange(targetRow, 7).setNumberFormat("@").setValue(broker);
 
   return {
     ok: true,
@@ -300,7 +305,8 @@ function handleRevoke(sheet, accountNumber, payload) {
   sheet.getRange(existingRow, 2).setValue(false);
 
   const prevNote = String(sheet.getRange(existingRow, 5).getValue() || "").trim();
-  const customReason = payload.note ? String(payload.note).trim() : "Revoked via Web";
+  const rawReason = payload.note ? String(payload.note).trim() : "Revoked via Web";
+  const customReason = /^[=+\-@|\t\r]/.test(rawReason) ? "'" + rawReason : rawReason;
   let nextNote = prevNote;
 
   // Avoid appending duplicate revoke stamps during batch sync if already revoked with the reason
@@ -308,7 +314,10 @@ function handleRevoke(sheet, accountNumber, payload) {
     const stamp = Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd HH:mm");
     const revokeTag = "[" + stamp + "] " + customReason;
     nextNote = prevNote ? (prevNote + " | " + revokeTag) : revokeTag;
-    sheet.getRange(existingRow, 5).setValue(nextNote);
+    if (/^[=+\-@|\t\r]/.test(nextNote)) {
+      nextNote = "'" + nextNote;
+    }
+    sheet.getRange(existingRow, 5).setNumberFormat("@").setValue(nextNote);
   }
 
   return {

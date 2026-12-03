@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import type {
   LoyaltyClaimRecord,
@@ -21,20 +21,10 @@ import {
   EMAIL_GOLD_COLORS,
   GOLD_CTA_BUTTON_STYLE,
 } from "@/lib/services/email.service";
+import { escapeHtml } from "@/lib/sanitize";
 
 async function requireAdmin() {
-  const user = await getAuthUser();
-  if (!user) throw new Error("Unauthorized");
-
-  const profile = await prisma.profile.findUnique({
-    where: { userId: user.id },
-    select: { role: true },
-  });
-
-  if (!profile || profile.role !== "ADMIN") {
-    throw new Error("Forbidden: Admin access required");
-  }
-  return user;
+  return requireAdminAuth();
 }
 
 export interface AdminLoyaltyStats {
@@ -278,27 +268,27 @@ export async function processAdminClaim(input: ProcessClaimInput): Promise<{
         const bodyHtml = `
           <div style="padding: 6px 0;">
             <div style="text-align: center; margin-bottom: 20px;">
-              <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">${emailSubject}</h2>
+              <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">${escapeHtml(emailSubject)}</h2>
               <p style="margin: 0; font-size: 14px; color: #6B7280;">Partner Loyalty &amp; Rewards Program</p>
             </div>
             <p style="font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 20px;">
-              Hi <strong>${userName}</strong>, your milestone reward request for <strong>Level ${updated.level} — ${updated.tierName}</strong> (${updated.rewardTitle}) has been updated to <strong style="color: ${statusBadgeColor};">${newStatus}</strong>.
+              Hi <strong>${escapeHtml(userName)}</strong>, your milestone reward request for <strong>Level ${updated.level} — ${escapeHtml(updated.tierName)}</strong> (${escapeHtml(updated.rewardTitle)}) has been updated to <strong style="color: ${statusBadgeColor};">${escapeHtml(newStatus)}</strong>.
             </p>
             <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px 20px; margin: 20px 0;">
               <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="font-size: 13px; color: #374151;">
                 <tr>
                   <td style="padding: 6px 0; color: #6B7280;">Reward:</td>
-                  <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827;">${updated.rewardTitle}</td>
+                  <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827;">${escapeHtml(updated.rewardTitle)}</td>
                 </tr>
                 <tr>
-                  <td style="padding: 6px 0; color: #6B7280;">Destination Wallet (${updated.network || "USDT"}):</td>
-                  <td align="right" style="padding: 6px 0; font-family: monospace; color: #111827;">${updated.usdtAddress || "N/A"}</td>
+                  <td style="padding: 6px 0; color: #6B7280;">Destination Wallet (${escapeHtml(updated.network || "USDT")}):</td>
+                  <td align="right" style="padding: 6px 0; font-family: monospace; color: #111827;">${escapeHtml(updated.usdtAddress || "N/A")}</td>
                 </tr>
                 ${
                   updated.transactionRef
                     ? `<tr>
                         <td style="padding: 6px 0; color: #6B7280;">Transaction Ref (TxID):</td>
-                        <td align="right" style="padding: 6px 0; font-family: monospace; font-weight: 700; color: ${EMAIL_GOLD_COLORS.primaryGreen};">${updated.transactionRef}</td>
+                        <td align="right" style="padding: 6px 0; font-family: monospace; font-weight: 700; color: ${EMAIL_GOLD_COLORS.primaryGreen};">${escapeHtml(updated.transactionRef)}</td>
                       </tr>`
                     : ""
                 }
@@ -306,7 +296,7 @@ export async function processAdminClaim(input: ProcessClaimInput): Promise<{
                   updated.adminNotes
                     ? `<tr>
                         <td style="padding: 6px 0; color: #6B7280;">Admin Note:</td>
-                        <td align="right" style="padding: 6px 0; color: #111827;">${updated.adminNotes}</td>
+                        <td align="right" style="padding: 6px 0; color: #111827;">${escapeHtml(updated.adminNotes)}</td>
                       </tr>`
                     : ""
                 }

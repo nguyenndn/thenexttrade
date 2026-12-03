@@ -32,8 +32,11 @@ export async function getInvestorPasswordForAccount(
             return { ok: false, reason: "NO_CREDENTIALS" };
         }
 
-        // "plain": stored in plaintext format
+        // "plain": only permitted outside production (legacy dev fixtures)
         if (cred.keyVersion === "plain") {
+            if (process.env.NODE_ENV === "production") {
+                return { ok: false, reason: "DECRYPTION_FAILED" };
+            }
             return { ok: true, password: cred.encryptedPassword };
         }
 

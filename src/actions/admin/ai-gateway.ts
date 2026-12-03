@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdminAuth } from "@/lib/auth-cache";
 import { encrypt, decrypt } from "@/lib/encryption";
 import { revalidatePath } from "next/cache";
 import { getAdapter } from "@/lib/ai-gateway/provider-registry";
@@ -9,18 +9,7 @@ import { statusAfterSuccessfulCredentialTest } from "@/lib/ai-gateway/credential
 import { isAiTaskKey } from "@/lib/ai-gateway/task-keys";
 
 async function requireAiGatewayAdmin() {
-    const user = await getAuthUser();
-    if (!user) throw new Error("Unauthorized");
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    if (!profile || profile.role !== "ADMIN") {
-        throw new Error("Forbidden");
-    }
-    return user;
+    return requireAdminAuth();
 }
 
 async function logAudit(
@@ -29,7 +18,7 @@ async function logAudit(
     entityId?: string,
     details?: any
 ) {
-    const user = await getAuthUser();
+    const user = await requireAdminAuth().catch(() => null);
     if (user) {
         await prisma.adminAuditLog.create({
             data: {
@@ -81,26 +70,6 @@ export async function getAiProviders() {
         // 3. Secondary sort by providerEnum
         return a.providerEnum - b.providerEnum;
     });
-}
-
-export async function getProviderActiveKey(providerId: string) {
-    await requireAiGatewayAdmin();
-
-    const cred = await prisma.aiProviderCredential.findFirst({
-        where: {
-            providerId,
-            status: { in: ["ACTIVE", "TESTED", "DRAFT"] },
-        },
-        orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    });
-
-    if (!cred) return "";
-
-    try {
-        return decrypt(cred.encryptedSecret) || "";
-    } catch {
-        return "";
-    }
 }
 
 export async function createAiProvider(data: {

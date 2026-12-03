@@ -1,5 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+    AUTH_USER_ID_HEADER,
+    AUTH_AAL_HEADER,
+    AUTH_TS_HEADER,
+    AUTH_SIG_HEADER,
+    type ProxyAalState,
+    signProxyAuth,
+} from "@/lib/security/proxy-auth-hmac";
 
 // =============================================================================
 // MAINTENANCE CONFIG CACHE (module-level, per process, 30s TTL)
@@ -26,7 +34,9 @@ async function getMaintenanceConfig(
     }
 
     try {
-        const configUrl = new URL("/api/system/config", request.url);
+        const internalOrigin =
+            process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app";
+        const configUrl = new URL("/api/system/config", internalOrigin);
         const configRes = await fetch(configUrl.toString(), {
             cache: "no-store",
             headers: { "x-internal": "1" },
@@ -59,13 +69,6 @@ async function getMaintenanceConfig(
 // =============================================================================
 // SESSION + ROUTE PROTECTION
 // =============================================================================
-/**
- * Internal request header carrying the user id the proxy just verified.
- * Empty string = the session was verified and there is no user.
- * Kept in sync with `AUTH_USER_ID_HEADER` in `src/lib/auth-cache.ts`.
- */
-const AUTH_USER_ID_HEADER = "x-auth-user-id";
-
 export async function updateSession(
     request: NextRequest,
     extraRequestHeaders?: Record<string, string>
@@ -79,14 +82,33 @@ export async function updateSession(
         options?: Parameters<NextResponse["cookies"]["set"]>[2];
     }[] = [];
 
-    const buildForwardedResponse = (userId: string | null) => {
+    const buildForwardedResponse = (
+        userId: string | null,
+        aalState: ProxyAalState
+    ) => {
         // Rebuild the forwarded request headers on every NextResponse.next() so
         // the proxy-provided nonce/CSP survive cookie refreshes, and so a
         // client-supplied identity header can never pass through: it is always
-        // replaced by the session we just verified.
+        // replaced by the session we just verified and signed via HMAC-SHA256.
         const headers = new Headers(request.headers);
         headers.delete(AUTH_USER_ID_HEADER);
-        headers.set(AUTH_USER_ID_HEADER, userId ?? "");
+        headers.delete(AUTH_AAL_HEADER);
+        headers.delete(AUTH_TS_HEADER);
+        headers.delete(AUTH_SIG_HEADER);
+
+        const ts = String(Date.now());
+        const normalizedId = userId ?? "";
+        const sig = signProxyAuth({
+            userId: normalizedId,
+            aal: aalState,
+            ts,
+        });
+
+        headers.set(AUTH_USER_ID_HEADER, normalizedId);
+        headers.set(AUTH_AAL_HEADER, aalState);
+        headers.set(AUTH_TS_HEADER, ts);
+        headers.set(AUTH_SIG_HEADER, sig);
+
         if (extraRequestHeaders) {
             for (const [name, value] of Object.entries(extraRequestHeaders)) {
                 headers.set(name, value);
@@ -101,7 +123,7 @@ export async function updateSession(
 
     // Skip Supabase network round-trip on anonymous requests with no `sb-*` auth
     // cookies (keeps public routes such as `/` instant while still stamping
-    // `x-auth-user-id: ""` so RSC `getAuthUser()` trusts the empty session).
+    // signed `x-auth-user-id: ""` so RSC `getAuthUser()` trusts the empty session).
     const hasSupabaseAuthCookie = request.cookies
         .getAll()
         .some((cookie) => cookie.name.startsWith("sb-"));
@@ -138,10 +160,6 @@ export async function updateSession(
         user = authUser;
     }
 
-    // Response forwarded to the app, stamped with the verified identity so the
-    // server components (src/lib/auth-cache.ts) do not call Supabase again.
-    const response = buildForwardedResponse(user?.id ?? null);
-
     const path = request.nextUrl.pathname;
 
     // 1. Protected Routes (Dashboard, Onboarding, Admin — except admin login page)
@@ -154,6 +172,8 @@ export async function updateSession(
         const loginUrl = new URL("/auth/login", request.url);
         return NextResponse.redirect(loginUrl);
     }
+
+    let aalState: ProxyAalState = user ? "unchecked" : "anon";
 
     if (
         user &&
@@ -174,7 +194,15 @@ export async function updateSession(
             verifyUrl.searchParams.set("next", path);
             return NextResponse.redirect(verifyUrl);
         }
+        if (!error && aal) {
+            aalState = "mfa_ok";
+        }
     }
+
+    // Response forwarded to the app, stamped with the HMAC-signed verified
+    // identity so Server Components / Actions (`src/lib/auth-cache.ts`) do
+    // not pay duplicate Supabase network round-trips.
+    const response = buildForwardedResponse(user?.id ?? null, aalState);
 
     // 2. Admin Login — already authenticated users go to admin dashboard
     if (user && path.startsWith("/admin/login")) {

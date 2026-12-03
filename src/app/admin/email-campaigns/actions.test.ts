@@ -20,6 +20,12 @@ vi.mock("@/lib/supabase/server", () => ({
                     user: { id: "admin-1", email: "admin@thenexttrade.app" },
                 },
             }),
+            mfa: {
+                getAuthenticatorAssuranceLevel: vi.fn().mockResolvedValue({
+                    data: { currentLevel: "aal2", nextLevel: "aal2" },
+                    error: null,
+                }),
+            },
         },
     }),
 }));

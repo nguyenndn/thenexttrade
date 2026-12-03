@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdmin } from "@/lib/api-auth";
 import { z } from "zod";
 
 const ActionSchema = z.object({
@@ -21,20 +21,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: "Not available" }, { status: 404 });
     }
 
-    const user = await getAuthUser();
-    if (!user)
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-    // This panel can reset/rewrite progress for the whole academy tree — it
-    // must be restricted to admins on any non-prod deployment, not any
-    // authenticated user. (A staging/preview env sharing a DB with production
-    // would otherwise let a regular user wipe their own progress.)
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN")
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
+    const { user } = auth;
 
     const body = await req.json();
     const parsed = ActionSchema.safeParse(body);

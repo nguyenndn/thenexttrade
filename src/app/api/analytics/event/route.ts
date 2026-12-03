@@ -6,7 +6,8 @@ import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 export const dynamic = "force-dynamic";
 
-// Rate limit: 30 events/min per session
+// Rate limit: 30 events/min per session, bounded to prevent unbounded RAM growth
+const MAX_EVENT_RATE_KEYS = 10_000;
 const eventRateMap = new Map<string, { count: number; windowStart: number }>();
 
 /**
@@ -52,6 +53,12 @@ export async function POST(request: NextRequest) {
                 );
             }
         } else {
+            if (!eventRateMap.has(rateKey) && eventRateMap.size >= MAX_EVENT_RATE_KEYS) {
+                const oldestKey = eventRateMap.keys().next().value;
+                if (oldestKey !== undefined) {
+                    eventRateMap.delete(oldestKey);
+                }
+            }
             eventRateMap.set(rateKey, { count: 1, windowStart: now });
         }
 

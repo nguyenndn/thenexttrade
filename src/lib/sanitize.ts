@@ -1,4 +1,18 @@
 /**
+ * Escape HTML special characters for safe interpolation inside HTML email
+ * templates without stripping intentional text characters.
+ */
+export function escapeHtml(input: string | null | undefined): string {
+    if (!input) return "";
+    return String(input)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+/**
  * Simple HTML sanitizer for user input (Vercel serverless compatible).
  * Strips all HTML tags — use for plain text fields like usernames, bios, comments.
  * For rich content from trusted admin CMS, use raw content directly.

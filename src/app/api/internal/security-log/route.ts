@@ -4,6 +4,7 @@ import {
     type SecurityEventType,
 } from "@/lib/security-logger";
 import { prisma } from "@/lib/prisma";
+import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
 
 /**
  * POST /api/internal/security-log
@@ -15,10 +16,10 @@ import { prisma } from "@/lib/prisma";
 function isAuthenticated(request: NextRequest): boolean {
     const isProd = process.env.NODE_ENV === "production";
     const secret = process.env.INTERNAL_SECURITY_SECRET;
-    const authHeader = request.headers.get("Authorization");
+    const authHeader = request.headers.get("Authorization") || "";
 
     if (secret) {
-        return authHeader === `Bearer ${secret}`;
+        return safeCompareSecret(authHeader, `Bearer ${secret}`);
     }
 
     if (isProd) {

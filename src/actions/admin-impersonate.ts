@@ -1,24 +1,17 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
+import { signImpersonationCookie } from "@/lib/security/proxy-auth-hmac";
 
 export async function impersonateUserAction(targetUserId: string) {
-    const user = await getAuthUser();
-    if (!user) return { error: "Unauthorized" };
-
-    const adminUserId = user.originalAdminId || user.id;
-
-    // Verify real user is admin
-    const profile = await prisma.profile.findUnique({
-        where: { userId: adminUserId },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN") {
-        return { error: "Forbidden: Administrator privilege required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { error: adminCheck.error };
     }
+    const adminUserId = adminCheck.id;
 
     if (adminUserId === targetUserId) {
         return { error: "Cannot impersonate yourself" };
@@ -26,21 +19,31 @@ export async function impersonateUserAction(targetUserId: string) {
 
     const targetUser = await prisma.user.findUnique({
         where: { id: targetUserId },
-        select: { id: true, name: true, email: true },
+        select: {
+            id: true,
+            name: true,
+            email: true,
+            profile: { select: { role: true } },
+        },
     });
     if (!targetUser) {
         return { error: "Target trader account not found" };
     }
+    if (targetUser.profile?.role === "ADMIN") {
+        return { error: "Forbidden: Cannot impersonate another administrator" };
+    }
 
-    const cookieStore = await cookies();
-    cookieStore.set("impersonate_user_id", targetUserId, {
-        path: "/",
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 2, // 2 hours
-    });
+    const IMPERSONATION_TTL_MS = 60 * 60 * 2 * 1000;
+    const signedCookieValue = signImpersonationCookie(
+        targetUserId,
+        adminUserId,
+        Date.now() + IMPERSONATION_TTL_MS
+    );
+    if (!signedCookieValue) {
+        return { error: "Impersonation signing is unavailable" };
+    }
 
+    // Fail closed if audit log creation fails — never allow unaudited impersonation
     try {
         await prisma.auditLog.create({
             data: {
@@ -48,12 +51,24 @@ export async function impersonateUserAction(targetUserId: string) {
                 action: "IMPERSONATE_USER_START",
                 targetType: "USER",
                 targetId: targetUserId,
-                details: { targetEmail: targetUser.email, targetName: targetUser.name },
+                details: {
+                    targetEmail: targetUser.email,
+                    targetName: targetUser.name,
+                },
             },
         });
     } catch {
-        // Audit failure should not block session start
+        return { error: "Failed to record impersonation audit log" };
     }
+
+    const cookieStore = await cookies();
+    cookieStore.set("impersonate_user_id", signedCookieValue, {
+        path: "/",
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        maxAge: 60 * 60 * 2, // 2 hours
+    });
 
     revalidatePath("/", "layout");
     return { success: true, targetName: targetUser.name || targetUser.email };

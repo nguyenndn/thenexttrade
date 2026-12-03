@@ -19,7 +19,7 @@ import {
     passwordSchema,
 } from "@/lib/validations/auth";
 import { isDisposableEmail } from "@/lib/validations/disposable-email";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { checkAuthRateLimit } from "@/lib/security/auth-rate-limit";
 import { AUTH_ERRORS } from "@/lib/security/auth-errors";
 import { getClientIpFromHeaders } from "@/lib/security/client-ip";
@@ -482,6 +482,11 @@ export async function signup(formData: FormData) {
 }
 
 export async function signout() {
+    try {
+        (await cookies()).delete("impersonate_user_id");
+    } catch {
+        // Ignore cookie clear failures
+    }
     const supabase = await createClient();
     await supabase.auth.signOut();
     revalidatePath("/", "layout");
@@ -706,6 +711,41 @@ export async function resendOtpAction(formData: FormData) {
         return { error: "Email is required." };
     }
 
+    const emailCheck = authSchema.shape.email.safeParse(email);
+    if (!emailCheck.success) {
+        return { error: "Invalid email address." };
+    }
+
+    const existingPrismaUser = await prisma.user.findFirst({
+        where: { email: { equals: email, mode: "insensitive" } },
+        select: { id: true },
+    });
+    if (existingPrismaUser) {
+        return {
+            success: true,
+            message: "A new 8-digit code has been sent to your email.",
+        };
+    }
+
+    try {
+        const authRows = await prisma.$queryRaw<
+            Array<{ id: string; email_confirmed_at: Date | null }>
+        >`
+            SELECT id::text AS id, email_confirmed_at
+            FROM auth.users
+            WHERE lower(email) = ${email}
+            LIMIT 1
+        `;
+        if (authRows.length === 0 || authRows[0].email_confirmed_at !== null) {
+            return {
+                success: true,
+                message: "A new 8-digit code has been sent to your email.",
+            };
+        }
+    } catch {
+        // Fallback if auth schema is not queryable in test/restricted environments
+    }
+
     const customSmtpActive = isCustomSmtpConfigured();
 
     if (customSmtpActive) {
@@ -720,6 +760,13 @@ export async function resendOtpAction(formData: FormData) {
                 type: "magiclink",
                 email,
             });
+
+        if (linkData?.user?.email_confirmed_at) {
+            return {
+                success: true,
+                message: "A new 8-digit code has been sent to your email.",
+            };
+        }
 
         if (!linkErr && linkData?.properties?.email_otp) {
             const otpCode = linkData.properties.email_otp;

@@ -1,8 +1,8 @@
 # Deployment & Disaster Recovery
 
-Last reviewed: 2026-11-30 · verified against production VPS (Contabo Tokyo, Coolify 4.7.6, application uuid `cqpy15g8yqpvuqbilexsvt1u`):
-- **Cloudflare Origin (`AAAA`):** `2400:d320:2375:4720::1` (native APNIC IPv6 — `@` and `www` route here; **no `A` record on `@`/`www`**)
-- **Direct SSH / Coolify Admin Tunnel only (`IPv4`):** `84.247.158.233` (out-of-region RIPE IPv4 — never put in Cloudflare web DNS `@`/`www`)
+Last reviewed: 2026-12-03 · verified against production VPS (Contabo Tokyo, Coolify 4.7.6, application uuid `<coolify-app-uuid>`):
+- **Cloudflare Origin (`AAAA`):** `<vps-ipv6>` (native APNIC IPv6 — `@` and `www` route here; **no `A` record on `@`/`www`**)
+- **Direct SSH / Coolify Admin Tunnel only (`IPv4`):** `<vps-ipv4>` (out-of-region RIPE IPv4 — never put in Cloudflare web DNS `@`/`www`)
 
 **Purpose:** rebuild the whole production environment on a brand-new VPS without guessing
 anything, and know exactly what must be archived outside the VPS so an expired/lost server
@@ -42,7 +42,7 @@ Exact values read from the Coolify database on 2026-11-23. Recreate these when r
 | --- | --- |
 | Project / environment | `my-first-project` / `production` |
 | Application name | `thenexttrade` |
-| Application uuid | `cqpy15g8yqpvuqbilexsvt1u` (only used in generated names; a new install gets a new uuid) |
+| Application uuid | `<coolify-app-uuid>` (only used in generated names; a new install gets a new uuid) |
 | Build pack | **Dockerfile** |
 | Git repository | `nguyenndn/thenexttrade` (public → no deploy key needed) |
 | Branch | `main` |
@@ -69,7 +69,7 @@ Notes:
   need the production set unless you use preview deploys.
 - Disabling the health check matters: the container serves the app on `:3000` but a health
   probe against `/` during startup can flap the deploy.
-- **Admin SSH & Coolify UI Tunnel:** connects directly to the VPS's raw IPv4 (`<vps-ipv4>`, currently `84.247.158.233`) and does **not** depend on Cloudflare DNS records:
+- **Admin SSH & Coolify UI Tunnel:** connects directly to the VPS's raw IPv4 (`<vps-ipv4>`, stored in your private ops vault) and does **not** depend on Cloudflare DNS records:
   ```bash
   ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@<vps-ipv4> "tmux attach -t ops -r"
   # Coolify UI: http://localhost:9888
@@ -81,8 +81,8 @@ Notes:
 
 | Mount | Type | Size | Contents | Must survive redeploy? |
 | --- | --- | --- | --- | --- |
-| `/app/mt5-cloud-sync/bases` | named volume `cqpy15g8yqpvuqbilexsvt1u-mt5-cloud-sync-bases` | disk | MT5 terminal `bases/` (`symbols`, `groups`, `selected` `.dat`, broker endpoints) | Yes — speeds up warm syncs |
-| `/app/mt5-cloud-sync/trade-cache` | named volume `cqpy15g8yqpvuqbilexsvt1u-mt5-trade-cache` | disk | per-account delta cache (`deals_*.dat`, `history_*.dat`), 7-day TTL, 1 GB LRU cap | Yes — avoids full re-download after deploys |
+| `/app/mt5-cloud-sync/bases` | named volume `<coolify-app-uuid>-mt5-cloud-sync-bases` | disk | MT5 terminal `bases/` (`symbols`, `groups`, `selected` `.dat`, broker endpoints) | Yes — speeds up warm syncs |
+| `/app/mt5-cloud-sync/trade-cache` | named volume `<coolify-app-uuid>-mt5-trade-cache` | disk | per-account delta cache (`deals_*.dat`, `history_*.dat`), 7-day TTL, 1 GB LRU cap | Yes — avoids full re-download after deploys |
 | `/app/mt5-cloud-sync/unidbg-workdir` | **tmpfs** (RAM) | 2 GB | Unidbg rootfs + slot dirs for the current run | **No — must NOT persist.** Wiped per run |
 
 **RAM budget** (VPS has 11 GB total, 4 GB swap): tmpfs pages are RAM-backed and only count
@@ -164,23 +164,23 @@ nsenter -t "$PROXY_PID" -n ss -K state established '( sport = :443 )' >/dev/null
 #### B. Avoid Out-of-Region IPv4 Tromboning Behind Cloudflare (Use Native Regional `AAAA` IPv6)
 
 1. **Why it happens:**
-   Budget cloud providers (notably **Contabo** in Tokyo/Singapore) frequently assign a **European RIPE** or **US ARIN** IPv4 block (e.g., `84.247.158.233`) to Asian datacenters while assigning a **native APNIC (Asia-Pacific)** IPv6 block (e.g., `2400:d320:2375:4720::1`).
+   Budget cloud providers (notably **Contabo** in Tokyo/Singapore) frequently assign a **European RIPE** or **US ARIN** IPv4 block (stored in your ops vault as `<vps-ipv4>`) to Asian datacenters while assigning a **native APNIC (Asia-Pacific)** IPv6 block (`<vps-ipv6>`).
    - Direct Vietnam → VPS transfers `400 KB` in **`0.69s – 1.10s`** (`0%` packet loss).
-   - However, when Cloudflare DNS has an `A` record pointing `@` / `www` to that European-registered IPv4 (`84.247.x.x`), Cloudflare Edge in Asia (`HKG`/`SIN`) routes origin traffic asymmetrically (`asymm 9`) **all the way to Europe and back to Tokyo** (`RTT ~1,445–1,980 ms`, `~45%` packet loss, triggering `HTTP 524` timeouts).
+   - However, when Cloudflare DNS has an `A` record pointing `@` / `www` to that European-registered IPv4, Cloudflare Edge in Asia (`HKG`/`SIN`) routes origin traffic asymmetrically (`asymm 9`) **all the way to Europe and back to Tokyo** (`RTT ~1,445–1,980 ms`, `~45%` packet loss, triggering `HTTP 524` timeouts).
 
 2. **Current Production Cloudflare DNS Table (Web Origin):**
 
    | Type | Name | Content / Target | Proxy Status | Notes |
    | --- | --- | --- | --- | --- |
-   | `AAAA` | `@` (`thenexttrade.app`) | `2400:d320:2375:4720::1` | **Proxied** (Orange Cloud ON) | Native APNIC Tokyo IPv6 origin (`~18–57 ms` RTT from Asia Edge) |
-   | `CNAME` | `www` | `thenexttrade.app` | **Proxied** (Orange Cloud ON) | Inherits `@` (`AAAA` `2400:d320:2375:4720::1` is also valid) |
+   | `AAAA` | `@` (`thenexttrade.app`) | `<vps-ipv6>` | **Proxied** (Orange Cloud ON) | Native APNIC Tokyo IPv6 origin (`~18–57 ms` RTT from Asia Edge) |
+   | `CNAME` | `www` | `thenexttrade.app` | **Proxied** (Orange Cloud ON) | Inherits `@` (`<vps-ipv6>` origin) |
    | `A` | `@` / `www` | *(MUST NOT EXIST — deleted)* | — | **CRITICAL TRAP:** If BOTH `A` and `AAAA` exist on `@`, Cloudflare Edge still prefers IPv4 `A` to connect to Origin! Always delete `A` whenever IPv4 is out-of-region. |
 
    *(Keep unrelated records — `cdn` R2 custom domain, `MX`, Brevo `TXT`/DKIM/SPF/DMARC — untouched.)*
 
 3. **Why deleting the `A` record on `@`/`www` is 100% safe:**
    - **IPv4 end-users & MT5 EA `WebRequest` still work normally:** With Orange Cloud (`Proxied`) enabled, Cloudflare Edge publishes public Anycast **IPv4** (`104.21.x.x`, `172.67.x.x`) AND **IPv6** (`2606:4700:...`) to the world (`nslookup thenexttrade.app 1.1.1.1`). Cloudflare terminates client IPv4 at the nearest Edge PoP and bridges to the VPS over IPv6 (`Dual-Stack Edge → IPv6 Origin`).
-   - **Direct SSH & Coolify tunnel still work normally:** Admin commands (`ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@84.247.158.233 "tmux attach -t ops -r"`) target the raw IPv4 literal directly, bypassing DNS.
+   - **Direct SSH & Coolify tunnel still work normally:** Admin commands (`ssh -t -L 9888:127.0.0.1:8000 -L 6001:127.0.0.1:6001 -L 6002:127.0.0.1:6002 root@<vps-ipv4> "tmux attach -t ops -r"`) target the raw IPv4 literal directly, bypassing DNS.
    - *(Only caveat: if you ever turn Orange Cloud **OFF** / `DNS only` while no `A` record exists, IPv4-only clients cannot reach the domain directly — keep Orange Cloud **ON**.)*
 
 4. **Step-by-step checklist when migrating to a new VPS:**
@@ -211,9 +211,13 @@ unmounted data volumes):
 docker image prune -af && docker builder prune -af && df -h /
 ```
 
----
+#### D. Origin Lockdown (UFW Cloudflare-Only + Authenticated Origin Pulls / `CF_ORIGIN_SECRET`)
 
-## 4. Environment variables
+Because the repository is public and `thenexttrade.app` sits behind Cloudflare, lock port `80`/`443` on the origin VPS so attackers cannot bypass Cloudflare Edge or spoof `cf-connecting-ip`:
+1. **UFW Allow-Only Cloudflare CIDRs** on `80/tcp`, `443/tcp`, `443/udp` (publish official lists from `https://www.cloudflare.com/ips-v4` and `https://www.cloudflare.com/ips-v6`), and deny public `80`/`443` traffic from non-Cloudflare IPs (keep `22/tcp` restricted to admin SSH/VPN).
+2. **Cloudflare Authenticated Origin Pulls (mTLS) OR `CF_ORIGIN_SECRET`:** Configure a Traefik / Cloudflare Transform Rule header `x-cf-origin-secret` matching the `CF_ORIGIN_SECRET` runtime env var. When `CF_ORIGIN_SECRET` is set, `getClientIpFromHeaders()` ignores forged `cf-connecting-ip`/`x-real-ip` headers on any request lacking a valid `x-cf-origin-secret`.
+
+---
 
 ### 4.1 Rules
 
@@ -432,7 +436,7 @@ so a Supabase outage is also covered (`docs/OPERATIONS.md` → Backup Rules).
 docker exec coolify-db psql -U coolify -d coolify -t -A -c \
   "select key from environment_variables e join applications a
      on a.id = e.resourceable_id
-   where a.uuid = 'cqpy15g8yqpvuqbilexsvt1u' and e.is_preview = false
+   where a.uuid = '<coolify-app-uuid>' and e.is_preview = false
    order by key;"
 
 # Effective runtime env of the running container (contains values)

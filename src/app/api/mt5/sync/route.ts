@@ -4,6 +4,8 @@ import { generateTradeHash } from "@/lib/importers";
 import { resolveSyncAuth } from "@/lib/sync-auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { isCentAccount, isCentSymbol, normalizeLotSize } from "@/lib/utils/cent-account";
+import { isNonLiveTradingPayload } from "@/lib/trading-account-classification";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 // Allow EA to access without browser cookies.
 // Auth: X-Sync-Key / X-API-Key header must authenticate the account owner.
@@ -38,18 +40,24 @@ interface EATrade {
 interface SyncPayload {
     accountId?: string;
     accountNumber?: string | number;
+    accountType?: string;
+    accountTradeMode?: string | number;
+    server?: string;
+    broker?: string;
     trades: EATrade[];
 }
 
 export async function POST(request: NextRequest) {
     try {
-        // Rate limit by raw key
+        // Rate limit by sync key or client IP BEFORE reading body
         const rawKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key") ||
             "";
+        const rateLimitToken =
+            rawKey || `ip:${getClientIpFromHeaders(request.headers, "anon")}`;
         try {
-            await limiter.check(60, rawKey);
+            await limiter.check(60, rateLimitToken);
         } catch {
             return NextResponse.json(
                 { error: "Rate limit exceeded" },
@@ -263,13 +271,25 @@ export async function POST(request: NextRequest) {
             }
         }
 
-        // 4. Freshen account sync stats
-        if (processedCount > 0) {
+        // 4. Freshen account sync stats (and downgrade to DEMO when MT5 telemetry identifies non-live account)
+        const isPayloadDemo = isNonLiveTradingPayload({
+            accountType: body.accountType,
+            accountTradeMode: body.accountTradeMode,
+            server: body.server || account.server,
+            broker: body.broker || account.broker,
+        });
+        const shouldMarkDemo = isPayloadDemo && account.accountType !== "DEMO";
+        if (processedCount > 0 || shouldMarkDemo) {
             await prisma.tradingAccount.update({
                 where: { id: account.id },
                 data: {
-                    lastSync: new Date(),
-                    totalTrades: { increment: newCount },
+                    ...(processedCount > 0
+                        ? {
+                              lastSync: new Date(),
+                              totalTrades: { increment: newCount },
+                          }
+                        : {}),
+                    ...(shouldMarkDemo ? { accountType: "DEMO" } : {}),
                 },
             });
         }

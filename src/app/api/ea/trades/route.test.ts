@@ -662,7 +662,7 @@ describe("POST /api/ea/trades B1-B12 fixes", () => {
         expect(res.status).toBe(200);
         const data = await res.json();
         expect(data.version).toBeDefined();
-        expect(data.downloadUrl).toContain("http://localhost");
+        expect(data.downloadUrl).toMatch(/^https?:\/\/.+\/downloads\/TheNextTradeConnect-/);
 
         const deprecatedPath = path.join(
             process.cwd(),

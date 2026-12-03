@@ -1,10 +1,11 @@
 "use server";
 
+import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/api-auth";
 import { canSendEmailCategory } from "@/lib/email/preferences";
 import {
     buildMarketingUnsubscribeUrls,
@@ -51,23 +52,12 @@ interface AuthorizedAdmin {
 }
 
 async function requireStrictAdmin(): Promise<AuthorizedAdmin | null> {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return null;
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    if (profile?.role !== "ADMIN") return null;
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return null;
 
     return {
-        id: user.id,
-        email: user.email || "",
+        id: auth.user.id,
+        email: auth.user.email,
     };
 }
 

@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { UserRole } from "@prisma/client";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 export async function POST(
     request: Request,
@@ -54,12 +54,15 @@ export async function POST(
         }
 
         // Action Logic
+        const isAdmin =
+            currentUserProfile.role === "ADMIN" &&
+            (await verifyMfaSatisfied(supabase));
+
         if (action === "submit") {
-            // Only the article's author (or an admin) may move an article into
+            // Only the article's author (or an AAL2 admin) may move an article into
             // the review queue — otherwise any logged-in user could flip
             // someone else's draft/archived post to PENDING (IDOR).
             const isOwner = article.authorId === user.id;
-            const isAdmin = currentUserProfile.role === "ADMIN";
             if (!isOwner && !isAdmin) {
                 return NextResponse.json(
                     { error: "Permission denied" },
@@ -82,8 +85,8 @@ export async function POST(
 
             // NOTE: Admin notification for article submission (P2 — requires notification dispatch refactor)
         } else if (action === "approve") {
-            // Only ADMIN can approve
-            if (currentUserProfile.role !== "ADMIN") {
+            // Only AAL2 ADMIN can approve
+            if (!isAdmin) {
                 return NextResponse.json(
                     { error: "Permission denied" },
                     { status: 403 }
@@ -100,8 +103,8 @@ export async function POST(
 
             // NOTE: Author approval notification (P2 — requires notification dispatch refactor)
         } else if (action === "reject") {
-            // Only ADMIN can reject
-            if (currentUserProfile.role !== "ADMIN") {
+            // Only AAL2 ADMIN can reject
+            if (!isAdmin) {
                 return NextResponse.json(
                     { error: "Permission denied" },
                     { status: 403 }

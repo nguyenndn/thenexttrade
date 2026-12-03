@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/api-auth";
 import { isAcademyEnabled } from "@/app/admin/academy/actions";
 import { ALL_TOOLS } from "@/config/tools-data";
 import { TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
@@ -35,39 +36,9 @@ export async function GET(request: Request) {
 
         // --- Admin Scope Logic ---
         if (scope === "admin") {
-            // Check auth - only allow ADMIN and EDITOR to search admin scope
-            const { createServerClient } = await import("@supabase/ssr");
-            const { cookies } = await import("next/headers");
-            const cookieStore = await cookies();
-            const supabase = createServerClient(
-                process.env.NEXT_PUBLIC_SUPABASE_URL!,
-                process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-                { cookies: { getAll: () => cookieStore.getAll() } }
-            );
-            const {
-                data: { user },
-            } = await supabase.auth.getUser();
-
-            if (!user) {
-                return NextResponse.json(
-                    { error: "Unauthorized" },
-                    { status: 401 }
-                );
-            }
-
-            const profile = await prisma.profile.findUnique({
-                where: { userId: user.id },
-                select: { role: true },
-            });
-
-            if (
-                !profile ||
-                profile.role !== "ADMIN"
-            ) {
-                return NextResponse.json(
-                    { error: "Forbidden" },
-                    { status: 403 }
-                );
+            const adminAuth = await requireAdmin();
+            if (adminAuth instanceof NextResponse) {
+                return adminAuth;
             }
 
             if (type === "all" || type === "article") {

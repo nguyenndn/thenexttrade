@@ -1,5 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { normalizeLotSize } from "@/lib/utils/cent-account";
+import {
+  normalizeAccountNumber,
+  normalizeBrokerKey,
+} from "@/lib/trading-account-identity";
 import type {
   LoyaltyTierItem,
   EnrichedLoyaltyTierItem,
@@ -235,6 +239,19 @@ export async function getLoyaltyTiers(): Promise<LoyaltyTierItem[]> {
   }
 
   return DEFAULT_LOYALTY_TIERS;
+}
+
+export function normalizeLoyaltyBrokerKey(
+  broker?: string | null
+): string {
+  return normalizeBrokerKey(broker);
+}
+
+export function normalizeLoyaltyAccountNumber(
+  accountNumber?: string | null
+): string {
+  const trimmed = normalizeAccountNumber(accountNumber);
+  return /^\d+$/.test(trimmed) ? trimmed.replace(/^0+(?=\d)/, "") : trimmed;
 }
 
 const NON_LIVE_KEYWORDS = ["demo", "contest", "evaluation", "trial"] as const;
@@ -617,22 +634,35 @@ export async function getUserLoyaltyProgress(
   userId: string,
   requestedAccountId?: string
 ): Promise<UserLoyaltyProgress> {
-  const [tiers, eligibleRaw, existingClaims, userRecord] = await Promise.all([
-    getLoyaltyTiers(),
-    getEligibleIbAccountsWithGoldLots(userId),
-    prisma.loyaltyClaim
-      .findMany({
-        where: { userId },
-        orderBy: { claimedAt: "desc" },
-      })
-      .catch(() => []),
-    prisma.user
-      .findUnique({
-        where: { id: userId },
-        select: { settings: true },
-      })
-      .catch(() => null),
-  ]);
+  const [tiers, eligibleRaw, existingClaims, globalActiveClaims, userRecord] =
+    await Promise.all([
+      getLoyaltyTiers(),
+      getEligibleIbAccountsWithGoldLots(userId),
+      prisma.loyaltyClaim
+        .findMany({
+          where: { userId },
+          orderBy: { claimedAt: "desc" },
+        })
+        .catch(() => []),
+      prisma.loyaltyClaim
+        .findMany({
+          where: {
+            status: { in: ["PENDING", "APPROVED", "COMPLETED"] },
+          },
+          select: {
+            level: true,
+            status: true,
+            payoutDetails: true,
+          },
+        })
+        .catch(() => []),
+      prisma.user
+        .findUnique({
+          where: { id: userId },
+          select: { settings: true },
+        })
+        .catch(() => null),
+    ]);
 
   const userSettings = (userRecord?.settings as Record<string, unknown>) || {};
   const payoutWallet =
@@ -694,13 +724,39 @@ export async function getUserLoyaltyProgress(
 
   // Build per-account progress for every eligible REAL + IB-verified account
   const eligibleAccounts: LoyaltyAccountProgress[] = eligibleRaw.map((acc) => {
-    const accountClaims = userClaims.filter((c) => c.accountId === acc.id);
-    const accClaimedLevels = accountClaims
-      .filter((c) => c.status === "COMPLETED" || c.status === "APPROVED")
-      .map((c) => c.level);
-    const accPendingLevels = accountClaims
-      .filter((c) => c.status === "PENDING")
-      .map((c) => c.level);
+    const accNormBroker = normalizeLoyaltyBrokerKey(acc.broker);
+    const accNormNumber = normalizeLoyaltyAccountNumber(acc.accountNumber);
+
+    const matchingGlobalClaims = globalActiveClaims.filter((c) => {
+      const details =
+        (c.payoutDetails as Record<string, unknown> | null) || {};
+      if (details.accountId === acc.id) return true;
+      if (!accNormBroker || !accNormNumber) return false;
+      const claimBroker = normalizeLoyaltyBrokerKey(
+        typeof details.broker === "string" ? details.broker : null
+      );
+      const claimAcct = normalizeLoyaltyAccountNumber(
+        typeof details.accountNumber === "string"
+          ? details.accountNumber
+          : null
+      );
+      return claimBroker === accNormBroker && claimAcct === accNormNumber;
+    });
+
+    const accClaimedLevels = Array.from(
+      new Set(
+        matchingGlobalClaims
+          .filter((c) => c.status === "COMPLETED" || c.status === "APPROVED")
+          .map((c) => c.level)
+      )
+    );
+    const accPendingLevels = Array.from(
+      new Set(
+        matchingGlobalClaims
+          .filter((c) => c.status === "PENDING")
+          .map((c) => c.level)
+      )
+    );
 
     const {
       currentTier,

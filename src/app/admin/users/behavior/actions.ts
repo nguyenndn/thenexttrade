@@ -2,8 +2,7 @@
 
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
-import { isAdminRole } from "@/lib/permissions";
+import { verifyAdminSession } from "@/lib/auth-cache";
 import { UserBehaviorSegmentItem } from "@/lib/admin/behavior/types";
 import { classifyUser } from "@/lib/admin/behavior/classify.server";
 import {
@@ -43,21 +42,9 @@ export async function getBehaviorSegments(
     params: GetBehaviorSegmentsParams = {}
 ): Promise<GetBehaviorSegmentsResult> {
     try {
-        const authUser = await getAuthUser();
-        if (!authUser) {
-            return { success: false, error: "Unauthorized" };
-        }
-
-        const profile = await prisma.profile.findUnique({
-            where: { userId: authUser.id },
-            select: { role: true },
-        });
-
-        if (!profile || !isAdminRole(profile.role)) {
-            return {
-                success: false,
-                error: "Forbidden: Admin privileges required",
-            };
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, error: adminCheck.error };
         }
         const {
             tab = "needs-attention",

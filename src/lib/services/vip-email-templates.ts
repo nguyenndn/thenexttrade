@@ -3,6 +3,7 @@ import {
     EMAIL_GOLD_COLORS,
     GOLD_CTA_BUTTON_STYLE,
 } from "./email.service";
+import { escapeHtml } from "@/lib/sanitize";
 
 // ============================================================================
 // 1. VIP TRIAL ENDING SOON (DAY 6 REMINDER)
@@ -30,7 +31,7 @@ export function buildVipTrialEndingSoonEmailHtml(
 
     <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #92400E; line-height: 1.6; margin: 0 0 10px 0; font-weight: 600;">
-        Hi ${data.userName}, your free trial expires on <strong>${data.trialEndsAt}</strong>.
+        Hi ${escapeHtml(data.userName)}, your free trial expires on <strong>${escapeHtml(data.trialEndsAt)}</strong>.
       </p>
       <p style="font-size: 14px; color: #78350F; line-height: 1.6; margin: 0;">
         To maintain your unlimited MT5 Auto-Sync, 50 AI requests/day, AI Coach, and Weekly Review without paying subscription fees, simply connect a funded partner account.
@@ -102,7 +103,7 @@ export function buildVipTrialEndedEmailHtml(
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #111827; line-height: 1.6; margin: 0 0 12px 0;">
-        Hi <strong>${data.userName}</strong>,
+        Hi <strong>${escapeHtml(data.userName)}</strong>,
       </p>
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0 0 12px 0;">
         Your 7-day free trial has expired and your account has transitioned to the <strong>Free Plan</strong> (1 MT5 account, 10 AI requests/day, standard trade journal).
@@ -163,7 +164,7 @@ export function buildVipInactivityWarningEmailHtml(
 
     <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #92400E; line-height: 1.6; margin: 0 0 10px 0; font-weight: 600;">
-        Hi ${data.userName}, we noticed no closed trades from your partner account in the last ${data.daysInactive} days.
+        Hi ${escapeHtml(data.userName)}, we noticed no closed trades from your partner account in the last ${data.daysInactive} days.
       </p>
       <p style="font-size: 14px; color: #78350F; line-height: 1.6; margin: 0;">
         Our Active Retention Policy keeps VIP completely free for active traders. You have <strong>${data.daysRemainingBeforePause} days</strong> remaining before your Pro access is temporarily paused.
@@ -226,11 +227,11 @@ export function buildVipPolicyPausedEmailHtml(
     const bodyHtml = `
   <div style="padding: 4px 0; text-align: center;">
     <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">Your VIP Access is Temporarily Paused</h2>
-    <p style="margin: 0 0 20px 0; font-size: 14px; color: #6B7280;">Reason: ${data.reason}</p>
+    <p style="margin: 0 0 20px 0; font-size: 14px; color: #6B7280;">Reason: ${escapeHtml(data.reason)}</p>
 
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 20px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #111827; line-height: 1.6; margin: 0 0 10px 0;">
-        Hi <strong>${data.userName}</strong>,
+        Hi <strong>${escapeHtml(data.userName)}</strong>,
       </p>
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0 0 12px 0;">
         Your account Pro features have been temporarily set to Free status because your trading activity fell below the minimum retention threshold (<strong>≥ 2.0 lots / 30 days</strong> or no activity for 14+ days).
@@ -293,10 +294,10 @@ export function buildVipFundingGraceEmailHtml(
 
     <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: left;">
       <p style="font-size: 14px; color: #92400E; line-height: 1.6; margin: 0 0 10px 0; font-weight: 600;">
-        Hi ${data.userName}, during our 30-day periodic verification, account ${data.accountNumber} (${data.broker}) had a balance of $${data.currentBalance.toFixed(2)}.
+        Hi ${escapeHtml(data.userName)}, during our 30-day periodic verification, account ${escapeHtml(data.accountNumber)} (${escapeHtml(data.broker)}) had a balance of $${data.currentBalance.toFixed(2)}.
       </p>
       <p style="font-size: 14px; color: #78350F; line-height: 1.6; margin: 0;">
-        We have initiated a <strong>${data.graceDaysRemaining}-day grace period</strong> ending on <strong>${data.graceDeadline}</strong>. Top up your account balance to $200+ to keep your verified VIP status.
+        We have initiated a <strong>${data.graceDaysRemaining}-day grace period</strong> ending on <strong>${escapeHtml(data.graceDeadline)}</strong>. Top up your account balance to $200+ to keep your verified VIP status.
       </p>
     </div>
 
@@ -304,11 +305,11 @@ export function buildVipFundingGraceEmailHtml(
     <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 16px; margin: 20px 0; font-size: 14px;">
       <tr>
         <td style="padding: 6px 0; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Broker:</td>
-        <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827; border-bottom: 1px solid #F3F4F6;">${data.broker}</td>
+        <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827; border-bottom: 1px solid #F3F4F6;">${escapeHtml(data.broker)}</td>
       </tr>
       <tr>
         <td style="padding: 6px 0; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Account Number:</td>
-        <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827; border-bottom: 1px solid #F3F4F6;">${data.accountNumber}</td>
+        <td align="right" style="padding: 6px 0; font-weight: 700; color: #111827; border-bottom: 1px solid #F3F4F6;">${escapeHtml(data.accountNumber)}</td>
       </tr>
       <tr>
         <td style="padding: 6px 0; color: #6B7280; border-bottom: 1px solid #F3F4F6;">Current Balance:</td>
@@ -316,7 +317,7 @@ export function buildVipFundingGraceEmailHtml(
       </tr>
       <tr>
         <td style="padding: 6px 0; color: #6B7280;">Grace Deadline:</td>
-        <td align="right" style="padding: 6px 0; font-weight: 700; color: #EF4444;">${data.graceDeadline}</td>
+        <td align="right" style="padding: 6px 0; font-weight: 700; color: #EF4444;">${escapeHtml(data.graceDeadline)}</td>
       </tr>
     </table>
 

@@ -178,8 +178,11 @@ describe("POST /api/lessons/[id]/complete", () => {
         const body = await res.json();
 
         expect(res.status).toBe(200);
-        // Gate skipped: lesson.findUnique must NOT have been called
-        expect(prisma.lesson.findUnique).not.toHaveBeenCalled();
+        // Lightweight published check runs, while full module prerequisite gate is skipped
+        expect(prisma.lesson.findUnique).toHaveBeenCalledWith({
+            where: { id: "l3" },
+            select: { status: true },
+        });
         expect(prisma.userProgress.upsert).toHaveBeenCalledOnce();
         expect(addXP).not.toHaveBeenCalled();
         expect(body.gamification.xpEarned).toBe(0);

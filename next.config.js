@@ -19,7 +19,7 @@ const customRemotePatterns = [
   { protocol: 'https', hostname: 'flagcdn.com' },
   { protocol: 'https', hostname: '*.googleusercontent.com' },
   { protocol: 'https', hostname: '*.gravatar.com' },
-  { protocol: 'https', hostname: 'cdn.jsdelivr.net' },
+  { protocol: 'https', hostname: 'cdn.jsdelivr.net', pathname: '/gh/lipis/flag-icons@7.2.3/**' },
   { protocol: 'https', hostname: '*.r2.dev' },
   { protocol: 'https', hostname: 'thenexttrade.app' },
   { protocol: 'https', hostname: '*.thenexttrade.app' },

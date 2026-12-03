@@ -212,13 +212,21 @@ async function postToGsnSheetWebhook(
         : new Error(String(lastError));
 }
 
+export function sanitizeSheetCell(value: string | null | undefined): string {
+    const cleaned = String(value ?? "")
+        .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, " ")
+        .trim();
+    if (!cleaned) return "";
+    return /^[=+\-@|\t\r]/.test(cleaned) ? `'${cleaned}` : cleaned;
+}
+
 function buildOperationBody(op: GsnSheetOperation): Record<string, unknown> {
     const accountNumber = sanitizeSheetAccountNumber(op.accountNumber);
     if (op.type === "revoke") {
         return {
             action: "revoke",
             accountNumber,
-            note: op.note || "Revoked via TheNextTrade",
+            note: sanitizeSheetCell(op.note || "Revoked via TheNextTrade"),
         };
     }
 
@@ -229,9 +237,9 @@ function buildOperationBody(op: GsnSheetOperation): Record<string, unknown> {
         status: op.status ?? true,
         startDay: formatSheetStartDay(op.startDay),
         expiryDate: formatSheetExpiryDate(op.expiryDate),
-        note: op.note || "Approved via TheNextTrade",
-        name: op.name || "Trader",
-        broker: op.broker || "",
+        note: sanitizeSheetCell(op.note || "Approved via TheNextTrade"),
+        name: sanitizeSheetCell(op.name || "Trader"),
+        broker: sanitizeSheetCell(op.broker || ""),
     };
 }
 
@@ -348,9 +356,9 @@ export async function syncAllLicensesToGsnSheet(options?: {
                     status: true,
                     startDay: DEFAULT_GSN_SHEET_START_DAY,
                     expiryDate: formatSheetExpiryDate(lic.expiryDate),
-                    note: lic.note?.trim() || "Approved via TheNextTrade",
-                    name: userLabel,
-                    broker: lic.broker,
+                    note: sanitizeSheetCell(lic.note?.trim() || "Approved via TheNextTrade"),
+                    name: sanitizeSheetCell(userLabel),
+                    broker: sanitizeSheetCell(lic.broker),
                 });
                 queuedAccounts.add(acct);
             } else if (
@@ -364,10 +372,11 @@ export async function syncAllLicensesToGsnSheet(options?: {
                 items.push({
                     action: "revoke",
                     accountNumber: acct,
-                    note:
+                    note: sanitizeSheetCell(
                         lic.rejectReason?.trim() ||
                         options?.revokeReason ||
-                        `Status ${lic.status}`,
+                        `Status ${lic.status}`
+                    ),
                 });
                 queuedAccounts.add(acct);
             }
@@ -382,7 +391,7 @@ export async function syncAllLicensesToGsnSheet(options?: {
             items.push({
                 action: "revoke",
                 accountNumber: extraRemoved,
-                note: options?.revokeReason || "Removed via TheNextTrade",
+                note: sanitizeSheetCell(options?.revokeReason || "Removed via TheNextTrade"),
             });
         }
 

@@ -3,7 +3,7 @@
 import path from "path";
 import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import {
@@ -107,6 +107,9 @@ function resolveSavedPassword(
         }
     }
     if (cred.keyVersion === "plain" || !cred.keyVersion) {
+        if (process.env.NODE_ENV === "production") {
+            return "";
+        }
         return cred.encryptedPassword;
     }
     try {
@@ -1084,6 +1087,12 @@ export async function revealTradingAccountPassword(accountId: string): Promise<{
     if (!user) {
         return { success: false, error: "Unauthorized" };
     }
+    if (user.isImpersonated) {
+        return {
+            success: false,
+            error: "Action not permitted during impersonation.",
+        };
+    }
 
     const trimmedAccountId = String(accountId || "").trim();
     if (!trimmedAccountId) {
@@ -1133,6 +1142,15 @@ export async function revealTradingAccountPassword(accountId: string): Promise<{
         return { success: false, error: "Forbidden." };
     }
 
+    let auditedAdminId: string | null = null;
+    if (!isOwner && isAdmin) {
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return { success: false, error: "Forbidden." };
+        }
+        auditedAdminId = adminCheck.id;
+    }
+
     if (!account.credential?.encryptedPassword) {
         return {
             success: false,
@@ -1146,6 +1164,18 @@ export async function revealTradingAccountPassword(accountId: string): Promise<{
             success: false,
             error: "Saved password could not be decrypted. Please re-enter it.",
         };
+    }
+
+    if (auditedAdminId) {
+        await prisma.auditLog.create({
+            data: {
+                adminId: auditedAdminId,
+                action: "ADMIN_REVEAL_MT5_PASSWORD",
+                targetType: "TradingAccount",
+                targetId: account.id,
+                details: { ownerUserId: account.userId },
+            },
+        });
     }
 
     return {

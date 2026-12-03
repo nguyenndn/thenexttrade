@@ -64,6 +64,51 @@ export async function POST() {
             );
         }
 
+        const now = new Date();
+        const [profile, verifiedAccount, activePro, approvedLicense] =
+            await Promise.all([
+                prisma.profile.findUnique({
+                    where: { userId: authUser.id },
+                    select: { role: true },
+                }),
+                prisma.tradingAccount.findFirst({
+                    where: {
+                        userId: authUser.id,
+                        ibAttribution: { in: ["VERIFIED", "CONFIRMED"] },
+                    },
+                    select: { id: true },
+                }),
+                prisma.proEntitlement.findFirst({
+                    where: {
+                        userId: authUser.id,
+                        status: { in: ["ACTIVE", "GRACE"] },
+                        OR: [{ expiresAt: null }, { expiresAt: { gte: now } }],
+                    },
+                    select: { id: true },
+                }),
+                prisma.eALicense.findFirst({
+                    where: {
+                        userId: authUser.id,
+                        status: "APPROVED",
+                        OR: [{ expiryDate: null }, { expiryDate: { gte: now } }],
+                    },
+                    select: { id: true },
+                }),
+            ]);
+
+        const isEligible =
+            profile?.role === "ADMIN" ||
+            Boolean(verifiedAccount || activePro || approvedLicense);
+
+        if (!isEligible) {
+            return NextResponse.json(
+                {
+                    error: "Sync API key unlocks after at least one trading account is verified or granted Pro access.",
+                },
+                { status: 403 }
+            );
+        }
+
         // Generate new key: TNT-XXXX-XXXX-XXXX (17 chars, unambiguous Crockford Base32)
         const syncApiKey = generateSyncApiKey();
         const createdAt = new Date();

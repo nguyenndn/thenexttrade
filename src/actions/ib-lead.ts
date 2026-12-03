@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import type { IbLeadSource } from "@prisma/client";
 import { computeCapitalBreakdown } from "@/lib/admin/ib/capital.server";
 import { buildEligibleJournalWhere } from "@/lib/admin/ib/eligible-volume.server";
@@ -123,13 +123,8 @@ import {
 } from "@/lib/admin/ib/date-filter";
 
 export async function getIbLeadStats(range: IbStatsFilter = "30d") {
-    const user = await getAuthUser();
-    if (!user) return null;
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return null;
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return null;
 
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -186,13 +181,8 @@ export async function getIbLeadStats(range: IbStatsFilter = "30d") {
 }
 
 export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
-    const user = await getAuthUser();
-    if (!user) return null;
-
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-    });
-    if (profile?.role !== "ADMIN") return null;
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) return null;
 
     const now = new Date();
     const { start: rangeStart, end: rangeEnd, label: rangeLabel } = resolveIbDateFilter(range);

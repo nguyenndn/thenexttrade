@@ -599,8 +599,21 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
     try {
         const { searchParams } = new URL(request.url);
+        const queryKey =
+            searchParams.get("licenseKey") || searchParams.get("apiKey");
+        if (queryKey && process.env.NODE_ENV === "production") {
+            return NextResponse.json(
+                {
+                    success: false,
+                    valid: false,
+                    state: "UNKNOWN",
+                    error: "Pass license key via X-License-Key header or POST JSON body instead of query parameters.",
+                },
+                { status: 400 }
+            );
+        }
         const payload: VerifyLicensePayload = {
-            licenseKey: searchParams.get("licenseKey") || searchParams.get("apiKey"),
+            licenseKey: queryKey,
             accountNumber:
                 searchParams.get("accountNumber") ||
                 searchParams.get("account"),

@@ -5,6 +5,7 @@ import {
     buildUnifiedEmailHtml,
     GOLD_CTA_BUTTON_STYLE,
 } from "../services/email.service";
+import { escapeHtml } from "../sanitize";
 
 export type ActivationReminderType =
     | "NO_ACCOUNT_24H"
@@ -39,9 +40,12 @@ export function buildActivationEmailHtml(
     preferredSyncMethod: "EA_SYNC" | "MANUAL",
     link: string
 ): string {
-    const userName = name || "Trader";
+    const userName = escapeHtml(name || "Trader");
+    const safeLink = /^https?:\/\//i.test(link.trim()) || link.trim().startsWith("/")
+        ? link.trim().replace(/["'<>\\\r\n]/g, "")
+        : "https://thenexttrade.app/dashboard";
     const appUrl =
-        link.split("/dashboard")[0] ||
+        safeLink.split("/dashboard")[0] ||
         process.env.NEXT_PUBLIC_APP_URL ||
         "https://thenexttrade.app";
     const btnStyles = `${GOLD_CTA_BUTTON_STYLE} margin: 16px 0;`;
@@ -54,7 +58,7 @@ export function buildActivationEmailHtml(
  <p>Your trading command center is ready, but you haven't connected a trading account yet.</p>
  <p>Connecting your account takes less than 60 seconds and allows you to track and analyze your trades in real-time.</p>
  <p style="text-align: center; margin: 24px 0;">
- <a href="${link}" style="${btnStyles}">Connect Your Account</a>
+ <a href="${safeLink}" style="${btnStyles}">Connect Your Account</a>
  </p>
  <p>Once connected, your performance charts, edge analytics, and streak tracking update automatically.</p>
  `;
@@ -69,7 +73,7 @@ export function buildActivationEmailHtml(
  <p>Your account is successfully connected! The next step is to ${methodDesc} to generate your edge and risk analytics.</p>
  <p>Once your first trade is logged, we will analyze your metrics and generate your first AI performance score.</p>
  <p style="text-align: center; margin: 24px 0;">
- <a href="${link}" style="${btnStyles}">Sync/Log Your First Trade</a>
+ <a href="${safeLink}" style="${btnStyles}">Sync/Log Your First Trade</a>
  </p>
  `;
     } else if (type === "STILL_NO_FIRST_VALUE_72H") {
@@ -83,7 +87,7 @@ export function buildActivationEmailHtml(
  </ul>
  <p>Connect your account or log a trade now to take control of your trading metrics.</p>
  <p style="text-align: center; margin: 24px 0;">
- <a href="${link}" style="${btnStyles}">Get Started Now</a>
+ <a href="${safeLink}" style="${btnStyles}">Get Started Now</a>
  </p>
  `;
     } else if (type === "MOBILE_SYNC_FALLBACK") {
@@ -94,7 +98,7 @@ export function buildActivationEmailHtml(
  <p>Because MetaTrader 5 auto-syncing requires installing our Trade Manager EA on MetaTrader 5, setup must be completed on a <strong>Windows Desktop or VPS</strong>.</p>
  <p>Open this setup link on your desktop browser to finish the installation:</p>
  <p style="text-align: center; margin: 24px 0;">
- <a href="${link}" style="${btnStyles}">Finish Desktop Setup</a>
+ <a href="${safeLink}" style="${btnStyles}">Finish Desktop Setup</a>
  </p>
  <p style="margin-top: 16px;">Alternatively, you can always log trades manually on your mobile phone via your Journal hub.</p>
  `;

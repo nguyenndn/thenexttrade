@@ -2,6 +2,8 @@
 
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
+import { verifyAdminSession } from "@/lib/auth-cache";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 import { revalidatePath, revalidateTag } from "next/cache";
 
 export async function updateProfile(formData: FormData) {
@@ -14,11 +16,14 @@ export async function updateProfile(formData: FormData) {
         return { error: "Unauthorized" };
     }
 
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    if (profile?.role !== "ADMIN") {
+    const [mfaOk, profile] = await Promise.all([
+        verifyMfaSatisfied(supabase),
+        prisma.profile.findUnique({
+            where: { userId: user.id },
+            select: { role: true },
+        }),
+    ]);
+    if (!mfaOk || profile?.role !== "ADMIN") {
         return { error: "Forbidden — admin access required" };
     }
 
@@ -100,21 +105,9 @@ export async function updateProfile(formData: FormData) {
 }
 
 export async function updateSystemConfig(config: any) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) return { error: "Unauthorized" };
-
-    // DB-backed ADMIN role check
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-    const role = profile?.role || "USER";
-    if (role !== "ADMIN") {
-        return { error: "Forbidden — admin access required" };
+    const adminCheck = await verifyAdminSession();
+    if (!adminCheck.ok) {
+        return { error: adminCheck.error };
     }
 
     try {

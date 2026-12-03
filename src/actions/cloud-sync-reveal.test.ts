@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { revealTradingAccountPassword } from "./cloud-sync";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { encryptPassword } from "@/lib/crypto";
 
 vi.mock("@/lib/prisma", () => ({
@@ -12,11 +12,15 @@ vi.mock("@/lib/prisma", () => ({
         profile: {
             findUnique: vi.fn(),
         },
+        auditLog: {
+            create: vi.fn(),
+        },
     },
 }));
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
+    verifyAdminSession: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -71,12 +75,17 @@ describe("revealTradingAccountPassword", () => {
         vi.mocked(prisma.profile.findUnique).mockResolvedValue({
             role: "ADMIN",
         } as never);
+        vi.mocked(verifyAdminSession).mockResolvedValue({
+            ok: true,
+            id: "admin-1",
+        });
 
         const res = await revealTradingAccountPassword("acc-2");
         expect(res).toEqual({
             success: true,
             password: "TraderPass@99",
         });
+        expect(prisma.auditLog.create).toHaveBeenCalledTimes(1);
     });
 
     it("blocks a non-admin user from revealing another user's MT5 password", async () => {

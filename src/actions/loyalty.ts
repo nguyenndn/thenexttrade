@@ -8,6 +8,8 @@ import {
   getLoyaltyTiers,
   calculateUserCumulativeLots,
   isLoyaltyEnabled,
+  normalizeLoyaltyAccountNumber,
+  normalizeLoyaltyBrokerKey,
 } from "@/lib/loyalty/loyalty.server";
 import { notifyAdminsOfLoyaltyClaim } from "@/lib/admin/admin-notification.server";
 import type { ClaimRewardInput, UserLoyaltyProgress, UsdtNetwork } from "@/lib/loyalty/loyalty.types";
@@ -70,6 +72,12 @@ export async function submitClaimReward(input: ClaimRewardInput): Promise<{
     ]);
     if (!user) {
       return { success: false, error: "Unauthorized. Please log in." };
+    }
+    if (user.isImpersonated) {
+      return {
+        success: false,
+        error: "Action not permitted during impersonation.",
+      };
     }
     if (!loyaltyEnabled) {
       return {
@@ -166,43 +174,79 @@ export async function submitClaimReward(input: ClaimRewardInput): Promise<{
       processedAt: null,
     };
 
+    const normBroker = normalizeLoyaltyBrokerKey(lotData.broker);
+    const normAcct = normalizeLoyaltyAccountNumber(lotData.accountNumber);
+    if (!normBroker || !normAcct) {
+      return {
+        success: false,
+        error: "Valid broker and MT5 account number are required for Loyalty claims.",
+      };
+    }
+
     const lockKey = `${user.id}:${lotData.accountId}:${level}`;
+    const globalAccountLockKey = `loyalty_acct:${normBroker}:${normAcct}:${level}`;
     const txResult = await prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${globalAccountLockKey}))`;
 
-      const userLevelClaims = await tx.loyaltyClaim.findMany({
-        where: {
-          userId: user.id,
-          level,
-        },
+      const levelClaims = await tx.loyaltyClaim.findMany({
+        where: { level },
         orderBy: { claimedAt: "desc" },
       });
 
-      const existingForAccount = userLevelClaims.find((claim) => {
+      const matchesAccountIdentity = (
+        details: Record<string, unknown>
+      ): boolean => {
+        if (details.accountId === lotData.accountId) return true;
+        const claimBroker = normalizeLoyaltyBrokerKey(
+          typeof details.broker === "string" ? details.broker : null
+        );
+        const claimAcct = normalizeLoyaltyAccountNumber(
+          typeof details.accountNumber === "string"
+            ? details.accountNumber
+            : null
+        );
+        return claimBroker === normBroker && claimAcct === normAcct;
+      };
+
+      const existingActiveGlobal = levelClaims.find((claim) => {
+        if (
+          claim.status !== "PENDING" &&
+          claim.status !== "APPROVED" &&
+          claim.status !== "COMPLETED"
+        ) {
+          return false;
+        }
         const details =
           (claim.payoutDetails as Record<string, unknown> | null) || {};
-        return details.accountId === lotData.accountId;
+        return matchesAccountIdentity(details);
       });
 
-      if (existingForAccount) {
-        if (existingForAccount.status === "PENDING") {
+      if (existingActiveGlobal) {
+        if (existingActiveGlobal.status === "PENDING") {
           return {
             ok: false as const,
             error: `Your claim for Level ${level} on account #${lotData.accountNumber} is currently pending admin review.`,
           };
         }
-        if (
-          existingForAccount.status === "COMPLETED" ||
-          existingForAccount.status === "APPROVED"
-        ) {
-          return {
-            ok: false as const,
-            error: `Account #${lotData.accountNumber} has already claimed the Level ${level} milestone reward.`,
-          };
-        }
+        return {
+          ok: false as const,
+          error: `Account #${lotData.accountNumber} has already claimed the Level ${level} milestone reward.`,
+        };
+      }
 
+      const existingRejectedForUser = levelClaims.find((claim) => {
+        if (claim.userId !== user.id || claim.status !== "REJECTED") {
+          return false;
+        }
+        const details =
+          (claim.payoutDetails as Record<string, unknown> | null) || {};
+        return matchesAccountIdentity(details);
+      });
+
+      if (existingRejectedForUser) {
         const updatedClaim = await tx.loyaltyClaim.update({
-          where: { id: existingForAccount.id },
+          where: { id: existingRejectedForUser.id },
           data: {
             ...claimPayload,
             claimedAt: new Date(),

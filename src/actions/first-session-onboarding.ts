@@ -2,7 +2,9 @@
 
 import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limit";
 import {
     updateFirstSessionSettings,
     dismissFirstSessionWizard,
@@ -14,6 +16,14 @@ import {
     buildActivationEmailSubject,
     buildActivationEmailHtml,
 } from "@/lib/emails/activation-reminders";
+
+const SyncMethodSchema = z.enum(["EA_SYNC", "MANUAL"]);
+const MobileFallbackMethodSchema = z.literal("EA_SYNC");
+
+const desktopSetupEmailLimiter = rateLimit({
+    interval: 15 * 60 * 1000,
+    uniqueTokenPerInterval: 500,
+});
 
 export interface MobileSyncFallbackState {
     method: "EA_SYNC";
@@ -73,9 +83,15 @@ export async function saveFirstSessionSyncMethodAction(method: SyncMethod) {
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
 
+    const parsed = SyncMethodSchema.safeParse(method);
+    if (!parsed.success) {
+        return { error: "Invalid sync method" };
+    }
+    const validMethod = parsed.data;
+
     // 1. Save inside firstSession
     await updateFirstSessionSettings(user.id, {
-        selectedSyncMethod: method,
+        selectedSyncMethod: validMethod,
     });
 
     // 2. Also persist at top-level onboarding.preferredSyncMethod
@@ -94,7 +110,7 @@ export async function saveFirstSessionSyncMethodAction(method: SyncMethod) {
                 ...settings,
                 onboarding: {
                     ...onboarding,
-                    preferredSyncMethod: method,
+                    preferredSyncMethod: validMethod,
                 },
             },
         },
@@ -195,6 +211,17 @@ export async function recordMobileSyncFallbackViewedAction(method: "EA_SYNC") {
 export async function sendDesktopSetupLinkAction(method: "EA_SYNC") {
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
+
+    const parsed = MobileFallbackMethodSchema.safeParse(method);
+    if (!parsed.success) {
+        return { error: "Invalid sync method" };
+    }
+
+    try {
+        await desktopSetupEmailLimiter.check(4, `desktop_setup_email:${user.id}`);
+    } catch {
+        return { error: "Too many email requests. Please wait a few minutes." };
+    }
 
     const freshUser = await prisma.user.findUnique({
         where: { id: user.id },

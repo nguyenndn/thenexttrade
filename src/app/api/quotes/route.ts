@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
-
-async function isAdmin() {
-    const user = await getAuthUser();
-    return user?.profile?.role === "ADMIN";
-}
+import { requireAdmin } from "@/lib/api-auth";
 
 // GET - List quotes (optionally filter by type)
 export async function GET(req: NextRequest) {
@@ -35,9 +30,8 @@ export async function GET(req: NextRequest) {
 
 // POST - Create a new quote
 export async function POST(req: NextRequest) {
-    if (!(await isAdmin())) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const body = await req.json();
@@ -70,9 +64,8 @@ export async function POST(req: NextRequest) {
 
 // PUT - Update a quote
 export async function PUT(req: NextRequest) {
-    if (!(await isAdmin())) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const body = await req.json();
@@ -107,9 +100,8 @@ export async function PUT(req: NextRequest) {
 
 // DELETE - Delete a quote
 export async function DELETE(req: NextRequest) {
-    if (!(await isAdmin())) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-    }
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
 
     try {
         const { searchParams } = new URL(req.url);

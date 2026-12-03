@@ -151,13 +151,17 @@ describe("Admin EA Product Upload & Update API Routes", () => {
         expect(res.status).toBe(200);
         expect(body).toEqual({
             success: true,
-            url: "trading-systems/prod-snr/mt5/GoldScalperNinja_SNR.ex5",
+            url: expect.stringMatching(
+                /^trading-systems\/prod-snr\/mt5\/[0-9a-f-]+\/GoldScalperNinja_SNR\.ex5$/
+            ),
         });
         expect(mockUploadProtectedAsset).toHaveBeenCalledTimes(1);
         expect(mockProductUpdate).toHaveBeenCalledWith({
             where: { id: "prod-snr" },
             data: {
-                fileMT5: "trading-systems/prod-snr/mt5/GoldScalperNinja_SNR.ex5",
+                fileMT5: expect.stringMatching(
+                    /^trading-systems\/prod-snr\/mt5\/[0-9a-f-]+\/GoldScalperNinja_SNR\.ex5$/
+                ),
             },
         });
         expect(mockAuditCreate).toHaveBeenCalledTimes(1);

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+const MAX_PROXY_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
 const ALLOWED_CONTENT_TYPES = new Set([
     "image/png",
     "image/jpeg",
@@ -35,6 +37,7 @@ export async function GET(request: Request) {
     try {
         const response = await fetch(url, {
             redirect: "error",
+            signal: AbortSignal.timeout(8_000),
             headers: {
                 "User-Agent":
                     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -49,6 +52,13 @@ export async function GET(request: Request) {
             });
         }
 
+        const contentLength = Number(response.headers.get("content-length") || "0");
+        if (Number.isFinite(contentLength) && contentLength > MAX_PROXY_IMAGE_BYTES) {
+            return new NextResponse("Payload too large (max 5MB)", {
+                status: 413,
+            });
+        }
+
         const rawContentType = response.headers.get("content-type") || "";
         const mimeType = rawContentType.split(";")[0].trim().toLowerCase();
 
@@ -60,6 +70,11 @@ export async function GET(request: Request) {
         }
 
         const arrayBuffer = await response.arrayBuffer();
+        if (arrayBuffer.byteLength > MAX_PROXY_IMAGE_BYTES) {
+            return new NextResponse("Payload too large (max 5MB)", {
+                status: 413,
+            });
+        }
 
         const headers = new Headers();
         headers.set("Content-Type", mimeType);

@@ -93,7 +93,15 @@ export async function PUT(request: Request) {
             },
         });
 
-        return NextResponse.json({ success: true, data: updated.value });
+        const sanitizedResponse = {
+            ...defaultSettings,
+            ...(updated.value as Record<string, unknown>),
+        };
+        if (sanitizedResponse.telegramBotToken) {
+            sanitizedResponse.telegramBotToken = MASKED_TOKEN;
+        }
+
+        return NextResponse.json({ success: true, data: sanitizedResponse });
     } catch (error) {
         console.error("PUT EA Settings Error:", error);
         return NextResponse.json(

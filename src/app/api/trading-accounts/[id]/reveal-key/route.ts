@@ -17,6 +17,12 @@ export async function GET(
                 { status: 401 }
             );
         }
+        if (user.isImpersonated) {
+            return NextResponse.json(
+                { error: "Action not permitted during impersonation" },
+                { status: 403 }
+            );
+        }
 
         const account = await prisma.tradingAccount.findFirst({
             where: { id: params.id, userId: user.id },

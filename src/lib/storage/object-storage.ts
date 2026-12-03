@@ -54,12 +54,27 @@ export function resolveStorageDirectory(
  * - `development` may ONLY delete `dev/*` objects (never touches Production assets).
  * - `production` (and non-dev) may ONLY delete non-`dev/*` objects (never touches Local Dev assets).
  */
+const PROTECTED_DELETE_PREFIXES = [
+    "mt5/",
+    "trading-systems/",
+    "dev/trading-systems/",
+    "backups/",
+    "db-backups/",
+    "dev/backups/",
+    "dev/db-backups/",
+] as const;
+
 export function canDeleteAssetKeyInEnv(
     key: string,
     nodeEnv: string | undefined = process.env.NODE_ENV
 ): boolean {
     const cleanKey = key.replace(/^\/+/, "");
-    if (!cleanKey || cleanKey.startsWith("mt5/") || cleanKey.includes("..")) {
+    if (
+        !cleanKey ||
+        cleanKey.includes("..") ||
+        cleanKey.includes("/mt5/") ||
+        PROTECTED_DELETE_PREFIXES.some((prefix) => cleanKey.startsWith(prefix))
+    ) {
         return false;
     }
     if (nodeEnv === "development") {
@@ -140,6 +155,40 @@ export async function uploadPublicAsset(
 }
 
 /**
+ * Extract the R2 object key from a CDN or *.r2.dev URL.
+ * Returns null if the URL is empty, invalid, or points to an external host.
+ */
+export function extractR2KeyFromUrl(url: string): string | null {
+    const baseUrl = getAssetPublicBaseUrl();
+    if (!url) {
+        return null;
+    }
+
+    try {
+        const parsed = new URL(url);
+        let configuredHost = "";
+        if (baseUrl) {
+            try {
+                configuredHost = new URL(baseUrl).hostname.toLowerCase();
+            } catch {
+                /* ignore invalid base URL */
+            }
+        }
+        const host = parsed.hostname.toLowerCase();
+        const isConfiguredCdn = Boolean(configuredHost) && host === configuredHost;
+        const isR2DevHost = host.endsWith(".r2.dev");
+        if (!isConfiguredCdn && !isR2DevHost) {
+            return null;
+        }
+
+        const key = parsed.pathname.replace(/^\/+/, "");
+        return key || null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * Delete an object from object storage (supports both custom CDN domain and legacy *.r2.dev URLs)
  */
 export async function deletePublicAsset(url: string): Promise<boolean> {
@@ -150,20 +199,8 @@ export async function deletePublicAsset(url: string): Promise<boolean> {
     }
 
     try {
-        const parsed = new URL(url);
-        let configuredHost = "";
-        try {
-            configuredHost = new URL(baseUrl).hostname.toLowerCase();
-        } catch {
-            /* ignore */
-        }
-        const host = parsed.hostname.toLowerCase();
-        if (host !== configuredHost && !host.endsWith(".r2.dev")) {
-            return false;
-        }
-
-        const key = parsed.pathname.replace(/^\/+/, "");
-        if (!canDeleteAssetKeyInEnv(key)) {
+        const key = extractR2KeyFromUrl(url);
+        if (!key || !canDeleteAssetKeyInEnv(key)) {
             return false;
         }
 
@@ -176,6 +213,47 @@ export async function deletePublicAsset(url: string): Promise<boolean> {
         return true;
     } catch (error) {
         console.error("[ObjectStorage] Failed to delete asset:", error);
+        return false;
+    }
+}
+
+/**
+ * Delete a user's own avatar object only after verifying ownership against their scoped prefix.
+ */
+export async function deleteUserAvatarAsset(
+    url: string,
+    userId: string
+): Promise<boolean> {
+    const cleanUserId = userId.trim();
+    if (!cleanUserId || !url) {
+        return false;
+    }
+
+    const r2 = getR2Client();
+    if (!r2 || !getAssetPublicBaseUrl()) {
+        return false;
+    }
+
+    try {
+        const key = extractR2KeyFromUrl(url);
+        if (!key || !canDeleteAssetKeyInEnv(key)) {
+            return false;
+        }
+
+        const scopedPrefix = `${resolveStorageDirectory(`avatars/${cleanUserId}`)}/`;
+        if (!key.startsWith(scopedPrefix)) {
+            return false;
+        }
+
+        await r2.client.send(
+            new DeleteObjectCommand({
+                Bucket: r2.bucket,
+                Key: key,
+            })
+        );
+        return true;
+    } catch (error) {
+        console.error("[ObjectStorage] Failed to delete user avatar asset:", error);
         return false;
     }
 }
@@ -196,10 +274,11 @@ export async function uploadProtectedAsset(
     if (!r2) {
         return false;
     }
+    const targetBucket = process.env.R2_PRIVATE_BUCKET?.trim() || r2.bucket;
     try {
         await r2.client.send(
             new PutObjectCommand({
-                Bucket: r2.bucket,
+                Bucket: targetBucket,
                 Key: key,
                 Body: buffer,
                 ContentType: contentType,
@@ -221,11 +300,12 @@ export async function getProtectedAssetStream(key: string) {
     if (!r2) {
         return null;
     }
+    const targetBucket = process.env.R2_PRIVATE_BUCKET?.trim() || r2.bucket;
     try {
         const { GetObjectCommand } = await import("@aws-sdk/client-s3");
         const response = await r2.client.send(
             new GetObjectCommand({
-                Bucket: r2.bucket,
+                Bucket: targetBucket,
                 Key: key,
             })
         );

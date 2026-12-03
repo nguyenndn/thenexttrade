@@ -26,7 +26,6 @@ import {
     testAiCredential,
     activateAiCredential,
     syncOpenRouterModels,
-    getProviderActiveKey,
 } from "@/actions/admin/ai-gateway";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -83,7 +82,6 @@ export function AiProvidersPanel({
         null
     );
     const [showApiKey, setShowApiKey] = useState(false);
-    const [initialApiKey, setInitialApiKey] = useState("");
 
     const [editProviderForm, setEditProviderForm] = useState({
         baseUrl: "",
@@ -92,7 +90,7 @@ export function AiProvidersPanel({
         apiKey: "",
     });
 
-    const handleOpenConfig = async (provider: any) => {
+    const handleOpenConfig = (provider: any) => {
         if (editingProviderId === provider.id) {
             setEditingProviderId(null);
             return;
@@ -104,23 +102,8 @@ export function AiProvidersPanel({
             baseUrl: provider.baseUrl || "",
             defaultModelId: provider.defaultModelId || "",
             timeoutMs: provider.timeoutMs || 30000,
-            apiKey: "Loading...",
+            apiKey: "",
         });
-
-        try {
-            const activeKey = await getProviderActiveKey(provider.id);
-            setEditProviderForm((prev) => ({
-                ...prev,
-                apiKey: activeKey || "",
-            }));
-            setInitialApiKey(activeKey || "");
-        } catch {
-            setEditProviderForm((prev) => ({
-                ...prev,
-                apiKey: "",
-            }));
-            setInitialApiKey("");
-        }
     };
 
     const handleToggle = async (id: string, currentEnabled: boolean) => {
@@ -143,9 +126,7 @@ export function AiProvidersPanel({
 
             if (
                 editProviderForm.apiKey &&
-                editProviderForm.apiKey.trim() !== "" &&
-                editProviderForm.apiKey !== initialApiKey &&
-                editProviderForm.apiKey !== "Loading..."
+                editProviderForm.apiKey.trim() !== ""
             ) {
                 const dateStr = format(new Date(), "yyyy-MM-dd HH:mm");
                 const credResult = await addAiCredential(
@@ -471,7 +452,7 @@ export function AiProvidersPanel({
                                             </div>
                                             <div>
                                                 <label className="block text-xs font-bold text-gray-500 dark:text-gray-400 mb-1">
-                                                    API Key (Secret)
+                                                    Rotate API Key
                                                 </label>
                                                 <div className="relative">
                                                     <input
@@ -504,6 +485,11 @@ export function AiProvidersPanel({
                                                         )}
                                                     </Button>
                                                 </div>
+                                                <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
+                                                    {activeCred?.lastFour
+                                                        ? `Active key ends in ${activeCred.lastFour}. Leave blank to keep existing key.`
+                                                        : "Leave blank to keep existing key."}
+                                                </p>
                                             </div>
                                         </div>
                                         <div className="flex justify-end gap-2">

@@ -14,7 +14,7 @@ import path from "path";
  * 3. Edit public/downloads/app-release.json → bump "version"
  * Done! All users see the update.
  */
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
     try {
         const releasePath = path.join(
             process.cwd(),
@@ -25,8 +25,10 @@ export async function GET(request: NextRequest) {
         const raw = await readFile(releasePath, "utf-8");
         const release = JSON.parse(raw);
 
-        // Derive base URL from the incoming request
-        const origin = request.nextUrl.origin;
+        // Derive canonical base URL from trusted configuration instead of spoofing Host headers
+        const origin = (
+            process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app"
+        ).replace(/\/+$/, "");
 
         const downloadPath =
             release.downloadPath || "/downloads/TheNextTradeConnect.exe";

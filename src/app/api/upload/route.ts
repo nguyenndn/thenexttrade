@@ -6,7 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { validateImageFile, MAX_FILE_SIZE } from "@/lib/storage/image-validation";
 import {
     uploadPublicAsset,
-    deletePublicAsset,
+    deleteUserAvatarAsset,
     isR2Configured,
 } from "@/lib/storage/object-storage";
 
@@ -25,9 +25,9 @@ const SHARP_CONFIG: Record<UploadPurpose, { width: number; height?: number; fit:
     avatar: { width: 400, height: 400, fit: "cover" }, // Square crop
 };
 
-// R2 directory prefix per purpose
-const getR2Directory = (purpose: UploadPurpose): string => {
-    if (purpose === "avatar") return "avatars";
+// R2 directory prefix per purpose (avatars are scoped per user ID for strict ownership isolation)
+const getR2Directory = (purpose: UploadPurpose, userId: string): string => {
+    if (purpose === "avatar") return `avatars/${userId}`;
     return purpose; // "journal"
 };
 
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
         }
 
         // 8. Upload to R2
-        const directory = getR2Directory(purpose as UploadPurpose);
+        const directory = getR2Directory(purpose as UploadPurpose, user.id);
         const baseFilename = purpose === "avatar" ? "av.webp" : "js.webp";
 
         const publicUrl = await uploadPublicAsset(
@@ -160,7 +160,7 @@ export async function POST(request: Request) {
                 });
 
                 if (existingUser?.image && existingUser.image !== publicUrl) {
-                    deletePublicAsset(existingUser.image).catch(() => {});
+                    deleteUserAvatarAsset(existingUser.image, user.id).catch(() => {});
                 }
 
                 await supabase.auth
