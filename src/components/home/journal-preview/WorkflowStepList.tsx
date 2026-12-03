@@ -27,7 +27,7 @@ export function WorkflowStepList({
                 className="flex flex-col gap-3 mb-4 sm:mb-5 w-full"
             >
                 {steps.map((step) => (
-                    <div key={step.id} className="flex min-h-[104px]">
+                    <div key={step.id} className="flex sm:min-h-[104px]">
                         <WorkflowStepCard
                             step={step}
                             isActive={activeStep === step.id}

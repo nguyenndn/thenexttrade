@@ -27,8 +27,8 @@ export function BrokerFundedMembershipSection({
                     align="center"
                     title={
                         <>
-                            You never pay us <br className="hidden sm:inline" />
-                            <span className="text-gold">Your $200 stays 100% yours</span>
+                            You never pay us{" "}
+                            <span className="block text-gold">Your $200 stays 100% yours</span>
                         </>
                     }
                     description="Start with a Free Account ($0, no broker deposit required) to access our Academy, 17 Risk Calculators, and 7-day Demo/Live trial. When you're ready for permanent VIP access, simply fund your own broker account with $200 at $0 software cost."

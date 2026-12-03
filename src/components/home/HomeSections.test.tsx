@@ -101,6 +101,36 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(loggedInHtml).toContain("Go to Dashboard");
             expect(loggedInHtml).toContain('href="/dashboard"');
         });
+
+        it("enforces single-line mobile step titles, compact badges, and wrapped full-width console tablist", () => {
+            const html = renderToString(<TradeJournalPreviewSection isLoggedIn={false} />);
+            const doc = new DOMParser().parseFromString(html, "text/html");
+
+            const stepTablist = doc.querySelector('[aria-label="Trading workflow steps"]');
+            expect(stepTablist).not.toBeNull();
+            const headings = stepTablist?.querySelectorAll("h4") ?? [];
+            expect(headings).toHaveLength(3);
+            headings.forEach((h4) => {
+                expect(h4.className).toContain("whitespace-nowrap");
+                expect(h4.className).toContain("truncate");
+                const pill = h4.closest("button")?.querySelector("span.shrink-0.whitespace-nowrap");
+                expect(pill).not.toBeNull();
+            });
+
+            const consoleTablist = doc.querySelector('[aria-label="Workflow preview view tabs"]');
+            expect(consoleTablist).not.toBeNull();
+            expect(consoleTablist?.className).toContain("order-last");
+            expect(consoleTablist?.className).toContain("w-full");
+            expect(consoleTablist?.className).toContain("sm:w-auto");
+
+            const consoleTabs = consoleTablist?.querySelectorAll('[role="tab"]') ?? [];
+            expect(consoleTabs).toHaveLength(3);
+            consoleTabs.forEach((tab) => {
+                expect(tab.className).toContain("grow");
+                expect(tab.className).toContain("basis-auto");
+                expect(tab.className).toContain("whitespace-nowrap");
+            });
+        });
     });
 
     describe("3. BrokerRankingsSection", () => {

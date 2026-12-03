@@ -77,15 +77,15 @@ export function AboutUsSection({ isLoggedIn = false }: AboutUsSectionProps) {
                                         : "Start with a free account"}
                                 </span>
                             </div>
-                            <div className="mt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2.5 text-xs text-gray-500 dark:text-gray-400">
-                                <span className="inline-flex items-center gap-1">
-                                    <ShieldCheck size={13} className="text-emerald-500" />
+                            <div className="mt-1 flex flex-wrap items-center justify-center sm:justify-start gap-x-1.5 sm:gap-x-2.5 gap-y-1 text-[11px] sm:text-xs text-gray-500 dark:text-gray-400">
+                                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                                    <ShieldCheck size={13} className="text-emerald-500 shrink-0" />
                                     Free account
                                 </span>
-                                <span>·</span>
-                                <span>Setup in minutes</span>
-                                <span>·</span>
-                                <span>Official community</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="whitespace-nowrap">Setup in minutes</span>
+                                <span aria-hidden="true">·</span>
+                                <span className="whitespace-nowrap">Official community</span>
                             </div>
                         </div>
 

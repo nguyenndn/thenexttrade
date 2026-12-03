@@ -17,7 +17,7 @@ export function PreviewConnectView() {
                             <span className="text-[6.5px] sm:text-[7px] font-bold leading-none text-amber-600 dark:text-amber-400 mt-0.5">CLOUD</span>
                         </div>
 
-                        <div className="relative w-16 sm:w-24 h-6 flex items-center overflow-hidden">
+                        <div className="relative w-12 min-[400px]:w-16 sm:w-24 h-6 flex items-center overflow-hidden">
                             <div className="w-full border-t-[1.5px] border-dashed border-gray-300 dark:border-white/20" />
                             <span className="absolute top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-amber-500 shadow-[0_0_10px_#F59E0B] animate-mt5-packet" />
                             <span className="absolute top-1/2 h-2 w-2 sm:h-2.5 sm:w-2.5 rounded-full bg-emerald-500 shadow-[0_0_10px_#10B981] animate-mt5-packet-delayed" />

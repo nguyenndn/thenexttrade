@@ -24,22 +24,22 @@ export function WorkflowConsolePreview({
                 <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
                 {/* App Window Header Bar */}
-                <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-1.5 py-1 border-b border-gray-200 dark:border-white/10 mb-2.5 shrink-0">
+                <div className="relative z-10 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-2 px-1 sm:px-1.5 pb-2.5 border-b border-gray-200 dark:border-white/10 mb-2.5 shrink-0">
                     <div className="flex items-center gap-1.5 shrink-0">
                         <div className="w-2.5 h-2.5 rounded-full bg-red-400" />
                         <div className="w-2.5 h-2.5 rounded-full bg-amber-400" />
                         <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
                     </div>
 
-                    {/* Step Switcher Inside App Bar */}
+                    {/* Step Switcher: Full-width segmented row on mobile; inline center bar on sm+ */}
                     <div
                         role="tablist"
                         aria-label="Workflow preview view tabs"
-                        className="flex items-center gap-0.5 sm:gap-1 bg-gray-100 dark:bg-[#151925] p-0.5 rounded-lg overflow-x-auto scrollbar-hide touch-pan-x"
+                        className="order-last sm:order-none w-full sm:w-auto flex items-center gap-1 bg-gray-100 dark:bg-[#151925] p-1 sm:p-0.5 rounded-lg border border-gray-200/70 dark:border-white/[0.06]"
                     >
                         {steps.map((step) => (
                             <Button
-                                variant="ghost"
+                                variant={activeStep === step.id ? "gold" : "ghost"}
                                 size="sm"
                                 key={step.id}
                                 type="button"
@@ -49,16 +49,16 @@ export function WorkflowConsolePreview({
                                 aria-label={`Switch to step ${step.number}: ${step.tag}`}
                                 onClick={() => onSelectStep(step.id)}
                                 className={cn(
-                                    "h-auto text-[9px] sm:text-[10px] font-bold px-2 sm:px-2.5 py-1 rounded-lg transition-all duration-150 whitespace-nowrap",
+                                    "grow basis-auto sm:grow-0 min-w-0 h-7 sm:h-auto gap-1 text-[9.5px] min-[400px]:text-[10px] font-bold tracking-tight sm:tracking-normal px-1.5 sm:px-2.5 py-1 rounded-md sm:rounded-lg transition-all duration-150 whitespace-nowrap",
                                     activeStep === step.id
-                                        ? "bg-gold text-white hover:bg-amber-600 hover:text-white shadow-sm"
-                                        : "text-gray-500 hover:text-gray-800 dark:hover:text-gray-200 hover:bg-transparent"
+                                        ? "bg-gold dark:bg-gold text-white dark:text-white hover:bg-amber-600 dark:hover:bg-amber-600 hover:text-white dark:hover:text-white shadow-sm"
+                                        : "bg-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-white/70 dark:hover:bg-white/[0.05]"
                                 )}
                             >
-                                <span className="hidden sm:inline tabular-nums mr-0.5">
+                                <span className="hidden xl:inline tabular-nums">
                                     {step.number}
                                 </span>
-                                <span>{step.tag}</span>
+                                <span className="truncate">{step.tag}</span>
                             </Button>
                         ))}
                     </div>
@@ -66,9 +66,9 @@ export function WorkflowConsolePreview({
                     {/* Static Sample Telemetry indicator */}
                     <div
                         title="Illustrative sample telemetry preview"
-                        className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-gold shrink-0"
+                        className="flex items-center gap-1 px-2 py-0.5 rounded-md sm:rounded-lg bg-amber-500/10 border border-amber-500/20 text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-gold shrink-0"
                     >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
                         <span className="hidden sm:inline">SAMPLE TELEMETRY</span>
                         <span className="sm:hidden">SAMPLE</span>
                     </div>
@@ -78,7 +78,7 @@ export function WorkflowConsolePreview({
                     role="tabpanel"
                     id={`preview-panel-${activeStep}`}
                     aria-label={steps[activeStep]?.tag}
-                    className="w-full min-h-[280px] flex flex-1 flex-col"
+                    className="relative z-10 w-full min-h-[280px] flex flex-1 flex-col"
                 >
                     {activeStep === 0 && <PreviewConnectView />}
                     {activeStep === 1 && <PreviewAnalyzeView />}
@@ -86,7 +86,7 @@ export function WorkflowConsolePreview({
                 </div>
 
                 {/* Cockpit Status Bar Footer */}
-                <div className="mt-2.5 pt-2 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2 text-[10px] text-gray-400 shrink-0">
+                <div className="relative z-10 mt-2.5 pt-2 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2 text-[10px] text-gray-400 shrink-0">
                     <span className="text-[9px]">Illustrative sample data</span>
                     <span className="text-[9px] truncate">1-Click Sample Mode included inside dashboard</span>
                 </div>

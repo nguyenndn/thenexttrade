@@ -6,11 +6,11 @@ export function BrokerComparisonCards() {
             {/* Left: Traditional Courses (The Cost Trap) */}
             <div className="relative rounded-xl p-5 sm:p-6 bg-slate-50/90 dark:bg-[#0D111C] border border-gray-200 dark:border-white/10 shadow-sm flex flex-col justify-between backdrop-blur-sm">
                 <div>
-                    <div className="flex items-center justify-between mb-3">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-gray-200/60 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-xs font-black uppercase tracking-wider border border-gray-300/40 dark:border-white/10">
-                            <XCircle size={12} /> Typical Signal / Course Group
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-lg bg-gray-200/60 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider whitespace-nowrap border border-gray-300/40 dark:border-white/10">
+                            <XCircle size={12} className="shrink-0" /> Typical Signal / Course Group
                         </span>
-                        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400 font-bold">
+                        <span className="text-[10.5px] sm:text-[11px] tabular-nums text-slate-500 dark:text-slate-400 font-bold whitespace-nowrap shrink-0">
                             High Sunk Cost
                         </span>
                     </div>
@@ -68,11 +68,11 @@ export function BrokerComparisonCards() {
                 </div>
 
                 <div>
-                    <div className="flex items-center justify-between mb-3">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg bg-gold/15 text-amber-900 dark:text-gold text-xs font-black uppercase tracking-wider border border-gold/30">
-                            <Check size={12} strokeWidth={3} /> TheNextTrade Ecosystem
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-lg bg-gold/15 text-amber-900 dark:text-gold text-[10px] sm:text-xs font-black uppercase tracking-tight sm:tracking-wider whitespace-nowrap border border-gold/30">
+                            <Check size={12} strokeWidth={3} className="shrink-0" /> TheNextTrade Ecosystem
                         </span>
-                        <span className="text-[11px] tabular-nums text-emerald-600 dark:text-emerald-400 font-black">
+                        <span className="text-[10.5px] sm:text-[11px] tabular-nums text-emerald-600 dark:text-emerald-400 font-black whitespace-nowrap shrink-0">
                             100% Liquid Capital
                         </span>
                     </div>
