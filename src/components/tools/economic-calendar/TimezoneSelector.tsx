@@ -234,7 +234,7 @@ export function TimezoneSelector({ value, onChange }: TimezoneSelectorProps) {
     };
 
     return (
-        <div className="relative" ref={dropdownRef}>
+        <div className="relative w-full sm:w-auto" ref={dropdownRef}>
             <Button
                 type="button"
                 variant="outline"
@@ -263,7 +263,7 @@ export function TimezoneSelector({ value, onChange }: TimezoneSelectorProps) {
 
             {isOpen && (
                 <div
-                    className={`absolute right-0 mt-2 w-64 rounded-xl shadow-xl border overflow-hidden z-50 ${
+                    className={`absolute left-0 sm:left-auto sm:right-0 mt-2 w-full sm:w-64 max-w-[calc(100vw-2rem)] rounded-xl shadow-xl border overflow-hidden z-50 ${
                         isDark
                             ? "bg-[#1E2028] border-white/10"
                             : "bg-white border-gray-200"

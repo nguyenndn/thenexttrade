@@ -210,18 +210,18 @@ export function AiProvidersPanel({
                             className="bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl shadow-sm hover:shadow-md transition-shadow p-5 space-y-4"
                         >
                             <div className="flex flex-wrap items-center justify-between gap-3">
-                                <div className="flex items-center gap-4">
-                                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                                <div className="flex items-center gap-4 min-w-0">
+                                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
                                         <Cpu className="w-5 h-5" />
                                     </div>
-                                    <div>
-                                        <h3 className="text-gray-900 dark:text-white font-semibold flex items-center gap-2">
+                                    <div className="min-w-0">
+                                        <h3 className="text-gray-900 dark:text-white font-semibold flex flex-wrap items-center gap-2">
                                             {provider.displayName}
                                             <span className="text-xs text-gray-500 font-mono">
                                                 ({provider.providerCode})
                                             </span>
                                         </h3>
-                                        <div className="text-xs text-gray-500 dark:text-gray-400 flex items-center gap-2 mt-1">
+                                        <div className="text-xs text-gray-500 dark:text-gray-400 flex flex-wrap items-center gap-2 mt-1">
                                             <span className="flex items-center gap-1.5">
                                                 <div
                                                     className={`w-1.5 h-1.5 rounded-full ${provider.healthStatus === "HEALTHY" ? "bg-emerald-500 animate-pulse" : "bg-amber-500"}`}
@@ -237,7 +237,7 @@ export function AiProvidersPanel({
                                         </div>
                                     </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-2">
                                     {provider.providerCode === "openrouter" && (
                                         <Button
                                             type="button"
@@ -518,7 +518,7 @@ export function AiProvidersPanel({
                                     </div>
                                 ) : (
                                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                        <div>
+                                        <div className="min-w-0">
                                             <p className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1">
                                                 Base URL
                                             </p>
@@ -533,11 +533,14 @@ export function AiProvidersPanel({
                                                 )}
                                             </p>
                                         </div>
-                                        <div>
+                                        <div className="min-w-0">
                                             <p className="text-xs text-gray-400 dark:text-gray-500 font-semibold uppercase tracking-wider mb-1">
                                                 Default Model
                                             </p>
-                                            <p className="text-sm text-gray-900 dark:text-white font-mono font-medium">
+                                            <p
+                                                className="text-sm text-gray-900 dark:text-white font-medium min-w-0 truncate tabular-nums"
+                                                title={provider.defaultModelId || undefined}
+                                            >
                                                 {provider.defaultModelId || (
                                                     <span className="text-gray-400 dark:text-gray-500 italic font-normal">
                                                         None

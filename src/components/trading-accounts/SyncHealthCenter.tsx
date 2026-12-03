@@ -97,14 +97,14 @@ export function SyncHealthCenter({
     return (
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
             <DialogContent className="max-w-4xl p-4 sm:p-6 bg-white dark:bg-[#1E2028] border-dashboard dark:border-white/[0.08] overflow-hidden rounded-2xl">
-                <DialogHeader className="border-b border-dashboard/80 dark:border-white/[0.08] pb-4 flex flex-row items-center justify-between">
-                    <div>
-                        <DialogTitle className="flex items-center gap-2 text-xl font-black text-gray-800 dark:text-white">
+                <DialogHeader className="border-b border-dashboard/80 dark:border-white/[0.08] pb-4 space-y-0 text-left flex flex-row items-center justify-between gap-2 pr-8 sm:pr-9">
+                    <div className="min-w-0">
+                        <DialogTitle className="flex items-center gap-2 text-base sm:text-xl font-black text-gray-800 dark:text-white min-w-0">
                             <Activity
-                                className="text-amber-500 animate-pulse"
+                                className="text-amber-500 animate-pulse shrink-0"
                                 size={20}
                             />
-                            Sync Health Center
+                            <span className="truncate">Sync Health Center</span>
                         </DialogTitle>
                         <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                             Monitor and troubleshoot your MetaTrader 5 account
@@ -115,7 +115,8 @@ export function SyncHealthCenter({
                         variant="outline"
                         onClick={handleRefresh}
                         disabled={loading || isPending}
-                        className="flex items-center gap-1.5 h-8 rounded-lg border-dashboard bg-white dark:bg-white/[0.04] text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/[0.08]"
+                        aria-label="Refresh"
+                        className="shrink-0 flex items-center gap-1.5 h-8 rounded-lg border-dashboard bg-white dark:bg-white/[0.04] text-xs font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/[0.08]"
                     >
                         <RefreshCw
                             size={12}
@@ -123,7 +124,7 @@ export function SyncHealthCenter({
                                 loading || isPending ? "animate-spin" : ""
                             }
                         />
-                        Refresh
+                        <span className="hidden min-[400px]:inline">Refresh</span>
                     </Button>
                 </DialogHeader>
 

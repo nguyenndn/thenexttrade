@@ -494,7 +494,7 @@ export function ReportsDashboard({
                                 data.
                             </p>
                         </div>
-                        <div className="grid grid-cols-[3fr_7fr] sm:flex items-center gap-2 w-full sm:w-auto">
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
                             <Button
                                 type="button"
                                 variant="outline"
@@ -503,8 +503,8 @@ export function ReportsDashboard({
                                     handleSelectType(selectedType, true)
                                 }
                                 disabled={reviewLoading}
-                                aria-label="Refresh reports"
-                                className="w-full sm:w-auto px-0 sm:px-4 shrink-0"
+                                aria-label="Refresh"
+                                className="w-10 sm:w-auto px-0 sm:px-4 shrink-0"
                             >
                                 <RefreshCw
                                     size={15}
@@ -520,7 +520,7 @@ export function ReportsDashboard({
                                         ? "WEEKLY"
                                         : "MONTHLY"
                                 }
-                                className="w-full sm:w-auto px-2 sm:px-4 gap-1.5 sm:gap-2 whitespace-nowrap"
+                                className="flex-1 sm:flex-none justify-center px-2 sm:px-4 gap-1.5 sm:gap-2 whitespace-nowrap"
                                 onResult={(result) => {
                                     setLastGenerateResult(result);
                                     if (result.success) {

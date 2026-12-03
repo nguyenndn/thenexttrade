@@ -51,7 +51,7 @@ export function PendingApprovalsWidget({
                     Pending Approvals
                 </h3>
                 {approvals.length > 0 && (
-                    <span className="bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 text-xs font-bold font-mono tabular-nums px-2.5 py-0.5 rounded-lg">
+                    <span className="shrink-0 bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 text-xs font-bold font-mono tabular-nums px-2.5 py-0.5 rounded-lg">
                         {approvals.length} Actions
                     </span>
                 )}
@@ -79,9 +79,9 @@ export function PendingApprovalsWidget({
                         >
                             <Link
                                 href={item.href}
-                                className="flex items-center justify-between group p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-white/10"
+                                className="flex items-center justify-between gap-2 group p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors border border-transparent hover:border-gray-200 dark:hover:border-white/10"
                             >
-                                <div className="flex items-center gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
                                     <div
                                         className={cn(
                                             "w-10 h-10 rounded-lg flex items-center justify-center shadow-sm shrink-0",
@@ -101,7 +101,7 @@ export function PendingApprovalsWidget({
                                         )}
                                     </div>
                                     <div className="min-w-0">
-                                        <div className="font-bold text-sm text-gray-700 dark:text-white flex items-center gap-2 truncate">
+                                        <div className="font-bold text-sm text-gray-700 dark:text-white truncate">
                                             {item.user?.name || "Unknown User"}
                                         </div>
                                         <div className="text-xs text-gray-500 truncate mt-0.5">

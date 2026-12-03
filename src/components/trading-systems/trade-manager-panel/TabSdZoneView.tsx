@@ -76,26 +76,26 @@ export function TabSdZoneView() {
 
             {/* 3 Institutional Volume Profile Bars */}
             <div className="space-y-1.5">
-                <div className="relative flex items-center justify-between border border-[#8a6d1f] bg-[#211b0c] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#fbbf24]">
+                <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border border-[#8a6d1f] bg-[#211b0c] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#fbbf24]">
                     <span className="absolute left-0 top-0 h-full w-1.5 bg-[#fbbf24]" />
                     <span>DAILY POC (MAGNET): 3878.77 (-30 pips)</span>
-                    <span className="text-[9px] text-[#fde68a]">[ HIGH ATTRACTION ]</span>
+                    <span className="shrink-0 whitespace-nowrap text-[9px] text-[#fde68a]">[ HIGH ATTRACTION ]</span>
                 </div>
-                <div className="relative flex items-center justify-between border border-[#6e2432] bg-[#241016] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#ff6b7a]">
+                <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border border-[#6e2432] bg-[#241016] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#ff6b7a]">
                     <span className="absolute left-0 top-0 h-full w-1.5 bg-[#f0475c]" />
                     <span>VAH (Value Area High): 3899.30 (+175 pips)</span>
-                    <span className="text-[9px] text-[#fbbf24]">[ OB + VAH CONFLUENCE ]</span>
+                    <span className="shrink-0 whitespace-nowrap text-[9px] text-[#fbbf24]">[ OB + VAH CONFLUENCE ]</span>
                 </div>
-                <div className="relative flex items-center justify-between border border-[#1a6642] bg-[#0b2318] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#2ecc71]">
+                <div className="relative flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 border border-[#1a6642] bg-[#0b2318] px-3 py-1.5 pl-3.5 text-[10px] font-black text-[#2ecc71]">
                     <span className="absolute left-0 top-0 h-full w-1.5 bg-[#2ecc71]" />
                     <span>VAL (Value Area Low): 3874.81 (-70 pips)</span>
-                    <span className="text-[9px] text-[#fbbf24]">[ OB + VAL CONFLUENCE ]</span>
+                    <span className="shrink-0 whitespace-nowrap text-[9px] text-[#fbbf24]">[ OB + VAL CONFLUENCE ]</span>
                 </div>
             </div>
 
             {/* Live Volume Profile Distribution Deck */}
             <div className="mt-2 border border-[#1e293b] bg-[#0a101a] p-2 rounded-[2px]">
-                <div className="mb-1 flex items-center justify-between text-[9.5px] font-black">
+                <div className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[9.5px] font-black">
                     <span className="text-[#00d4ff] uppercase">AUCTION: INSIDE VALUE AREA</span>
                     <span className="text-slate-400">High: 3923.07 | Low: 3867.61</span>
                 </div>

@@ -571,20 +571,20 @@ export function AccountSettingsModal({
 
                     {/* Cloud Sync & Credentials */}
                     <div className="space-y-4 pt-2 border-t border-dashboard">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-                                <h3 className="text-[11px] font-black text-primary uppercase tracking-widest">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                                <h3 className="text-[11px] font-black text-primary uppercase tracking-wider sm:tracking-widest truncate">
                                     Cloud Sync Credentials
                                 </h3>
                             </div>
                             {hasCredentials ? (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                     <ShieldCheck size={11} className="text-emerald-500" />
                                     Active & Saved
                                 </span>
                             ) : (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
+                                <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                     <KeyRound size={11} className="text-amber-500" />
                                     Password Required
                                 </span>

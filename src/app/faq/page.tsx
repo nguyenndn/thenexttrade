@@ -310,19 +310,19 @@ export default async function FAQPage() {
                                     className="scroll-mt-28 relative p-6 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] shadow-sm"
                                 >
                                     <div className="flex items-center justify-between gap-3 mb-6">
-                                        <div className="flex items-center gap-3">
+                                        <div className="flex items-center gap-3 min-w-0">
                                             <div
                                                 className={`w-10 h-10 rounded-lg ${group.bg} ${group.color} border ${group.border} flex items-center justify-center shrink-0`}
                                             >
                                                 <group.icon size={18} />
                                             </div>
-                                            <div>
+                                            <div className="min-w-0">
                                                 <h2 className="text-lg font-black text-gray-900 dark:text-white leading-tight">
                                                     {group.title}
                                                 </h2>
                                             </div>
                                         </div>
-                                        <span className="px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs font-mono tabular-nums font-bold text-gray-600 dark:text-gray-300">
+                                        <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs font-mono tabular-nums font-bold text-gray-600 dark:text-gray-300">
                                             {group.items.length} Q&amp;As
                                         </span>
                                     </div>

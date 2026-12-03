@@ -377,7 +377,7 @@ export function DashboardFilter({
                     </PopoverTrigger>
                     <PopoverContent
                         align="start"
-                        className="w-[calc(100vw-1.5rem)] sm:w-[340px] border border-gray-200 dark:border-[#382F1D] bg-white dark:bg-[#1C1E24] shadow-2xl rounded-xl p-4"
+                        className="w-[calc(100vw-1.5rem)] sm:w-[340px] max-h-[min(75dvh,calc(100dvh-6rem))] overflow-y-auto border border-gray-200 dark:border-[#382F1D] bg-white dark:bg-[#1C1E24] shadow-2xl rounded-xl p-4"
                     >
                         {/* Header */}
                         <div className="flex items-center justify-between pb-3 mb-3 border-b border-gray-100 dark:border-gray-800/60">

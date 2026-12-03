@@ -19,7 +19,7 @@ export function PanelAccountInfo({ account }: PanelAccountInfoProps) {
             <div className="mb-1 text-center text-[10px] font-bold uppercase tracking-[0.18em] text-gray-400">
                 ❖ ACCOUNT INFO ❖
             </div>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-[10px] font-mono tabular-nums">
+            <div className="grid grid-cols-2 gap-x-3 sm:gap-x-6 gap-y-1 text-[10px] font-mono tabular-nums">
                 <div className="flex items-center justify-between gap-2">
                     <span className="text-gray-400">Balance:</span>
                     <span className="font-bold text-white">{formattedBalance}</span>

@@ -466,8 +466,9 @@ export function EconomicCalendarClient({
 
                     <Button
                         variant="outline"
+                        size="smd"
                         onClick={() => setIsFilterModalOpen(true)}
-                        className={`rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                        className={`rounded-lg text-xs font-bold transition-all flex items-center gap-2 px-3 sm:px-4 ${
                             isDark
                                 ? "bg-[#1E2028] border-white/10 hover:border-gold/40 text-gray-200"
                                 : "bg-white border-gray-200 hover:border-gold/40 text-gray-700"
@@ -484,10 +485,11 @@ export function EconomicCalendarClient({
 
                     <Button
                         variant="outline"
+                        size="smd"
                         onClick={() => {
                             void fetchEvents(weekStartKey);
                         }}
-                        className={`rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
+                        className={`rounded-lg text-xs font-bold transition-all flex items-center gap-2 px-3 sm:px-4 ${
                             isDark
                                 ? "bg-[#1E2028] border-white/10 hover:border-gold/40 text-gray-200"
                                 : "bg-white border-gray-200 hover:border-gold/40 text-gray-700"
@@ -546,7 +548,7 @@ export function EconomicCalendarClient({
                 <div
                     className={`rounded-xl border shadow-sm p-1.5 flex items-center justify-between gap-1 ${isDark ? "bg-[#1E2028] border-white/10" : "bg-white border-gray-200"}`}
                 >
-                    <div className="flex-1 grid grid-cols-7 gap-0.5 md:gap-1 text-center">
+                    <div className="flex-1 min-w-0 grid grid-cols-7 gap-0.5 md:gap-1 text-center">
                         {weekDays.map((day) => {
                             const dayKey = format(day, "yyyy-MM-dd");
                             const isSelected = dayKey === selectedDateKey;
@@ -561,7 +563,7 @@ export function EconomicCalendarClient({
                                     key={dayKey}
                                     onClick={() => setSelectedDate(day)}
                                     className={`
-                    relative flex flex-col items-center justify-center py-1.5 md:py-2 rounded-lg transition-all h-auto
+                    relative flex flex-col items-center justify-center py-1.5 md:py-2 px-0 sm:px-2 min-w-0 rounded-lg transition-all h-auto
                     ${
                         isSelected
                             ? "bg-gold !text-white shadow-md shadow-gold/20 hover:bg-gold/90"
@@ -613,29 +615,30 @@ export function EconomicCalendarClient({
 
             {/* Calendar Table */}
             <div
-                className={`rounded-xl border overflow-x-auto shadow-sm ${isDark ? "bg-[#1E2028] border-white/10 shadow-md" : "bg-white border-gray-200 shadow-sm"}`}
+                className={`rounded-xl border overflow-hidden shadow-sm ${isDark ? "bg-[#1E2028] border-white/10 shadow-md" : "bg-white border-gray-200 shadow-sm"}`}
             >
                 {/* Card Header with Full Date */}
                 <div
-                    className={`px-4 py-4 flex items-center justify-between border-b ${isDark ? "border-white/10 bg-[#1E2028]" : "border-gray-200 bg-white"}`}
+                    className={`px-4 py-4 flex items-center justify-between gap-2 border-b ${isDark ? "border-white/10 bg-[#1E2028]" : "border-gray-200 bg-white"}`}
                 >
                     <h2
-                        className={`text-lg font-bold tabular-nums flex items-center gap-2 ${isDark ? "text-white" : "text-gray-700"}`}
+                        className={`text-sm sm:text-lg min-w-0 font-bold tabular-nums flex items-center gap-2 ${isDark ? "text-white" : "text-gray-700"}`}
                     >
-                        <Calendar size={18} className="text-amber-600 dark:text-gold" />
-                        {format(selectedDate, "EEEE, d MMMM yyyy")}
+                        <Calendar size={18} className="text-amber-600 dark:text-gold shrink-0" />
+                        <span className="truncate">{format(selectedDate, "EEEE, d MMMM yyyy")}</span>
                     </h2>
                     {selectedDateKey === todayDateKey || (
                         <Button
                             variant="ghost"
                             onClick={jumpToToday}
-                            className="text-xs font-bold text-amber-600 dark:text-gold hover:text-gold/90 hover:bg-gold/10 px-3 py-1.5 rounded-lg"
+                            className="shrink-0 whitespace-nowrap text-xs font-bold text-amber-600 dark:text-gold hover:text-gold/90 hover:bg-gold/10 px-2.5 sm:px-4 py-1.5 rounded-lg"
                         >
                             Jump to Today
                         </Button>
                     )}
                 </div>
 
+                <div className="overflow-x-auto">
                 {/* Table Header */}
                 <div
                     className={`grid grid-cols-12 gap-1 md:gap-2 min-w-[560px] px-4 py-3 border-b text-xs font-bold uppercase tracking-wider ${isDark ? "bg-[#151925] border-white/10 text-gray-400" : "bg-gray-50/80 border-gray-200 text-gray-600"}`}
@@ -697,6 +700,7 @@ export function EconomicCalendarClient({
                         </Button>
                     </div>
                 )}
+                </div>
             </div>
 
             {seoFooter && <div className="mt-16">{seoFooter}</div>}

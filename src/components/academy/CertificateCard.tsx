@@ -234,7 +234,7 @@ export function CertificateCard({
                     </div>
 
                     {/* Title — centered, bold */}
-                    <div className="text-center mb-4">
+                    <div className="text-center mb-4 px-10 sm:px-12">
                         <span className="text-[10px] font-bold uppercase tracking-widest opacity-80 block">
                             {isMaster
                                 ? "ALL LEVELS COMPLETED"

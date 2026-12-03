@@ -255,21 +255,23 @@ export function IbTargetTrackerHero({
                             <div key={m.label} className="flex flex-col items-center">
                                 <div
                                     className={cn(
-                                        "text-xs font-black flex items-center justify-center gap-1 font-mono tabular-nums",
+                                        "text-xs font-black flex flex-col sm:flex-row items-center justify-center gap-0 sm:gap-1 tabular-nums",
                                         isReached
                                             ? "text-emerald-600 dark:text-emerald-400"
                                             : "text-gray-600 dark:text-gray-400"
                                     )}
                                 >
-                                    {isReached && (
-                                        <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
-                                    )}
-                                    <span>{m.label}</span>
+                                    <span className="inline-flex items-center gap-1">
+                                        {isReached && (
+                                            <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />
+                                        )}
+                                        <span>{m.label}</span>
+                                    </span>
                                     <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500">
                                         (${ (m.usd / 1000).toFixed(1) }k)
                                     </span>
                                 </div>
-                                <span className="text-[11px] font-mono tabular-nums text-gray-400 dark:text-gray-500 mt-0.5">
+                                <span className="text-[11px] tabular-nums text-gray-400 dark:text-gray-500 mt-0.5">
                                     {Math.round(m.lots)} lots
                                 </span>
                             </div>

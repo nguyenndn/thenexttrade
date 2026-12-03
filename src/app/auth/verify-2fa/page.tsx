@@ -44,7 +44,7 @@ function Verify2FAContent() {
     };
 
     return (
-        <div className="w-full max-w-[440px] sm:max-w-[480px] mx-auto p-6 sm:p-8 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] shadow-sm relative z-10 transition-colors duration-300">
+        <div className="w-full max-w-[440px] sm:max-w-[480px] mx-auto p-5 sm:p-8 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] shadow-sm relative z-10 transition-colors duration-300">
             <div className="text-center mb-8">
                 <div className="w-16 h-16 rounded-lg bg-gold/10 flex items-center justify-center mx-auto mb-6 border border-gold/20">
                     <Shield size={32} className="text-amber-600 dark:text-gold" />
@@ -69,6 +69,7 @@ function Verify2FAContent() {
                     <input
                         id="two-factor-code"
                         type="text"
+                        inputMode="numeric"
                         value={code}
                         onChange={(e) =>
                             setCode(e.target.value.replace(/\D/g, ""))
@@ -76,7 +77,7 @@ function Verify2FAContent() {
                         maxLength={6}
                         autoFocus
                         autoComplete="one-time-code"
-                        className="w-full h-16 text-center text-3xl font-bold font-mono tabular-nums tracking-[0.5em] bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-lg focus:bg-white dark:focus:bg-[#151925] focus:border-gold focus:ring-1 focus:ring-gold/30 text-slate-900 dark:text-white transition-all outline-none"
+                        className="w-full h-14 sm:h-16 px-2 text-center text-2xl sm:text-3xl font-bold tabular-nums tracking-[0.35em] sm:tracking-[0.5em] indent-[0.35em] sm:indent-[0.5em] bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-lg focus:bg-white dark:focus:bg-[#151925] focus:border-gold focus:ring-1 focus:ring-gold/30 text-slate-900 dark:text-white transition-all outline-none"
                     />
                 </div>
 

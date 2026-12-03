@@ -252,10 +252,7 @@ export function DropdownMenuContent({
                         placeAbove = false;
                     }
 
-                    if (left < 4) left = 4;
-                    if (left + contentWidth > window.innerWidth - 4) {
-                        left = window.innerWidth - contentWidth - 4;
-                    }
+                    left = Math.max(8, Math.min(left, window.innerWidth - contentWidth - 8));
                 }
 
                 setPosition({ top, left, width, maxHeight, placeAbove });

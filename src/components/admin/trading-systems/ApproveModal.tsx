@@ -141,18 +141,18 @@ export function ApproveModal({ license, isOpen, onClose }: ApproveModalProps) {
                                         variant="outline"
                                         className="w-full justify-between rounded-lg h-10 bg-gray-50 dark:bg-white/5 border-gray-200 dark:border-white/10 text-sm font-medium text-gray-800 dark:text-white"
                                     >
-                                        <span>
+                                        <span className="min-w-0 truncate text-left">
                                             {selectedAccountType === "DEMO"
                                                 ? "DEMO — Trial / Demo Account (Top DEMO section)"
                                                 : "REAL — Live IB Account (Bottom REAL section)"}
                                         </span>
                                         <ChevronDown
                                             size={14}
-                                            className="text-gray-500"
+                                            className="text-gray-500 shrink-0"
                                         />
                                     </Button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent className="w-80">
+                                <DropdownMenuContent className="w-80 max-w-[calc(100vw-3rem)]">
                                     <DropdownMenuItem
                                         onClick={() =>
                                             setValue("accountType", "REAL", {

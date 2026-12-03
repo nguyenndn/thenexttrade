@@ -39,46 +39,48 @@ export function EABrokersTabsClient({
     return (
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <TabsList className="bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-1 gap-1">
-                    <TabsTrigger
-                        value="brokers"
-                        className="px-4 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
-                        activeIndicatorClassName="!bg-gradient-to-r from-gold to-amber-600 shadow-md shadow-amber-500/20 border-0"
-                        activeTextClassName="!text-white"
-                    >
-                        <Building2
-                            size={15}
-                            className={
-                                activeTab === "brokers"
-                                    ? "text-white"
-                                    : "text-gray-400 dark:text-gray-500"
-                            }
-                        />
-                        <span>Partner Brokers</span>
-                        <span className={countBadgeClass(activeTab === "brokers")}>
-                            {brokers.length}
-                        </span>
-                    </TabsTrigger>
-                    <TabsTrigger
-                        value="rates"
-                        className="px-4 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
-                        activeIndicatorClassName="!bg-gradient-to-r from-gold to-amber-600 shadow-md shadow-amber-500/20 border-0"
-                        activeTextClassName="!text-white"
-                    >
-                        <DollarSign
-                            size={15}
-                            className={
-                                activeTab === "rates"
-                                    ? "text-white"
-                                    : "text-gray-400 dark:text-gray-500"
-                            }
-                        />
-                        <span>Commission Rates</span>
-                        <span className={countBadgeClass(activeTab === "rates")}>
-                            {commissionRates.length}
-                        </span>
-                    </TabsTrigger>
-                </TabsList>
+                <div className="overflow-x-auto scrollbar-hide flex w-full sm:w-auto">
+                    <TabsList className="bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-1 gap-1 shrink-0">
+                        <TabsTrigger
+                            value="brokers"
+                            className="px-4 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
+                            activeIndicatorClassName="!bg-gradient-to-r from-gold to-amber-600 shadow-md shadow-amber-500/20 border-0"
+                            activeTextClassName="!text-white"
+                        >
+                            <Building2
+                                size={15}
+                                className={
+                                    activeTab === "brokers"
+                                        ? "text-white"
+                                        : "text-gray-400 dark:text-gray-500"
+                                }
+                            />
+                            <span>Partner Brokers</span>
+                            <span className={countBadgeClass(activeTab === "brokers")}>
+                                {brokers.length}
+                            </span>
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="rates"
+                            className="px-4 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap shrink-0 border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
+                            activeIndicatorClassName="!bg-gradient-to-r from-gold to-amber-600 shadow-md shadow-amber-500/20 border-0"
+                            activeTextClassName="!text-white"
+                        >
+                            <DollarSign
+                                size={15}
+                                className={
+                                    activeTab === "rates"
+                                        ? "text-white"
+                                        : "text-gray-400 dark:text-gray-500"
+                                }
+                            />
+                            <span>Commission Rates</span>
+                            <span className={countBadgeClass(activeTab === "rates")}>
+                                {commissionRates.length}
+                            </span>
+                        </TabsTrigger>
+                    </TabsList>
+                </div>
 
                 {activeTab === "brokers" && (
                     <Link href="/admin/trading-systems/brokers/create">

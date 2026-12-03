@@ -68,7 +68,7 @@ export function CompoundingCalc() {
 
     return (
         <div className="grid lg:grid-cols-2 gap-8">
-            <div className="space-y-6">
+            <div className="space-y-6 min-w-0">
                 <div className="grid sm:grid-cols-2 gap-6">
                     <CalcInput
                         label="Starting Balance"
@@ -112,7 +112,7 @@ export function CompoundingCalc() {
                                     setInputs({ ...inputs, periodType: opt.id })
                                 }
                                 className={cn(
-                                    "relative flex-1 py-2.5 rounded-lg font-bold text-xs transition-colors z-10 h-auto border-0",
+                                    "relative flex-1 py-2.5 px-2 sm:px-4 min-w-0 rounded-lg font-bold text-xs sm:text-sm transition-colors z-10 h-auto border-0",
                                     inputs.periodType === opt.id
                                         ? "text-white hover:text-white"
                                         : "text-gray-600 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white"
@@ -168,7 +168,7 @@ export function CompoundingCalc() {
                 </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-4 min-w-0">
                 {/* Mini chart */}
                 <div className="bg-white dark:bg-white/5 rounded-lg border border-dashboard p-4">
                     <p className="text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-3">

@@ -45,10 +45,10 @@ export function ReferenceLibrarySection({ libraryLevels, basePath, isGuest = fal
         <section className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] shadow-sm overflow-hidden">
             <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <BookOpen size={17} className="text-amber-600 dark:text-gold shrink-0" />
                         <h2 className="text-base sm:text-lg font-bold text-gray-900 dark:text-white">A-Z Forex Reference Library</h2>
-                        <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/5 text-xs font-bold tabular-nums text-gray-600 dark:text-gray-300">
+                        <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/5 text-xs font-bold tabular-nums text-gray-600 dark:text-gray-300 shrink-0 whitespace-nowrap">
                             {lessonCount} topics
                         </span>
                     </div>

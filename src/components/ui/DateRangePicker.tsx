@@ -331,7 +331,7 @@ export function DateRangePicker({
                             animate={{ y: "-50%", scale: 1, opacity: 1 }}
                             exit={{ y: "-50%", scale: 0.95, opacity: 0 }}
                             transition={SPRING_SOFT}
-                            className="fixed inset-x-3 top-1/2 z-[200] flex flex-col bg-white dark:bg-[#0B0E14] rounded-lg shadow-2xl max-h-[90vh] overflow-hidden"
+                            className="fixed inset-x-3 top-1/2 z-[200] flex flex-col bg-white dark:bg-[#0B0E14] rounded-lg shadow-2xl max-h-[85dvh] overflow-hidden"
                         >
                             {/* Overlay Header */}
                             <div className="flex items-center justify-between px-4 py-3 border-b border-dashboard shrink-0">

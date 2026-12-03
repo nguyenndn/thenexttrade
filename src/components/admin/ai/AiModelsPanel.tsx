@@ -90,7 +90,7 @@ export function AiModelsPanel({
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button
                         type="button"
                         variant="ghost"
@@ -226,16 +226,16 @@ export function AiModelsPanel({
                         key={model.id}
                         className={`bg-white dark:bg-[#1E2028] border ${model.enabled ? "border-gray-200 dark:border-white/10" : "border-gray-100 dark:border-white/5 opacity-60"} rounded-xl p-4 shadow-sm hover:shadow-md transition-all space-y-3`}
                     >
-                        <div className="flex items-start justify-between">
-                            <div className="flex items-center gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center text-primary shrink-0">
                                     <Cpu className="w-4 h-4" />
                                 </div>
-                                <div>
+                                <div className="min-w-0">
                                     <h4 className="text-sm font-bold text-gray-900 dark:text-white truncate max-w-[180px]" title={model.displayName}>
                                         {model.displayName}
                                     </h4>
-                                    <p className="text-xs text-gray-400 font-mono truncate max-w-[180px]" title={model.modelCode}>
+                                    <p className="text-xs text-gray-400 min-w-0 truncate tabular-nums max-w-[180px]" title={model.modelCode}>
                                         {model.modelCode}
                                     </p>
                                 </div>
@@ -244,7 +244,7 @@ export function AiModelsPanel({
                                 type="button"
                                 variant="ghost"
                                 onClick={() => handleToggle(model.id, model.enabled)}
-                                className={`px-2.5 py-1 h-auto rounded-lg text-xs font-semibold flex items-center transition-all ${model.enabled ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" : "bg-gray-100 dark:bg-white/5 text-gray-400"}`}
+                                className={`shrink-0 px-2.5 py-1 h-auto rounded-lg text-xs font-semibold flex items-center transition-all ${model.enabled ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20" : "bg-gray-100 dark:bg-white/5 text-gray-400"}`}
                             >
                                 <Power className="w-3 h-3 mr-1" />
                                 {model.enabled ? "Enabled" : "Disabled"}

@@ -171,7 +171,7 @@ export default async function LibraryPage(props: LibraryPageProps) {
 
                                 {/* Search Input with Explicit Label & Helper Text (Zero Generic Placeholder) */}
                                 <div className="w-full max-w-none lg:max-w-md space-y-1.5">
-                                    <div className="flex items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
                                             Search Knowledge Base
                                         </span>
@@ -267,7 +267,7 @@ export default async function LibraryPage(props: LibraryPageProps) {
 
                     {/* Sort Segmented Bar + Tabular Article Count */}
                     <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-                        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-xs">
+                        <div className="inline-flex max-w-full overflow-x-auto scrollbar-hide items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-xs">
                             {[
                                 {
                                     key: "newest",
@@ -298,13 +298,13 @@ export default async function LibraryPage(props: LibraryPageProps) {
                                     <Link
                                         key={chip.key}
                                         href={chipHref}
-                                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors duration-150 ${
+                                        className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-bold transition-colors duration-150 ${
                                             isActive
                                                 ? "bg-gold !text-white shadow-xs"
                                                 : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white"
                                         }`}
                                     >
-                                        <chip.icon size={13} />
+                                        <chip.icon size={13} className="shrink-0" />
                                         <span>{chip.label}</span>
                                     </Link>
                                 );

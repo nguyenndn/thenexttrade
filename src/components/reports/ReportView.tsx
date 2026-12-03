@@ -217,7 +217,10 @@ function BreakdownTable({
             <div className="grid grid-cols-12 gap-2 px-3.5 sm:px-5 py-2.5 text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-50/80 dark:bg-[#151925]">
                 <div className="col-span-6 sm:col-span-5">Name</div>
                 <div className="hidden sm:block sm:col-span-2 text-right">Trades</div>
-                <div className="col-span-2 text-right">Win Rate</div>
+                <div className="col-span-2 text-right">
+                    <span className="sm:hidden">WR</span>
+                    <span className="hidden sm:inline">Win Rate</span>
+                </div>
                 <div className="col-span-4 sm:col-span-3 text-right">P&L</div>
             </div>
 

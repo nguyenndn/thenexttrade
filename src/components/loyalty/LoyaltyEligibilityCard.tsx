@@ -34,18 +34,18 @@ export function LoyaltyEligibilityCard({
 
       {/* Target Criteria 1 */}
       <div className="p-3.5 rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] space-y-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Target 1 · XAUUSD / GOLD Volume Only
           </span>
           {target1Met ? (
-            <span className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-              <CheckCircle2 size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 whitespace-nowrap">
+              <CheckCircle2 size={13} className="shrink-0" />
               Active Milestone
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-xs font-bold text-gray-400">
-              <AlertCircle size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-400 shrink-0 whitespace-nowrap">
+              <AlertCircle size={13} className="shrink-0" />
               Initiating
             </span>
           )}
@@ -61,18 +61,18 @@ export function LoyaltyEligibilityCard({
 
       {/* Target Criteria 2 */}
       <div className="p-3.5 rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] space-y-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Target 2 · Per-Account REAL MT5 Sync
           </span>
           {target2Met ? (
-            <span className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-              <CheckCircle2 size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 whitespace-nowrap">
+              <CheckCircle2 size={13} className="shrink-0" />
               REAL Verified
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-xs font-bold text-gray-400">
-              <AlertCircle size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-400 shrink-0 whitespace-nowrap">
+              <AlertCircle size={13} className="shrink-0" />
               Awaiting REAL IB Account
             </span>
           )}
@@ -93,18 +93,18 @@ export function LoyaltyEligibilityCard({
 
       {/* Target Criteria 3 */}
       <div className="p-3.5 rounded-lg border border-dashed border-gray-200 dark:border-white/10 bg-gray-50/50 dark:bg-white/[0.02] space-y-1.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
           <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
             Target 3 · Partner IB Attribution
           </span>
           {target3Met ? (
-            <span className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-              <CheckCircle2 size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400 shrink-0 whitespace-nowrap">
+              <CheckCircle2 size={13} className="shrink-0" />
               Verified IB Partner
             </span>
           ) : (
-            <span className="flex items-center gap-1 text-xs font-bold text-gray-400">
-              <AlertCircle size={13} />
+            <span className="inline-flex items-center gap-1 text-xs font-bold text-gray-400 shrink-0 whitespace-nowrap">
+              <AlertCircle size={13} className="shrink-0" />
               IB Verification Required
             </span>
           )}

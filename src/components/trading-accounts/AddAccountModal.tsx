@@ -382,8 +382,8 @@ export function AddAccountModal({
         desc?: string,
         showBackToChooser: boolean = true
     ) => (
-        <div className="flex items-center justify-between p-6 border-b border-dashboard">
-            <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2 p-4 sm:p-6 border-b border-dashboard">
+            <div className="flex items-center gap-3 min-w-0">
                 {showBackToChooser &&
                     step !== "chooser" &&
                     step !== "free-setup" &&
@@ -405,13 +405,13 @@ export function AddAccountModal({
                                 else if (step === "pro-review")
                                     setStep("pro-details");
                             }}
-                            className="rounded-lg h-8 w-8 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"
+                            className="shrink-0 rounded-lg h-8 w-8 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"
                         >
                             <ArrowLeft size={16} />
                         </Button>
                     )}
-                <div>
-                    <h2 className="text-xl font-bold text-gray-700 dark:text-white flex items-center gap-2">
+                <div className="min-w-0">
+                    <h2 className="text-lg sm:text-xl font-bold text-gray-700 dark:text-white flex items-center gap-2 min-w-0">
                         {title}
                     </h2>
                     {desc && (
@@ -426,7 +426,7 @@ export function AddAccountModal({
                 size="icon"
                 onClick={handleClose}
                 aria-label="Close modal"
-                className="rounded-lg text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                className="shrink-0 rounded-lg text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
             >
                 <X size={20} />
             </Button>
@@ -508,7 +508,7 @@ export function AddAccountModal({
                             `Upgrade ${sourceAccount.name || sourceAccount.accountNumber || "your account"} to Pro`,
                             false
                         )}
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             {error && (
                                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 flex items-center gap-2">
                                     <AlertCircle size={16} /> {error}
@@ -704,7 +704,7 @@ export function AddAccountModal({
                             "Select the type of account you want to connect",
                             false
                         )}
-                        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -771,7 +771,7 @@ export function AddAccountModal({
                                 e.preventDefault();
                                 handleCreateFree();
                             }}
-                            className="p-6 space-y-6"
+                            className="p-4 sm:p-6 space-y-6"
                         >
                             {/* Hidden dummy fields to neutralize browser credentials auto-fill heuristics */}
                             <input
@@ -999,19 +999,19 @@ export function AddAccountModal({
                         return (
                             <>
                                 {renderHeader(successTitle, successDesc, false)}
-                                <div className="p-6 space-y-6">
+                                <div className="p-4 sm:p-6 space-y-6">
                                     {hasCloudSync ? (
                                         <div className="space-y-4">
                                             {/* Cloud Sync Status Card */}
                                             <div className="p-4 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-3">
-                                                <div className="flex items-center justify-between">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                                                        <h4 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                                        <h4 className="text-xs font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider truncate">
                                                             Automated Cloud Worker
                                                         </h4>
                                                     </div>
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                                         <ShieldCheck size={11} className="text-emerald-500" />
                                                         Active & Saved
                                                     </span>
@@ -1208,7 +1208,7 @@ export function AddAccountModal({
                             "Select Partner Broker",
                             "Step 1 of 4: Choose your broker"
                         )}
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             <div className="p-3 mb-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 text-xs text-amber-700 dark:text-amber-400 flex gap-2">
                                 <AlertCircle
                                     size={14}
@@ -1266,7 +1266,7 @@ export function AddAccountModal({
                             "Account Status",
                             `Step 2 of 4: Do you already have a ${brokerInfo.name} account?`
                         )}
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 <Button
                                     type="button"
@@ -1451,7 +1451,7 @@ export function AddAccountModal({
                             "Account Details",
                             "Step 3 of 4: Enter your account information"
                         )}
-                        <div className="p-6 space-y-4">
+                        <div className="p-4 sm:p-6 space-y-4">
                             {error && (
                                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 flex items-center gap-2">
                                     <AlertCircle size={16} /> {error}
@@ -1551,7 +1551,7 @@ export function AddAccountModal({
                             "Review Request",
                             "Step 4 of 4: Confirm your information"
                         )}
-                        <div className="p-6 space-y-6">
+                        <div className="p-4 sm:p-6 space-y-6">
                             {error && (
                                 <div className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 flex items-center gap-2">
                                     <AlertCircle size={16} /> {error}
@@ -1686,7 +1686,7 @@ export function AddAccountModal({
 
                 {/* 8. PRO - SUCCESS */}
                 {step === "pro-success" && (
-                    <div className="p-10 text-center space-y-6">
+                    <div className="p-5 sm:p-10 text-center space-y-6">
                         <div className="w-20 h-20 bg-emerald-100 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-full flex items-center justify-center mx-auto mb-4">
                             <Check size={40} strokeWidth={3} />
                         </div>

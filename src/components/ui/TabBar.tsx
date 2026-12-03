@@ -122,10 +122,14 @@ export function TabBar({
     const searchParams = useSearchParams();
     const effectiveAccountId = useEffectiveAccountId();
 
+    const isScrollableMobile = tabs.length > 4;
+
     return (
         <div
             className={cn(
-                "w-full grid grid-flow-col auto-cols-fr gap-0 bg-transparent dark:bg-transparent p-0 rounded-none border-0 border-b border-dashboard h-auto overflow-visible md:max-w-full md:bg-[#F1F3F5] md:dark:bg-[#1A1D27] md:p-1 md:rounded-lg md:border md:overflow-x-auto scrollbar-hide",
+                isScrollableMobile
+                    ? "w-full flex items-center overflow-x-auto scrollbar-hide md:inline-flex gap-0 bg-transparent dark:bg-transparent p-0 rounded-none border-0 border-b border-dashboard h-auto md:max-w-full md:bg-[#F1F3F5] md:dark:bg-[#1A1D27] md:p-1 md:rounded-lg md:border"
+                    : "w-full grid grid-flow-col auto-cols-fr md:inline-flex gap-0 bg-transparent dark:bg-transparent p-0 rounded-none border-0 border-b border-dashboard h-auto overflow-visible md:max-w-full md:bg-[#F1F3F5] md:dark:bg-[#1A1D27] md:p-1 md:rounded-lg md:border md:overflow-x-auto scrollbar-hide",
                 equalWidth
                     ? "md:w-full md:flex lg:w-auto lg:inline-flex"
                     : "md:w-auto md:inline-flex",
@@ -175,7 +179,8 @@ export function TabBar({
                         key={tab.href}
                         href={targetHref}
                         className={cn(
-                            "relative rounded-none md:rounded-lg px-1 md:px-4 py-2.5 md:py-1.5 text-[11px] min-[390px]:text-xs md:text-sm font-bold transition-colors md:transition-all duration-200 flex items-center justify-center gap-1 md:gap-2 border-0 md:border whitespace-nowrap min-w-0 md:shrink-0",
+                            "relative rounded-none md:rounded-lg md:px-4 py-2.5 md:py-1.5 text-[11px] min-[390px]:text-xs md:text-sm font-bold transition-colors md:transition-all duration-200 flex items-center justify-center gap-1 md:gap-2 border-0 md:border whitespace-nowrap md:shrink-0",
+                            isScrollableMobile ? "shrink-0 px-3" : "px-1 min-w-0",
                             equalWidth && "md:flex-1 md:text-center lg:flex-none",
                             isActive
                                 ? "text-amber-600 dark:text-amber-400 md:bg-gold md:text-white md:shadow-md md:shadow-amber-500/20 md:border-transparent"
@@ -183,7 +188,7 @@ export function TabBar({
                         )}
                     >
                         {Icon && (
-                            <Icon className="hidden min-[380px]:block md:block w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+                            <Icon className="hidden min-[420px]:block md:block w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
                         )}
                         <span className="truncate">{tab.label}</span>
                         {isActive && (

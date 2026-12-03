@@ -34,13 +34,13 @@ export function RuleDisciplineAdvisorCard({
     return (
         <div className="bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 p-4 sm:p-5 rounded-xl flex flex-col justify-between gap-4">
             <div className="space-y-4">
-                <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2">
-                        <AlertCircle size={16} className="text-amber-500" />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="text-sm font-bold text-gray-800 dark:text-white flex items-center gap-2 min-w-0">
+                        <AlertCircle size={16} className="text-amber-500 shrink-0" />
                         <span>Discipline Leak Advisor</span>
                     </h3>
                     {totalLeakCost < 0 && (
-                        <span className="px-2 py-0.5 rounded-lg text-[10px] font-black font-mono tabular-nums bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
+                        <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-lg text-[10px] font-black font-mono tabular-nums bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
                             Leak Cost:{" "}
                             {formatDashboardCurrency(totalLeakCost, currency, {
                                 signDisplay: "always",
@@ -62,12 +62,12 @@ export function RuleDisciplineAdvisorCard({
                 ) : (
                     <div className="space-y-3">
                         <div className="p-4 bg-red-500/[0.04] dark:bg-red-500/[0.06] border border-red-500/20 rounded-xl space-y-2.5">
-                            <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 flex items-center gap-1">
-                                    <TrendingDown size={13} />
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="shrink-0 whitespace-nowrap text-[10px] font-black uppercase tracking-wider text-red-600 dark:text-red-400 flex items-center gap-1">
+                                    <TrendingDown size={13} className="shrink-0" />
                                     Costliest Broken Rule
                                 </span>
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                <span className="min-w-0 max-w-full truncate text-[10px] font-bold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                                     {costliestBroken.strategyName || "Global Rule"}
                                 </span>
                             </div>

@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
     };
 
     return (
-        <div className="w-full max-w-[440px] sm:max-w-[480px] mx-auto bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl p-6 sm:p-8 shadow-sm transition-colors duration-300">
+        <div className="w-full max-w-[440px] sm:max-w-[480px] mx-auto bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl p-5 sm:p-8 shadow-sm transition-colors duration-300">
             <div className="mb-8">
                 <h1 className="text-2xl sm:text-3xl font-black text-slate-950 dark:text-white mb-2">
                     Reset Password
@@ -93,7 +93,7 @@ export default function ForgotPasswordPage() {
                     <TurnstileWidget
                         resetKey={turnstileResetKey}
                         onVerify={setTurnstileToken}
-                        className="flex justify-center"
+                        className="flex justify-center overflow-hidden max-w-full"
                     />
 
                     <Button

@@ -300,7 +300,7 @@ export default function OnboardingClient({
     const progressPercent = ((step - 1) / 3) * 100;
 
     return (
-        <div className="min-h-screen w-full flex flex-col items-center justify-center bg-white text-slate-800 dark:bg-[#0B0E14] dark:text-white px-4 py-8 sm:py-10 font-sans relative overflow-x-hidden transition-colors duration-300">
+        <div className="min-h-screen w-full flex flex-col items-center justify-center bg-white text-slate-800 dark:bg-[#0B0E14] dark:text-white px-4 pt-16 pb-8 sm:py-10 font-sans relative overflow-x-hidden transition-colors duration-300">
             {/* Background gradient overlay matching auth pages */}
             <div className="absolute inset-0 bg-[linear-gradient(135deg,rgba(245,158,11,0.08)_0%,rgba(255,255,255,0.85)_40%,rgba(16,185,129,0.06)_100%)] dark:bg-[linear-gradient(135deg,rgba(245,158,11,0.06)_0%,rgba(11,14,20,0.92)_45%,rgba(16,185,129,0.05)_100%)] pointer-events-none" />
 
@@ -341,7 +341,7 @@ export default function OnboardingClient({
                 </div>
 
                 {/* Step indicator */}
-                <div className="flex items-center justify-between px-8 pt-6 pb-2">
+                <div className="flex items-center justify-between px-5 sm:px-8 pt-5 sm:pt-6 pb-2">
                     <div className="flex items-center gap-3">
                         <div className="flex items-center gap-2">
                             {[1, 2, 3, 4].map((s) => (
@@ -374,7 +374,7 @@ export default function OnboardingClient({
                     </Button>
                 </div>
 
-                <div className="p-8 pt-4">
+                <div className="p-5 pt-4 sm:p-8 sm:pt-4">
                     {/* ═══════════════════════════════════════════════════════
   STEP 1: IDENTITY
   ═══════════════════════════════════════════════════════ */}
@@ -749,7 +749,7 @@ export default function OnboardingClient({
                                                 }
                                             }}
                                             disabled={linkSent}
-                                            className="w-full text-xs font-extrabold h-9 rounded-lg border-gold/30 text-amber-600 dark:text-gold hover:bg-gold/10 shrink-0"
+                                            className="w-full text-xs font-extrabold h-auto min-h-9 py-2 px-2.5 sm:px-3 rounded-lg border-gold/30 text-amber-600 dark:text-gold hover:bg-gold/10 shrink-0"
                                         >
                                             {linkSent
                                                 ? (<><Mail size={14} className="shrink-0" /> Setup Link Sent!</>)
@@ -762,7 +762,7 @@ export default function OnboardingClient({
                                             onClick={() =>
                                                 setSyncMethod("MANUAL")
                                             }
-                                            className="w-full text-xs font-bold h-9 rounded-lg border-gray-200 dark:border-white/10 text-slate-500 hover:bg-gray-100 dark:hover:bg-white/5 shrink-0"
+                                            className="w-full text-xs font-bold h-auto min-h-9 py-2 px-2.5 sm:px-3 rounded-lg border-gray-200 dark:border-white/10 text-slate-500 hover:bg-gray-100 dark:hover:bg-white/5 shrink-0"
                                         >
                                             <PenLine size={14} className="shrink-0" /> Log Manually for Now
                                         </Button>

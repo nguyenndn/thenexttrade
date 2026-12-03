@@ -87,7 +87,7 @@ function ProTeaser({
             <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-purple-500/5" />
             <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-500/10 blur-3xl" />
 
-            <div className="relative flex flex-col items-center px-6 py-10 text-center">
+            <div className="relative flex flex-col items-center px-4 py-8 sm:px-6 sm:py-10 text-center">
                 <div className="mb-4 rounded-full bg-amber-50 dark:bg-amber-500/10 p-4">
                     <Lock className="h-8 w-8 text-amber-500 dark:text-amber-400" />
                 </div>
@@ -119,7 +119,7 @@ function ProTeaser({
                     href="/dashboard/accounts?action=add&intent=unlock-pro"
                     className={cn(
                         buttonVariants({ variant: "primary", size: "md" }),
-                        "mt-6 inline-flex gap-2 font-bold"
+                        "mt-6 inline-flex w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:text-sm h-auto min-h-9 py-2 gap-2 font-bold"
                     )}
                 >
                     <Crown className="h-4 w-4" />

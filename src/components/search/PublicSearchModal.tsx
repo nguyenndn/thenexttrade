@@ -85,7 +85,7 @@ export function PublicSearchModal() {
                         }}
                         className="fixed inset-0 flex items-center justify-center px-4 z-[9999] pointer-events-none"
                     >
-                        <div className="flex items-center bg-white dark:bg-[#1E2028] rounded-full border border-gray-200 dark:border-white/10 shadow-2xl px-5 py-2 gap-3 w-full max-w-xl pointer-events-auto">
+                        <div className="flex items-center bg-white dark:bg-[#1E2028] rounded-full border border-gray-200 dark:border-white/10 shadow-2xl px-3.5 sm:px-5 py-2 gap-2 sm:gap-3 w-full max-w-xl pointer-events-auto">
                             <Search
                                 size={20}
                                 className="text-gray-500 flex-shrink-0"
@@ -100,14 +100,14 @@ export function PublicSearchModal() {
                                 }
                                 placeholder="Search tools, EAs, guides..."
                                 aria-label="Search TheNextTrade"
-                                className="flex-1 bg-transparent text-base text-gray-700 dark:text-white placeholder:text-gray-500 outline-none py-2"
+                                className="flex-1 min-w-0 bg-transparent text-base text-gray-700 dark:text-white placeholder:text-gray-500 outline-none py-2"
                             />
                             <Button
                                 type="button"
                                 variant="primary"
                                 size="sm"
                                 onClick={handleSearch}
-                                className="px-5 py-2 rounded-full bg-gold hover:bg-amber-600 text-white font-semibold text-sm transition-colors flex-shrink-0"
+                                className="px-4 sm:px-5 py-2 rounded-full bg-gold hover:bg-amber-600 text-white font-semibold text-sm transition-colors shrink-0"
                             >
                                 Search
                             </Button>

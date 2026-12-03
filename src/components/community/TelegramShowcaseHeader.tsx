@@ -14,8 +14,8 @@ export function TelegramShowcaseHeader({
     onCopyLink,
 }: TelegramShowcaseHeaderProps) {
     return (
-        <div className="bg-slate-100/90 dark:bg-[#17212B] px-4 py-3 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
-            <div className="flex items-center gap-3">
+        <div className="bg-slate-100/90 dark:bg-[#17212B] px-4 py-3 border-b border-gray-200 dark:border-white/10 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-3 min-w-0">
                 <div className="relative shrink-0">
                     <div className="w-10 h-10 rounded-full p-0.5 bg-gold shadow-sm">
                         <Image
@@ -28,23 +28,23 @@ export function TelegramShowcaseHeader({
                     </div>
                     <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#17212B]" />
                 </div>
-                <div>
-                    <div className="flex items-center gap-1.5">
-                        <span className="font-black text-sm text-gray-900 dark:text-white">
+                <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="font-black text-sm text-gray-900 dark:text-white truncate">
                             GoldScalperNinja Official
                         </span>
                         <CheckCircle2
                             size={15}
-                            className="text-[#2AABEE] fill-[#2AABEE]"
+                            className="text-[#2AABEE] fill-[#2AABEE] shrink-0"
                         />
                     </div>
-                    <span className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 font-semibold">
+                    <span className="block truncate text-[11px] tabular-nums text-gray-500 dark:text-gray-400 font-semibold">
                         12,000+ subscribers - GoldScalperNinja
                     </span>
                 </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
                 <Button
                     type="button"
                     variant="outline"

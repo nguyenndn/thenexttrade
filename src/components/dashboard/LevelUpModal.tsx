@@ -117,7 +117,7 @@ export function LevelUpModal() {
                         animate="animate"
                         exit="exit"
                         transition={SPRING_SOFT}
-                        className="relative z-10 w-full max-w-md bg-[#0D111A] border border-amber-500/30 rounded-2xl shadow-2xl shadow-amber-500/10 overflow-hidden p-8 text-center"
+                        className="relative z-10 w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#0D111A] border border-amber-500/30 rounded-2xl shadow-2xl shadow-amber-500/10 p-5 sm:p-8 text-center"
                     >
                 {/* Glowing Auroras */}
                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-64 bg-amber-500/10 rounded-full blur-[90px] pointer-events-none" />

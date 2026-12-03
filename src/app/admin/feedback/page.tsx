@@ -561,7 +561,7 @@ export default function AdminFeedbackPage() {
                                         "ring-1 ring-primary/40 bg-primary/[0.02]"
                                 )}
                             >
-                                <div className="flex items-start justify-between gap-4">
+                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 sm:gap-4">
                                     <div className="flex items-start gap-3 flex-1 min-w-0">
                                         <Button
                                             type="button"
@@ -589,10 +589,10 @@ export default function AdminFeedbackPage() {
 
                                         <div className="flex-1 min-w-0">
                                             {/* Type + User */}
-                                            <div className="flex items-center gap-2.5 mb-2">
+                                            <div className="flex flex-wrap items-center gap-2.5 mb-2">
                                                 <div
                                                     className={cn(
-                                                        "p-1.5 rounded-lg",
+                                                        "p-1.5 rounded-lg shrink-0",
                                                         isBug
                                                             ? "bg-red-500/10 text-red-500"
                                                             : "bg-amber-500/10 text-amber-500"
@@ -612,12 +612,12 @@ export default function AdminFeedbackPage() {
                                                 <span className="text-[11px] text-gray-500">
                                                     ·
                                                 </span>
-                                                <div className="flex items-center gap-1.5">
+                                                <div className="flex items-center gap-1.5 min-w-0">
                                                     {fb.user.image && (
                                                         <img
                                                             src={fb.user.image}
                                                             alt=""
-                                                            className="w-4 h-4 rounded-full"
+                                                            className="w-4 h-4 rounded-full shrink-0"
                                                         />
                                                     )}
                                                     <span className="text-xs text-gray-600 font-medium truncate">
@@ -644,7 +644,7 @@ export default function AdminFeedbackPage() {
                                     </div>
 
                                     {/* Status Dropdown & Delete Action */}
-                                    <div className="shrink-0 flex items-center gap-2">
+                                    <div className="self-end sm:self-auto shrink-0 flex items-center gap-2">
                                         <DropdownMenu>
                                             <DropdownMenuTrigger asChild>
                                                 <Button

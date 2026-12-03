@@ -47,11 +47,11 @@ export function ShadowMainView({
 
     return (
         <div className="flex-1 flex flex-col justify-between space-y-2 animate-in fade-in duration-200">
-            <div className="flex items-center justify-between border border-[#9e6508] bg-[#0b0f17] px-3 py-2">
-                <span className="text-[11.5px] font-black tracking-wide text-[#ffd21f] uppercase">
+            <div className="flex items-center justify-between gap-2 border border-[#9e6508] bg-[#0b0f17] px-3 py-2">
+                <span className="min-w-0 truncate text-[11.5px] font-black tracking-wide text-[#ffd21f] uppercase">
                     GOLD SCALPER NINJA - SHADOW MATRIX
                 </span>
-                <span className="cursor-pointer select-none border border-[#9e6508] bg-[#141a24] hover:bg-[#1c2432] px-2.5 py-0.5 text-[9.5px] font-black text-white">
+                <span className="shrink-0 whitespace-nowrap cursor-pointer select-none border border-[#9e6508] bg-[#141a24] hover:bg-[#1c2432] px-2.5 py-0.5 text-[9.5px] font-black text-white">
                     [ HIDE ]
                 </span>
             </div>

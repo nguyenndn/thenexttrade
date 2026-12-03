@@ -48,7 +48,7 @@ export function KnowledgeTreeSvg({
 
     return (
         <div className="relative rounded-xl border border-gray-200 dark:border-white/10 bg-[#090F1A] shadow-md overflow-hidden">
-            <div className="absolute top-3 inset-x-3 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div className="p-2.5 border-b border-white/10 bg-[#0D1322] flex flex-wrap items-center justify-between gap-2 sm:p-0 sm:border-0 sm:bg-transparent sm:absolute sm:top-3 sm:inset-x-3 z-10 sm:pointer-events-none">
                 <div className="pointer-events-auto inline-flex items-center gap-2 rounded-lg bg-[#0D1322]/85 backdrop-blur-md border border-white/15 px-3 py-1.5 text-xs">
                     <Sprout size={14} className="text-emerald-400 shrink-0" />
                     <span className="font-bold text-white">{isPreviewMax ? "Golden Canopy (Preview)" : rankTitle}</span>

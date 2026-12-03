@@ -39,7 +39,7 @@ export function LeaderboardRow({
             onClick={onClick}
         >
             {/* Rank */}
-            <td className="w-14 text-center py-3.5 px-3">
+            <td className="w-14 text-center py-3.5 px-2.5 sm:px-3 whitespace-nowrap">
                 <span
                     className={cn(
                         "font-black text-sm",
@@ -57,7 +57,7 @@ export function LeaderboardRow({
             </td>
 
             {/* User */}
-            <td className="py-3.5 px-3">
+            <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap">
                 <div className="flex items-center gap-3">
                     <div
                         className={cn(
@@ -80,7 +80,7 @@ export function LeaderboardRow({
                     <div className="flex flex-col min-w-0">
                         <span
                             className={cn(
-                                "font-bold text-sm truncate",
+                                "font-bold text-sm max-w-[135px] sm:max-w-[220px] md:max-w-none truncate",
                                 isCurrentUser
                                     ? "text-primary"
                                     : "text-gray-700 dark:text-white"
@@ -107,7 +107,7 @@ export function LeaderboardRow({
             {/* Tab-specific columns */}
             {type === "xp" && (
                 <>
-                    <td className="py-3.5 px-3 hidden md:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden md:table-cell">
                         <span
                             className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border"
                             style={{
@@ -119,19 +119,19 @@ export function LeaderboardRow({
                             Lv.{entry.level}
                         </span>
                     </td>
-                    <td className="py-3.5 px-3 hidden sm:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden sm:table-cell">
                         <div className="flex items-center gap-1 text-sm font-bold text-gray-700 dark:text-white tabular-nums">
                             <Star size={12} className="text-yellow-500" />
                             {entry.value.toLocaleString()}
                         </div>
                     </td>
-                    <td className="py-3.5 px-3 hidden lg:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden lg:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <Clock size={12} />
                             {formatStudyTime(entry.studyTimeMinutes)}
                         </div>
                     </td>
-                    <td className="py-3.5 px-3 hidden lg:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden lg:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <FileText size={12} />
                             {entry.lessonsCompleted}
@@ -142,13 +142,13 @@ export function LeaderboardRow({
 
             {type === "streak" && (
                 <>
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1 text-sm font-bold text-orange-500 tabular-nums">
                             <Flame size={14} />
                             {entry.value} days
                         </div>
                     </td>
-                    <td className="py-3.5 px-3 hidden sm:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden sm:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <Star size={12} className="text-yellow-500" />
                             {entry.value.toLocaleString()} Edge
@@ -159,19 +159,19 @@ export function LeaderboardRow({
 
             {type === "academy" && (
                 <>
-                    <td className="py-3.5 px-3">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap">
                         <div className="flex items-center gap-1 text-sm font-bold text-gray-700 dark:text-white tabular-nums">
                             <FileText size={14} className="text-green-500" />
                             {entry.value}
                         </div>
                     </td>
-                    <td className="py-3.5 px-3 hidden sm:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden sm:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <Clock size={12} />
                             {formatStudyTime(entry.studyTimeMinutes)}
                         </div>
                     </td>
-                    <td className="py-3.5 px-3 hidden md:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden md:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <Star size={12} className="text-yellow-500" />
                             {entry.value.toLocaleString()} Edge
@@ -184,7 +184,7 @@ export function LeaderboardRow({
                 <>
                     <td
                         className={cn(
-                            "py-3.5 px-3",
+                            "py-3.5 px-2.5 sm:px-3 whitespace-nowrap",
                             sortBy === "currency"
                                 ? "table-cell"
                                 : "hidden sm:table-cell"
@@ -212,7 +212,7 @@ export function LeaderboardRow({
                     </td>
                     <td
                         className={cn(
-                            "py-3.5 px-3",
+                            "py-3.5 px-2.5 sm:px-3 whitespace-nowrap",
                             sortBy === "percentage"
                                 ? "table-cell"
                                 : "hidden sm:table-cell"
@@ -236,7 +236,7 @@ export function LeaderboardRow({
                             </div>
                         )}
                     </td>
-                    <td className="py-3.5 px-3 hidden md:table-cell">
+                    <td className="py-3.5 px-2.5 sm:px-3 whitespace-nowrap hidden md:table-cell">
                         <div className="flex items-center gap-1 text-xs text-gray-600 dark:text-gray-300 tabular-nums">
                             <TrendingUp size={12} />
                             {entry.totalTrades}
@@ -246,7 +246,7 @@ export function LeaderboardRow({
             )}
 
             {/* Percentile — hidden on mobile */}
-            <td className="hidden sm:table-cell py-3.5 px-3 text-right">
+            <td className="hidden sm:table-cell py-3.5 px-2.5 sm:px-3 text-right whitespace-nowrap">
                 <span className="text-xs font-bold text-green-500 tabular-nums">
                     {entry.percentile.toFixed(1)}%
                 </span>

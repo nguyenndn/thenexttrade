@@ -74,23 +74,25 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 className="w-full space-y-6"
             >
                 <div className="border-b border-gray-200 dark:border-white/10 pb-4">
-                    <TabsList className="h-auto w-full sm:w-auto justify-start gap-1 rounded-lg border border-gray-200 bg-[#F1F3F5] p-1.5 dark:border-white/10 dark:bg-[#1A1D27]">
-                        <TabsTrigger
-                            value="config"
-                            className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
-                        >
-                            <Settings size={15} /> Product Configuration
-                        </TabsTrigger>
-                        <TabsTrigger
-                            value="telemetry"
-                            className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
-                        >
-                            <Users size={15} /> Telemetry & Accounts
-                            <span className="ml-1 rounded-lg bg-gray-200 px-1.5 py-0.5 text-[10px] tabular-nums font-bold text-gray-700 dark:bg-white/10 dark:text-gray-300">
-                                {allocationsCount}
-                            </span>
-                        </TabsTrigger>
-                    </TabsList>
+                    <div className="overflow-x-auto scrollbar-hide flex w-full sm:w-auto">
+                        <TabsList className="h-auto sm:w-auto justify-start gap-1 rounded-lg border border-gray-200 bg-[#F1F3F5] p-1.5 dark:border-white/10 dark:bg-[#1A1D27] shrink-0">
+                            <TabsTrigger
+                                value="config"
+                                className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
+                            >
+                                <Settings size={15} /> Product Configuration
+                            </TabsTrigger>
+                            <TabsTrigger
+                                value="telemetry"
+                                className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
+                            >
+                                <Users size={15} /> Telemetry & Accounts
+                                <span className="ml-1 rounded-lg bg-gray-200 px-1.5 py-0.5 text-[10px] tabular-nums font-bold text-gray-700 dark:bg-white/10 dark:text-gray-300">
+                                    {allocationsCount}
+                                </span>
+                            </TabsTrigger>
+                        </TabsList>
+                    </div>
                 </div>
 
                 {/* TAB 1: PRODUCT CONFIGURATION */}

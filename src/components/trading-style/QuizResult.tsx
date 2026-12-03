@@ -196,9 +196,9 @@ export function QuizResult({
                         <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
                             <Button
                                 onClick={handleSignupWithPrescription}
-                                className="h-12 px-7 rounded-lg bg-gold hover:bg-amber-600 font-black text-white shadow-lg shadow-gold/25 transition-all text-sm sm:text-base animate-btn-shine"
+                                className="w-full sm:w-auto min-h-12 h-auto py-2.5 px-4 sm:px-7 rounded-lg bg-gold hover:bg-amber-600 font-black text-white shadow-lg shadow-gold/25 transition-all text-sm sm:text-base animate-btn-shine"
                             >
-                                <UserPlus size={16} /> Claim My Prescription & Save Style
+                                <UserPlus size={16} className="shrink-0" /> Claim My Prescription & Save Style
                             </Button>
                         </div>
                         <div className="mt-2">

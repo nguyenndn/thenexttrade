@@ -95,18 +95,18 @@ export function ProcessClaimModal({
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-lg rounded-2xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 p-6 shadow-2xl">
         <DialogHeader>
-          <div className="flex items-start justify-between gap-3 mb-1">
-            <div className="flex items-center gap-3">
+          <div className="flex items-start justify-between gap-2 sm:gap-3 mb-1 pr-7 flex-wrap sm:flex-nowrap">
+            <div className="flex items-center gap-3 min-w-0">
               <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
                 <Coins size={20} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-lg font-black text-gray-900 dark:text-white">
                   {claim.status === "PENDING"
                     ? "Review & Process Loyalty Claim"
                     : "Inspect Loyalty Claim Record"}
                 </DialogTitle>
-                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
+                <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 break-words">
                   Claim ID: {claim.id.slice(0, 12)}... · Trader: {claim.user?.name || claim.user?.email || "Unknown"}
                 </DialogDescription>
               </div>
@@ -228,25 +228,25 @@ export function ProcessClaimModal({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-gray-100 dark:border-white/10 mt-2">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-2.5 pt-3 border-t border-gray-100 dark:border-white/10 mt-2">
           <Button
             type="button"
             variant="outline"
             onClick={() => handleAction("REJECT")}
             disabled={isSubmitting}
-            className="rounded-lg h-9 px-3.5 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 border-red-200 dark:border-red-900/30"
+            className="w-full sm:w-auto rounded-lg h-9 px-3.5 text-xs font-bold text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/20 border-red-200 dark:border-red-900/30"
           >
             <XCircle size={14} />
             Reject Claim
           </Button>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={isSubmitting}
-              className="rounded-lg h-9 px-4 text-xs font-bold"
+              className="w-full sm:w-auto rounded-lg h-9 px-4 text-xs font-bold"
             >
               Cancel
             </Button>
@@ -254,7 +254,7 @@ export function ProcessClaimModal({
               type="button"
               onClick={() => handleAction("COMPLETE")}
               disabled={isSubmitting}
-              className="rounded-lg h-9 px-4 text-xs font-bold bg-gold hover:bg-amber-600 text-white shadow-md shadow-amber-500/20 border-none"
+              className="w-full sm:w-auto rounded-lg h-9 px-4 text-xs font-bold bg-gold hover:bg-amber-600 text-white shadow-md shadow-amber-500/20 border-none"
             >
               {isSubmitting ? (
                 <>

@@ -243,12 +243,12 @@ export function TradeSyncWizard({
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white dark:bg-[#1E2028] border-dashboard shadow-2xl">
                 {/* Wizard Steps Indicator */}
-                <div className="relative overflow-hidden bg-gray-50/70 dark:bg-white/[0.02] p-6 border-b border-dashboard">
-                    <div className="flex items-center justify-between">
-                        <DialogHeader className="space-y-1">
-                            <DialogTitle className="flex items-center gap-2 text-xl font-black text-gray-800 dark:text-white">
-                                <Cable className="w-5 h-5 text-amber-500" />
-                                Trade Manager Sync Setup
+                <div className="relative overflow-hidden bg-gray-50/70 dark:bg-white/[0.02] px-4 py-4 pr-10 sm:p-6 sm:pr-12 border-b border-dashboard">
+                    <div className="flex items-center justify-between gap-3">
+                        <DialogHeader className="space-y-1 text-left min-w-0">
+                            <DialogTitle className="flex items-center gap-2 text-base sm:text-xl font-black text-gray-800 dark:text-white min-w-0">
+                                <Cable className="w-5 h-5 text-amber-500 shrink-0" />
+                                <span className="truncate">Trade Manager Sync Setup</span>
                             </DialogTitle>
                             <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
                                 3 steps to connect your MT5 account with Trade Manager EA.
@@ -256,7 +256,7 @@ export function TradeSyncWizard({
                         </DialogHeader>
 
                         {/* Step Dots */}
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2 shrink-0">
                             {[1, 2, 3].map((s) => (
                                 <div
                                     key={s}
@@ -275,7 +275,7 @@ export function TradeSyncWizard({
                 </div>
 
                 {/* Step Body */}
-                <div className="p-6 max-h-[60vh] overflow-y-auto">
+                <div className="p-4 sm:p-6 max-h-[60vh] overflow-y-auto">
                     {/* ═══════════════════════════════════════════════════════════════
  STEP 1: API KEY & ACCOUNT MATCHING
  ═══════════════════════════════════════════════════════════════ */}
@@ -907,7 +907,7 @@ export function TradeSyncWizard({
                 </div>
 
                 {/* Footer Controls */}
-                <div className="flex justify-between items-center p-6 border-t border-dashboard bg-gray-50/50 dark:bg-white/[0.01]">
+                <div className="flex justify-between items-center gap-2 px-4 py-3.5 sm:p-6 border-t border-dashboard bg-gray-50/50 dark:bg-white/[0.01]">
                     {/* Back / Cancel Button */}
                     {step > 1 ? (
                         <Button

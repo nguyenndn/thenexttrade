@@ -92,17 +92,19 @@ export function MobileBottomTabBar() {
         };
         const effectivePath = childRouteMap[pathname] || pathname;
 
+        let bestMatch: { label: string; length: number } | null = null;
         for (const group of filteredGroups) {
             for (const item of group.items) {
-                if (
+                const isRoot = item.href === "/dashboard" || item.href === "/admin";
+                const matches =
                     effectivePath === item.href ||
-                    effectivePath.startsWith(`${item.href}/`)
-                ) {
-                    return group.label;
+                    (!isRoot && effectivePath.startsWith(`${item.href}/`));
+                if (matches && (!bestMatch || item.href.length > bestMatch.length)) {
+                    bestMatch = { label: group.label, length: item.href.length };
                 }
             }
         }
-        return null;
+        return bestMatch?.label ?? null;
     })();
 
     const handleTabClick = useCallback((label: string) => {
@@ -161,9 +163,13 @@ export function MobileBottomTabBar() {
                         <div className="px-3 pb-4 space-y-0.5 max-h-[65dvh] overflow-y-auto custom-scrollbar">
                             {activeSheet.items.map((item) => {
                                 const Icon = item.icon;
+                                const isRoot =
+                                    item.href === "/dashboard" ||
+                                    item.href === "/admin";
                                 const isActive =
                                     pathname === item.href ||
-                                    pathname.startsWith(`${item.href}/`);
+                                    (!isRoot &&
+                                        pathname.startsWith(`${item.href}/`));
                                 const resolvedHref = buildScopedHref(
                                     item.href,
                                     searchParams

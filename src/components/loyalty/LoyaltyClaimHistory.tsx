@@ -96,12 +96,12 @@ export function LoyaltyClaimHistory({ claims = [] }: LoyaltyClaimHistoryProps) {
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-gray-100 dark:border-white/5 bg-gray-50/80 dark:bg-[#151925] text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                <th className="p-3 sm:p-4">Milestone Tier</th>
-                <th className="hidden md:table-cell p-3 sm:p-4">Date Claimed</th>
-                <th className="p-3 sm:p-4">Reward Amount</th>
-                <th className="hidden lg:table-cell p-3 sm:p-4">USDT Destination</th>
-                <th className="p-3 sm:p-4">Status</th>
-                <th className="hidden sm:table-cell p-3 sm:p-4 text-right">Blockchain TxID</th>
+                <th className="p-3 sm:p-4 whitespace-nowrap">Milestone Tier</th>
+                <th className="hidden md:table-cell p-3 sm:p-4 whitespace-nowrap">Date Claimed</th>
+                <th className="p-3 sm:p-4 whitespace-nowrap">Reward Amount</th>
+                <th className="hidden lg:table-cell p-3 sm:p-4 whitespace-nowrap">USDT Destination</th>
+                <th className="p-3 sm:p-4 whitespace-nowrap">Status</th>
+                <th className="hidden sm:table-cell p-3 sm:p-4 text-right whitespace-nowrap">Blockchain TxID</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-sm">
@@ -121,9 +121,9 @@ export function LoyaltyClaimHistory({ claims = [] }: LoyaltyClaimHistoryProps) {
                     className="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors"
                   >
                     {/* Milestone Tier */}
-                    <td className="p-3 sm:p-4">
+                    <td className="p-3 sm:p-4 whitespace-nowrap">
                       <div className="flex items-center gap-2.5">
-                        <span className="font-mono tabular-nums text-xs font-bold px-2 py-0.5 rounded-lg bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 shrink-0">
+                        <span className="font-mono tabular-nums text-xs font-bold px-2 py-0.5 rounded-lg bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 shrink-0 whitespace-nowrap">
                           L{claim.level}
                         </span>
                         <div>
@@ -141,31 +141,31 @@ export function LoyaltyClaimHistory({ claims = [] }: LoyaltyClaimHistoryProps) {
                     </td>
 
                     {/* Date Claimed */}
-                    <td className="hidden md:table-cell p-3 sm:p-4">
+                    <td className="hidden md:table-cell p-3 sm:p-4 whitespace-nowrap">
                       <span className="text-xs font-mono tabular-nums text-gray-600 dark:text-gray-300 font-medium">
                         {formattedDate}
                       </span>
                     </td>
 
                     {/* Reward Amount */}
-                    <td className="p-3 sm:p-4">
+                    <td className="p-3 sm:p-4 whitespace-nowrap">
                       {claim.cashAmount && claim.cashAmount > 0 ? (
-                        <span className="font-mono tabular-nums text-sm font-black text-amber-600 dark:text-gold flex items-center gap-1.5">
+                        <span className="font-mono tabular-nums text-sm font-black text-amber-600 dark:text-gold flex items-center gap-1.5 whitespace-nowrap">
                           <Coins size={14} className="shrink-0 text-amber-600 dark:text-gold" />
                           ${claim.cashAmount.toLocaleString()} USDT
                         </span>
                       ) : (
-                        <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                        <span className="text-xs font-bold text-gray-800 dark:text-gray-200 whitespace-nowrap">
                           {claim.rewardTitle}
                         </span>
                       )}
                     </td>
 
                     {/* USDT Destination */}
-                    <td className="hidden lg:table-cell p-3 sm:p-4">
+                    <td className="hidden lg:table-cell p-3 sm:p-4 whitespace-nowrap">
                       {claim.usdtAddress ? (
                         <div className="flex items-center gap-2">
-                          <span className="px-1.5 py-0.5 rounded-lg text-[10px] font-mono tabular-nums font-bold bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-white/10 uppercase">
+                          <span className="px-1.5 py-0.5 rounded-lg text-[10px] font-mono tabular-nums font-bold bg-gray-100 dark:bg-white/10 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-white/10 uppercase shrink-0 whitespace-nowrap">
                             {claim.network || "BEP20"}
                           </span>
                           <span className="font-mono tabular-nums text-xs text-gray-600 dark:text-gray-300">
@@ -174,14 +174,14 @@ export function LoyaltyClaimHistory({ claims = [] }: LoyaltyClaimHistoryProps) {
                           <Button
                             variant="outline"
                             size="icon"
-                            className="h-6 w-6 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-white"
+                            className="h-6 w-6 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-white shrink-0"
                             onClick={() => handleCopy(claim.id, claim.usdtAddress || "")}
                             aria-label="Copy wallet address"
                           >
                             {isCopied ? (
-                              <Check size={12} className="text-emerald-500" />
+                              <Check size={12} className="text-emerald-500 shrink-0" />
                             ) : (
-                              <Copy size={12} />
+                              <Copy size={12} className="shrink-0" />
                             )}
                           </Button>
                         </div>
@@ -191,43 +191,43 @@ export function LoyaltyClaimHistory({ claims = [] }: LoyaltyClaimHistoryProps) {
                     </td>
 
                     {/* Status */}
-                    <td className="p-3 sm:p-4">
+                    <td className="p-3 sm:p-4 whitespace-nowrap">
                       {claim.status === "COMPLETED" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                          <CheckCircle2 size={13} />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                          <CheckCircle2 size={13} className="shrink-0" />
                           Completed
                         </span>
                       ) : claim.status === "APPROVED" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20">
-                          <CheckCircle2 size={13} />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                          <CheckCircle2 size={13} className="shrink-0" />
                           Approved
                         </span>
                       ) : claim.status === "REJECTED" ? (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20">
-                          <XCircle size={13} />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-rose-600 dark:text-rose-400 bg-rose-500/10 border border-rose-500/20 shrink-0 whitespace-nowrap">
+                          <XCircle size={13} className="shrink-0" />
                           Rejected
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-600 dark:text-gold bg-gold/10 border border-gold/20">
-                          <Clock size={13} />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-amber-600 dark:text-gold bg-gold/10 border border-gold/20 shrink-0 whitespace-nowrap">
+                          <Clock size={13} className="shrink-0" />
                           Pending Review
                         </span>
                       )}
                     </td>
 
                     {/* Blockchain TxID */}
-                    <td className="hidden sm:table-cell p-3 sm:p-4 text-right">
+                    <td className="hidden sm:table-cell p-3 sm:p-4 text-right whitespace-nowrap">
                       {claim.transactionRef ? (
                         <a
                           href={getExplorerUrl(claim.network, claim.transactionRef)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-gold hover:underline"
+                          className="inline-flex items-center gap-1.5 font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-gold hover:underline shrink-0 whitespace-nowrap"
                         >
                           <span>
                             {claim.transactionRef.slice(0, 6)}...{claim.transactionRef.slice(-4)}
                           </span>
-                          <ExternalLink size={12} />
+                          <ExternalLink size={12} className="shrink-0" />
                         </a>
                       ) : claim.status === "COMPLETED" ? (
                         <span className="text-xs text-gray-400 font-mono">Dispatched</span>

@@ -27,7 +27,7 @@ export function AdminPageHeader({
                 className
             )}
         >
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-4 min-w-0">
                 {backHref && (
                     <Link
                         href={backHref}
@@ -39,17 +39,17 @@ export function AdminPageHeader({
                 )}
                 {/* Gradient Bar */}
                 <div className="w-1 self-stretch min-h-[40px] rounded-full bg-gradient-to-b from-amber-400 via-amber-500 to-amber-600 shadow-[0_0_8px_rgba(245,158,11,0.25)] shrink-0" />
-                <div>
-                    <h1 className="text-xl font-bold text-gray-700 dark:text-white tracking-tight">
+                <div className="min-w-0">
+                    <h1 className="text-xl font-bold text-gray-700 dark:text-white tracking-tight break-words">
                         {title}
                     </h1>
-                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5">
+                    <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5 break-words">
                         {description}
                     </p>
                 </div>
             </div>
             {hasChildren && (
-                <div className="flex items-center gap-3">{children}</div>
+                <div className="flex flex-wrap items-center gap-2 sm:gap-3">{children}</div>
             )}
         </div>
     );

@@ -149,8 +149,17 @@ export function ActiveSessionsList() {
                             </div>
 
                             {isCurrent && (
-                                <div className="shrink-0 whitespace-nowrap text-green-500 text-xs font-bold px-2 sm:px-3">
-                                    Active Now
+                                <div className="shrink-0 flex items-center gap-1.5 whitespace-nowrap text-green-500 text-xs font-bold px-2 sm:px-3">
+                                    <span
+                                        className="relative flex h-2 w-2 shrink-0 sm:hidden"
+                                        aria-label="Active Now"
+                                    >
+                                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                                    </span>
+                                    <span className="hidden sm:block">
+                                        Active Now
+                                    </span>
                                 </div>
                             )}
                         </div>

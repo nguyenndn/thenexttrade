@@ -34,7 +34,7 @@ export function ShadowMatrixMockPanel() {
     };
 
     return (
-        <div className="mx-auto w-full max-w-[465px] lg:w-[465px] h-[580px] min-h-[580px] flex flex-col border border-[#b87300] bg-[#06090f] p-2.5 text-left font-mono tabular-nums text-[10px] text-white shadow-2xl shadow-black/60 lg:mx-0">
+        <div className="mx-auto w-full max-w-[465px] lg:w-[465px] h-auto min-h-[580px] sm:h-[580px] flex flex-col border border-[#b87300] bg-[#06090f] p-2.5 text-left font-mono tabular-nums text-[10px] text-white shadow-2xl shadow-black/60 lg:mx-0">
             {view === "MAIN" && (
                 <ShadowMainView
                     eaActive={eaActive}

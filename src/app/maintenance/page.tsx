@@ -32,7 +32,7 @@ export default async function MaintenancePage() {
     }
 
     return (
-        <div className="min-h-screen relative flex items-center justify-center bg-white dark:bg-transparent overflow-hidden selection:bg-gold/20 font-sans">
+        <div className="min-h-screen relative flex items-center justify-center bg-white dark:bg-transparent overflow-x-hidden py-8 selection:bg-gold/20 font-sans">
             {/* Subtle Gold Background Gradient */}
             <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent z-0 pointer-events-none"></div>
 
@@ -49,7 +49,7 @@ export default async function MaintenancePage() {
 
             {/* Main Content Container */}
             <div className="relative z-10 max-w-lg w-full mx-4">
-                <div className="bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl p-8 sm:p-12 text-center shadow-sm relative overflow-hidden">
+                <div className="bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 rounded-xl p-6 sm:p-12 text-center shadow-sm relative overflow-hidden">
                     {/* Icon Group */}
                     <div className="relative mx-auto w-[100px] h-[100px] mb-8 group">
                         <div className="relative w-full h-full bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-xl flex items-center justify-center shadow-sm">
@@ -80,7 +80,7 @@ export default async function MaintenancePage() {
                     </div>
 
                     {/* Typography */}
-                    <h1 className="text-[36px] sm:text-[42px] font-black text-slate-900 dark:text-white mb-4 tracking-tight leading-tight font-heading">
+                    <h1 className="text-2xl sm:text-[42px] font-black text-slate-900 dark:text-white mb-4 tracking-tight leading-tight font-heading">
                         We&apos;re Upgrading
                     </h1>
                     <p className="text-slate-500 dark:text-gray-400 text-[15px] mb-10 leading-relaxed font-medium max-w-[90%] mx-auto">

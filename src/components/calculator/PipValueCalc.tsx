@@ -69,7 +69,7 @@ export function PipValueCalc() {
                                     role="tab"
                                     aria-selected={isLotTypeActive(lt.val)}
                                     onClick={() => setLotSize(lt.val)}
-                                    className={`relative flex-1 py-2.5 rounded-lg text-xs font-bold transition-colors z-10 h-auto border-0 ${
+                                    className={`relative flex-1 py-2.5 px-2 min-w-0 rounded-lg text-xs font-bold transition-colors z-10 h-auto border-0 ${
                                         isLotTypeActive(lt.val)
                                             ? "text-white hover:text-white"
                                             : "text-gray-600 dark:text-gray-500 hover:text-gray-700 dark:hover:text-white"

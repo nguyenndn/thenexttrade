@@ -82,8 +82,8 @@ export function WalletRequiredModal({
               <span className="block text-[10px] font-bold uppercase tracking-wider text-gray-400">
                 Wallet Status
               </span>
-              <span className="inline-flex items-center gap-1 font-semibold text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                <AlertCircle size={12} />
+              <span className="inline-flex items-center gap-1 font-semibold text-xs text-amber-600 dark:text-amber-400 mt-0.5 whitespace-nowrap">
+                <AlertCircle size={12} className="shrink-0" />
                 Not Configured
               </span>
             </div>
@@ -225,7 +225,7 @@ export function ClaimSuccessModal({
                 Processing SLA
               </span>
               <span className="inline-flex items-center gap-1 font-semibold text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                <Clock size={12} />
+                <Clock size={12} className="shrink-0" />
                 Max 24 Business Hours
               </span>
             </div>

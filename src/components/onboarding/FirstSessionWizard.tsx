@@ -207,16 +207,13 @@ export function FirstSessionWizard({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent
                 hideCloseButton
-                className="border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D111C] p-0 rounded-2xl shadow-2xl overflow-hidden"
+                className="w-[calc(100vw-2rem)] max-w-[560px] max-h-[min(680px,calc(100dvh-2rem))] flex flex-col border border-gray-200 dark:border-white/10 bg-white dark:bg-[#0D111C] p-0 rounded-2xl shadow-2xl overflow-hidden"
                 style={{
-                    width: "min(560px, calc(100vw - 32px))",
-                    maxWidth: "560px",
-                    maxHeight: "min(680px, calc(100vh - 32px))",
                     whiteSpace: "normal",
                     wordBreak: "break-word",
                 }}
             >
-                <div className="flex items-center justify-between border-b border-gray-200 dark:border-white/10 px-5 py-3">
+                <div className="flex items-center justify-between border-b border-gray-200 dark:border-white/10 px-5 py-3 shrink-0">
                     <span className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400 dark:text-gray-500">
                         Setup Guide
                     </span>
@@ -233,7 +230,7 @@ export function FirstSessionWizard({
                 </div>
 
                 {/* Progress Indicator */}
-                <div className="px-5 pt-4 pb-0">
+                <div className="px-5 pt-4 pb-0 shrink-0">
                     <SetupProgressTrail
                         currentStep={state.currentStep}
                         source="wizard"
@@ -241,7 +238,7 @@ export function FirstSessionWizard({
                 </div>
 
                 {/* Header */}
-                <DialogHeader className="px-5 pt-3 pb-0">
+                <DialogHeader className="px-5 pt-3 pb-0 shrink-0">
                     <DialogTitle className="text-lg font-black text-gray-900 dark:text-white tracking-tight">
                         {mobileFallbackMethod
                             ? "Mobile setup warning"
@@ -255,7 +252,7 @@ export function FirstSessionWizard({
                 </DialogHeader>
 
                 {/* Step Content */}
-                <div className="px-5 pt-4 pb-1">
+                <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-4 pb-1">
                     {mobileFallbackMethod ? (
                         <StepMobileSyncFallback
                             method={mobileFallbackMethod}
@@ -295,7 +292,7 @@ export function FirstSessionWizard({
                 </div>
 
                 {/* Footer */}
-                <div className="px-5 pb-5 pt-2 flex items-center justify-between">
+                <div className="px-5 pb-5 pt-2 flex items-center justify-between shrink-0">
                     <Button
                         type="button"
                         variant="outline"

@@ -19,7 +19,7 @@ export default function OfflinePage() {
     return (
         <>
             <PublicHeader />
-            <main className="flex flex-col items-center justify-center min-h-[70vh] px-4 text-center">
+            <main className="flex flex-col items-center justify-center min-h-[calc(100dvh-4rem)] pt-24 pb-12 px-4 text-center">
                 <div className="w-20 h-20 rounded-xl bg-gold/10 border border-gold/20 flex items-center justify-center mb-6">
                     <WifiOff size={36} className="text-amber-600 dark:text-gold" />
                 </div>

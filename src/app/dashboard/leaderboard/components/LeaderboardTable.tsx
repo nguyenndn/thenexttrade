@@ -115,17 +115,17 @@ export function LeaderboardTable({
                 <table className="w-full text-left border-collapse">
                     <thead className="bg-gray-50/80 dark:bg-[#151925] text-[11px] uppercase text-gray-500 font-bold tracking-wider">
                         <tr>
-                            <th className="w-14 text-center py-3 px-3">Rank</th>
-                            <th className="py-3 px-3">User</th>
+                            <th className="w-14 text-center py-3 px-2.5 sm:px-3 whitespace-nowrap">Rank</th>
+                            <th className="py-3 px-2.5 sm:px-3 whitespace-nowrap">User</th>
                             {headers.map((h) => (
                                 <th
                                     key={h.label}
-                                    className={cn("py-3 px-3", h.className)}
+                                    className={cn("py-3 px-2.5 sm:px-3 whitespace-nowrap", h.className)}
                                 >
                                     {h.label}
                                 </th>
                             ))}
-                            <th className="hidden sm:table-cell py-3 px-3 text-right">%</th>
+                            <th className="hidden sm:table-cell py-3 px-2.5 sm:px-3 text-right whitespace-nowrap">%</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-dashboard">

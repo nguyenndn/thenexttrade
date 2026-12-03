@@ -170,22 +170,22 @@ export function AiCoachCard({
             <div
                 onClick={insight ? toggleCollapse : undefined}
                 className={cn(
-                    "bg-gradient-to-r from-amber-50 to-transparent dark:from-amber-500/10 dark:to-transparent px-5 py-3 flex items-center justify-between transition-all",
+                    "bg-gradient-to-r from-amber-50 to-transparent dark:from-amber-500/10 dark:to-transparent px-3.5 sm:px-5 py-3 flex items-center justify-between gap-2 transition-all",
                     insight &&
                         "cursor-pointer select-none hover:bg-gradient-to-r hover:from-amber-100/30 hover:to-transparent dark:hover:from-amber-500/15",
                     (!isCollapsed || isLoading || error || insufficientData || isProRequired) &&
                         "border-b border-amber-100 dark:border-amber-500/20"
                 )}
             >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                     <div className="p-1.5 bg-amber-500 rounded-lg shrink-0">
                         <Brain size={16} className="text-white" />
                     </div>
-                    <h3 className="font-bold text-gray-900 dark:text-amber-300">
+                    <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-amber-300 truncate">
                         Execution Discipline Assessment
                     </h3>
                 </div>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 shrink-0">
                     {insight && (
                         <>
                             <span className="hidden sm:inline text-[10px] font-bold text-gray-400 uppercase tracking-widest">
@@ -202,7 +202,7 @@ export function AiCoachCard({
                                     e.stopPropagation();
                                     handleGenerate(true);
                                 }}
-                                className="h-7 px-2 sm:px-2.5 gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 transition-colors"
+                                className="shrink-0 h-7 px-2 sm:px-2.5 gap-1.5 text-xs font-semibold text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 transition-colors"
                             >
                                 <RefreshCw size={13} />
                                 <span className="hidden sm:inline">Re-analyze</span>
@@ -221,7 +221,7 @@ export function AiCoachCard({
 
             {/* Content */}
             {(!isCollapsed || isLoading || error || insufficientData || isProRequired) && (
-                <div className="p-5 sm:p-6">
+                <div className="p-4 sm:p-6">
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center py-8">
                             <div className="relative w-12 h-12 mb-4">
@@ -316,11 +316,11 @@ export function AiCoachCard({
                             </div>
 
                             <div className="p-4 bg-gray-50 dark:bg-white/[0.03] border border-gray-100 dark:border-white/5 rounded-lg space-y-2.5">
-                                <div className="flex items-center justify-between text-xs">
-                                    <span className="font-semibold text-gray-600 dark:text-gray-400">
+                                <div className="flex items-center justify-between gap-2 text-xs">
+                                    <span className="font-semibold text-gray-600 dark:text-gray-400 min-w-0 truncate">
                                         Analyzed Trades Progress
                                     </span>
-                                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 shrink-0">
                                         {insufficientData.currentTrades} / {insufficientData.requiredTrades} Trades ({Math.min(100, Math.round((insufficientData.currentTrades / insufficientData.requiredTrades) * 100))}%)
                                     </span>
                                 </div>

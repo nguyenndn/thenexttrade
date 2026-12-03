@@ -486,16 +486,16 @@ export function IbOverviewClient({
 
                     {/* Pending VIP Requests Table (matching pipeline) */}
                     <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-6 shadow-sm space-y-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/20">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                                <div className="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-600 dark:text-amber-400 ring-1 ring-amber-500/20 shrink-0">
                                     <Crown size={20} />
                                 </div>
-                                <div>
-                                    <h3 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                                <div className="min-w-0">
+                                    <h3 className="text-base font-bold text-gray-900 dark:text-white flex flex-wrap items-center gap-2">
                                         Pending VIP Requests
                                         {pendingRequests.length > 0 && (
-                                            <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono tabular-nums bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20">
+                                            <span className="px-2.5 py-0.5 rounded-lg text-xs font-bold font-mono tabular-nums bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/20 shrink-0">
                                                 {pendingRequests.length} Pending
                                             </span>
                                         )}
@@ -508,7 +508,7 @@ export function IbOverviewClient({
                             </div>
                             <Link
                                 href="/admin/ib/pipeline?status=PENDING"
-                                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
+                                className="inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline shrink-0 self-start sm:self-auto"
                             >
                                 Open Full Pipeline
                                 <ArrowRight size={14} />

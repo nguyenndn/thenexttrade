@@ -292,7 +292,7 @@ export function LicenseAccountsPanel({
 
     return (
         <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard dark:border-white/[0.08] p-3 sm:p-5 shadow-sm space-y-2.5 sm:space-y-4">
-            <div className="flex items-center sm:items-center justify-between gap-2 sm:gap-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-center sm:items-start gap-2.5 sm:gap-3 min-w-0">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center text-amber-600 dark:text-gold shrink-0">
                         <Key size={16} className="sm:w-[18px] sm:h-[18px]" />
@@ -313,13 +313,13 @@ export function LicenseAccountsPanel({
                         </p>
                     </div>
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <div className="w-full sm:w-auto flex items-center gap-2 shrink-0">
                     {!hasApprovedLicense ? (
                         <Link
                             href="/dashboard/accounts?action=add&intent=unlock-pro"
                             className={cn(
                                 buttonVariants({ variant: "outline", size: "sm" }),
-                                "rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold text-amber-600 dark:text-gold border-gold/30 hover:bg-gold/10 inline-flex items-center gap-1"
+                                "flex-1 sm:flex-none justify-center rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold text-amber-600 dark:text-gold border-gold/30 hover:bg-gold/10 inline-flex items-center gap-1"
                             )}
                         >
                             <Crown size={13} className="text-amber-500 shrink-0" />
@@ -364,7 +364,7 @@ export function LicenseAccountsPanel({
                             variant="gold"
                             size="sm"
                             onClick={() => setShowAddForm(true)}
-                            className="rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold shrink-0 gap-1 sm:gap-1.5"
+                            className="flex-1 sm:flex-none justify-center rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold shrink-0 gap-1 sm:gap-1.5"
                         >
                             <Plus size={14} />
                             <span className="sm:hidden">Register</span>

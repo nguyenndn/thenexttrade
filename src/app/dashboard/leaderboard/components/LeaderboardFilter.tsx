@@ -46,7 +46,7 @@ export function LeaderboardFilter({
                         size="sm"
                         onClick={() => handleParamChange("period", p.value)}
                         className={cn(
-                            "rounded-lg px-2 sm:px-2.5 py-1.5 h-auto text-xs font-bold transition-all duration-200 whitespace-nowrap",
+                            "rounded-lg px-1.5 sm:px-2.5 py-1.5 h-auto text-xs font-bold transition-all duration-200 whitespace-nowrap",
                             currentPeriod === p.value
                                 ? "bg-gold text-white shadow-sm hover:bg-gold"
                                 : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5"

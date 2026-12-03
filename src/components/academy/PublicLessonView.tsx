@@ -416,7 +416,7 @@ export function PublicLessonView({
                                     className={buttonVariants({
                                         variant: "outline",
                                         className:
-                                            "group flex items-center gap-3 px-5 py-3 h-auto rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 hover:border-gold/40 max-w-[45%]",
+                                            "group flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 h-auto rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 hover:border-gold/40 max-w-[48%] min-w-0",
                                     })}
                                 >
                                     <ChevronLeft
@@ -441,7 +441,7 @@ export function PublicLessonView({
                                     className={buttonVariants({
                                         variant: "outline",
                                         className:
-                                            "group flex items-center gap-3 px-5 py-3 h-auto rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 hover:border-gold/40 max-w-[45%]",
+                                            "group flex items-center gap-2 sm:gap-3 px-3 sm:px-5 py-3 h-auto rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 hover:border-gold/40 max-w-[48%] min-w-0",
                                     })}
                                 >
                                     <div className="text-right min-w-0">
@@ -463,7 +463,7 @@ export function PublicLessonView({
                                     className={buttonVariants({
                                         variant: "primary",
                                         className:
-                                            "flex items-center gap-2 px-5 py-3 rounded-lg bg-gold hover:bg-amber-600 !text-white font-bold",
+                                            "flex items-center gap-2 px-3.5 sm:px-5 py-3 rounded-lg bg-gold hover:bg-amber-600 !text-white font-bold shrink-0 whitespace-nowrap",
                                     })}
                                 >
                                     <span>Sign up to continue</span>
@@ -477,13 +477,13 @@ export function PublicLessonView({
                     {!isPremiumLocked && (
                         <div className="mt-16 p-6 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm">
                             <div className="flex items-center justify-between gap-2 mb-5">
-                                <div className="flex items-center gap-2">
-                                    <BookOpen size={18} className="text-amber-600 dark:text-gold" />
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <BookOpen size={18} className="text-amber-600 dark:text-gold shrink-0" />
                                     <h3 className="font-bold text-lg text-gray-900 dark:text-white">
                                         {lesson.module.title}
                                     </h3>
                                 </div>
-                                <span className="px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs font-mono tabular-nums font-bold text-gray-600 dark:text-gray-300">
+                                <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs font-mono tabular-nums font-bold text-gray-600 dark:text-gray-300">
                                     {courseLessons.length} Lessons
                                 </span>
                             </div>

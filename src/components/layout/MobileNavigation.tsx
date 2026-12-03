@@ -34,7 +34,7 @@ export function MobileNavigation({
                     transition={SPRING_SOFT}
                     className="lg:hidden px-2 pb-4 absolute top-full left-0 w-full z-40"
                 >
-                    <div className="max-w-7xl mx-auto rounded-xl border shadow-lg bg-white dark:bg-card/95 border-gray-200 dark:border-white/10">
+                    <div className="max-w-7xl mx-auto max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-xl border shadow-lg bg-white dark:bg-card/95 border-gray-200 dark:border-white/10">
                         {/* Nav Links */}
                         <nav className="p-4 space-y-2">
                             {menuItems.map((item) => {

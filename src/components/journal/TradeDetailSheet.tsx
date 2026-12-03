@@ -447,19 +447,20 @@ export function TradeDetailSheet({
                                             {entry.type}
                                         </span>
                                     </div>
-                                    <div className="flex items-center gap-1.5 sm:gap-2 text-gray-600 dark:text-gray-300 font-mono tabular-nums text-xs sm:text-[13px] font-bold">
-                                        <span>{entry.entryPrice}</span>
-                                        <span className="text-gray-300 dark:text-white/25">
+                                    <div className="flex items-center gap-1.5 sm:gap-2 text-gray-600 dark:text-gray-300 font-mono tabular-nums text-[11px] sm:text-[13px] font-bold min-w-0">
+                                        <span className="truncate">{entry.entryPrice}</span>
+                                        <span className="text-gray-300 dark:text-white/25 shrink-0">
                                             <ArrowRight size={12} className="sm:w-3.5 sm:h-3.5" />
                                         </span>
                                         <span
-                                            className={
+                                            className={cn(
+                                                "truncate",
                                                 isWin
                                                     ? "text-primary"
                                                     : entry.pnl && entry.pnl < 0
                                                       ? "text-red-500"
                                                       : ""
-                                            }
+                                            )}
                                         >
                                             {entry.exitPrice || "???"}
                                         </span>
@@ -472,7 +473,7 @@ export function TradeDetailSheet({
                                 <div className="text-right">
                                     <div
                                         className={cn(
-                                            "text-lg sm:text-2xl md:text-[28px] leading-none font-black font-mono tabular-nums tracking-tight flex items-center justify-end gap-1.5",
+                                            "text-base min-[400px]:text-lg sm:text-2xl md:text-[28px] leading-none font-black font-mono tabular-nums tracking-tight flex items-center justify-end gap-1.5",
                                             pnlColor
                                         )}
                                     >

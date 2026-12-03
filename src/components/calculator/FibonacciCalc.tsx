@@ -79,7 +79,7 @@ export function FibonacciCalc() {
                         onClick={() =>
                             setInputs({ ...inputs, fibType: "retracement" })
                         }
-                        className={`relative flex-1 py-3 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
+                        className={`relative flex-1 py-3 px-3 min-w-0 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
                             inputs.fibType === "retracement"
                                 ? "text-white hover:text-white"
                                 : "text-gray-600 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white"
@@ -106,7 +106,7 @@ export function FibonacciCalc() {
                         onClick={() =>
                             setInputs({ ...inputs, fibType: "extension" })
                         }
-                        className={`relative flex-1 py-3 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
+                        className={`relative flex-1 py-3 px-3 min-w-0 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
                             inputs.fibType === "extension"
                                 ? "text-white hover:text-white"
                                 : "text-gray-600 dark:text-gray-300 hover:text-gray-700 dark:hover:text-white"
@@ -137,7 +137,7 @@ export function FibonacciCalc() {
                         onClick={() =>
                             setInputs({ ...inputs, trend: "uptrend" })
                         }
-                        className={`relative flex-1 py-3 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
+                        className={`relative flex-1 py-3 px-3 min-w-0 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
                             inputs.trend === "uptrend"
                                 ? "text-white hover:text-white"
                                 : "text-gray-600 dark:text-gray-300"
@@ -165,7 +165,7 @@ export function FibonacciCalc() {
                         onClick={() =>
                             setInputs({ ...inputs, trend: "downtrend" })
                         }
-                        className={`relative flex-1 py-3 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
+                        className={`relative flex-1 py-3 px-3 min-w-0 rounded-lg font-bold text-sm transition-colors z-10 h-auto border-0 ${
                             inputs.trend === "downtrend"
                                 ? "text-white hover:text-white"
                                 : "text-gray-600 dark:text-gray-300"

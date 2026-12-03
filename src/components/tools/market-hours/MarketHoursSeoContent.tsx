@@ -65,7 +65,7 @@ export function MarketHoursSeoContent({
                     , accounting for most daily pip expansion on EUR/USD, GBP/USD, and XAU/USD Gold.
                 </p>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-sm tabular-nums">
+                    <table className="w-full min-w-[720px] text-left border-collapse text-sm tabular-nums">
                         <thead>
                             <tr className="border-b border-gray-200 dark:border-white/10 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                 <th className="py-3 pr-4">Trading Session</th>

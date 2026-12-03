@@ -74,7 +74,7 @@ export function TradeManagerMockPanel() {
                             variant="ghost"
                             aria-pressed={isActive}
                             onClick={() => setActiveTab(tab.label)}
-                            className={`relative h-auto rounded-[2px] border px-1 py-2 flex items-center justify-center gap-1.5 text-center text-[9.5px] sm:text-[10.5px] font-black uppercase tracking-tight transition-colors ${
+                            className={`relative h-auto rounded-[2px] border px-1 sm:px-2 py-2 flex items-center justify-center gap-1 sm:gap-1.5 text-center text-[9px] sm:text-[10.5px] font-black uppercase tracking-tight whitespace-nowrap transition-colors ${
                                 isActive
                                     ? "border-[#3a4556] bg-[#161c27] text-[#fbbf24] hover:bg-[#1a2230]"
                                     : "border-[#2a3342] bg-[#1b222f] text-white hover:bg-[#222b3b]"
@@ -83,7 +83,7 @@ export function TradeManagerMockPanel() {
                             <Icon
                                 size={13}
                                 className={
-                                    isActive ? "text-[#fbbf24] shrink-0" : "text-slate-300 shrink-0"
+                                    isActive ? "hidden sm:block text-[#fbbf24] shrink-0" : "hidden sm:block text-slate-300 shrink-0"
                                 }
                             />
                             <span>{tab.label}</span>

@@ -58,12 +58,12 @@ export function RecentTradesWidget({ trades }: { trades: Trade[] }) {
                             initial="hidden"
                             animate="visible"
                             variants={itemVariants}
-                            className="flex items-center justify-between group p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                            className="flex items-center justify-between gap-2 group p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
                         >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
                                 <div
                                     className={cn(
-                                        "w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shadow-sm",
+                                        "w-10 h-10 rounded-lg flex items-center justify-center font-bold text-xs shadow-sm shrink-0",
                                         trade.type === "BUY"
                                             ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 ring-1 ring-emerald-500/20"
                                             : "bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 ring-1 ring-red-500/20"
@@ -75,20 +75,20 @@ export function RecentTradesWidget({ trades }: { trades: Trade[] }) {
                                         <ArrowDownRight size={16} />
                                     )}
                                 </div>
-                                <div>
-                                    <div className="font-bold text-gray-700 dark:text-white flex items-center gap-2">
-                                        {trade.symbol}
-                                        <span className="text-xs font-normal text-gray-600 dark:text-gray-300">
+                                <div className="min-w-0">
+                                    <div className="font-bold text-gray-700 dark:text-white flex items-center gap-2 min-w-0">
+                                        <span className="shrink-0">{trade.symbol}</span>
+                                        <span className="text-xs font-normal text-gray-600 dark:text-gray-300 truncate">
                                             by {trade.user.name || "Unknown"}
                                         </span>
                                     </div>
-                                    <div className="text-xs text-gray-600 dark:text-gray-300 font-mono tabular-nums">
+                                    <div className="text-xs text-gray-600 dark:text-gray-300 font-mono tabular-nums truncate">
                                         Entry: {trade.entryPrice}
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="text-right">
+                            <div className="text-right shrink-0">
                                 <div
                                     className={cn(
                                         "font-bold text-sm font-mono tabular-nums",

@@ -41,13 +41,13 @@ function AccountLabelDisplay({ account }: { account: TradingAccount }) {
             : "text-red-500 font-bold";
 
     return (
-        <span className="inline-flex items-center gap-1.5 truncate">
+        <span className="inline-flex items-center gap-1.5 truncate max-w-full overflow-hidden">
             {platform && (
                 <span className="hidden sm:inline text-gray-500 font-normal">
                     {platform}
                 </span>
             )}
-            <span className={typeColor}>{displayType}</span>
+            <span className={cn(typeColor, "shrink-0")}>{displayType}</span>
             <span className="text-gray-600 dark:text-gray-300 truncate">
                 - {broker} <span className="text-gray-500 font-mono tabular-nums">{accNumber}</span>
             </span>
@@ -285,18 +285,18 @@ export function AccountSelector({
                     aria-expanded={open}
                     aria-label="Select trading account"
                     className={cn(
-                        "flex items-center h-10 gap-2 px-3 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#151925] border border-dashboard rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors w-full",
+                        "flex items-center h-10 gap-2 px-3 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-[#151925] border border-dashboard rounded-lg hover:bg-gray-50 dark:hover:bg-white/5 transition-colors w-full min-w-0",
                         className
                     )}
                 >
-                    <div className="p-1.5 bg-gold/10 text-gold dark:bg-amber-500/15 dark:text-amber-400 rounded-lg">
+                    <div className="p-1.5 bg-gold/10 text-gold dark:bg-amber-500/15 dark:text-amber-400 rounded-lg shrink-0">
                         {isAllSelected ? (
                             <Layers size={16} />
                         ) : (
                             <Wallet size={16} />
                         )}
                     </div>
-                    <span className="flex-1 text-left font-medium overflow-hidden">
+                    <span className="flex-1 min-w-0 text-left font-medium overflow-hidden">
                         {isAllSelected ? (
                             <span className="inline-flex items-center gap-1.5 truncate">
                                 <span className="text-primary font-bold">

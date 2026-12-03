@@ -34,8 +34,8 @@ export function CalcResultPrimary({
                 <p className="text-xs font-bold text-white/70 uppercase tracking-wider mb-2">
                     {label}
                 </p>
-                <div className="flex items-baseline gap-2">
-                    <span className="text-3xl md:text-4xl font-black text-white tracking-tight">
+                <div className="flex flex-wrap items-baseline gap-2">
+                    <span className="text-3xl md:text-4xl font-black text-white tracking-tight break-all max-w-full">
                         {value}
                     </span>
                     {unit && (
@@ -101,7 +101,7 @@ export function CalcResultGrid({
     className,
 }: CalcResultGridProps) {
     const colClass = {
-        2: "grid-cols-2",
+        2: "grid-cols-1 sm:grid-cols-2",
         3: "grid-cols-1 sm:grid-cols-3",
         4: "grid-cols-2 sm:grid-cols-4",
     }[cols];

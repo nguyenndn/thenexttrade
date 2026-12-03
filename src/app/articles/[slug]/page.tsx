@@ -327,7 +327,7 @@ export default async function ArticlePage({
                         className="w-full mb-5 px-3.5 sm:px-4 py-2 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm flex items-center justify-center min-w-0 text-xs text-gray-500 dark:text-gray-400 overflow-hidden"
                         aria-label="Breadcrumb"
                     >
-                        <div className="flex items-center justify-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar py-0.5">
+                        <div className="flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 min-w-0 overflow-x-auto no-scrollbar py-0.5">
                             <Link
                                 href="/"
                                 className="text-gray-600 dark:text-gray-300 hover:text-amber-600 dark:hover:text-gold transition-colors flex items-center gap-1 shrink-0"

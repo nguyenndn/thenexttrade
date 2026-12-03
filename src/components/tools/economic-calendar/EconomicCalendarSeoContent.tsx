@@ -57,7 +57,7 @@ export function EconomicCalendarSeoContent({
                     Macroeconomic surprises move spreads and trigger stop-loss slippage faster than any technical pattern. Check red-folder events below before sizing new MT4 or MT5 positions.
                 </p>
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-sm tabular-nums">
+                    <table className="w-full min-w-[640px] text-left border-collapse text-sm tabular-nums">
                         <thead>
                             <tr className="border-b border-gray-200 dark:border-white/10 text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                 <th className="py-3 pr-4">Economic Event</th>

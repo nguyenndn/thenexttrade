@@ -110,13 +110,13 @@ export function ProductUsersModal({
             onClick={onClose}
         >
             <div
-                className="relative w-full max-w-5xl max-h-[90vh] flex flex-col bg-white dark:bg-[#0D111C] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+                className="relative w-full max-w-5xl max-h-[90dvh] flex flex-col bg-white dark:bg-[#0D111C] border border-gray-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* ── Modal Header ── */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-[#151925]">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center text-amber-600 dark:text-gold overflow-hidden">
+                <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-[#151925] shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center text-amber-600 dark:text-gold overflow-hidden shrink-0">
                             {product.thumbnail ? (
                                 <img
                                     src={product.thumbnail}
@@ -127,12 +127,12 @@ export function ProductUsersModal({
                                 <Bot size={20} />
                             )}
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-base font-bold text-gray-900 dark:text-white">
                                     EA Farm Telemetry & Active Accounts
                                 </h3>
-                                <span className="px-2 py-0.5 rounded-lg text-[11px] tabular-nums font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20">
+                                <span className="px-2 py-0.5 rounded-lg text-[11px] tabular-nums font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 shrink-0">
                                     {product.name} v{product.version}
                                 </span>
                             </div>
@@ -142,12 +142,12 @@ export function ProductUsersModal({
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-2 shrink-0">
                         <Button
                             variant="outline"
                             size="icon"
                             onClick={onClose}
-                            className="rounded-lg h-9 w-9 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white"
+                            className="rounded-lg h-9 w-9 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white shrink-0"
                             aria-label="Close"
                         >
                             <X size={18} />
@@ -155,8 +155,10 @@ export function ProductUsersModal({
                     </div>
                 </div>
 
-                {/* ── EA Farm Capital Summary Strip ── */}
-                {farmStats && (
+                {/* ── Scrollable Body (Stats + Filter + Table) ── */}
+                <div className="flex-1 min-h-0 overflow-y-auto">
+                    {/* ── EA Farm Capital Summary Strip ── */}
+                    {farmStats && (
                     <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200 dark:divide-white/10 border-b border-gray-200 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.02]">
                         <div className="p-4">
                             <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
@@ -266,7 +268,7 @@ export function ProductUsersModal({
                 </div>
 
                 {/* ── User List Table ── */}
-                <div className="flex-1 min-h-0 overflow-y-auto">
+                <div>
                     {filteredUsers.length === 0 ? (
                         <div className="py-16 flex flex-col items-center justify-center text-center px-4">
                             <div className="w-12 h-12 rounded-lg bg-gray-100 dark:bg-white/5 flex items-center justify-center text-gray-400 mb-3">
@@ -282,7 +284,8 @@ export function ProductUsersModal({
                             </p>
                         </div>
                     ) : (
-                        <table className="w-full text-left text-xs border-collapse">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-xs border-collapse">
                             <thead className="bg-gray-50 dark:bg-[#151925] sticky top-0 z-10 border-b border-gray-200 dark:border-white/10 text-gray-500 dark:text-gray-400 uppercase tracking-wider font-semibold text-[10px]">
                                 <tr>
                                     <th className="px-6 py-3">Trader</th>
@@ -491,13 +494,15 @@ export function ProductUsersModal({
                                         </tr>
                                     );
                                 })}
-                            </tbody>
-                        </table>
+                                </tbody>
+                            </table>
+                        </div>
                     )}
+                </div>
                 </div>
 
                 {/* ── Modal Footer ── */}
-                <div className="flex items-center justify-between px-6 py-3.5 border-t border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-[#151925]">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-t border-gray-200 dark:border-white/10 bg-gray-50/80 dark:bg-[#151925] shrink-0">
                     <div className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400">
                         <ShieldCheck size={14} className="text-emerald-500" />
                         <span>

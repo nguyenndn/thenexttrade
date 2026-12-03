@@ -196,7 +196,7 @@ export function ProfitCalendar({
     return (
         <div
             ref={calendarRef}
-            className="bg-white dark:bg-[#1E2028] p-4 sm:p-6 rounded-lg border border-dashboard shadow-sm hover:shadow-md transition-shadow duration-200 group"
+            className="bg-white dark:bg-[#1E2028] p-2.5 sm:p-6 rounded-xl border border-dashboard shadow-sm hover:shadow-md transition-shadow duration-200 group"
         >
             {/* Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 sm:mb-6">
@@ -342,12 +342,18 @@ export function ProfitCalendar({
                                         const pnl = dayData?.pnl || 0;
                                         const growth = dayData?.growth || 0;
 
-                                        const formattedPnL = Math.abs(
-                                            pnl
-                                        ).toLocaleString("en-US", {
-                                            minimumFractionDigits: 2,
-                                            maximumFractionDigits: 2,
-                                        });
+                                        const absPnl = Math.abs(pnl);
+                                        const formattedPnL = absPnl.toLocaleString(
+                                            "en-US",
+                                            {
+                                                minimumFractionDigits: 2,
+                                                maximumFractionDigits: 2,
+                                            }
+                                        );
+                                        const compactPnL =
+                                            absPnl >= 1000
+                                                ? `${pnl < 0 ? "-" : ""}$${(absPnl / 1000).toFixed(1)}k`
+                                                : `${Math.round(pnl) < 0 ? "-" : ""}$${Math.round(absPnl)}`;
 
                                         return (
                                             <div
@@ -359,7 +365,7 @@ export function ProfitCalendar({
                                                     )
                                                 }
                                                 className={`
- min-h-[48px] sm:min-h-[80px] p-1 sm:p-2 rounded-lg flex flex-col items-center justify-center
+ min-h-[48px] sm:min-h-[80px] px-0.5 py-1 sm:p-2 min-w-0 rounded-lg flex flex-col items-center justify-center
  transition-all relative border overflow-hidden
  ${hasTrades ? `${getColorClass(pnl)} cursor-pointer hover:brightness-95 dark:hover:brightness-110` : "bg-gray-50 dark:bg-white/5 text-gray-500 border-transparent cursor-default"}
  `}
@@ -376,7 +382,7 @@ export function ProfitCalendar({
                                                 </span>
 
                                                 {hasTrades ? (
-                                                    <div className="flex flex-col items-center mt-3 sm:mt-2.5 w-full">
+                                                    <div className="flex flex-col items-center mt-3 sm:mt-2.5 w-full min-w-0">
                                                         {loadingDay ===
                                                         dateKey ? (
                                                             <Loader2
@@ -386,12 +392,20 @@ export function ProfitCalendar({
                                                         ) : (
                                                             <>
                                                                 <span className="text-[10px] sm:text-base tracking-tighter whitespace-nowrap font-bold leading-none sm:mb-0.5 truncate max-w-full">
-                                                                    {pnl >= 0
-                                                                        ? ""
-                                                                        : "-"}
-                                                                    {
-                                                                        formattedPnL
-                                                                    }
+                                                                    <span className="sm:hidden tabular-nums">
+                                                                        {
+                                                                            compactPnL
+                                                                        }
+                                                                    </span>
+                                                                    <span className="hidden sm:inline tabular-nums">
+                                                                        {pnl >=
+                                                                        0
+                                                                            ? ""
+                                                                            : "-"}
+                                                                        {
+                                                                            formattedPnL
+                                                                        }
+                                                                    </span>
                                                                 </span>
                                                                 <span className="hidden md:block text-sm opacity-80 font-medium">
                                                                     {growth > 0

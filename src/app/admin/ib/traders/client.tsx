@@ -1035,7 +1035,7 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
                 </div>
 
                 {/* Pagination */}
-                <div className="p-4 border-t border-gray-200 dark:border-white/10 flex items-center justify-between text-xs text-gray-500">
+                <div className="p-4 border-t border-gray-200 dark:border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-500">
                     <div className="font-mono tabular-nums">
                         Showing page <span className="font-bold text-gray-900 dark:text-white">{page}</span> of{" "}
                         <span className="font-bold text-gray-900 dark:text-white">{totalPages}</span> ({total} total traders)
@@ -1063,14 +1063,14 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
 
             {/* Floating Bulk Action Bar */}
             {selectedUserIds.size > 0 && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 flex items-center gap-3 bg-gray-950/95 dark:bg-[#0D111C]/95 backdrop-blur-md border border-gray-800 dark:border-white/10 px-5 py-3 rounded-lg shadow-2xl text-white animate-in fade-in slide-in-from-bottom-4 duration-200">
-                    <div className="flex items-center gap-2 pr-3 border-r border-gray-800 dark:border-white/10 text-xs font-bold font-mono tabular-nums">
-                        <span className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+                <div className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:inset-x-auto lg:bottom-6 lg:left-1/2 lg:-translate-x-1/2 z-40 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 bg-gray-950/95 dark:bg-[#0D111C]/95 backdrop-blur-md border border-gray-800 dark:border-white/10 px-5 py-3 rounded-lg shadow-2xl text-white animate-in fade-in slide-in-from-bottom-4 duration-200">
+                    <div className="flex items-center gap-2 pb-2 border-b sm:pb-0 sm:border-b-0 sm:pr-3 sm:border-r border-gray-800 dark:border-white/10 text-xs font-bold tabular-nums">
+                        <span className="h-2 w-2 rounded-full bg-primary animate-pulse shrink-0" />
                         <span>
                             {selectedUserIds.size} {selectedUserIds.size === 1 ? "trader" : "traders"} selected
                         </span>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button
                             size="sm"
                             variant="outline"

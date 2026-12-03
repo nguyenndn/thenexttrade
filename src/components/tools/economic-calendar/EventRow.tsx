@@ -145,7 +145,7 @@ export function EventRow({ event, timezone = "Asia/Bangkok" }: EventRowProps) {
                         </Button>
 
                         {/* Header */}
-                        <div className="flex items-center gap-3 mb-5">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 pr-10 mb-5">
                             <span className={`px-2.5 py-1 rounded-lg text-xs font-black uppercase tracking-wider ${impactColors[event.impact]}`}>
                                 {event.currency} • {event.impact}
                             </span>

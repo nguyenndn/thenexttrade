@@ -75,16 +75,16 @@ export function TelegramShowcaseMockup({
 
                     <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as ShowcaseTabType)} tabsId="telegramShowcase">
                         <TabsList className="w-full grid grid-cols-3 bg-slate-100 dark:bg-[#17212B] border-b border-gray-200 dark:border-white/10 p-1.5 gap-1.5 rounded-none border-t-0 border-x-0">
-                            <TabsTrigger value="psych" className="w-full justify-center py-2 text-xs font-black" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
-                                <Brain size={14} className="shrink-0" />
+                            <TabsTrigger value="psych" className="w-full justify-center px-1.5 sm:px-3 py-2 gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
+                                <Brain size={14} className="hidden min-[400px]:block shrink-0" />
                                 <span className="truncate">Psychology</span>
                             </TabsTrigger>
-                            <TabsTrigger value="mindset" className="w-full justify-center py-2 text-xs font-black" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
-                                <Shield size={14} className="shrink-0" />
+                            <TabsTrigger value="mindset" className="w-full justify-center px-1.5 sm:px-3 py-2 gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
+                                <Shield size={14} className="hidden min-[400px]:block shrink-0" />
                                 <span className="truncate">Risk Rules</span>
                             </TabsTrigger>
-                            <TabsTrigger value="tips" className="w-full justify-center py-2 text-xs font-black" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
-                                <BookOpen size={14} className="shrink-0" />
+                            <TabsTrigger value="tips" className="w-full justify-center px-1.5 sm:px-3 py-2 gap-1 sm:gap-1.5 text-[11px] sm:text-xs font-black whitespace-nowrap" activeIndicatorClassName="!bg-gold shadow-md border-0 rounded-lg" activeTextClassName="!text-white">
+                                <BookOpen size={14} className="hidden min-[400px]:block shrink-0" />
                                 <span className="truncate">S&amp;D + PA Tips</span>
                             </TabsTrigger>
                         </TabsList>

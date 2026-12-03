@@ -298,16 +298,19 @@ export function TradeShareCard({
 
                         {/* Top Telemetry Strip */}
                         <div className="absolute top-3.5 inset-x-4 flex items-center justify-between gap-2 z-20 pointer-events-none">
-                            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            <span className="min-w-0 truncate text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                                 {entry.symbol} · {isBuy ? "Long" : "Short"} Position
                             </span>
-                            <div className="flex items-center gap-1.5 opacity-75">
+                            <div className="shrink-0 whitespace-nowrap flex items-center gap-1.5 opacity-75">
                                 <Medal
                                     size={14}
                                     className="text-amber-500 dark:text-gold"
                                 />
                                 <span className="text-[11px] font-bold text-gray-500 dark:text-gray-400">
-                                    Verified by TheNextTrade
+                                    <span className="sm:hidden">Verified</span>
+                                    <span className="hidden sm:inline">
+                                        Verified by TheNextTrade
+                                    </span>
                                 </span>
                             </div>
                         </div>

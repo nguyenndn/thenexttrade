@@ -76,7 +76,7 @@ export function PageHeader({
             {children && (
                 <div
                     className={cn(
-                        "flex items-center justify-start md:justify-end shrink-0",
+                        "flex flex-wrap items-center justify-start md:justify-end gap-2 min-w-0 shrink-0",
                         mobileFullWidthButton
                             ? "w-full md:w-auto [&>*]:w-full [&>*]:md:w-auto"
                             : "w-full md:w-auto"

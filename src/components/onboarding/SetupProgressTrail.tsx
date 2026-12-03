@@ -144,7 +144,8 @@ export function SetupProgressTrail({
                                               : "text-gray-400 dark:text-gray-600"
                                     }`}
                                 >
-                                    {step.label}
+                                    <span className="sm:hidden">{step.shortLabel}</span>
+                                    <span className="hidden sm:inline">{step.label}</span>
                                 </span>
                             </div>
                             {idx < STEPS.length - 1 && (

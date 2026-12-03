@@ -707,12 +707,12 @@ export function CloudSyncModal({
                     </div>
                 ) : (
                     <>
-                <DialogHeader>
+                <DialogHeader className="text-left pr-6">
                     <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-gold dark:text-amber-400">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-gold dark:text-amber-400">
                             <CloudSync className="h-5 w-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0">
                             <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white">
                                 Cloud Sync
                             </DialogTitle>

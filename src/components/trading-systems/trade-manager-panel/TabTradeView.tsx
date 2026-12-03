@@ -100,14 +100,14 @@ export function TabTradeView() {
             <TradeRrPreviewBar slUsd="$0.00" tp1Usd="$0.00" tp2Usd="$0.00" tp3Usd="$0.00" />
 
             {/* Partial Close & Fast Exit Row */}
-            <div className="mt-2 flex items-center gap-1.5">
+            <div className="mt-2 flex flex-col sm:flex-row sm:items-center gap-1.5">
                 <div className="flex items-center gap-1.5 text-white font-black text-[10px] uppercase whitespace-nowrap shrink-0">
                     <span>TP %:</span>
                     <span className="border border-[#333e52] bg-[#151c28] text-white font-mono font-black px-2.5 py-1 rounded-[2px] text-[10.5px] text-center">
                         20
                     </span>
                 </div>
-                <div className="h-5 w-px bg-slate-600 mx-0.5" />
+                <div className="hidden sm:block h-5 w-px bg-slate-600 mx-0.5" />
                 <div className="grid grid-cols-4 gap-1.5 w-full">
                     <Button type="button" variant="ghost" className="h-auto bg-[#05821a] hover:bg-[#046c15] py-1.5 px-1 text-[9.5px] font-black text-white rounded-[3px]">TP BUY</Button>
                     <Button type="button" variant="ghost" onClick={() => setSellPnl((v) => Number((v * 0.8).toFixed(2)))} className="h-auto bg-[#eb1414] hover:bg-[#c91010] py-1.5 px-1 text-[9.5px] font-black text-white rounded-[3px]">TP SELL</Button>
@@ -117,7 +117,7 @@ export function TabTradeView() {
             </div>
 
             {/* Bottom Telemetry Bar */}
-            <div className="mt-2.5 grid grid-cols-4 divide-x divide-slate-700/80 border border-[#1e293b] bg-[#111824] py-1.5 text-center text-[10.5px] font-mono tabular-nums rounded-[2px]">
+            <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-slate-700/80 border border-[#1e293b] bg-[#111824] py-1.5 text-center text-[10.5px] font-mono tabular-nums rounded-[2px]">
                 <div className="font-black text-[#2ecc71]">BUY: +$0.00</div>
                 <div className="font-black text-[#2ecc71]">{`SELL: +$${sellPnl.toFixed(2)}`}</div>
                 <div className="font-black text-white">{`${openLots.toFixed(2)} LOTS`}</div>

@@ -245,7 +245,7 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                     animate={{ x: 0 }}
                     exit={{ x: "-100%" }}
                     transition={SPRING_SOFT}
-                    className="absolute left-0 top-0 bottom-0 w-[272px] bg-white dark:bg-[#1E2028] shadow-2xl flex flex-col"
+                    className="absolute left-0 top-0 bottom-0 w-[272px] max-w-[calc(100vw-3rem)] bg-white dark:bg-[#1E2028] shadow-2xl flex flex-col"
                 >
                 {/* ── Header: Logo + Close ── */}
                 <div className="flex items-center justify-between px-4 py-3 border-b border-dashboard">
@@ -343,7 +343,7 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                 )}
 
                 {/* ── Bottom: Logout ── */}
-                <div className="px-3 py-3 border-t border-dashboard">
+                <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-dashboard">
                     <Button
                         variant="ghost"
                         onClick={() => {

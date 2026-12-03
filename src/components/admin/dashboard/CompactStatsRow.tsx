@@ -40,11 +40,11 @@ export function CompactStatsRow({ stats }: { stats: CompactStat[] }) {
                         >
                             <stat.icon size={16} aria-hidden="true" />
                         </div>
-                        <div>
-                            <div className="text-xl font-black text-gray-800 dark:text-white font-mono tabular-nums leading-none">
+                        <div className="min-w-0">
+                            <div className="text-base sm:text-xl font-black text-gray-800 dark:text-white truncate tabular-nums leading-none">
                                 {stat.value}
                             </div>
-                            <div className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-1 uppercase tracking-wider">
+                            <div className="text-[11px] text-gray-500 dark:text-gray-400 font-medium mt-1 uppercase tracking-wider truncate">
                                 {stat.title}
                             </div>
                         </div>

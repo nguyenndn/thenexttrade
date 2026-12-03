@@ -317,11 +317,11 @@ export default function ContactPage() {
 
                                     {/* Letter Body (Row 3) */}
                                     <div className="space-y-1.5 pt-1">
-                                        <div className="flex items-center justify-between text-xs font-bold text-gray-700 dark:text-gray-300">
-                                            <label htmlFor="message">
+                                        <div className="flex items-center justify-between gap-2 text-xs font-bold text-gray-700 dark:text-gray-300">
+                                            <label htmlFor="message" className="min-w-0">
                                                 Message Body (Dear TheNextTrade Support Team)
                                             </label>
-                                            <span className="tabular-nums text-xs font-semibold text-gray-400">
+                                            <span className="shrink-0 whitespace-nowrap tabular-nums text-xs font-semibold text-gray-400">
                                                 {message.length} chars
                                             </span>
                                         </div>

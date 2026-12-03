@@ -852,17 +852,17 @@ export function SyncRequestsClient({
                             transition={SPRING_SOFT}
                             className="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-6 shadow-2xl space-y-5"
                         >
-                            <div className="flex items-start justify-between">
-                                <div className="flex items-center gap-3">
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
                                     <div className="p-2.5 rounded-lg bg-primary/10 text-primary ring-1 ring-primary/20 shrink-0">
                                         <Terminal className="h-5 w-5" />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <h3 className="text-base font-bold text-gray-900 dark:text-white">
                                             Cloud Sync Diagnostics
                                         </h3>
-                                        <div className="flex items-center gap-2 mt-0.5">
-                                            <span className="font-mono text-xs text-gray-400">
+                                        <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                                            <span className="font-mono text-xs text-gray-400 min-w-0 truncate">
                                                 ID: {diagnosticsJob.id}
                                             </span>
                                             <Button
@@ -870,7 +870,7 @@ export function SyncRequestsClient({
                                                 variant="ghost"
                                                 size="icon"
                                                 onClick={() => handleCopyId(diagnosticsJob.id)}
-                                                className="h-auto w-auto p-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 inline-flex items-center hover:bg-transparent"
+                                                className="h-auto w-auto p-0 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 inline-flex items-center hover:bg-transparent shrink-0"
                                                 aria-label="Copy request ID"
                                             >
                                                 {copiedId ? (
@@ -885,7 +885,7 @@ export function SyncRequestsClient({
                                 <Button
                                     variant="outline"
                                     size="icon"
-                                    className="h-8 w-8 rounded-lg"
+                                    className="h-8 w-8 rounded-lg shrink-0"
                                     onClick={() => setDiagnosticsJob(null)}
                                     aria-label="Close modal"
                                 >

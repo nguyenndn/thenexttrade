@@ -208,7 +208,7 @@ export function MilestoneCelebrationModal() {
                                 animate="animate"
                                 exit="exit"
                                 transition={SPRING_SOFT}
-                                className="relative z-10 bg-white dark:bg-[#0D111C] rounded-2xl w-full max-w-md overflow-hidden border border-dashboard shadow-2xl"
+                                className="relative z-10 bg-white dark:bg-[#0D111C] rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto border border-dashboard shadow-2xl"
                             >
                 {/* Close */}
                 <Button

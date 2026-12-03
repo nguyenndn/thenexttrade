@@ -223,7 +223,7 @@ export function LegalPageShell({
                     </div>
 
                     {/* Legal Document Switcher */}
-                    <div className="inline-flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-xs self-start md:self-auto">
+                    <div className="flex max-w-full overflow-x-auto scrollbar-hide items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-xs self-start md:self-auto">
                         {LEGAL_NAV_LINKS.map((doc) => {
                             const Icon = doc.icon;
                             const isActive = pathname === doc.href;
@@ -231,7 +231,7 @@ export function LegalPageShell({
                                 <Link
                                     key={doc.href}
                                     href={doc.href}
-                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors duration-150 ${
+                                    className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors duration-150 ${
                                         isActive
                                             ? "bg-gold !text-white shadow-xs"
                                             : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-900 dark:hover:text-white"
@@ -263,7 +263,7 @@ export function LegalPageShell({
                         </div>
                         <nav
                             aria-label="Legal document sections"
-                            className="flex flex-row lg:flex-col gap-1 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0"
+                            className="flex flex-row lg:flex-col gap-1 overflow-x-auto scrollbar-hide lg:overflow-visible pb-1 lg:pb-0"
                         >
                             {sections.map((sec, idx) => {
                                 const isCurrent = activeId === sec.id;
@@ -277,7 +277,7 @@ export function LegalPageShell({
                                         aria-current={
                                             isCurrent ? "location" : undefined
                                         }
-                                        className={`group relative flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap lg:whitespace-normal transition-colors duration-150 ${
+                                        className={`group relative flex shrink-0 lg:shrink items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap lg:whitespace-normal transition-colors duration-150 ${
                                             isCurrent
                                                 ? "text-amber-700 dark:text-gold"
                                                 : "text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-white/[0.03] hover:text-gray-900 dark:hover:text-white"
@@ -301,7 +301,7 @@ export function LegalPageShell({
                                                 {idx + 1}.
                                             </span>
                                         )}
-                                        <span className="relative z-10 truncate">
+                                        <span className="relative z-10 lg:truncate">
                                             {sec.label}
                                         </span>
                                     </a>

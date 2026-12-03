@@ -68,7 +68,7 @@ export function FirstSessionLauncher({
             type="button"
             variant="ghost"
             onClick={handleClick}
-            className={`w-full text-left relative overflow-hidden rounded-lg border backdrop-blur-md px-4 py-2.5 flex items-center justify-between gap-4 shadow-sm transition-all duration-300 group cursor-pointer h-auto font-normal ${
+            className={`w-full text-left relative overflow-hidden rounded-lg border backdrop-blur-md px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 sm:gap-4 shadow-sm transition-all duration-300 group cursor-pointer h-auto font-normal ${
                 isGold
                     ? "border-amber-500/35 dark:border-amber-500/30 bg-amber-500/[0.04] dark:bg-amber-500/[0.04] hover:border-gold/40 hover:shadow-md"
                     : "border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] hover:border-gold/30 hover:shadow-md"
@@ -102,7 +102,7 @@ export function FirstSessionLauncher({
                         {config.subtitle}
                     </p>
                 </div>
-                <div className="pl-6">
+                <div className="pl-0 sm:pl-6">
                     <SetupProgressTrail
                         currentStep={currentStep}
                         compact
@@ -118,9 +118,10 @@ export function FirstSessionLauncher({
                         : "text-primary group-hover:text-primary/80"
                 }`}
             >
-                <span>Continue</span>
+                <span className="hidden sm:inline">Continue</span>
                 <ChevronRight
                     size={12}
+                    aria-label="Continue"
                     className="transition-transform group-hover:translate-x-0.5"
                 />
             </div>

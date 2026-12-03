@@ -26,12 +26,12 @@ export function BranchDetailPanel({
     return (
         <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-4 sm:p-5 shadow-sm flex flex-col gap-4 h-full">
             <div className="space-y-1.5 border-b border-gray-200 dark:border-white/10 pb-3.5">
-                <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-gold border border-amber-500/20">
-                        {node.spec.kind === "root" ? <Sprout size={13} /> : <Flower2 size={13} />}
+                <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold uppercase tracking-wider bg-amber-500/10 text-amber-600 dark:text-gold border border-amber-500/20 shrink-0 whitespace-nowrap">
+                        {node.spec.kind === "root" ? <Sprout size={13} className="shrink-0" /> : <Flower2 size={13} className="shrink-0" />}
                         <span className="whitespace-nowrap">{node.spec.shortLabel}</span>
                     </span>
-                    <span className="text-xs font-bold tabular-nums text-gray-500 dark:text-gray-400">
+                    <span className="text-xs font-bold tabular-nums text-gray-500 dark:text-gray-400 shrink-0 whitespace-nowrap">
                         {node.completedLessons}/{node.totalLessons} Leaves
                     </span>
                 </div>
@@ -84,13 +84,13 @@ export function BranchDetailPanel({
                                     <p className="text-sm font-bold text-gray-900 dark:text-white truncate">
                                         {lesson.title}
                                     </p>
-                                    <div className="flex items-center gap-2 text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
-                                        <span className="inline-flex items-center gap-1">
-                                            <Clock size={11} /> {lesson.duration}m
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 tabular-nums">
+                                        <span className="inline-flex items-center gap-1 shrink-0 whitespace-nowrap">
+                                            <Clock size={11} className="shrink-0" /> {lesson.duration}m
                                         </span>
                                         {lesson.presetIds.length > 0 && (
-                                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-gold font-semibold">
-                                                <Swords size={11} /> Playbook Unlock
+                                            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-gold font-semibold shrink-0 whitespace-nowrap">
+                                                <Swords size={11} className="shrink-0" /> Playbook Unlock
                                             </span>
                                         )}
                                     </div>
@@ -116,11 +116,11 @@ export function BranchDetailPanel({
 
             {node.linkedPresets.length > 0 && (
                 <div className="pt-3 border-t border-gray-200 dark:border-white/10 space-y-2">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs">
                         <span className="font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                             Gold Bloom Condition (5 Journal Trades)
                         </span>
-                        <span className="font-bold tabular-nums text-amber-600 dark:text-gold">
+                        <span className="font-bold tabular-nums text-amber-600 dark:text-gold shrink-0 whitespace-nowrap">
                             {node.bloomState === "blooming" ? "Blooming" : node.bloomState === "budding" ? "Amber Bud" : "Dormant"}
                         </span>
                     </div>

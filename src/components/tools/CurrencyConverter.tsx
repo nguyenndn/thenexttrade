@@ -92,9 +92,9 @@ function CurrencyDropdown({
                         variant="ghost"
                         className="w-full px-4 py-3.5 h-auto rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 hover:bg-gray-100/80 dark:hover:bg-white/[0.06] focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all text-gray-700 dark:text-white flex items-center justify-between"
                     >
-                        <span className="font-bold text-base flex items-center gap-2.5">
+                        <span className="font-bold text-sm sm:text-base flex items-center gap-2.5 min-w-0">
                             {info && <CurrencyFlag code={info.code} />}
-                            <span>
+                            <span className="truncate">
                                 {info?.code} - {info?.name}
                             </span>
                         </span>
@@ -282,7 +282,7 @@ export function CurrencyConverter() {
                         />
                     ) : result ? (
                         <>
-                            <p className="text-3xl sm:text-5xl font-black text-gray-900 dark:text-white tracking-tight font-mono tabular-nums">
+                            <p className="text-2xl sm:text-5xl break-all max-w-full font-black text-gray-900 dark:text-white tracking-tight font-mono tabular-nums">
                                 {toSymbol}
                                 {result.converted.toLocaleString("en-US", {
                                     minimumFractionDigits: 2,

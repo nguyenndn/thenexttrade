@@ -59,8 +59,8 @@ export function LessonStrategyUnlockCard({
                     <Swords size={18} className="text-amber-600 dark:text-gold shrink-0" />
                     <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white">Linked Playbook Strategy</h3>
                 </div>
-                <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold", isLessonCompleted ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-gray-100 dark:bg-white/5 text-gray-500")}>
-                    {isLessonCompleted ? <CheckCircle size={13} /> : <Lock size={13} />}
+                <span className={cn("inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 whitespace-nowrap", isLessonCompleted ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-gray-100 dark:bg-white/5 text-gray-500")}>
+                    {isLessonCompleted ? <CheckCircle size={13} className="shrink-0" /> : <Lock size={13} className="shrink-0" />}
                     <span>{isLessonCompleted ? "Unlocked" : "Complete lesson to unlock"}</span>
                 </span>
             </div>
@@ -81,13 +81,13 @@ export function LessonStrategyUnlockCard({
                             </Link>
                             <div className="md:col-span-8 space-y-3">
                                 <div className="space-y-1">
-                                    <div className="flex flex-wrap items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                         <h4 className="text-base font-bold text-gray-900 dark:text-white">
                                             <Link href={detailHref} className="hover:text-amber-600 dark:hover:text-gold transition-colors focus:outline-none focus-visible:underline">
                                                 {item.preset.name}
                                             </Link>
                                         </h4>
-                                        <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 text-[11px] font-bold tabular-nums text-gray-600 dark:text-gray-300">
+                                        <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 text-[11px] font-bold tabular-nums text-gray-600 dark:text-gray-300 shrink-0 whitespace-nowrap">
                                             Min 1:{item.preset.riskRewardMin} R:R
                                         </span>
                                     </div>
@@ -114,9 +114,9 @@ export function LessonStrategyUnlockCard({
                                     </div>
                                 ) : isClaimed ? (
                                     <div className="space-y-2.5">
-                                        <div className="flex items-center justify-between text-xs tabular-nums">
-                                            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400"><CheckCircle size={14} /> Added to Playbook</span>
-                                            <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-gold"><Flower2 size={13} /> {Math.min(item.tradeCount, item.requiredTrades)}/{item.requiredTrades} Journal Trades to Gold Bloom</span>
+                                        <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs tabular-nums">
+                                            <span className="inline-flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400 shrink-0 whitespace-nowrap"><CheckCircle size={14} className="shrink-0" /> Added to Playbook</span>
+                                            <span className="inline-flex items-center gap-1 font-bold text-amber-600 dark:text-gold"><Flower2 size={13} className="shrink-0" /> {Math.min(item.tradeCount, item.requiredTrades)}/{item.requiredTrades} Journal Trades to Gold Bloom</span>
                                         </div>
                                         <div className="w-full h-1.5 rounded-full bg-gray-200 dark:bg-white/10 overflow-hidden">
                                             <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: `${tradePct}%` }} />

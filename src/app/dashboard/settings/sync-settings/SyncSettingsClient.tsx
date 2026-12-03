@@ -591,13 +591,16 @@ export default function SyncSettingsClient() {
                         <div className="flex flex-wrap gap-3">
                             <Link
                                 href="/dashboard/trading-systems"
-                                className={buttonVariants({
-                                    variant: "primary",
-                                    size: "smd",
-                                })}
+                                className={cn(
+                                    buttonVariants({
+                                        variant: "primary",
+                                        size: "smd",
+                                    }),
+                                    "w-full sm:w-auto h-auto min-h-9 py-2 text-center"
+                                )}
                             >
-                                <Download size={15} />
-                                Go to Trading Systems to get Trade Manager
+                                <Download size={15} className="shrink-0" />
+                                <span>Go to Trading Systems to get Trade Manager</span>
                             </Link>
                         </div>
                         <p className="text-[10px] text-gray-400 dark:text-gray-500">

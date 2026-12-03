@@ -168,7 +168,7 @@ export function RiskRewardCalc() {
                         />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-red-500 uppercase tracking-wider">
                                 Stop Loss
@@ -290,14 +290,14 @@ export function RiskRewardCalc() {
                                     {result.rrString}
                                 </p>
 
-                                <div className="flex items-center justify-center gap-2 mb-8">
-                                    <span className="px-3 py-1 bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm font-bold font-mono tabular-nums rounded-lg border border-red-200 dark:border-red-500/20">
+                                <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
+                                    <span className="shrink-0 whitespace-nowrap px-3 py-1 bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400 text-sm font-bold font-mono tabular-nums rounded-lg border border-red-200 dark:border-red-500/20">
                                         {result.riskPips} pips
                                     </span>
                                     <span className="text-gray-500 dark:text-gray-300">
                                         vs
                                     </span>
-                                    <span className="px-3 py-1 bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400 text-sm font-bold font-mono tabular-nums rounded-lg border border-green-200 dark:border-green-500/20">
+                                    <span className="shrink-0 whitespace-nowrap px-3 py-1 bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400 text-sm font-bold font-mono tabular-nums rounded-lg border border-green-200 dark:border-green-500/20">
                                         {result.rewardPips} pips
                                     </span>
                                 </div>

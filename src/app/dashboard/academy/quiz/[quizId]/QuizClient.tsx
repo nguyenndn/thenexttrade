@@ -444,7 +444,7 @@ export function QuizClient({
                         </>
                     )}
                 </div>
-                <div className="flex items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-bold w-full sm:w-auto">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-3 text-xs sm:text-sm font-bold w-full sm:w-auto">
                     {firstLessonSlug && (
                         <Link
                             href={`/dashboard/academy/lessons/${firstLessonSlug}`}
@@ -470,7 +470,7 @@ export function QuizClient({
                         <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard shadow-sm overflow-hidden">
                             <div
                                 className={cn(
-                                    "p-8 lg:p-12 text-center",
+                                    "p-5 sm:p-8 lg:p-12 text-center",
                                     result.passed
                                         ? "bg-gradient-to-b from-emerald-50 to-white dark:from-emerald-500/5 dark:to-[#1E2028]"
                                         : "bg-gradient-to-b from-red-50 to-white dark:from-red-500/5 dark:to-[#1E2028]"
@@ -515,7 +515,7 @@ export function QuizClient({
                                     {result.totalQuestions} correct
                                 </p>
 
-                                <div className="flex items-center justify-center gap-4">
+                                <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-4">
                                     {!result.passed && (
                                         <Button
                                             onClick={handleRetry}
@@ -584,7 +584,7 @@ export function QuizClient({
 
                                 {/* Progress bar */}
                                 <div className="px-4 sm:px-6 pt-4 sm:pt-5 pb-2">
-                                    <div className="flex items-center justify-between text-xs text-gray-600 mb-2">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 mb-2">
                                         <span>
                                             Question{" "}
                                             {totalQuestions > 0
@@ -667,7 +667,7 @@ export function QuizClient({
                             </div>
 
                             {/* Navigation */}
-                            <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard shadow-sm p-3.5 sm:p-6 flex items-center justify-between gap-2 sm:gap-4">
+                            <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard shadow-sm p-3.5 sm:p-6 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
                                 <Button
                                     variant="outline"
                                     onClick={handlePrev}

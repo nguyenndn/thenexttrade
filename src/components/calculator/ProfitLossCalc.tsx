@@ -181,7 +181,7 @@ export function ProfitLossCalc() {
                     </p>
                     <p
                         className={cn(
-                            "text-4xl sm:text-5xl font-black font-mono tabular-nums mb-2",
+                            "text-3xl sm:text-5xl break-all font-black font-mono tabular-nums mb-2",
                             isProfit
                                 ? "text-green-600 dark:text-green-400"
                                 : "text-red-600 dark:text-red-400"
@@ -196,7 +196,7 @@ export function ProfitLossCalc() {
                         {result.pips} pips
                     </p>
 
-                    <div className="mt-4 pt-4 border-t border-dashboard grid grid-cols-2 gap-3">
+                    <div className="mt-4 pt-4 border-t border-dashboard grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <CalcResultCard
                             label="Pip Value"
                             value={formatAccountCurrencyAmount(

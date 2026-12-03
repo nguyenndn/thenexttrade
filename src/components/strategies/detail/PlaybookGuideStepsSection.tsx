@@ -19,16 +19,16 @@ export function PlaybookBlueprintTabContent({
     return (
         <div className="space-y-3.5">
             <section className="rounded-xl border border-dashboard bg-white dark:bg-[#151925]/60 overflow-hidden">
-                <div className="px-4 py-3 border-b border-dashboard flex items-center justify-between gap-2 bg-gray-50/80 dark:bg-[#151925]">
-                    <div className="flex items-center gap-2">
+                <div className="px-4 py-3 border-b border-dashboard flex flex-wrap items-center justify-between gap-2 bg-gray-50/80 dark:bg-[#151925]">
+                    <div className="flex items-center gap-2 min-w-0">
                         <Layers size={16} className="text-amber-600 dark:text-gold shrink-0" />
                         <h2 className="text-sm sm:text-base font-black text-gray-900 dark:text-white">Step-by-Step Guide</h2>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 text-[10px] font-bold uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/5 text-gray-600 dark:text-gray-300 text-[10px] font-bold uppercase tracking-wider">
                             {`Primary ${primaryDirection}`}
                         </span>
-                        <span className="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-gold text-[11px] font-bold tabular-nums">
+                        <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-gold text-[11px] font-bold tabular-nums">
                             {`${guide.executionSteps.length} Steps`}
                         </span>
                     </div>
@@ -87,13 +87,13 @@ export function PlaybookBlueprintTabContent({
 
             {guide.glossary.length > 0 && (
                 <div className="rounded-xl border border-dashboard bg-gray-50/60 dark:bg-[#151925]/60 p-3 sm:px-4">
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 min-w-0">
                             <BookOpen size={15} className="text-amber-600 dark:text-gold shrink-0" />
                             <span className="text-xs sm:text-sm font-bold text-gray-800 dark:text-gray-100">
                                 Key Trading Terms
                             </span>
-                            <span className="px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-gold text-[10px] font-bold tabular-nums">
+                            <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-gold text-[10px] font-bold tabular-nums">
                                 {guide.glossary.length}
                             </span>
                         </div>
@@ -103,7 +103,7 @@ export function PlaybookBlueprintTabContent({
                             size="sm"
                             aria-expanded={isTermsOpen}
                             onClick={() => setIsTermsOpen((prev) => !prev)}
-                            className="rounded-lg h-7 px-2.5 text-xs font-bold gap-1"
+                            className="rounded-lg h-7 px-2.5 text-xs font-bold gap-1 shrink-0 whitespace-nowrap"
                         >
                             <span>{isTermsOpen ? "Hide Terms" : "Show Terms"}</span>
                             <ChevronDown

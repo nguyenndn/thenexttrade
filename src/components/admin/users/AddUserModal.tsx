@@ -130,7 +130,7 @@ export function AddUserModal({ isOpen, onClose }: AddUserModalProps) {
                         animate="animate"
                         exit="exit"
                         transition={SPRING_SOFT}
-                        className="relative bg-white dark:bg-[#0D111C] rounded-2xl border border-gray-200 dark:border-white/10 shadow-2xl w-full max-w-lg mx-4 p-6"
+                        className="relative bg-white dark:bg-[#0D111C] rounded-2xl border border-gray-200 dark:border-white/10 shadow-2xl w-full max-w-lg mx-4 p-6 max-h-[90dvh] overflow-y-auto"
                     >
                 {/* Header */}
                 <div className="flex items-center gap-3 mb-6">
@@ -194,7 +194,7 @@ export function AddUserModal({ isOpen, onClose }: AddUserModalProps) {
                     </div>
 
                     {/* Password Row */}
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
                                 Password

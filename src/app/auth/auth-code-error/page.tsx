@@ -5,7 +5,7 @@ import { Logo } from "@/components/ui/Logo";
 
 export default function AuthCodeErrorPage() {
     return (
-        <div className="w-full max-w-[480px] mx-auto bg-white dark:bg-[#1E2028] p-8 rounded-xl border border-gray-200 dark:border-white/10 shadow-sm transition-colors duration-300">
+        <div className="w-full max-w-[480px] mx-auto bg-white dark:bg-[#1E2028] p-5 sm:p-8 rounded-xl border border-gray-200 dark:border-white/10 shadow-sm transition-colors duration-300">
             <div className="flex justify-center mb-6">
                 <Logo />
             </div>
@@ -31,7 +31,7 @@ export default function AuthCodeErrorPage() {
                             variant: "primary",
                             size: "smd",
                             className:
-                                "w-full bg-gold hover:bg-amber-600 !text-white font-bold rounded-lg text-center shadow-md shadow-amber-500/20",
+                                "w-full h-auto min-h-9 py-2 bg-gold hover:bg-amber-600 !text-white font-bold rounded-lg text-center shadow-md shadow-amber-500/20",
                         })}
                     >
                         Try Resetting Password Again
@@ -42,7 +42,7 @@ export default function AuthCodeErrorPage() {
                             variant: "outline",
                             size: "smd",
                             className:
-                                "w-full bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5 text-slate-700 dark:text-white font-bold rounded-lg text-center",
+                                "w-full h-auto min-h-9 py-2 bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5 text-slate-700 dark:text-white font-bold rounded-lg text-center",
                         })}
                     >
                         Back to Login

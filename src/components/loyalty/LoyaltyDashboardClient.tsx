@@ -199,11 +199,11 @@ export function LoyaltyDashboardClient({
                   )}
                 >
                   <div className="min-w-0 space-y-1">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-bold text-xs text-gray-900 dark:text-white truncate">
                         {acc.name}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                      <span className="shrink-0 whitespace-nowrap px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                         REAL · IB
                       </span>
                     </div>

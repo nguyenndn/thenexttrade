@@ -177,7 +177,7 @@ export function PublicProfileCard({
     return (
         <div
             className={`relative flex flex-col items-center justify-center overflow-hidden bg-white dark:bg-transparent ${
-                isModal ? "px-2 py-4 sm:py-6" : "px-4 py-8 sm:py-12"
+                isModal ? "px-2 py-4 sm:py-6" : "px-0 sm:px-4 py-8 sm:py-12"
             }`}
         >
             <div className="absolute inset-0 bg-[radial-gradient(hsl(var(--primary))_1.5px,transparent_1.5px)] [background-size:32px_32px] opacity-[0.3] dark:opacity-[0.2]" />
@@ -229,18 +229,18 @@ export function PublicProfileCard({
                                     <h1 className="truncate text-2xl font-black leading-none tracking-tight text-slate-800 dark:text-white">
                                         {profile.name}
                                     </h1>
-                                    <div className="mt-1.5 flex items-center gap-2">
+                                    <div className="mt-1.5 flex flex-wrap items-center gap-2 min-w-0">
                                         {showHandleSubtitle && (
-                                            <span className="text-sm font-medium text-slate-600 dark:text-slate-400">
+                                            <span className="text-sm font-medium text-slate-600 dark:text-slate-400 truncate max-w-full">
                                                 @{profile.username}
                                             </span>
                                         )}
-                                        <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[9px] font-black tracking-wide text-amber-600 dark:text-amber-400">
+                                        <span className="shrink-0 whitespace-nowrap rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-[9px] font-black tracking-wide text-amber-600 dark:text-amber-400">
                                             LV {profile.level}
                                         </span>
                                         {profile.streak >= 3 && (
-                                            <span className="flex items-center gap-0.5 text-[9px] font-bold text-orange-500">
-                                                <Flame size={10} />{" "}
+                                            <span className="shrink-0 whitespace-nowrap flex items-center gap-0.5 text-[9px] font-bold text-orange-500">
+                                                <Flame size={10} className="shrink-0" />{" "}
                                                 {profile.streak}
                                             </span>
                                         )}

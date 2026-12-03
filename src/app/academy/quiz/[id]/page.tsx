@@ -137,7 +137,7 @@ export default function QuizRunnerPage() {
 
     if (loading)
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-[#0B0E14] flex items-center justify-center py-20">
+            <div className="min-h-screen pt-16 bg-gray-50 dark:bg-[#0B0E14] flex items-center justify-center py-20">
                 <Loader2 className="animate-spin text-amber-600 dark:text-gold" size={32} />
             </div>
         );
@@ -145,7 +145,7 @@ export default function QuizRunnerPage() {
 
     if (results) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-[#0B0E14] flex items-center justify-center p-4">
+            <div className="min-h-screen pt-16 bg-gray-50 dark:bg-[#0B0E14] flex items-center justify-center p-4">
                 <div className="bg-white dark:bg-[#1E2028] rounded-xl p-8 max-w-md w-full text-center shadow-sm border border-gray-200 dark:border-white/10 space-y-6">
                     <div
                         className={cn(
@@ -209,8 +209,8 @@ export default function QuizRunnerPage() {
 
     if (!quiz.questions || !Array.isArray(quiz.questions) || quiz.questions.length === 0) {
         return (
-            <div className="min-h-screen bg-gray-50 dark:bg-[#0B0E14] flex flex-col">
-                <div className="bg-white dark:bg-[#1E2028] px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
+            <div className="min-h-screen pt-16 bg-gray-50 dark:bg-[#0B0E14] flex flex-col">
+                <div className="bg-white dark:bg-[#1E2028] px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
                     <Link
                         href="/academy"
                         className="text-gray-600 hover:text-amber-600 dark:text-gray-300 dark:hover:text-gold transition-colors"
@@ -250,8 +250,8 @@ export default function QuizRunnerPage() {
     const isSelected = !!(currentQ.id && answers[currentQ.id]);
 
     return (
-        <div className="min-h-screen bg-gray-50 dark:bg-[#0B0E14] flex flex-col">
-            <div className="bg-white dark:bg-[#1E2028] px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
+        <div className="min-h-screen pt-16 bg-gray-50 dark:bg-[#0B0E14] flex flex-col">
+            <div className="bg-white dark:bg-[#1E2028] px-4 sm:px-6 py-4 border-b border-gray-200 dark:border-white/10 flex items-center justify-between">
                 <Link
                     href="/academy"
                     className="text-gray-600 hover:text-amber-600 dark:text-gray-300 dark:hover:text-gold transition-colors"
@@ -259,7 +259,7 @@ export default function QuizRunnerPage() {
                 >
                     <ArrowLeft size={20} />
                 </Link>
-                <div className="flex-1 mx-8 max-w-sm">
+                <div className="flex-1 mx-4 sm:mx-8 max-w-sm">
                     <div className="h-2 bg-gray-100 dark:bg-[#151925] rounded-full overflow-hidden">
                         <div
                             className="h-full bg-gold transition-all duration-300"

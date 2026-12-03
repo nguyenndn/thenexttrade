@@ -89,7 +89,7 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
     return (
         <div className="space-y-6">
             {/* Privacy & Settings Card */}
-            <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard dark:border-white/[0.08] shadow-sm p-6 space-y-6">
+            <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard dark:border-white/[0.08] shadow-sm p-4 sm:p-6 space-y-5 sm:space-y-6">
                 <div>
                     <h3 className="text-sm font-bold text-gray-900 dark:text-white uppercase tracking-wider">
                         My Accounts & Privacy Settings
@@ -101,7 +101,7 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                 </div>
 
                 {/* Global Visibility */}
-                <div className="flex items-center justify-between p-4 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashboard">
+                <div className="flex items-center justify-between gap-2 p-3 sm:p-4 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashboard">
                     <div className="space-y-0.5 max-w-[70%]">
                         <span className="text-sm font-bold text-gray-800 dark:text-gray-200 flex items-center gap-2">
                             Leaderboard Profile
@@ -152,15 +152,15 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                         accounts.map((account) => (
                             <div
                                 key={account.id}
-                                className="p-4 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashboard space-y-4 transition-all duration-300 hover:border-gray-300 dark:hover:border-white/15"
+                                className="p-3 sm:p-4 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashboard space-y-3 sm:space-y-4 transition-all duration-300 hover:border-gray-300 dark:hover:border-white/15"
                             >
                                 {/* Account Details */}
-                                <div className="flex items-start justify-between">
-                                    <div className="space-y-0.5">
-                                        <span className="text-sm font-bold text-gray-800 dark:text-gray-100 flex items-center gap-2">
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="space-y-0.5 min-w-0">
+                                        <span className="text-sm font-bold text-gray-800 dark:text-gray-100 block truncate">
                                             {account.name}
                                         </span>
-                                        <span className="text-xs font-mono tabular-nums text-gray-500">
+                                        <span className="text-xs font-mono tabular-nums text-gray-500 block truncate">
                                             {account.broker || "Unknown Broker"}{" "}
                                             {account.accountNumber
                                                 ? `(${account.accountNumber})`
@@ -182,7 +182,7 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                                             togglingAccount === account.id
                                         }
                                         className={cn(
-                                            "h-7 w-7 rounded-lg transition-all duration-200 flex items-center justify-center border",
+                                            "h-7 w-7 shrink-0 rounded-lg transition-all duration-200 flex items-center justify-center border",
                                             account.useForLeaderboard
                                                 ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20"
                                                 : "bg-gray-100 dark:bg-white/5 text-gray-400 dark:text-gray-500 border-dashboard hover:text-gray-600 dark:hover:text-gray-300"
@@ -228,14 +228,14 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                                         <span>Performance</span>
                                     </div>
 
-                                    <div className="grid grid-cols-3 gap-2 text-center">
-                                        <div className="p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
+                                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 text-center">
+                                        <div className="min-w-0 px-1.5 py-2 sm:p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
                                             <span className="block text-[10px] text-gray-500 font-medium">
                                                 Daily
                                             </span>
                                             <span
                                                 className={cn(
-                                                    "text-xs font-bold font-mono tabular-nums block mt-0.5",
+                                                    "text-[11px] sm:text-xs font-bold font-mono tabular-nums truncate block mt-0.5",
                                                     account.pnl.daily > 0
                                                         ? "text-[#00C888]"
                                                         : account.pnl.daily < 0
@@ -248,13 +248,13 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                                                 )}
                                             </span>
                                         </div>
-                                        <div className="p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
+                                        <div className="min-w-0 px-1.5 py-2 sm:p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
                                             <span className="block text-[10px] text-gray-500 font-medium">
                                                 Weekly
                                             </span>
                                             <span
                                                 className={cn(
-                                                    "text-xs font-bold font-mono tabular-nums block mt-0.5",
+                                                    "text-[11px] sm:text-xs font-bold font-mono tabular-nums truncate block mt-0.5",
                                                     account.pnl.weekly > 0
                                                         ? "text-[#00C888]"
                                                         : account.pnl.weekly < 0
@@ -267,13 +267,13 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                                                 )}
                                             </span>
                                         </div>
-                                        <div className="p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
+                                        <div className="min-w-0 px-1.5 py-2 sm:p-2 bg-white dark:bg-[#1E2028] border border-dashboard/50 rounded-lg">
                                             <span className="block text-[10px] text-gray-500 font-medium">
                                                 Monthly
                                             </span>
                                             <span
                                                 className={cn(
-                                                    "text-xs font-bold font-mono tabular-nums block mt-0.5",
+                                                    "text-[11px] sm:text-xs font-bold font-mono tabular-nums truncate block mt-0.5",
                                                     account.pnl.monthly > 0
                                                         ? "text-[#00C888]"
                                                         : account.pnl.monthly <
