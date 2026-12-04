@@ -119,7 +119,7 @@ export interface AccountProStatus {
     tradingAccountId: string;
     accountName: string;
     broker: string | null;
-    status: ProStatus;
+    status: ProStatus | "TRIAL";
     isPro: boolean;
     source: ProSource | null;
     expiresAt: Date | null;
@@ -895,6 +895,18 @@ export async function getUserProAccess(
         if (now < trialEndsAt) {
             const diffMs = trialEndsAt.getTime() - now.getTime();
             const daysRemaining = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+            const trialAccounts: AccountProStatus[] = accounts.map((a) =>
+                a.tradingAccountId && a.status === "NONE"
+                    ? {
+                          ...a,
+                          status: "TRIAL",
+                          isPro: true,
+                          source: "PROMO",
+                          expiresAt: trialEndsAt,
+                          policyState: "ACTIVE",
+                      }
+                    : a
+            );
 
             return {
                 isPro: true,
@@ -923,8 +935,8 @@ export async function getUserProAccess(
                     inGrace: false,
                     expired: false,
                 },
-                activeAccountCount: accounts.length,
-                accounts,
+                activeAccountCount: trialAccounts.filter((a) => a.isPro).length,
+                accounts: trialAccounts,
             };
         }
     }

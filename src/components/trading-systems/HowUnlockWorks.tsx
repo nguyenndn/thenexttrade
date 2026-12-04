@@ -34,13 +34,14 @@ const UNLOCK_STEPS: UnlockStep[] = [
         step: "03",
         icon: Unlock,
         title: "Unlock automatically",
-        desc: "Once the partner account is verified, your EA license keys and download links activate in the dashboard. No software fee, no renewal.",
+        desc: "Once verified ($200+ balance), EA license keys and downloads activate at $0 subscription. Keep VIP active with $200+ equity and 2.0+ lots per 30 days (auto-restores anytime after a break).",
     },
 ];
 
 const TRUST_NOTES = [
     "Your capital stays 100% in your own broker account",
     "We never hold funds or have withdrawal access",
+    "Aligned incentives: we earn broker rebates only while you protect capital and survive long-term",
 ];
 
 export function HowUnlockWorks() {

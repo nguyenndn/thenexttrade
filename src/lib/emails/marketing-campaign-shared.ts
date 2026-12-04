@@ -83,7 +83,7 @@ export const CAMPAIGN_PRESETS: readonly CampaignPreset[] = [
             "Auto-log every entry, stop-loss, and exit straight from MetaTrader 5.",
         heading: "Stop logging trades by hand after a red day",
         bodyContent:
-            "Hi {{name}},\n\nYour **TheNextTrade** workspace is active, but no MT5 account is connected yet. Spreadsheets always break right after an emotional loss — automated telemetry keeps your risk math honest.\n\nConnect any Demo, Live, or Prop Firm MT5 account using **Trade Manager EA** (Sync Key) or **Cloud Sync** (read-only investor password) to start tracking your Behavioral Leak Radar automatically.",
+            "Hi {{name}},\n\nYour **TheNextTrade** workspace is active, but no MT5 account is connected yet. Spreadsheets always break right after an emotional loss — automated telemetry keeps your risk math honest.\n\nConnect any Demo or Live MT5 account using **Trade Manager EA** (Sync Key) or **Cloud Sync** (read-only investor password) to start tracking your Behavioral Leak Radar automatically.",
         highlightTitle: "What unlocks immediately after your first sync:",
         highlightItemsRaw:
             "Live MT5 trade telemetry with zero master password sharing\nBehavioral Leak Radar flagging revenge sizing and moved stop-losses\nSession win-rate breakdown across Asian, London, and New York hours",
@@ -92,7 +92,7 @@ export const CAMPAIGN_PRESETS: readonly CampaignPreset[] = [
         secondaryCtaLabel: "Setup Guide",
         secondaryCtaUrl: "/get-started",
         footerNote:
-            "Works with Demo, Live, and Prop Firm accounts across regulated MT5 brokers.",
+            "Works with Demo and Live accounts across regulated MT5 brokers.",
     },
     {
         id: "keep_vip_zero_fee",
@@ -104,7 +104,7 @@ export const CAMPAIGN_PRESETS: readonly CampaignPreset[] = [
             "Your trading capital stays 100% in your own broker account.",
         heading: "Why pay $49/month for a trading journal?",
         bodyContent:
-            "Hi {{name}},\n\nAt **TheNextTrade**, you never pay monthly subscription, course, or signal fees. Our AI Weekly Coach, Behavioral Leak Radar, and MT5 Expert Advisors stay permanently open when you trade on an eligible partner broker account.\n\nYour deposit (**$200+**) stays 100% in your own name at Tier-1 regulated brokers, and you can withdraw principal or profits anytime.",
+            "Hi {{name}},\n\nAt **TheNextTrade**, you never pay monthly subscription, course, or signal fees. Our AI Weekly Coach, Behavioral Leak Radar, and MT5 Expert Advisors stay active at $0 subscription while you maintain $200+ and 2.0+ lots/30d on an eligible partner broker account.\n\nYour deposit (**$200+**) stays 100% in your own name at Tier-1 regulated brokers, and you can withdraw principal or profits anytime.",
         highlightTitle: "Included with Verified Partner VIP:",
         highlightItemsRaw:
             "Unlimited MT5 account sync & AI Behavioral Leak Radar\n10-Trade Discipline Sprint coaching after every 10 closed trades\nLifetime licenses for GoldScalperNinja & Trade Manager EAs",

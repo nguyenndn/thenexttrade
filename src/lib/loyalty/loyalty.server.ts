@@ -117,10 +117,10 @@ export const DEFAULT_LOYALTY_TIERS: LoyaltyTierItem[] = [
     name: "Market Maker",
     requiredLots: 2500,
     rewardType: "CASH",
-    rewardTitle: "$4,000 USDT Cash Reward + Prop Capital Fast-track",
+    rewardTitle: "$4,000 USDT Cash Reward + Dedicated VPS Cluster",
     cashAmount: 4000,
     perkDescription:
-      "Priority evaluation support with partner prop desks + $4,000 USDT direct payout.",
+      "Dedicated multi-terminal low-latency VPS cluster + $4,000 USDT direct payout.",
     icon: "Trophy",
     badgeColor: "#EAB308",
     order: 8,

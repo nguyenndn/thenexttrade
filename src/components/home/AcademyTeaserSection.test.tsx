@@ -36,7 +36,7 @@ describe("AcademyTeaserSection (Retention Hook #2)", () => {
         // Level 3: Funded
         expect(html).toContain("Level 3");
         expect(html).toContain("Funded");
-        expect(html).toContain("Prop firm playbook, scaling rules, and the operational habits");
+        expect(html).toContain("Capital scaling rules, drawdown defenses, and the operational habits");
         expect(html).toMatch(/15<!-- --> lessons|15 lessons/);
     });
 

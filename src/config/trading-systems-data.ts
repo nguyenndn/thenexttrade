@@ -676,7 +676,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
                 name: "Max Single Lot & Max Basket Lot",
                 defaultValue: "0.50 / 2.00",
                 description:
-                    "Mandatory prop-firm volume caps limiting any single recovery order (0.50) and total cumulative open basket volume (2.00).",
+                    "Hard account volume caps limiting any single recovery order (0.50) and total cumulative open basket volume (2.00).",
             },
             // Part III: F7 Inputs
             {
@@ -851,7 +851,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
         riskControls: [
             {
                 title: "Rule 1: Lock Max Single & Basket Lot Caps",
-                desc: "Never leave Max Single Lot (0.50) or Max Basket Lot (2.00) uncapped (0) on Tab 4. Hard volume ceilings keep deep recovery chains inside prop-firm margin limits.",
+                desc: "Never leave Max Single Lot (0.50) or Max Basket Lot (2.00) uncapped (0) on Tab 4. Hard volume ceilings keep deep recovery chains inside strict account margin limits.",
             },
             {
                 title: "Rule 2: Always Arm Target SL or Smart Shield",

@@ -1036,6 +1036,108 @@ describe("User-level Pro Access aggregation", () => {
         expect(accResult.isPro).toBe(false);
         expect(accResult.status).toBe("REVOKED");
     });
+
+    it("propagates 7-day TRIAL status and isPro=true to all linked trading accounts in getUserProAccess().accounts", async () => {
+        const twoDaysAgo = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+
+        (prisma.tradingAccount.findMany as any).mockResolvedValue([
+            {
+                id: "acc-trial-real",
+                name: "ICMarkets Live",
+                broker: "ICMarkets",
+                accountNumber: "550011",
+                balance: 500,
+                currency: "USD",
+                server: "ICMarkets-Live01",
+                accountType: "REAL",
+                status: "CONNECTED",
+                fundingVerifiedAt: null,
+                fundingAmount: null,
+                fundingLastVerifiedAt: null,
+                fundingGraceUntil: null,
+            },
+            {
+                id: "acc-trial-demo",
+                name: "Exness Demo",
+                broker: "Exness",
+                accountNumber: "550022",
+                balance: 10000,
+                currency: "USD",
+                server: "Exness-Trial",
+                accountType: "DEMO",
+                status: "CONNECTED",
+                fundingVerifiedAt: null,
+                fundingAmount: null,
+                fundingLastVerifiedAt: null,
+                fundingGraceUntil: null,
+            },
+        ]);
+        (prisma.user.findUnique as any).mockResolvedValue({
+            createdAt: twoDaysAgo,
+        });
+        (prisma.proEntitlement.findMany as any).mockResolvedValue([]);
+        (prisma.journalEntry.aggregate as any).mockResolvedValue({
+            _sum: { lotSize: 0 },
+        });
+        (prisma.journalEntry.findFirst as any).mockResolvedValue(null);
+
+        const result = await getUserProAccess("user-active-trial");
+
+        expect(result.isPro).toBe(true);
+        expect(result.status).toBe("TRIAL");
+        expect(result.source).toBe("PROMO");
+        expect(result.trialInfo?.isTrial).toBe(true);
+        expect(result.trialInfo?.daysRemaining).toBe(5);
+        expect(result.activeAccountCount).toBe(2);
+        expect(result.accounts).toHaveLength(2);
+        for (const account of result.accounts) {
+            expect(account.status).toBe("TRIAL");
+            expect(account.isPro).toBe(true);
+            expect(account.source).toBe("PROMO");
+            expect(account.policyState).toBe("ACTIVE");
+            expect(account.expiresAt).toEqual(result.trialInfo?.trialEndsAt);
+        }
+    });
+
+    it("reverts linked trading accounts to status=NONE and isPro=false after 7-day trial expires without entitlement", async () => {
+        const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+
+        (prisma.tradingAccount.findMany as any).mockResolvedValue([
+            {
+                id: "acc-expired-trial",
+                name: "ICMarkets Live",
+                broker: "ICMarkets",
+                accountNumber: "660011",
+                balance: 500,
+                currency: "USD",
+                server: "ICMarkets-Live01",
+                accountType: "REAL",
+                status: "CONNECTED",
+                fundingVerifiedAt: null,
+                fundingAmount: null,
+                fundingLastVerifiedAt: null,
+                fundingGraceUntil: null,
+            },
+        ]);
+        (prisma.user.findUnique as any).mockResolvedValue({
+            createdAt: eightDaysAgo,
+        });
+        (prisma.proEntitlement.findMany as any).mockResolvedValue([]);
+        (prisma.journalEntry.aggregate as any).mockResolvedValue({
+            _sum: { lotSize: 0 },
+        });
+        (prisma.journalEntry.findFirst as any).mockResolvedValue(null);
+
+        const result = await getUserProAccess("user-expired-trial");
+
+        expect(result.isPro).toBe(false);
+        expect(result.status).toBe("NONE");
+        expect(result.trialInfo).toBeNull();
+        expect(result.activeAccountCount).toBe(0);
+        expect(result.accounts).toHaveLength(1);
+        expect(result.accounts[0].status).toBe("NONE");
+        expect(result.accounts[0].isPro).toBe(false);
+    });
 });
 
 describe("Cent Account Detection & Lot Size Normalization (100 Cent Lots = 1 Standard Lot)", () => {

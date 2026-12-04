@@ -204,11 +204,11 @@ export const ALL_TOOLS: ToolData[] = [
         shortTitle: "Drawdown",
         seoTitle: "Forex Drawdown & Recovery Calculator",
         seoDescription:
-            "Calculate exact account drawdown percentage and the gain required to recover lost trading capital across consecutive losses or prop firm limits.",
+            "Calculate exact account drawdown percentage and the gain required to recover lost trading capital across consecutive losses or strict daily drawdown limits.",
         keywords: [
             "forex drawdown calculator",
             "drawdown recovery calculator",
-            "prop firm drawdown calculator",
+            "max drawdown recovery calculator",
             "trading loss recovery",
         ],
         description:

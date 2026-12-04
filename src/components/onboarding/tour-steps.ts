@@ -29,9 +29,9 @@ export const DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
     {
         id: "group-operations",
         selector: '[data-tour="sidebar-group-operations"]',
-        title: "Dashboard and Accounts & Props",
+        title: "Dashboard and Trading Accounts",
         description:
-            "Dashboard is your daily command center — live equity, recent executions, and what to fix next. Accounts & Props connects your MT5 accounts via Cloud Sync or EA.",
+            "Dashboard is your daily command center — live equity, recent executions, and what to fix next. Trading Accounts connects your MT5 accounts via Cloud Sync or EA.",
         placement: "right",
         padding: 4,
     },

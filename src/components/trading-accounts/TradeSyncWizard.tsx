@@ -30,6 +30,7 @@ import {
     HelpCircle,
     ExternalLink,
     Plus,
+    ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -366,11 +367,17 @@ export function TradeSyncWizard({
 
                             {/* API Key Panel */}
                             <div className="rounded-lg border border-dashboard bg-gray-50/50 dark:bg-white/[0.02] p-4">
-                                <div className="flex items-center gap-2 mb-3">
-                                    <Key size={16} className="text-amber-500" />
-                                    <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
-                                        Sync API Key
-                                    </h3>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                    <div className="flex items-center gap-2">
+                                        <Key size={16} className="text-amber-500" />
+                                        <h3 className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                                            Sync API Key
+                                        </h3>
+                                    </div>
+                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                                        <ShieldCheck size={11} className="shrink-0" />
+                                        Zero Password
+                                    </span>
                                 </div>
 
                                 {isLoadingKey ? (
@@ -446,9 +453,9 @@ export function TradeSyncWizard({
                                         )}
 
                                         <p className="text-[10px] text-gray-400 dark:text-gray-500">
-                                            This secret key connects your local
-                                            MT5 sync app with your cloud
-                                            dashboard. Keep it secret.
+                                            Connects your MT5 terminal via Sync
+                                            Key with zero trading password
+                                            required. Keep this key secret.
                                         </p>
                                     </div>
                                 )}

@@ -57,7 +57,11 @@ const FAQ_GROUPS = [
             },
             {
                 question: "Is the platform free to use?",
-                answer: "Yes! Our live trading tools (Market Hours, Economic Calendar, 17 calculators), manual journal, and core analytics are 100% free. Premium features like our GoldScalperNinja MT5 EAs, Trade Manager, and VIP analytics are unlocked for $0 subscription cost via our verified broker partner paths.",
+                answer: "Yes! Our 18 live tools (Market Hours, Economic Calendar, calculators), manual journal, and core analytics are 100% free with a 7-day VIP trial (no card required). Ongoing VIP features (AI Coach, Automated MT5 Sync, and MT5 EAs) cost $0 subscription when you maintain $200+ in a verified partner MT5 account (Standard or Raw/ECN at Exness, Vantage, VT Markets, or Ultima Markets) and trade 2.0+ lots per rolling 30 days after a 30-day grace window. If you take a break and VIP pauses, your data remains safe and access auto-restores when you resume.",
+            },
+            {
+                question: "Why does an IB-funded platform push strict stop-losses instead of overtrading?",
+                answer: "Because blown accounts hurt both of us. A reckless trader who ignores risk blows $200 in one week and quits forever, whereas a disciplined trader protecting capital stays active for years — creating sustainable standard-spread IB compensation with zero extra markup to you.",
             },
             {
                 question: "Is my trading data secure and private?",
@@ -110,16 +114,16 @@ const FAQ_GROUPS = [
         hoverBorder: "hover:border-gold/35",
         items: [
             {
-                question: "How do I sync MT5 trades automatically? Is my MT5 password required?",
-                answer: "No MT5 password is ever required on our website. Automated MT5 trade synchronization runs via the GSN Trade Manager Expert Advisor on your MT5 chart or VPS using a unique Sync Key, streaming Demo and Live executions to your journal in real time.",
+                question: "How do I sync MT5 trades automatically? Is my MT5 master password required?",
+                answer: "No MT5 master password is required. Use Live EA Sync via GSN Trade Manager EA on your own PC/VPS with a Sync Key (outbound telemetry only, zero password required), or use 1-Click Cloud Sync from mobile/web with your read-only Investor Password.",
             },
             {
                 question: "Can I connect multiple MT5 accounts?",
-                answer: "Yes! You can connect and manage multiple MT5 trading accounts under a single TheNextTrade workspace, allowing you to track prop firm accounts, personal accounts, and different strategies separately or aggregated.",
+                answer: "Yes! You can connect and manage multiple Demo, Cent, and Live MT5 trading accounts under a single TheNextTrade workspace, allowing you to track different brokers and strategies separately or aggregated.",
             },
             {
                 question: "How do I get GoldScalperNinja EA, GSN Trade Manager, and GSN Shadow Matrix for free?",
-                answer: "All MT5 trading systems are available with zero upfront cost through our verified broker partner path. Once your account is active and verified, license keys and downloads become accessible directly inside your dashboard.",
+                answer: "All MT5 trading systems cost $0 upfront through our verified partner broker path ($200+ personal balance on Standard or Raw/ECN + 2.0+ verified lots per rolling 30 days active policy). Once your account qualifies, license keys and downloads activate directly inside your dashboard.",
             },
             {
                 question: "Do I need a VPS for MT5 automation?",

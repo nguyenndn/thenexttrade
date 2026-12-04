@@ -95,7 +95,7 @@ export function BrokerComparisonCards() {
                                 <CheckCircle2 size={13} strokeWidth={2.5} />
                             </div>
                             <span>
-                                <strong>Your $200 stays 100% yours</strong> — sits in your personal regulated broker account when you unlock permanent VIP
+                                <strong>Your $200+ stays 100% yours</strong> — held in your personal regulated partner MT5 account while VIP stays active (2.0 lots/30d; pauses if idle, auto-restores anytime)
                             </span>
                         </div>
                         <div className="flex items-start gap-2.5 text-gray-900 dark:text-white font-medium text-xs sm:text-sm">

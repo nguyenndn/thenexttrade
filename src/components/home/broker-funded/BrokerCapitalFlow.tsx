@@ -67,7 +67,7 @@ export function BrokerCapitalFlow() {
                     <strong>
                         TheNextTrade receives <span className="tabular-nums">$0</span>.
                     </strong>{" "}
-                    Your full VIP membership unlocks automatically — there is nothing to pay us, ever.
+                    Partner brokers pay us from standard spread rebates only while your account survives and trades ($200+ balance &amp; 2.0 lots/30d keeps VIP active — blown accounts help no one).
                 </span>
             </div>
         </div>

@@ -15,7 +15,7 @@ export const WORKFLOW_STEPS: readonly WorkflowStepItem[] = [
         number: "01",
         title: "1. Dual MT5 Sync (EA & Cloud)",
         icon: PlugZap,
-        description: "Stream via Trade Manager EA on PC/VPS (Sync Key) or 1-Click Cloud Sync from mobile (read-only Investor Password). Zero manual CSV uploads.",
+        description: "Stream via Trade Manager EA on PC/VPS (Sync Key, zero password) or 1-Click Cloud Sync from mobile (read-only Investor Password). Zero manual CSV uploads.",
         tag: "EA + Cloud Sync",
     },
     {

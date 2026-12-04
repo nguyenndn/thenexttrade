@@ -10,14 +10,14 @@ const REVIEWS: ReviewItem[] = [
     {
         name: "Marcus T.",
         role: "Gold Scalper · Beta Cohort",
-        text: "I used to blow accounts following Telegram VIP signals. TheNextTrade forced me to look at my actual MT5 data on XAU/USD. Cut my revenge lot size, focused on NY open, and finally passed my 100k funded evaluation.",
+        text: "I used to blow accounts following Telegram VIP signals. TheNextTrade forced me to look at my actual MT5 data on XAU/USD. Cut my revenge lot size, focused on NY open, and finally kept my live XAU/USD account consistently green.",
         rating: 5,
         initials: "MT",
         color: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/20",
     },
     {
         name: "Sophia L.",
-        role: "Prop Firm Trader · Beta Tester",
+        role: "Swing Trader · Beta Tester",
         text: "The Weekly Coach caught my biggest leak: taking 5 random trades in the Asian session when there's zero volume. Cutting that single bad habit flipped my monthly P&L into steady green.",
         rating: 5,
         initials: "SL",
@@ -93,7 +93,7 @@ export function ReviewsSection() {
                     align="center"
                     title="Feedback from Our Private Beta"
                     highlight="Private Beta"
-                    description="Early impressions from prop firm traders and scalpers in our Telegram community testing MT5 sync before public release."
+                    description="Early impressions from XAU/USD scalpers and swing traders in our Telegram community testing MT5 sync before public release."
                     className="mb-10 sm:mb-12"
                 />
 

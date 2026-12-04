@@ -89,7 +89,7 @@ export const RISK_RULES_POSTS: readonly TabPost[] = [
         title: "Enforce Basket Lot Ceilings:",
         body: "Whenever running semi-auto DCA, lock hard Max Single Lot and Max Basket Lot caps before starting a cycle. Uncapped multipliers past tier 7 destroy margin on trend days.",
         footerLeft: "Hard Volume Caps",
-        footerRight: "Prop-Safe Margin",
+        footerRight: "Protected Margin",
     },
     {
         title: "Daily Profit Lockout:",
@@ -164,8 +164,8 @@ export const RISK_RULES_POSTS: readonly TabPost[] = [
         footerRight: "Verify Before Live",
     },
     {
-        title: "Respect Prop Trailing Drawdown:",
-        body: "On evaluation accounts, trailing drawdown locks upward with unrealized high-water equity. Bank partial profits cleanly instead of letting a +4% open runner round-trip to zero.",
+        title: "Guard Equity High-Water Mark:",
+        body: "Protect floating gains once price reaches 2R or major liquidity. Bank partial profits cleanly instead of letting a +4% open runner round-trip all the way back to zero.",
         footerLeft: "Guard High-Water Mark",
         footerRight: "Trim Into Strength",
     },

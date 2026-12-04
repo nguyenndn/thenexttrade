@@ -96,7 +96,7 @@ export const dashboardMenuItems = [
         requiresTradeData: false,
     },
     {
-        name: "Accounts & Props",
+        name: "Trading Accounts",
         href: "/dashboard/accounts",
         icon: Wallet,
         requiresTradeData: false,
@@ -236,7 +236,7 @@ export const dashboardMenuGroups = [
         items: [
             { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
             {
-                name: "Accounts & Props",
+                name: "Trading Accounts",
                 href: "/dashboard/accounts",
                 icon: Wallet,
             },

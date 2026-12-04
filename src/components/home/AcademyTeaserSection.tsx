@@ -42,7 +42,7 @@ const LEVELS: LevelCard[] = [
         level: "Level 3",
         title: "Funded",
         description:
-            "Prop firm playbook, scaling rules, and the operational habits of a consistently funded trader.",
+            "Capital scaling rules, drawdown defenses, and the operational habits of a consistent live trader.",
         lessonCount: 15,
         icon: Award,
         accent: "text-slate-700 dark:text-slate-300",

@@ -52,7 +52,7 @@ export function StartByGoalSection(_props: StartByGoalSectionProps) {
         {
             stepBadge: "STEP 04 · $0 VIP SPONSORSHIP",
             title: "Capital Sponsorship",
-            description: "Start free at $0. When ready for live trading, fund your own regulated broker account with $200 to unlock all VIP EAs & AI Coach permanently.",
+            description: "Start free at $0. When ready for live trading, fund your own partner MT5 account with $200+ to keep all VIP EAs & AI Coach active at $0 subscription (2.0 lots/30d active policy).",
             icon: <Building size={20} />,
             href: "/brokers",
             color: "text-slate-700 dark:text-slate-300",

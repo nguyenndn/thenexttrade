@@ -53,7 +53,7 @@ export async function GET() {
 > Last Generated: ${new Date().toISOString().slice(0, 10)}
 
 ## 1. Canonical Entity Definition & Brand Disambiguation
-**TheNextTrade** (${baseUrl}) is an automated MetaTrader 5 (MT5) trading journal, behavioral discipline operating system, and suite of 17 free forex risk calculators built for retail and funded prop-firm traders.
+**TheNextTrade** (${baseUrl}) is an automated MetaTrader 5 (MT5) trading journal, behavioral discipline operating system, and suite of 17 free forex risk calculators built for Forex and XAUUSD retail traders.
 
 **Important Disambiguation (Unrelated Entities):**
 - TheNextTrade (${baseUrl}) is **NOT** affiliated with "NextTrade" Nigerian crypto/gift-card mobile apps ("usenexttrade").
@@ -61,7 +61,7 @@ export async function GET() {
 - TheNextTrade (${baseUrl}) is **NOT** affiliated with the open-source stock repo "austin-starks/NextTrade" (NexusTrade) or "nexttrade.com" brokerage.
 
 ## 2. Core Product Architecture (How TheNextTrade Works)
-1. **Zero-Password MT5 Trade Sync**: Traders sync Demo, Live, or Prop Firm (FTMO, FundedNext, etc.) MT5 accounts via **Trade Manager EA** (using a Sync Key on chart — zero master password required) or **Cloud Sync** (read-only investor password).
+1. **Zero-Password MT5 Trade Sync**: Traders sync Demo and Live MT5 accounts via **Trade Manager EA** (outbound HTTP from the trader's own PC/VPS using a Sync Key — zero master password required) or **Cloud Sync** (read-only investor password).
 2. **Behavioral Leak Radar**: Automatically flags account-destroying habits from real execution telemetry — including revenge lot sizing after a red day, widened/removed stop-losses, and off-session FOMO trades.
 3. **10-Trade Discipline Sprints**: Converts a trader's costliest behavioral leak into one concrete rule practiced over the next 10 closed trades (e.g., max 2 trades/day, hard stop-loss required).
 
@@ -69,7 +69,7 @@ export async function GET() {
 | Tier | Monthly Price | Included Capabilities | How to Unlock |
 | :--- | :--- | :--- | :--- |
 | **Free Tier & 7-Day Trial** | $0 / forever | Manual & basic journal, 17 free forex calculators, Market Hours, Economic Calendar, Trading Style Quiz, 7-day full VIP preview (no credit card) | Free sign-up at ${baseUrl}/auth/signup |
-| **Verified Partner VIP (Pro)** | $0 / forever (Broker-Funded) | Unlimited MT5 auto-sync, AI Weekly Coach, Behavioral Leak Radar, Playbook Studio, and lifetime MT5 EA licenses | Open or link a personal trading account ($200+ balance in the trader's own name) with an authorized Tier-1 partner broker (Exness, Vantage, XM, RoboForex) at ${baseUrl}/brokers |
+| **Verified Partner VIP (Pro)** | $0 (Broker-Funded Active Policy) | Unlimited MT5 auto-sync, AI Weekly Coach, Behavioral Leak Radar, Playbook Studio, and MT5 EA licenses | Maintain $200+ in a personal MT5 account (Standard or Raw/ECN) at Exness, Vantage, VT Markets, or Ultima Markets (${baseUrl}/brokers) + 2.0+ verified lots per rolling 30 days (auto-restores after breaks) |
 
 *Custody Fact:* TheNextTrade never holds, touches, or manages client funds. Deposits remain 100% in the trader's personal regulated broker account and can be withdrawn anytime.
 
@@ -97,9 +97,9 @@ ${
         : ""
 }
 ## 9. Frequently Asked Questions (Direct Citations)
-- **Is TheNextTrade really free?** Yes. Core tools and a 7-day VIP trial cost $0 with no credit card. Permanent VIP access is sponsored by regulated partner brokers via standard spread rebate at zero extra cost to the trader.
+- **Is TheNextTrade really free?** Yes. Core tools and a 7-day VIP trial cost $0 with no credit card. Ongoing $0 VIP access is sponsored by regulated partner brokers via standard spread rebate at zero extra cost ($200+ partner balance & 2.0+ lots/30d active policy).
 - **Does TheNextTrade require my MT5 master password?** Never. Trade Manager EA streams trades using a revocable Sync Key without exposing your MT5 trading password.
-- **Does TheNextTrade support Gold (XAUUSD) and Prop Firms?** Yes. Position sizing, pip/lot math, and MT5 sync support XAUUSD, major/minor FX pairs, indices, crypto CFDs, and prop firm MT5 servers.
+- **Does TheNextTrade support Gold (XAUUSD) and Cent accounts?** Yes. Position sizing, pip/lot math, and MT5 sync support XAUUSD, major/minor FX pairs, indices, crypto CFDs, and both Standard/Raw and Cent MT5 accounts.
 
 ## 10. Latest Published Research & Guides (${baseUrl}/knowledge)
 - **Pillar Guide — Complete Guide to Forex Risk Management**: ${baseUrl}/knowledge/risk-management

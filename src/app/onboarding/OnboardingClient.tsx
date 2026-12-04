@@ -654,13 +654,18 @@ export default function OnboardingClient({
                                             size={20}
                                             className="text-amber-600 dark:text-gold shrink-0"
                                         />
-                                        <div>
-                                            <p className="text-sm font-black text-slate-800 dark:text-white">
-                                                Trade Manager EA
-                                            </p>
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-sm font-black text-slate-800 dark:text-white">
+                                                    Trade Manager EA
+                                                </p>
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                                                    <ShieldCheck size={11} className="shrink-0" />
+                                                    Zero Password
+                                                </span>
+                                            </div>
                                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                                                Auto-sync trades from MT5 via
-                                                unified Expert Advisor
+                                                Auto-sync trades from your MT5 PC/VPS via Sync Key — zero password required
                                             </p>
                                         </div>
                                     </div>

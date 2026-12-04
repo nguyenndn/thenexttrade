@@ -25,7 +25,7 @@ export async function GET() {
 ## Entity Identity & Disambiguation
 TheNextTrade (${baseUrl}) is a web-based MetaTrader 5 (MT5) trading journal, behavioral leak radar, and suite of 17 free forex risk calculators.
 - NOT affiliated with "NextTrade" Nigerian crypto/gift-card apps ("usenexttrade"), "The Next Trade" Kerala stock institute (thenexttradeofficial.com), "nexttrade.com" brokerage, or "austin-starks/NextTrade" (NexusTrade).
-- Pricing: $0 free tier + 7-day full VIP trial (no credit card). Permanent VIP & MT5 EAs are $0 subscription via authorized partner broker sponsorship ($200+ balance held 100% in the trader's own broker account).
+- Pricing: $0 free tier + 7-day full VIP trial (no credit card). Ongoing VIP & MT5 EAs cost $0 subscription via authorized partner broker sponsorship ($200+ balance in the trader's own Exness, Vantage, VT Markets, or Ultima Markets MT5 account + 2.0+ verified lots per rolling 30 days; pauses cleanly if idle and auto-restores anytime).
 
 ## About
 TheNextTrade offers zero-password MT5 trade sync via EA, behavioral leak analytics, 10-trade discipline sprints, and 17 free forex risk calculators. Built for retail and funded traders who want to protect their capital and enforce trading rules.

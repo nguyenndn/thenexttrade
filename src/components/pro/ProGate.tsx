@@ -78,13 +78,13 @@ function ProTeaser({
         ? "Your VIP access is paused"
         : "Your trial ended";
     const description = isPaused
-        ? "Restore access by meeting the current VIP activity policy."
+        ? "Your journal history stays 100% safe. VIP pauses automatically during idle breaks or low balances and restores as soon as your account meets the active policy below."
         : `Your 7-day trial has ended. Continue using ${label} by activating VIP access.`;
 
     return (
         <div className="relative overflow-hidden rounded-lg border border-dashboard bg-white dark:bg-[#1E2028]">
             {/* Blurred background decoration */}
-            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-purple-500/5" />
+            <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-amber-600/5" />
             <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-amber-500/10 blur-3xl" />
 
             <div className="relative flex flex-col items-center px-4 py-8 sm:px-6 sm:py-10 text-center">
@@ -101,17 +101,15 @@ function ProTeaser({
                 <ul className="mt-4 space-y-2 text-left text-sm text-gray-600 dark:text-gray-300">
                     <li className="flex items-start gap-2">
                         <Crown className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        Connect and fund a REAL partner MT5 account with at least
-                        $200.
+                        Maintain at least $200 in a REAL partner MT5 account (Exness, Vantage, VT Markets, or Ultima Markets — Standard or Raw/ECN).
                     </li>
                     <li className="flex items-start gap-2">
                         <Crown className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        Trade at least 2.0 lots during a rolling 30-day period.
+                        Trade at least 2.0 verified lots per rolling 30 days (after your 30-day onboarding grace window).
                     </li>
                     <li className="flex items-start gap-2">
                         <Crown className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
-                        Sync your account via Cloud Sync or Trade Manager to verify your
-                        activity.
+                        Sync via Trade Manager EA (Sync Key, zero password) or 1-Click Cloud Sync — access auto-restores on your next qualifying sync.
                     </li>
                 </ul>
 
@@ -128,8 +126,7 @@ function ProTeaser({
                 </Link>
 
                 <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-                    Demo, contest, and evaluation accounts never count toward
-                    funding or VIP volume.
+                    Demo and contest accounts never count toward funding or VIP volume.
                 </p>
             </div>
         </div>

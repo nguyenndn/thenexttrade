@@ -196,17 +196,23 @@ export function PublicGetStarted() {
                         </div>
 
                         <div className="rounded-xl border border-gold/30 bg-white dark:bg-[#1E2028] p-6 text-gray-900 dark:text-white shadow-sm">
-                            <div className="text-xs font-black uppercase tracking-[0.18em] text-amber-600 dark:text-gold">
-                                Recommended path
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="text-xs font-black uppercase tracking-[0.18em] text-amber-600 dark:text-gold">
+                                    Recommended path
+                                </div>
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+                                    <ShieldCheck size={12} className="shrink-0" />
+                                    Zero Master Password
+                                </span>
                             </div>
                             <h2 className="mt-3 text-3xl font-black text-gray-900 dark:text-white">
                                 Trade Manager EA.
                             </h2>
                             <p className="mt-3 text-sm tabular-nums leading-7 text-gray-600 dark:text-gray-300">
-                                The easiest, safest way to link MetaTrader 5. It
-                                runs quietly on your chart or VPS, pushing
-                                closed positions to your secure dashboard in
-                                real time.
+                                The safest way to link MetaTrader 5. It sends
+                                outbound telemetry directly from your own chart
+                                or VPS using a Sync Key — your trading password
+                                never leaves your terminal.
                             </p>
                             <div className="mt-6 space-y-3">
                                 {[

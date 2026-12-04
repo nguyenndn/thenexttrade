@@ -31,7 +31,7 @@ export function BrokerFundedMembershipSection({
                             <span className="block text-gold">Your $200 stays 100% yours</span>
                         </>
                     }
-                    description="Start with a Free Account ($0, no broker deposit required) to access our Academy, 17 Risk Calculators, and 7-day Demo/Live trial. When you're ready for permanent VIP access, simply fund your own broker account with $200 at $0 software cost."
+                    description="Start with a Free Account ($0, no broker deposit required) to access our Academy, 17 Risk Calculators, and 7-day Demo/Live trial. Keep full VIP active at $0 software cost by maintaining $200+ in your own partner MT5 account and 2.0+ lots per 30 days — pause anytime without fees and auto-restore when you resume."
                     className="mb-6 sm:mb-8"
                 />
 
