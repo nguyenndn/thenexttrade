@@ -686,6 +686,9 @@ export default async function UserDetailPage({
                                     proEntitlements={
                                         serializedUser.proEntitlements || []
                                     }
+                                    vipRequests={
+                                        serializedUser.vipRequests || []
+                                    }
                                 />
                                 <UserLicensesList
                                     licenses={serializedUser.EALicenses || []}

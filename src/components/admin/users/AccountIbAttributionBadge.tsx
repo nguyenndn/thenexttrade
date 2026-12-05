@@ -23,6 +23,7 @@ interface AccountIbAttributionBadgeProps {
     userId?: string;
     accountNumber?: string | null;
     compact?: boolean;
+    showApproveButton?: boolean;
 }
 
 export function AccountIbAttributionBadge({
@@ -31,6 +32,7 @@ export function AccountIbAttributionBadge({
     userId,
     accountNumber,
     compact = false,
+    showApproveButton = true,
 }: AccountIbAttributionBadgeProps) {
     const router = useRouter();
     const [attribution, setAttribution] = useState<IbAttributionStatus>(
@@ -95,7 +97,7 @@ export function AccountIbAttributionBadge({
 
     return (
         <div className="inline-flex items-center gap-1.5 flex-wrap">
-            {attribution === "UNKNOWN" && !compact && (
+            {showApproveButton && attribution === "UNKNOWN" && !compact && (
                 <Button
                     type="button"
                     variant="primary"

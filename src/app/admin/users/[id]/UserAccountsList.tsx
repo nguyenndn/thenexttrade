@@ -72,12 +72,20 @@ export interface UserProEntitlementItem {
     accountNumber?: string | null;
 }
 
+export interface UserVipRequestItem {
+    id: string;
+    tradingAccountId?: string | null;
+    accountNumber?: string | null;
+    status: string;
+}
+
 interface UserAccountsListProps {
     accounts: TradingAccountItem[];
     userId: string;
     eaProductAccesses?: UserEaProductAccessItem[];
     eaProductUsageEvents?: UserEaUsageEventItem[];
     proEntitlements?: UserProEntitlementItem[];
+    vipRequests?: UserVipRequestItem[];
 }
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -88,6 +96,7 @@ export function UserAccountsList({
     eaProductAccesses = [],
     eaProductUsageEvents = [],
     proEntitlements = [],
+    vipRequests = [],
 }: UserAccountsListProps) {
     const hasGlobalPro = proEntitlements.some(
         (e) =>
@@ -225,6 +234,16 @@ export function UserAccountsList({
                                     (e.status === "ACTIVE" ||
                                         e.status === "GRACE")
                             );
+                        const trimmedAccountNumber = acc.accountNumber?.trim();
+                        const hasPendingPartnerRequest = vipRequests.some(
+                            (r) =>
+                                r.status === "PENDING" &&
+                                (r.tradingAccountId === acc.id ||
+                                    (!r.tradingAccountId &&
+                                        Boolean(trimmedAccountNumber) &&
+                                        r.accountNumber?.trim() ===
+                                            trimmedAccountNumber))
+                        );
 
                         return (
                             <div
@@ -258,6 +277,12 @@ export function UserAccountsList({
                                                     Free
                                                 </span>
                                             )}
+                                            {hasPendingPartnerRequest &&
+                                                !isAccountPro && (
+                                                    <span className="shrink-0 text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-lg uppercase tracking-wider">
+                                                        Partner Request: Pending
+                                                    </span>
+                                                )}
                                         </div>
 
                                         <p className="mt-1 text-xs text-gray-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -266,14 +291,15 @@ export function UserAccountsList({
                                             </span>
                                             <span>·</span>
                                             <span>{acc.platform || "MT5"}</span>
-                                            {acc.eaVersion && (
-                                                <>
-                                                    <span>·</span>
-                                                    <span className="font-mono text-[11px] text-amber-600 dark:text-amber-400">
-                                                        EA v{acc.eaVersion}
-                                                    </span>
-                                                </>
-                                            )}
+                                            {syncChannelLabel === "EA" &&
+                                                acc.eaVersion && (
+                                                    <>
+                                                        <span>·</span>
+                                                        <span className="tabular-nums text-[11px] text-amber-600 dark:text-amber-400">
+                                                            EA v{acc.eaVersion}
+                                                        </span>
+                                                    </>
+                                                )}
                                         </p>
 
                                         {/* Dedicated MT5 Login Credentials Strip */}
@@ -378,6 +404,10 @@ export function UserAccountsList({
                                             }
                                             userId={userId}
                                             accountNumber={acc.accountNumber}
+                                            showApproveButton={
+                                                isAccountPro ||
+                                                hasPendingPartnerRequest
+                                            }
                                         />
                                         <div className="text-right">
                                             <p className="text-base font-black text-gray-800 dark:text-white font-mono tabular-nums">
