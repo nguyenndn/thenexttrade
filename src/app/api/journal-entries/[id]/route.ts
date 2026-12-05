@@ -74,6 +74,30 @@ const journalEntryUpdateSchema = z.object({
     tradePlanId: z.string().optional().nullable(),
 });
 
+const SYNCED_TRADE_ALLOWED_UPDATE_FIELDS = new Set<string>([
+    "notes",
+    "tags",
+    "strategy",
+    "mistakes",
+    "images",
+    "emotionBefore",
+    "emotionAfter",
+    "confidenceLevel",
+    "followedPlan",
+    "playbookGrade",
+    "playbookComplianceScore",
+    "notesPsychology",
+    "thesis",
+    "invalidation",
+    "postTradeLesson",
+    "entryReason",
+    "exitReason",
+    "ruleChecks",
+    "tradePlanId",
+    "shareMode",
+    "shareDescription",
+]);
+
 export async function GET(
     request: Request,
     props: { params: Promise<{ id: string }> }
@@ -133,6 +157,7 @@ export async function PUT(
             select: {
                 userId: true,
                 accountId: true,
+                syncSource: true,
                 entryDate: true,
                 exitDate: true,
                 result: true,
@@ -148,6 +173,22 @@ export async function PUT(
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
         const body = await request.json();
+        const isSyncedTrade = Boolean(
+            existing.syncSource && existing.syncSource !== "MANUAL"
+        );
+        if (isSyncedTrade) {
+            const disallowedKeys = Object.keys(body || {}).filter(
+                (key) => !SYNCED_TRADE_ALLOWED_UPDATE_FIELDS.has(key)
+            );
+            if (disallowedKeys.length > 0) {
+                return NextResponse.json(
+                    {
+                        error: "Execution fields on synced trades cannot be modified.",
+                    },
+                    { status: 403 }
+                );
+            }
+        }
         if (body.accountId === "none" || body.accountId === "") {
             body.accountId = null;
         }
@@ -172,7 +213,12 @@ export async function PUT(
         const updateData: Record<string, unknown> = {};
         const validated = validatedData as Record<string, unknown>;
         for (const key of Object.keys(validated)) {
-            if (key in body && key !== "ruleChecks" && key !== "tradePlanId") {
+            if (
+                key in body &&
+                key !== "ruleChecks" &&
+                key !== "tradePlanId" &&
+                (!isSyncedTrade || SYNCED_TRADE_ALLOWED_UPDATE_FIELDS.has(key))
+            ) {
                 updateData[key] = validated[key];
             }
         }
@@ -339,6 +385,7 @@ export async function DELETE(
             select: {
                 userId: true,
                 accountId: true,
+                syncSource: true,
                 entryDate: true,
                 exitDate: true,
                 result: true,
@@ -351,6 +398,12 @@ export async function DELETE(
             return NextResponse.json({ error: "Not found" }, { status: 404 });
         if (existing.userId !== user.id)
             return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+        if (existing.syncSource && existing.syncSource !== "MANUAL") {
+            return NextResponse.json(
+                { error: "Synced broker trades cannot be deleted." },
+                { status: 403 }
+            );
+        }
 
         // Detach any MATCHED trade plan first — the DB SetNull would leave
         // it orphaned at status "MATCHED" pointing at a deleted entry.

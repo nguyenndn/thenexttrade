@@ -20,7 +20,9 @@ export function MT5TeaserCTA() {
                     title="Manual Trader Co-Pilot & Automated MT5 EAs"
                     highlight="Automated MT5 EAs"
                     description="Size lots in 1 click and sync live trades manually, or run XAU/USD Expert Advisors with hard-coded stop-loss and drawdown controls."
-                    className="mb-8"
+                    className="mb-8 max-w-5xl"
+                    contentClassName="max-w-5xl"
+                    titleClassName="lg:text-[32px] xl:text-4xl lg:whitespace-nowrap"
                 />
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

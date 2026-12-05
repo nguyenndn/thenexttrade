@@ -11,10 +11,8 @@ import { getUserProAccess } from "@/lib/pro-access";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
-import {
-    filterAccountsByBroker,
-    normalizeBrokerKey,
-} from "@/lib/trading-account-identity";
+import { filterAccountsByBroker } from "@/lib/trading-account-identity";
+import { isTradingAccountKeyApproved } from "@/lib/trading-account-license.server";
 import {
     isCentCurrencyOrServer,
     isTradingAccountIdentityLocked,
@@ -419,6 +417,28 @@ export async function regenerateAccountKey(id: string) {
     }
 
     try {
+        const account = await prisma.tradingAccount.findFirst({
+            where: { id, userId: user.id },
+            select: {
+                id: true,
+                accountNumber: true,
+                broker: true,
+                ibAttribution: true,
+                proEntitlement: {
+                    select: { status: true, expiresAt: true },
+                },
+            },
+        });
+
+        if (!account) {
+            return { error: "Account not found" };
+        }
+
+        const isApproved = await isTradingAccountKeyApproved(user.id, account);
+        if (!isApproved) {
+            return { error: "License key unlocks after Admin approval." };
+        }
+
         const apiKey = generateApiKey();
 
         await prisma.tradingAccount.update({
@@ -428,7 +448,7 @@ export async function regenerateAccountKey(id: string) {
 
         // No need to revalidate list for key, but maybe for status if it changes?
         return { success: true, apiKey };
-    } catch (error) {
+    } catch {
         return { error: "Failed to regenerate key" };
     }
 }
@@ -811,55 +831,9 @@ export async function revealApiKey(id: string) {
 
         if (!account) return { error: "Account not found" };
 
-        const now = new Date();
-        const acctNum = account.accountNumber?.trim();
-        const acctBrokerKey = normalizeBrokerKey(account.broker);
-
-        const candidateLicenses = acctNum
-            ? await prisma.eALicense.findMany({
-                  where: {
-                      userId: user.id,
-                      accountNumber: acctNum,
-                  },
-                  select: {
-                      broker: true,
-                      status: true,
-                      expiryDate: true,
-                  },
-              })
-            : [];
-
-        const matchingLicenses = acctBrokerKey
-            ? candidateLicenses.filter(
-                  (lic) => normalizeBrokerKey(lic.broker) === acctBrokerKey
-              )
-            : candidateLicenses;
-
-        const hasApprovedLicense = matchingLicenses.some(
-            (lic) =>
-                lic.status === "APPROVED" &&
-                (!lic.expiryDate || lic.expiryDate >= now)
-        );
-        const hasRevokedLicense = matchingLicenses.some(
-            (lic) =>
-                lic.status === "REJECTED" ||
-                lic.status === "SUSPENDED" ||
-                lic.status === "EXPIRED"
-        );
-        const hasAccountScopedPro = Boolean(
-            account.proEntitlement &&
-                (account.proEntitlement.status === "ACTIVE" ||
-                    account.proEntitlement.status === "GRACE") &&
-                (!account.proEntitlement.expiresAt ||
-                    account.proEntitlement.expiresAt >= now)
-        );
         const isIbApproved =
             user.profile?.role === "ADMIN" ||
-            hasApprovedLicense ||
-            (!hasRevokedLicense &&
-                (account.ibAttribution === "VERIFIED" ||
-                    account.ibAttribution === "CONFIRMED" ||
-                    hasAccountScopedPro));
+            (await isTradingAccountKeyApproved(user.id, account));
 
         if (!isIbApproved) {
             return { error: "License key unlocks after Admin approval." };

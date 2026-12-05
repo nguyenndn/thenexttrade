@@ -4,7 +4,10 @@ import { cookies } from "next/headers";
 import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
-import { signImpersonationCookie } from "@/lib/security/proxy-auth-hmac";
+import {
+    signImpersonationCookie,
+    verifyImpersonationCookie,
+} from "@/lib/security/proxy-auth-hmac";
 
 export async function impersonateUserAction(targetUserId: string) {
     const adminCheck = await verifyAdminSession();
@@ -82,13 +85,21 @@ export async function stopImpersonatingAction() {
     cookieStore.delete("impersonate_user_id");
 
     if (user?.originalAdminId && impersonatedId) {
+        const verified = verifyImpersonationCookie(
+            impersonatedId,
+            user.originalAdminId
+        );
+        const targetUserId = verified.valid
+            ? verified.targetUserId
+            : user.id;
+
         try {
             await prisma.auditLog.create({
                 data: {
                     adminId: user.originalAdminId,
                     action: "IMPERSONATE_USER_STOP",
                     targetType: "USER",
-                    targetId: impersonatedId,
+                    targetId: targetUserId,
                 },
             });
         } catch {

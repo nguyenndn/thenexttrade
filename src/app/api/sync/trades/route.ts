@@ -13,6 +13,11 @@ import {
 } from "@/lib/utils/cent-account";
 import { isNonLiveTradingPayload } from "@/lib/trading-account-classification";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
+
+const MAX_BODY_BYTES = 5 * 1024 * 1024;
+const MAX_ACCOUNTS_PER_REQUEST = 25;
+const MAX_TRADES_PER_REQUEST = 500;
 
 const limiter = rateLimit({
     uniqueTokenPerInterval: 500,
@@ -90,6 +95,7 @@ export async function POST(request: NextRequest) {
                         accountNumber: true,
                         autoSync: true,
                         platform: true,
+                        broker: true,
                         currency: true,
                         server: true,
                         accountType: true,
@@ -109,6 +115,7 @@ export async function POST(request: NextRequest) {
                             accountNumber: true,
                             autoSync: true,
                             platform: true,
+                            broker: true,
                             currency: true,
                             server: true,
                             accountType: true,
@@ -125,14 +132,76 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const body = await request.json();
-        const { accounts }: { accounts: AccountSync[] } = body;
+        const contentLengthHeader = Number(
+            request.headers.get("content-length") || "0"
+        );
+        if (
+            Number.isFinite(contentLengthHeader) &&
+            contentLengthHeader > MAX_BODY_BYTES
+        ) {
+            return NextResponse.json(
+                { error: "Payload exceeds 5MB limit" },
+                { status: 413 }
+            );
+        }
+
+        const rawText = await request.text();
+        if (Buffer.byteLength(rawText, "utf8") > MAX_BODY_BYTES) {
+            return NextResponse.json(
+                { error: "Payload exceeds 5MB limit" },
+                { status: 413 }
+            );
+        }
+
+        let body: { accounts?: AccountSync[]; [key: string]: unknown };
+        try {
+            body = JSON.parse(rawText);
+        } catch {
+            return NextResponse.json(
+                { error: "Invalid JSON payload" },
+                { status: 400 }
+            );
+        }
+
+        const { accounts } = body;
 
         if (!Array.isArray(accounts)) {
             return NextResponse.json(
                 { error: "Invalid payload: accounts array required" },
                 { status: 400 }
             );
+        }
+
+        if (accounts.length > MAX_ACCOUNTS_PER_REQUEST) {
+            return NextResponse.json(
+                {
+                    error: `Too many accounts in a single request (max ${MAX_ACCOUNTS_PER_REQUEST})`,
+                },
+                { status: 413 }
+            );
+        }
+
+        const totalTradesCount = accounts.reduce(
+            (sum, acct) =>
+                sum + (Array.isArray(acct?.trades) ? acct.trades.length : 0),
+            0
+        );
+        if (totalTradesCount > MAX_TRADES_PER_REQUEST) {
+            return NextResponse.json(
+                {
+                    error: `Too many trades in a single request (max ${MAX_TRADES_PER_REQUEST})`,
+                },
+                { status: 413 }
+            );
+        }
+
+        const dedupedAccounts: AccountSync[] = [];
+        const seenAccountNumbers = new Set<string>();
+        for (const acctSync of accounts) {
+            const key = String(acctSync?.accountNumber ?? "").trim();
+            if (!key || seenAccountNumbers.has(key)) continue;
+            seenAccountNumbers.add(key);
+            dedupedAccounts.push(acctSync);
         }
 
         // Build account number → DB account map
@@ -152,7 +221,7 @@ export async function POST(request: NextRequest) {
             }
         > = {};
 
-        for (const acctSync of accounts) {
+        for (const acctSync of dedupedAccounts) {
             const {
                 accountNumber,
                 balance,
@@ -227,23 +296,28 @@ export async function POST(request: NextRequest) {
                 if (parsedEquity !== null)
                     accountUpdate.equity = parsedEquity;
             }
+            const effectiveServer = dbAccount.server || server;
             const resolvedCurrency = normalizeCurrencyCode(
                 currency || dbAccount.currency,
-                server || dbAccount.server,
+                effectiveServer,
                 Array.isArray(trades) ? trades.map((t: any) => t?.symbol) : []
             );
+            const wasCentAccount = isCentCurrencyOrServer(
+                dbAccount.currency,
+                dbAccount.server
+            );
             const isAccountCent =
-                isCentAccount(dbAccount) ||
+                wasCentAccount ||
                 isCentAccount({
                     currency: resolvedCurrency,
-                    server: server || dbAccount.server,
+                    server: effectiveServer,
                 });
 
-            if (broker) accountUpdate.broker = broker;
-            if (server) accountUpdate.server = server;
+            if (broker && !dbAccount.broker) accountUpdate.broker = broker;
+            if (server && !dbAccount.server) accountUpdate.server = server;
             if (
-                currency ||
-                resolvedCurrency !== (dbAccount.currency || "USD")
+                (!wasCentAccount || isCentCurrencyOrServer(resolvedCurrency)) &&
+                (currency || resolvedCurrency !== (dbAccount.currency || "USD"))
             ) {
                 accountUpdate.currency = resolvedCurrency;
             }
@@ -515,9 +589,13 @@ export async function POST(request: NextRequest) {
                         "Trade Manager",
                     balance: accountUpdate.balance,
                     equity: accountUpdate.equity,
-                    currency: currency || "USD",
-                    broker: broker || null,
-                    server: server || null,
+                    currency:
+                        accountUpdate.currency ||
+                        dbAccount.currency ||
+                        currency ||
+                        "USD",
+                    broker: dbAccount.broker || broker || null,
+                    server: dbAccount.server || server || null,
                     syncSource: "APP_SYNC",
                 });
             } catch {

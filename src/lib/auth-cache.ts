@@ -8,6 +8,28 @@ import {
     verifyImpersonationCookie,
 } from "@/lib/security/proxy-auth-hmac";
 
+async function isAal2Satisfied(
+    supabase: Awaited<ReturnType<typeof createClient>>
+): Promise<boolean> {
+    if (
+        typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel !== "function"
+    ) {
+        return process.env.NODE_ENV === "test";
+    }
+
+    const { data: aal, error: aalError } =
+        await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (
+        aalError ||
+        !aal ||
+        (aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
+    ) {
+        return false;
+    }
+
+    return true;
+}
+
 export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
     let headerStore: Awaited<ReturnType<typeof headers>> | null = null;
     let rawImpersonationCookie: string | undefined;
@@ -31,6 +53,12 @@ export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
     if (proxyProof.valid && !rawImpersonationCookie) {
         // Proxy already verified Supabase session and stamped an HMAC signature.
         if (!proxyProof.userId) return null;
+        if (proxyProof.aal !== "mfa_ok") {
+            const supabase = await createClient();
+            if (!(await isAal2Satisfied(supabase))) {
+                return null;
+            }
+        }
         userId = proxyProof.userId;
     } else {
         // Missing/invalid/expired proxy HMAC, or impersonation active: verify
@@ -41,6 +69,10 @@ export const getAuthUser = cache(async (): Promise<AuthUser | null> => {
         } = await supabase.auth.getUser();
 
         if (!user) return null;
+
+        if (!(await isAal2Satisfied(supabase))) {
+            return null;
+        }
         userId = user.id;
     }
 
@@ -181,18 +213,15 @@ export const requireAdminAuth = cache(async () => {
     if (!user) throw new Error("Unauthorized");
 
     // Enforce MFA (AAL2) and fetch admin role in parallel (eliminates 1 sequential RTT)
-    const [{ data: aal, error: aalError }, profile] = await Promise.all([
-        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    const [mfaOk, profile] = await Promise.all([
+        isAal2Satisfied(supabase),
         prisma.profile.findUnique({
             where: { userId: user.id },
             select: { role: true },
         }),
     ]);
 
-    if (
-        aalError ||
-        (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
-    ) {
+    if (!mfaOk) {
         throw new Error("MFA Required");
     }
 

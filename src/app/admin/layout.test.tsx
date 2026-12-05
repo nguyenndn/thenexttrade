@@ -1,19 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import AdminLayout from "./layout";
-import { getAuthUser } from "@/lib/auth-cache";
-import { prisma } from "@/lib/prisma";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { redirect } from "next/navigation";
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
-}));
-
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
-        profile: {
-            findUnique: vi.fn(),
-        },
-    },
+    verifyAdminSession: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -44,7 +36,11 @@ describe("AdminLayout Fail-Closed Security Tests", () => {
     });
 
     it("redirects unauthenticated users immediately to /auth/login?next=/admin (Fail-Closed)", async () => {
-        vi.mocked(getAuthUser).mockResolvedValue(null);
+        vi.mocked(verifyAdminSession).mockResolvedValue({
+            ok: false,
+            status: 401,
+            error: "Unauthorized",
+        });
 
         await expect(
             AdminLayout({ children: <div>Secret Admin Content</div> })
@@ -53,9 +49,26 @@ describe("AdminLayout Fail-Closed Security Tests", () => {
         expect(redirect).toHaveBeenCalledWith("/auth/login?next=/admin");
     });
 
+    it("redirects users with pending 2FA to /auth/verify-2fa?next=/admin", async () => {
+        vi.mocked(verifyAdminSession).mockResolvedValue({
+            ok: false,
+            status: 403,
+            error: "Forbidden: MFA verification required",
+        });
+
+        await expect(
+            AdminLayout({ children: <div>Secret Admin Content</div> })
+        ).rejects.toThrow("REDIRECT_TO:/auth/verify-2fa?next=/admin");
+
+        expect(redirect).toHaveBeenCalledWith("/auth/verify-2fa?next=/admin");
+    });
+
     it("redirects authenticated non-admin users to /dashboard", async () => {
-        vi.mocked(getAuthUser).mockResolvedValue({ id: "user-regular" } as any);
-        vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "MEMBER" } as any);
+        vi.mocked(verifyAdminSession).mockResolvedValue({
+            ok: false,
+            status: 403,
+            error: "Forbidden: Admin access required",
+        });
 
         await expect(
             AdminLayout({ children: <div>Secret Admin Content</div> })
@@ -65,8 +78,11 @@ describe("AdminLayout Fail-Closed Security Tests", () => {
     });
 
     it("renders admin shell for verified ADMIN role", async () => {
+        vi.mocked(verifyAdminSession).mockResolvedValue({
+            ok: true,
+            id: "user-admin",
+        });
         vi.mocked(getAuthUser).mockResolvedValue({ id: "user-admin" } as any);
-        vi.mocked(prisma.profile.findUnique).mockResolvedValue({ role: "ADMIN" } as any);
 
         const result = await AdminLayout({
             children: <div data-testid="admin-child">Admin Content</div>,

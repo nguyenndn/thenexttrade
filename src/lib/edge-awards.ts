@@ -142,3 +142,47 @@ export async function recordEdgeEventOnce(params: {
         throw error;
     }
 }
+
+/**
+ * Award daily-capped Journal XP atomically per UTC calendar day so bulk or
+ * concurrent manual entries cannot farm unbounded XP or fail on cooldown races.
+ */
+export async function awardDailyJournalXp(userId: string) {
+    const utcDay = new Date().toISOString().slice(0, 10);
+    const { addXP, XP_AWARDS, checkAndGrantBadge } = await import(
+        "@/lib/gamification"
+    );
+
+    const recorded = await recordEdgeEventOnce({
+        userId,
+        eventType: "JOURNAL_ENTRY",
+        sourceType: "JournalDailyXP",
+        sourceId: utcDay,
+        xpAwarded: XP_AWARDS.JOURNAL_ENTRY,
+    });
+
+    let xpEarned = 0;
+    let xpResult: Awaited<ReturnType<typeof addXP>> | undefined;
+    if (recorded !== null) {
+        xpResult = await addXP(userId, XP_AWARDS.JOURNAL_ENTRY);
+        xpEarned = XP_AWARDS.JOURNAL_ENTRY;
+    }
+
+    const tradeCount = await prisma.journalEntry.count({
+        where: { userId },
+    });
+    let isFirstTrade = false;
+    if (tradeCount === 1) {
+        await checkAndGrantBadge(userId, "TRADER");
+        isFirstTrade = true;
+    } else if (tradeCount >= 1 && recorded !== null) {
+        await checkAndGrantBadge(userId, "TRADER");
+    }
+
+    return {
+        awarded: recorded !== null,
+        xpEarned,
+        isFirstTrade,
+        xpResult,
+    };
+}

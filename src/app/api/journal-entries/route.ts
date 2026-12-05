@@ -73,7 +73,6 @@ const journalEntrySchema = z.object({
         )
         .optional(),
     tradePlanId: z.string().optional().nullable(),
-    syncSource: z.string().optional().default("MANUAL"),
 });
 
 export async function POST(request: Request) {
@@ -124,6 +123,7 @@ export async function POST(request: Request) {
                 userId: user.id,
                 shareMode: "private",
                 ...rest,
+                syncSource: "MANUAL",
             },
         });
 
@@ -171,31 +171,14 @@ export async function POST(request: Request) {
             });
         }
 
-        // Award XP for logging trade
+        // Award daily-capped XP for logging trade (at most once per UTC day)
         let xpEarned = 0;
         let isFirstTrade = false;
         try {
-            const { addXP, XP_AWARDS, checkAndGrantBadge } =
-                await import("@/lib/gamification");
-            await addXP(user.id, XP_AWARDS.JOURNAL_ENTRY);
-            xpEarned = XP_AWARDS.JOURNAL_ENTRY;
-
-            const { recordEdgeEvent } = await import("@/lib/edge-awards");
-            await recordEdgeEvent({
-                userId: user.id,
-                eventType: "JOURNAL_ENTRY",
-                sourceType: "JournalEntry",
-                sourceId: entry.id,
-                xpAwarded: xpEarned,
-            });
-
-            const tradeCount = await prisma.journalEntry.count({
-                where: { userId: user.id },
-            });
-            if (tradeCount === 1) {
-                await checkAndGrantBadge(user.id, "TRADER");
-                isFirstTrade = true;
-            }
+            const { awardDailyJournalXp } = await import("@/lib/edge-awards");
+            const reward = await awardDailyJournalXp(user.id);
+            xpEarned = reward.xpEarned;
+            isFirstTrade = reward.isFirstTrade;
         } catch {
             /* XP failure should not block entry creation */
         }

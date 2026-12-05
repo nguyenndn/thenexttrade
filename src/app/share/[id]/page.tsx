@@ -22,7 +22,23 @@ interface SharePageProps {
 const getSharedTrade = cache(async (id: string) => {
     return prisma.journalEntry.findUnique({
         where: { id },
-        include: {
+        select: {
+            id: true,
+            symbol: true,
+            type: true,
+            status: true,
+            entryPrice: true,
+            exitPrice: true,
+            entryDate: true,
+            exitDate: true,
+            stopLoss: true,
+            takeProfit: true,
+            lotSize: true,
+            pnl: true,
+            commission: true,
+            swap: true,
+            shareMode: true,
+            shareDescription: true,
             user: {
                 select: {
                     name: true,
@@ -176,27 +192,25 @@ export default async function SharePage({ params }: SharePageProps) {
           }
         : null;
 
-    // Ensure sensitive psychological notes, mistakes, and private trade details are not leaked to public share
-    const {
-        mistakes: _mistakes,
-        notesPsychology: _notesPsychology,
-        emotionBefore: _emotionBefore,
-        emotionAfter: _emotionAfter,
-        notes: _notes,
-        thesis: _thesis,
-        invalidation: _invalidation,
-        postTradeLesson: _postTradeLesson,
-        entryReason: _entryReason,
-        exitReason: _exitReason,
-        pnl: _pnl,
-        commission: _commission,
-        swap: _swap,
-        ...safeTrade
-    } = trade;
+    const sharedUser = {
+        name: displayName,
+        image: trade.user?.image ?? null,
+    };
 
-    // Attach sanitized fields / overrides
+    // Strict allowlist construction — never spread raw Prisma models into Client Components
+    // (prevents RSC payload leakage of userId, accountId, externalTicket, images, notes, or raw profile flags).
     const sanitizedTrade = {
-        ...safeTrade,
+        id: trade.id,
+        symbol: trade.symbol,
+        type: trade.type,
+        status: trade.status,
+        entryPrice: trade.entryPrice,
+        exitPrice: trade.exitPrice,
+        entryDate: trade.entryDate,
+        exitDate: trade.exitDate,
+        stopLoss: trade.stopLoss,
+        takeProfit: trade.takeProfit,
+        lotSize: trade.lotSize,
         pnl: showMoney ? trade.pnl : null,
         commission: showMoney ? trade.commission : null,
         swap: showMoney ? trade.swap : null,
@@ -204,16 +218,14 @@ export default async function SharePage({ params }: SharePageProps) {
         percentGain: showPercentMetrics ? rawPercentGain : null,
         isWin: rawNetPnl > 0,
         isLoss: rawNetPnl < 0,
+        shareMode: trade.shareMode,
+        shareDescription: trade.shareDescription,
         account: safeAccount,
         showMoney,
         showPercentMetrics,
         showRealName,
         showBroker,
         showAccountNumber,
-        user: {
-            ...trade.user,
-            name: displayName,
-        },
     };
 
     return (
@@ -236,13 +248,10 @@ export default async function SharePage({ params }: SharePageProps) {
                             {/* Avatar */}
                             <div className="relative">
                                 <div className="w-20 h-20 md:w-24 md:h-24 rounded-full border-[3px] border-white/50 overflow-hidden bg-white shadow-2xl ring-4 ring-white/10">
-                                    {sanitizedTrade.user.image ? (
+                                    {sharedUser.image ? (
                                         <Image
-                                            src={sanitizedTrade.user.image}
-                                            alt={
-                                                sanitizedTrade.user.name ||
-                                                "User"
-                                            }
+                                            src={sharedUser.image}
+                                            alt={sharedUser.name || "User"}
                                             width={96}
                                             height={96}
                                             className="object-cover"
@@ -250,8 +259,7 @@ export default async function SharePage({ params }: SharePageProps) {
                                     ) : (
                                         <div className="w-full h-full flex items-center justify-center text-2xl md:text-3xl font-bold text-amber-600 bg-amber-100">
                                             {(
-                                                sanitizedTrade.user.name?.[0] ||
-                                                "U"
+                                                sharedUser.name?.[0] || "U"
                                             ).toUpperCase()}
                                         </div>
                                     )}
@@ -272,8 +280,7 @@ export default async function SharePage({ params }: SharePageProps) {
                             <div className="space-y-3">
                                 <div className="flex items-center justify-center gap-2.5 flex-wrap">
                                     <h1 className="text-xl md:text-2xl font-black text-white drop-shadow-md font-heading">
-                                        {sanitizedTrade.user.name ||
-                                            "Unknown Trader"}
+                                        {sharedUser.name || "Unknown Trader"}
                                     </h1>
                                     <span className="px-2.5 py-1 rounded-lg bg-white/15 text-white/95 text-[10px] md:text-xs font-bold uppercase tracking-wider border border-white/25 flex items-center gap-1.5 backdrop-blur-md">
                                         <Medal size={11} />

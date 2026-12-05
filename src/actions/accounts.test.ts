@@ -3,7 +3,11 @@ import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { getUserProAccess } from "@/lib/pro-access";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
-import { createTradingAccount, deleteTradingAccount } from "./accounts";
+import {
+    createTradingAccount,
+    deleteTradingAccount,
+    regenerateAccountKey,
+} from "./accounts";
 
 const { mockSyncLicenseBackupOrQueue } = vi.hoisted(() => ({
     mockSyncLicenseBackupOrQueue: vi.fn(),
@@ -24,6 +28,7 @@ vi.mock("@/lib/prisma", () => ({
             create: vi.fn(),
             count: vi.fn(),
             delete: vi.fn(),
+            update: vi.fn(),
             updateMany: vi.fn(),
         },
         profile: {
@@ -345,6 +350,79 @@ describe("Trading Accounts Actions", () => {
                     sheetOp: expect.anything(),
                 })
             );
+        });
+    });
+
+    describe("regenerateAccountKey", () => {
+        it("rejects unapproved accounts before mutating apiKey", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
+                id: "acc-unapproved",
+                accountNumber: "600001145",
+                broker: "Vantage",
+                ibAttribution: "UNVERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([]);
+
+            const result = await regenerateAccountKey("acc-unapproved");
+
+            expect(result).toEqual({
+                error: "License key unlocks after Admin approval.",
+            });
+            expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+        });
+
+        it("rejects accounts with a revoked license even if ibAttribution is VERIFIED", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
+                id: "acc-revoked",
+                accountNumber: "600001146",
+                broker: "Vantage",
+                ibAttribution: "VERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([
+                {
+                    broker: "VANTAGE",
+                    status: "SUSPENDED",
+                    expiryDate: null,
+                },
+            ]);
+
+            const result = await regenerateAccountKey("acc-revoked");
+
+            expect(result).toEqual({
+                error: "License key unlocks after Admin approval.",
+            });
+            expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+        });
+
+        it("regenerates apiKey for an approved account", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
+                id: "acc-approved",
+                accountNumber: "600001147",
+                broker: "Vantage",
+                ibAttribution: "UNVERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([
+                {
+                    broker: "VANTAGE",
+                    status: "APPROVED",
+                    expiryDate: null,
+                },
+            ]);
+            (prisma.tradingAccount.update as any).mockResolvedValue({
+                id: "acc-approved",
+            });
+
+            const result = await regenerateAccountKey("acc-approved");
+
+            expect(result.success).toBe(true);
+            expect(typeof result.apiKey).toBe("string");
+            expect(prisma.tradingAccount.update).toHaveBeenCalledWith({
+                where: { id: "acc-approved", userId: mockUser.id },
+                data: { apiKey: expect.any(String) },
+            });
         });
     });
 });

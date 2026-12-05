@@ -29,6 +29,13 @@ export async function GET(
             );
         }
 
+        if (!(await verifyMfaSatisfied(supabase))) {
+            return NextResponse.json(
+                { success: false, error: "Forbidden — MFA verification required" },
+                { status: 403 }
+            );
+        }
+
         const { searchParams } = new URL(request.url);
         const platform = (searchParams.get("platform") || "MT5") as "MT5";
 
@@ -78,8 +85,7 @@ export async function GET(
             }),
         ]);
 
-        const isAdmin =
-            profile?.role === "ADMIN" && (await verifyMfaSatisfied(supabase));
+        const isAdmin = profile?.role === "ADMIN";
         const hasGrantedProductAccess = productAccessRows.some(
             (row) =>
                 row.status === "GRANTED" &&

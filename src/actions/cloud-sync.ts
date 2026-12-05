@@ -23,6 +23,11 @@ import {
     syncAccountAdjustments,
     type RawBrokerAdjustment,
 } from "@/lib/broker-adjustments";
+import { normalizeBrokerKey } from "@/lib/trading-account-identity";
+import {
+    isCentCurrencyOrServer,
+    isTradingAccountIdentityLocked,
+} from "@/lib/trading-account-lock.server";
 
 const brokerSearchRateLimiter = rateLimit({
     interval: 60_000,
@@ -147,7 +152,22 @@ export async function saveCloudSyncCredentials(
 
     const account = await prisma.tradingAccount.findFirst({
         where: { id: accountId, userId: user.id },
-        select: { id: true, accountNumber: true, server: true, credential: true },
+        select: {
+            id: true,
+            accountNumber: true,
+            server: true,
+            broker: true,
+            currency: true,
+            ibAttribution: true,
+            totalTrades: true,
+            proEntitlement: {
+                select: { status: true, expiresAt: true },
+            },
+            _count: {
+                select: { journalEntries: true },
+            },
+            credential: true,
+        },
     });
 
     if (!account) {
@@ -156,10 +176,12 @@ export async function saveCloudSyncCredentials(
 
     const trimmedPassword = investorPassword?.trim();
     if (!trimmedPassword && !account.credential) {
-        return { success: false, error: "PASS INVESTOR ( Password also accept ) is required." };
+        return { success: false, error: "INVESTOR PASSWORD ( Password also accept ) is required." };
     }
 
-    const effectiveServer = server?.trim() || account.server;
+    const trimmedServer = server?.trim() || "";
+    const trimmedBroker = broker?.trim() || "";
+    const effectiveServer = trimmedServer || account.server;
     if (!effectiveServer) {
         return {
             success: false,
@@ -167,7 +189,62 @@ export async function saveCloudSyncCredentials(
         };
     }
 
+    const detectedBroker =
+        trimmedBroker ||
+        (effectiveServer ? detectBroker(effectiveServer, "") : null);
+
     try {
+        const approvedLicense = account.accountNumber?.trim()
+            ? await prisma.eALicense.findFirst({
+                  where: {
+                      userId: user.id,
+                      accountNumber: account.accountNumber.trim(),
+                      status: "APPROVED",
+                  },
+                  select: { id: true },
+              })
+            : null;
+
+        const identityLocked = isTradingAccountIdentityLocked({
+            ibAttribution: account.ibAttribution,
+            proEntitlement: account.proEntitlement,
+            hasApprovedLicense: Boolean(approvedLicense),
+            totalTrades: account.totalTrades,
+            journalEntriesCount: account._count.journalEntries,
+        });
+
+        const existingServer = account.server?.trim() || "";
+        const serverChanged = Boolean(
+            trimmedServer && trimmedServer !== existingServer
+        );
+        const existingBrokerKey = normalizeBrokerKey(account.broker);
+        const nextBrokerKey = normalizeBrokerKey(detectedBroker);
+        const brokerChanged = Boolean(
+            nextBrokerKey &&
+                (trimmedBroker
+                    ? nextBrokerKey !== existingBrokerKey
+                    : existingBrokerKey && nextBrokerKey !== existingBrokerKey)
+        );
+
+        if (identityLocked && (serverChanged || brokerChanged)) {
+            return {
+                success: false,
+                error: "Server and broker are locked for this verified or synced account.",
+            };
+        }
+
+        if (
+            trimmedServer &&
+            trimmedServer !== existingServer &&
+            isCentCurrencyOrServer(account.currency, account.server) &&
+            !isCentCurrencyOrServer(null, trimmedServer)
+        ) {
+            return {
+                success: false,
+                error: "Cent accounts cannot be converted to standard servers.",
+            };
+        }
+
         if (trimmedPassword) {
             const encryptedPassword = encryptPassword(trimmedPassword);
             await prisma.tradingAccountCredential.upsert({
@@ -185,16 +262,16 @@ export async function saveCloudSyncCredentials(
             });
         }
 
-        const detectedBroker =
-            broker?.trim() ||
-            (effectiveServer ? detectBroker(effectiveServer, "") : null);
-
         await prisma.tradingAccount.update({
             where: { id: account.id },
             data: {
                 syncSource: "CLOUD_WORKER",
-                ...(server?.trim() ? { server: server.trim() } : {}),
-                ...(detectedBroker ? { broker: detectedBroker } : {}),
+                ...(trimmedServer && (!identityLocked || !existingServer)
+                    ? { server: trimmedServer }
+                    : {}),
+                ...(detectedBroker && (!identityLocked || !account.broker)
+                    ? { broker: detectedBroker }
+                    : {}),
             },
         });
 
@@ -821,7 +898,7 @@ export async function triggerCloudSync(
     if (!account.credential || !resolvedPassword) {
         return {
             success: false,
-            error: "Please configure your PASS INVESTOR ( Password also accept ) before syncing.",
+            error: "Please configure your INVESTOR PASSWORD ( Password also accept ) before syncing.",
             needsCredentials: true,
         };
     }

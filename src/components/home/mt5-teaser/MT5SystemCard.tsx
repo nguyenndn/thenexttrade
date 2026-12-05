@@ -41,7 +41,7 @@ export function MT5SystemCard({ item }: MT5SystemCardProps) {
                 </p>
             </div>
 
-            <div className="mt-4 pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-between gap-2">
+            <div className="mt-4 pt-3 border-t border-gray-100 dark:border-white/10 flex items-center justify-end gap-2">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-gold group-hover:gap-2 transition-all duration-200">
                     <span>View System</span>
                     <ArrowRight
@@ -49,9 +49,6 @@ export function MT5SystemCard({ item }: MT5SystemCardProps) {
                         className="group-hover:translate-x-0.5 transition-transform duration-200"
                         aria-hidden="true"
                     />
-                </span>
-                <span className="text-[11px] tabular-nums font-semibold text-gray-400 dark:text-slate-500">
-                    MT5 · $0 Fee
                 </span>
             </div>
         </Link>

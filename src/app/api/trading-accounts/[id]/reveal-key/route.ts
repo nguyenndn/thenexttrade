@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
-import { AccountStatus } from "@prisma/client";
-import { normalizeBrokerKey } from "@/lib/trading-account-identity";
+import { isTradingAccountKeyApproved } from "@/lib/trading-account-license.server";
 
 export async function GET(
     request: NextRequest,
@@ -45,54 +44,7 @@ export async function GET(
             return NextResponse.json({ error: "Not found" }, { status: 404 });
         }
 
-        const now = new Date();
-        const acctNum = account.accountNumber?.trim();
-        const acctBrokerKey = normalizeBrokerKey(account.broker);
-
-        const candidateLicenses = acctNum
-            ? await prisma.eALicense.findMany({
-                where: {
-                    userId: user.id,
-                    accountNumber: acctNum,
-                },
-                select: {
-                    broker: true,
-                    status: true,
-                    expiryDate: true,
-                },
-            })
-            : [];
-
-        const matchingLicenses = acctBrokerKey
-            ? candidateLicenses.filter(
-                (lic) => normalizeBrokerKey(lic.broker) === acctBrokerKey
-            )
-            : candidateLicenses;
-
-        const hasApprovedLicense = matchingLicenses.some(
-            (lic) =>
-                lic.status === AccountStatus.APPROVED &&
-                (!lic.expiryDate || lic.expiryDate >= now)
-        );
-        const hasRevokedLicense = matchingLicenses.some(
-            (lic) =>
-                lic.status === AccountStatus.REJECTED ||
-                lic.status === AccountStatus.SUSPENDED ||
-                lic.status === AccountStatus.EXPIRED
-        );
-        const hasAccountScopedPro = Boolean(
-            account.proEntitlement &&
-            (account.proEntitlement.status === "ACTIVE" ||
-                account.proEntitlement.status === "GRACE") &&
-            (!account.proEntitlement.expiresAt ||
-                account.proEntitlement.expiresAt >= now)
-        );
-        const isIbApproved =
-            hasApprovedLicense ||
-            (!hasRevokedLicense &&
-                (account.ibAttribution === "VERIFIED" ||
-                    account.ibAttribution === "CONFIRMED" ||
-                    hasAccountScopedPro));
+        const isIbApproved = await isTradingAccountKeyApproved(user.id, account);
 
         if (!isIbApproved) {
             return NextResponse.json(

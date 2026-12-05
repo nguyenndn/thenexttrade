@@ -10,6 +10,10 @@ import {
 import { syncMarketingSuppressionForUserEmail } from "@/lib/email/unsubscribe";
 import { getDashboardTourState } from "@/lib/onboarding/tour-state";
 
+const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
+const TRON_ADDRESS_REGEX = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
+const MAX_WALLET_ADDRESS_LENGTH = 64;
+
 export async function GET() {
     const user = await getAuthUser();
     if (!user)
@@ -94,6 +98,13 @@ export async function PUT(request: Request) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
     const body = await request.json();
+
+    if (body.payoutWallet !== undefined && user.isImpersonated) {
+        return NextResponse.json(
+            { error: "Action not permitted during impersonation" },
+            { status: 403 }
+        );
+    }
 
     // Persist email preferences inside User.settings.emailPreferences,
     // merging with the stored blob so unrelated settings keys survive.
@@ -193,6 +204,13 @@ export async function PUT(request: Request) {
     // Persist payout wallet inside User.settings ONLY when payoutWallet is explicitly sent,
     // merging with the stored blob so unrelated settings keys survive.
     if (body.payoutWallet !== undefined) {
+        if (user.isImpersonated) {
+            return NextResponse.json(
+                { error: "Action not permitted during impersonation" },
+                { status: 403 }
+            );
+        }
+
         const dbUser = await prisma.user.findUnique({
             where: { id: user.id },
             select: { settings: true },
@@ -210,10 +228,10 @@ export async function PUT(request: Request) {
             const trimmed = body.payoutWallet.trim();
             if (trimmed.length === 0) {
                 validWallet = null;
-            } else if (trimmed.length < 10) {
+            } else if (trimmed.length > MAX_WALLET_ADDRESS_LENGTH) {
                 return NextResponse.json(
                     {
-                        error: "Payout wallet address must be at least 10 characters.",
+                        error: "Payout wallet address exceeds maximum length of 64 characters.",
                     },
                     { status: 400 }
                 );
@@ -221,12 +239,27 @@ export async function PUT(request: Request) {
                 const inferredNetwork = trimmed.startsWith("T")
                     ? "TRC20"
                     : "BEP20";
+                const isValidFormat =
+                    inferredNetwork === "TRC20"
+                        ? TRON_ADDRESS_REGEX.test(trimmed)
+                        : EVM_ADDRESS_REGEX.test(trimmed);
+                if (!isValidFormat) {
+                    return NextResponse.json(
+                        {
+                            error: `Invalid ${inferredNetwork} payout wallet address.`,
+                        },
+                        { status: 400 }
+                    );
+                }
                 validWallet = {
                     network: inferredNetwork,
                     address: trimmed,
                 };
             }
-        } else if (typeof body.payoutWallet === "object") {
+        } else if (
+            typeof body.payoutWallet === "object" &&
+            !Array.isArray(body.payoutWallet)
+        ) {
             const walletObj = body.payoutWallet as Record<string, unknown>;
             const rawAddress =
                 typeof walletObj.address === "string"
@@ -234,22 +267,41 @@ export async function PUT(request: Request) {
                     : "";
             if (rawAddress.length === 0) {
                 validWallet = null;
-            } else if (rawAddress.length < 10) {
+            } else if (rawAddress.length > MAX_WALLET_ADDRESS_LENGTH) {
                 return NextResponse.json(
                     {
-                        error: "Payout wallet address must be at least 10 characters.",
+                        error: "Payout wallet address exceeds maximum length of 64 characters.",
                     },
                     { status: 400 }
                 );
             } else {
-                const rawNet = String(
-                    walletObj.network || "BEP20"
-                ).toUpperCase();
-                const network = (
-                    ["BEP20", "TRC20", "ERC20"].includes(rawNet)
-                        ? rawNet
-                        : "BEP20"
-                ) as "BEP20" | "TRC20" | "ERC20";
+                const rawNet =
+                    walletObj.network !== undefined &&
+                    walletObj.network !== null &&
+                    walletObj.network !== ""
+                        ? String(walletObj.network).trim().toUpperCase()
+                        : "BEP20";
+                if (!["BEP20", "TRC20", "ERC20"].includes(rawNet)) {
+                    return NextResponse.json(
+                        {
+                            error: "Unsupported payout wallet network. Must be BEP20, TRC20, or ERC20.",
+                        },
+                        { status: 400 }
+                    );
+                }
+                const network = rawNet as "BEP20" | "TRC20" | "ERC20";
+                const isValidFormat =
+                    network === "TRC20"
+                        ? TRON_ADDRESS_REGEX.test(rawAddress)
+                        : EVM_ADDRESS_REGEX.test(rawAddress);
+                if (!isValidFormat) {
+                    return NextResponse.json(
+                        {
+                            error: `Invalid ${network} payout wallet address.`,
+                        },
+                        { status: 400 }
+                    );
+                }
                 validWallet = {
                     network,
                     address: rawAddress,
@@ -270,6 +322,12 @@ export async function PUT(request: Request) {
                     payoutWallet: validWallet,
                 },
             },
+        });
+
+        console.warn("[ProfileSettings] Payout wallet modified", {
+            userId: user.id,
+            action: validWallet ? "UPDATED" : "CLEARED",
+            network: validWallet?.network ?? null,
         });
     }
 

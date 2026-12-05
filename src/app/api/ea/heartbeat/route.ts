@@ -14,6 +14,7 @@ import {
     isLiveTradingPayload,
 } from "@/lib/trading-account-classification";
 import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
+import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
 /**
  * Maps a GMT hour offset from the EA to the most appropriate IANA timezone.
  * Covers all common MT5 broker server timezones.
@@ -147,6 +148,7 @@ export async function POST(request: NextRequest) {
                 fundingGraceUntil: true,
                 broker: true,
                 server: true,
+                currency: true,
                 accountType: true,
                 ibAttribution: true,
             },
@@ -156,10 +158,31 @@ export async function POST(request: NextRequest) {
             ? isDemoTradingAccount(currentAccount)
             : false;
 
+        const wasCentAccount = isCentCurrencyOrServer(
+            currentAccount?.currency ?? account.currency,
+            currentAccount?.server ?? account.server
+        );
+        const effectiveServer = currentAccount?.server || server;
+        const nextCurrency = currency
+            ? normalizeCurrencyCode(currency, effectiveServer)
+            : undefined;
+        const canUpdateCurrency = Boolean(
+            nextCurrency &&
+                (!wasCentAccount || isCentCurrencyOrServer(nextCurrency))
+        );
+
         // Anti-bypass: Convert Cent/USC balances to standard USD equivalent.
         const effectiveUsdBalance =
             safeBalance !== undefined
-                ? normalizeUsdBalance(safeBalance, currency, server)
+                ? normalizeUsdBalance(
+                      safeBalance,
+                      canUpdateCurrency
+                          ? nextCurrency
+                          : currentAccount?.currency ??
+                                account.currency ??
+                                currency,
+                      effectiveServer
+                  )
                 : undefined;
 
         // Funding verification is a trusted-flow decision. A client heartbeat
@@ -253,13 +276,8 @@ export async function POST(request: NextRequest) {
                     ? { broker: detectedBroker || broker }
                     : {}),
                 ...(!currentAccount?.server && server ? { server } : {}),
-                ...(currency
-                    ? {
-                          currency: normalizeCurrencyCode(
-                              currency,
-                              server || currentAccount?.server
-                          ),
-                      }
+                ...(canUpdateCurrency && nextCurrency
+                    ? { currency: nextCurrency }
                     : {}),
                 ...(leverage ? { leverage: String(leverage) } : {}),
                 ...(accountTradeMode !== undefined || server || broker

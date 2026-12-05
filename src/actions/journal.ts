@@ -83,6 +83,24 @@ const updateEntrySchema = journalSchema.partial().extend({
     notesPsychology: z.string().nullable().optional(),
 });
 
+const SYNCED_TRADE_ALLOWED_REFLECTION_FIELDS = new Set<string>([
+    "notes",
+    "images",
+    "mistakes",
+    "strategy",
+    "thesis",
+    "invalidation",
+    "postTradeLesson",
+    "followedPlan",
+    "playbookGrade",
+    "playbookComplianceScore",
+    "tags",
+    "emotionBefore",
+    "emotionAfter",
+    "confidenceLevel",
+    "notesPsychology",
+]);
+
 export async function getJournalEntries(
     page = 1,
     limit = 20,
@@ -563,6 +581,7 @@ export async function createJournalEntry(data: z.infer<typeof journalSchema>) {
                 ...validation.data,
                 userId: user.id,
                 shareMode: "private",
+                syncSource: "MANUAL",
                 entryDate: new Date(validation.data.entryDate),
                 exitDate: validation.data.exitDate
                     ? new Date(validation.data.exitDate)
@@ -583,31 +602,14 @@ export async function createJournalEntry(data: z.infer<typeof journalSchema>) {
             });
         }
 
-        // Award XP for logging trade
+        // Award daily-capped XP for logging trade (at most once per UTC day)
         let xpEarned = 0;
         let isFirstTrade = false;
         try {
-            const { addXP, XP_AWARDS } = await import("@/lib/gamification");
-            const { checkAndGrantBadge } = await import("@/lib/gamification");
-            await addXP(user.id, XP_AWARDS.JOURNAL_ENTRY);
-            xpEarned = XP_AWARDS.JOURNAL_ENTRY;
-
-            const { recordEdgeEvent } = await import("@/lib/edge-awards");
-            await recordEdgeEvent({
-                userId: user.id,
-                eventType: "JOURNAL_ENTRY",
-                sourceType: "JournalEntry",
-                sourceId: entry.id,
-                xpAwarded: xpEarned,
-            });
-
-            const tradeCount = await prisma.journalEntry.count({
-                where: { userId: user.id },
-            });
-            if (tradeCount === 1) {
-                await checkAndGrantBadge(user.id, "TRADER");
-                isFirstTrade = true;
-            }
+            const { awardDailyJournalXp } = await import("@/lib/edge-awards");
+            const reward = await awardDailyJournalXp(user.id);
+            xpEarned = reward.xpEarned;
+            isFirstTrade = reward.isFirstTrade;
         } catch {
             /* XP award failure should not block journal creation */
         }
@@ -642,6 +644,28 @@ export async function updateJournalEntry(
     }
 
     try {
+        const existing = await prisma.journalEntry.findFirst({
+            where: { id, userId: user.id },
+            select: { id: true, syncSource: true },
+        });
+        if (!existing) return { error: "Trade not found" };
+
+        const isSyncedTrade = Boolean(
+            existing.syncSource && existing.syncSource !== "MANUAL"
+        );
+        if (isSyncedTrade) {
+            const disallowedKeys = Object.entries(parsed)
+                .filter(([, val]) => val !== undefined)
+                .map(([key]) => key)
+                .filter((key) => !SYNCED_TRADE_ALLOWED_REFLECTION_FIELDS.has(key));
+
+            if (disallowedKeys.length > 0) {
+                return {
+                    error: "Execution fields on synced trades cannot be modified.",
+                };
+            }
+        }
+
         // accountId must stay within the user's own accounts
         if (parsed.accountId) {
             const acct = await prisma.tradingAccount.findFirst({
@@ -688,6 +712,15 @@ export async function deleteJournalEntry(id: string) {
     if (!user) return { error: "Unauthorized" };
 
     try {
+        const existing = await prisma.journalEntry.findFirst({
+            where: { id, userId: user.id },
+            select: { id: true, syncSource: true },
+        });
+        if (!existing) return { error: "Trade not found" };
+        if (existing.syncSource && existing.syncSource !== "MANUAL") {
+            return { error: "Synced broker trades cannot be deleted." };
+        }
+
         // Detach any MATCHED trade plan first — the DB SetNull would leave
         // it orphaned at status "MATCHED" pointing at a deleted entry.
         await prisma.tradePlan.updateMany({

@@ -325,7 +325,13 @@ export async function upgradeToPartnerPro(
     // 2. Verify account belongs to user — DB is source of truth
     const account = await prisma.tradingAccount.findFirst({
         where: { id: accountId, userId: user.id },
-        select: { id: true, broker: true, accountNumber: true, balance: true },
+        select: {
+            id: true,
+            broker: true,
+            server: true,
+            accountNumber: true,
+            balance: true,
+        },
     });
 
     if (!account) return { error: "Account not found" };
@@ -433,8 +439,8 @@ export async function upgradeToPartnerPro(
             };
         }
 
-        // 4d. Update server if provided
-        if (parsed.data.server) {
+        // 4d. Update server only if not already set
+        if (parsed.data.server && !account.server) {
             await prisma.tradingAccount.update({
                 where: { id: account.id },
                 data: { server: parsed.data.server },

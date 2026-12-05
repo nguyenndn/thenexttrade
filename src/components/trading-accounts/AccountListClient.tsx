@@ -1017,13 +1017,13 @@ export function AccountListClient({
                 }
             >
                 <DialogContent className="max-w-4xl p-0 overflow-hidden bg-white dark:bg-[#1E2028] border-dashboard dark:border-white/[0.08]">
-                    <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-dashboard dark:border-white/[0.08]">
-                        <DialogHeader>
-                            <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
-                                <Crown className="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 shrink-0" />
+                    <div className="px-4 sm:px-6 py-3 sm:py-3.5 pr-10 sm:pr-12 border-b border-dashboard dark:border-white/[0.08]">
+                        <DialogHeader className="space-y-0.5 text-left">
+                            <DialogTitle className="flex items-center gap-2 text-base sm:text-[17px] font-bold leading-snug">
+                                <Crown className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
                                 Free vs Pro Access
                             </DialogTitle>
-                            <DialogDescription className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 mt-2">
+                            <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                 Free accounts can track and sync trades. Partner
                                 Pro enables premium downloads, VIP access, and
                                 advanced trading intelligence for eligible

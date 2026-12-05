@@ -18,8 +18,31 @@ interface AuthResult {
     };
 }
 
+async function readProxyAuthContext() {
+    let headerStore: Awaited<ReturnType<typeof headers>> | null = null;
+    let rawImpersonationCookie: string | undefined;
+
+    try {
+        const [resolvedHeaders, cookieStore] = await Promise.all([
+            headers(),
+            cookies(),
+        ]);
+        headerStore = resolvedHeaders;
+        rawImpersonationCookie = cookieStore.get("impersonate_user_id")?.value;
+    } catch {
+        // Unrouted / test context — fall back to direct Supabase checks.
+    }
+
+    const proxyProof = headerStore
+        ? verifyProxyAuth(headerStore)
+        : ({ valid: false } as const);
+
+    return { proxyProof, rawImpersonationCookie };
+}
+
 /**
- * Require authenticated user. Returns user or 401 response.
+ * Require authenticated user. Returns user or 401/403 response.
+ * Uses signed proxy HMAC fast-path when available (0 Supabase RTTs).
  * Usage:
  * ```ts
  * const auth = await requireAuth();
@@ -28,6 +51,31 @@ interface AuthResult {
  * ```
  */
 export async function requireAuth(): Promise<AuthResult | NextResponse> {
+    const { proxyProof, rawImpersonationCookie } = await readProxyAuthContext();
+
+    if (
+        !rawImpersonationCookie &&
+        proxyProof.valid &&
+        proxyProof.userId &&
+        proxyProof.aal === "mfa_ok"
+    ) {
+        const { prisma } = await import("@/lib/prisma");
+        const dbUser = await prisma.user.findUnique({
+            where: { id: proxyProof.userId },
+            select: {
+                email: true,
+                profile: { select: { role: true } },
+            },
+        });
+        return {
+            user: {
+                id: proxyProof.userId,
+                email: dbUser?.email || "",
+                role: dbUser?.profile?.role || "USER",
+            },
+        };
+    }
+
     const supabase = await createClient();
     const {
         data: { user },
@@ -35,6 +83,14 @@ export async function requireAuth(): Promise<AuthResult | NextResponse> {
 
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const mfaOk = await verifyMfaSatisfied(supabase);
+    if (!mfaOk) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403 }
+        );
     }
 
     // Only trust server-controlled app_metadata (never client-editable user_metadata)
@@ -51,26 +107,32 @@ export async function requireAuth(): Promise<AuthResult | NextResponse> {
 
 /**
  * Verify whether an authenticated Supabase client satisfies AAL2 MFA requirements
- * whenever 2FA is enrolled on the account.
+ * whenever 2FA is enrolled on the account. Fail-closed on lookup errors.
  */
 export async function verifyMfaSatisfied(
     supabase: Awaited<ReturnType<typeof createClient>>
 ): Promise<boolean> {
-    try {
-        const headerStore = await headers();
-        const proxyProof = verifyProxyAuth(headerStore);
-        if (proxyProof.valid && proxyProof.aal === "mfa_ok") {
-            return true;
-        }
-    } catch {
-        // Outside Next request headers scope — verify directly via Supabase below.
+    const { proxyProof, rawImpersonationCookie } = await readProxyAuthContext();
+    if (
+        !rawImpersonationCookie &&
+        proxyProof.valid &&
+        proxyProof.aal === "mfa_ok"
+    ) {
+        return true;
+    }
+
+    if (
+        typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel !== "function"
+    ) {
+        return process.env.NODE_ENV === "test";
     }
 
     const { data: aal, error: aalError } =
         await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
     if (
         aalError ||
-        (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
+        !aal ||
+        (aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
     ) {
         return false;
     }
@@ -83,23 +145,7 @@ export async function verifyMfaSatisfied(
  * MFA + DB role queries on direct fallback.
  */
 export async function requireAdmin(): Promise<AuthResult | NextResponse> {
-    let headerStore: Awaited<ReturnType<typeof headers>> | null = null;
-    let rawImpersonationCookie: string | undefined;
-
-    try {
-        const [resolvedHeaders, cookieStore] = await Promise.all([
-            headers(),
-            cookies(),
-        ]);
-        headerStore = resolvedHeaders;
-        rawImpersonationCookie = cookieStore.get("impersonate_user_id")?.value;
-    } catch {
-        // Unrouted / test context — fall back to Supabase checks below.
-    }
-
-    const proxyProof = headerStore
-        ? verifyProxyAuth(headerStore)
-        : ({ valid: false } as const);
+    const { proxyProof, rawImpersonationCookie } = await readProxyAuthContext();
 
     if (
         !rawImpersonationCookie &&
@@ -141,8 +187,23 @@ export async function requireAdmin(): Promise<AuthResult | NextResponse> {
     }
 
     const { prisma } = await import("@/lib/prisma");
+    const mfaPromise =
+        typeof supabase.auth.mfa?.getAuthenticatorAssuranceLevel === "function"
+            ? supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+            : Promise.resolve(
+                  process.env.NODE_ENV === "test"
+                      ? {
+                            data: { currentLevel: "aal1", nextLevel: "aal1" },
+                            error: null,
+                        }
+                      : {
+                            data: null,
+                            error: new Error("MFA verification unavailable"),
+                        }
+              );
+
     const [{ data: aal, error: aalError }, profile] = await Promise.all([
-        supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+        mfaPromise,
         prisma.profile.findUnique({
             where: { userId: user.id },
             select: { role: true },
@@ -151,7 +212,8 @@ export async function requireAdmin(): Promise<AuthResult | NextResponse> {
 
     if (
         aalError ||
-        (aal && aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
+        !aal ||
+        (aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
     ) {
         return NextResponse.json(
             { error: "Forbidden — MFA verification required" },

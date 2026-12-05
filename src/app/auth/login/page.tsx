@@ -17,6 +17,7 @@ import {
 import { Logo } from "@/components/ui/Logo";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 import { trackEvent } from "@/lib/track";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 
 // ─── Full-screen loading overlay rendered via portal ───
 function LoginSuccessOverlay({
@@ -106,13 +107,7 @@ function LoginPageContent() {
         searchParams.get("next") ||
         searchParams.get("returnUrl") ||
         searchParams.get("redirect");
-    const nextPath =
-        rawNext &&
-        /^\/(?!\/)/.test(rawNext) &&
-        !rawNext.includes("\\") &&
-        !rawNext.startsWith("/auth/")
-            ? rawNext
-            : null;
+    const nextPath = sanitizeNextPath(rawNext, "") || null;
 
     const [loading, setLoading] = useState(false);
     const [isHydrated, setIsHydrated] = useState(false);

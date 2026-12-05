@@ -761,7 +761,7 @@ async function getTradingLeaderboard(
    OR EXISTS (
      SELECT 1 FROM "ea_licenses" el
      WHERE el."userId" = u.id
-       AND el."accountNumber" = ta."accountNumber"
+       AND el."accountNumber" = ta.account_number
        AND el.status = 'APPROVED'
        AND (el."expiryDate" IS NULL OR el."expiryDate" >= NOW())
    )

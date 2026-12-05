@@ -4,7 +4,10 @@ import { z } from "zod";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { deleteTradingAccount } from "@/actions/accounts";
-import { isTradingAccountIdentityLocked } from "@/lib/trading-account-lock.server";
+import {
+    isCentCurrencyOrServer,
+    isTradingAccountIdentityLocked,
+} from "@/lib/trading-account-lock.server";
 
 const UpdateTradingAccountSchema = z
     .object({
@@ -108,6 +111,7 @@ export async function PATCH(
                 accountNumber: true,
                 broker: true,
                 server: true,
+                currency: true,
                 ibAttribution: true,
                 totalTrades: true,
                 proEntitlement: {
@@ -168,6 +172,22 @@ export async function PATCH(
                     { status: 403 }
                 );
             }
+        }
+
+        if (
+            isChangingServer &&
+            isCentCurrencyOrServer(
+                existingAccount.currency,
+                existingAccount.server
+            ) &&
+            !isCentCurrencyOrServer(null, parsed.data.server?.trim() || null)
+        ) {
+            return NextResponse.json(
+                {
+                    error: "Cent accounts cannot be converted to standard non-Cent currency or server.",
+                },
+                { status: 403 }
+            );
         }
 
         if (

@@ -244,11 +244,11 @@ export function TradeSyncWizard({
         <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
             <DialogContent className="max-w-2xl p-0 overflow-hidden bg-white dark:bg-[#1E2028] border-dashboard shadow-2xl">
                 {/* Wizard Steps Indicator */}
-                <div className="relative overflow-hidden bg-gray-50/70 dark:bg-white/[0.02] px-4 py-4 pr-10 sm:p-6 sm:pr-12 border-b border-dashboard">
+                <div className="relative overflow-hidden bg-gray-50/70 dark:bg-white/[0.02] px-4 py-3 pr-10 sm:px-6 sm:py-3.5 sm:pr-12 border-b border-dashboard">
                     <div className="flex items-center justify-between gap-3">
-                        <DialogHeader className="space-y-1 text-left min-w-0">
-                            <DialogTitle className="flex items-center gap-2 text-base sm:text-xl font-black text-gray-800 dark:text-white min-w-0">
-                                <Cable className="w-5 h-5 text-amber-500 shrink-0" />
+                        <DialogHeader className="space-y-0.5 text-left min-w-0">
+                            <DialogTitle className="flex items-center gap-2 text-base sm:text-[17px] font-bold leading-snug text-gray-800 dark:text-white min-w-0">
+                                <Cable className="w-4 h-4 text-amber-500 shrink-0" />
                                 <span className="truncate">Trade Manager Sync Setup</span>
                             </DialogTitle>
                             <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">

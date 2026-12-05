@@ -168,10 +168,13 @@ import {
     normalizeLoyaltyBrokerKey,
 } from "@/lib/loyalty/loyalty.server";
 import { isPrivateIP } from "@/lib/security/ssrf";
+import { sanitizeNextPath } from "@/lib/security/redirect";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 import { escapeHtml } from "@/lib/sanitize";
 import { sanitizeSheetCell } from "@/lib/ea/gsn-sheet-license-sync.server";
-import { verifyAdminSession } from "@/lib/auth-cache";
-import { resendOtpAction } from "@/app/auth/actions";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
+import { requireAuth, verifyMfaSatisfied } from "@/lib/api-auth";
+import { resendOtpAction, updatePassword } from "@/app/auth/actions";
 
 function buildSignedProxyHeaders(
     userId: string,
@@ -511,9 +514,20 @@ describe("Security & Performance Audit Suite (2026-12)", () => {
             expect(isPrivateIP("fe80::1")).toBe(true);
             expect(isPrivateIP("::ffff:127.0.0.1")).toBe(true);
             expect(isPrivateIP("::ffff:7f00:1")).toBe(true);
+            expect(isPrivateIP("0000::1")).toBe(true);
+            expect(isPrivateIP("0:0::1")).toBe(true);
+            expect(isPrivateIP("0000:0000:0000:0000:0000:ffff:7f00:0001")).toBe(true);
+            expect(isPrivateIP("64:ff9b::127.0.0.1")).toBe(true);
+            expect(isPrivateIP("64:ff9b:1::1")).toBe(true);
+            expect(isPrivateIP("2002:7f00:1::")).toBe(true);
+            expect(isPrivateIP("ff02::1")).toBe(true);
+            expect(isPrivateIP("100::1")).toBe(true);
+            expect(isPrivateIP("2001:db8::1")).toBe(true);
 
             expect(isPrivateIP("1.1.1.1")).toBe(false);
             expect(isPrivateIP("8.8.8.8")).toBe(false);
+            expect(isPrivateIP("::ffff:1.1.1.1")).toBe(false);
+            expect(isPrivateIP("2606:4700:4700::1111")).toBe(false);
         });
     });
 
@@ -603,6 +617,155 @@ describe("Security & Performance Audit Suite (2026-12)", () => {
             expect(result).toEqual({ ok: true, id: "admin-fast-1" });
             expect(mockSupabaseGetUser).toHaveBeenCalledTimes(0);
             expect(mockSupabaseGetAal).toHaveBeenCalledTimes(0);
+        });
+    });
+
+    describe("9. Workstream C Security Remediations (Redirect, Client-IP, AAL2 Fail-Closed)", () => {
+        it("sanitizes open redirect targets and rejects control chars, backslashes, protocol-relative, and /auth/* loops", () => {
+            expect(sanitizeNextPath("/dashboard/trades?tab=1#top")).toBe(
+                "/dashboard/trades?tab=1#top"
+            );
+            expect(sanitizeNextPath("//evil.com")).toBe("/dashboard");
+            expect(sanitizeNextPath("///evil.com")).toBe("/dashboard");
+            expect(sanitizeNextPath("https://evil.com")).toBe("/dashboard");
+            expect(sanitizeNextPath("/\\evil.com")).toBe("/dashboard");
+            expect(sanitizeNextPath("/dashboard\nLocation: evil")).toBe(
+                "/dashboard"
+            );
+            expect(sanitizeNextPath(" /dashboard")).toBe("/dashboard");
+            expect(sanitizeNextPath("/auth/login")).toBe("/dashboard");
+            expect(sanitizeNextPath("")).toBe("/dashboard");
+            expect(sanitizeNextPath(null)).toBe("/dashboard");
+        });
+
+        it("ignores untrusted cf-connecting-ip when CF_ORIGIN_SECRET is unset, and trusts it only when verified", () => {
+            delete process.env.CF_ORIGIN_SECRET;
+            const spoofedHeaders = new Headers({
+                "cf-connecting-ip": "198.51.100.77",
+                "x-real-ip": "203.0.113.10",
+            });
+            expect(getClientIpFromHeaders(spoofedHeaders)).toBe("203.0.113.10");
+
+            process.env.CF_ORIGIN_SECRET = "cf-secret-xyz";
+            expect(getClientIpFromHeaders(spoofedHeaders)).toBe("127.0.0.1");
+
+            const verifiedHeaders = new Headers({
+                "x-cf-origin-secret": "cf-secret-xyz",
+                "cf-connecting-ip": "198.51.100.77",
+                "x-real-ip": "203.0.113.10",
+            });
+            expect(getClientIpFromHeaders(verifiedHeaders)).toBe("198.51.100.77");
+        });
+
+        it("getAuthUser uses 0-RTT fast path when proxy mfa_ok is signed and fails closed on AAL1->AAL2 or AAL error", async () => {
+            const signedHeaders = buildSignedProxyHeaders(
+                "user-fast-1",
+                "mfa_ok",
+                Date.now()
+            );
+            mockHeadersGet.mockImplementation(
+                (name: string) => signedHeaders.get(name.toLowerCase()) ?? null
+            );
+            mockPrismaUserFindUnique.mockResolvedValue({
+                id: "user-fast-1",
+                name: "Fast User",
+                email: "fast@example.com",
+                image: null,
+                createdAt: new Date(),
+                streak: 0,
+                level: 1,
+                xp: 0,
+                profile: { role: "USER", bio: "", username: "fast" },
+                _count: { progress: 0 },
+            });
+
+            const fastUser = await getAuthUser();
+            expect(fastUser?.id).toBe("user-fast-1");
+            expect(mockSupabaseGetUser).not.toHaveBeenCalled();
+            expect(mockSupabaseGetAal).not.toHaveBeenCalled();
+
+            // Fallback branch: AAL1 -> AAL2 must fail closed (null)
+            mockHeadersGet.mockImplementation(() => null);
+            mockSupabaseGetUser.mockResolvedValue({
+                data: { user: { id: "user-aal1" } },
+            });
+            mockSupabaseGetAal.mockResolvedValue({
+                data: { currentLevel: "aal1", nextLevel: "aal2" },
+                error: null,
+            });
+            expect(await getAuthUser()).toBeNull();
+
+            // Fallback branch: AAL error must fail closed (null)
+            mockSupabaseGetAal.mockResolvedValue({
+                data: null,
+                error: new Error("AAL failure"),
+            });
+            expect(await getAuthUser()).toBeNull();
+        });
+
+        it("requireAuth uses 0-RTT fast path on mfa_ok and enforces fail-closed MFA on fallback", async () => {
+            const signedHeaders = buildSignedProxyHeaders(
+                "api-user-1",
+                "mfa_ok",
+                Date.now()
+            );
+            mockHeadersGet.mockImplementation(
+                (name: string) => signedHeaders.get(name.toLowerCase()) ?? null
+            );
+            mockPrismaUserFindUnique.mockResolvedValue({
+                email: "api@example.com",
+                profile: { role: "USER" },
+            });
+
+            const fastAuth = await requireAuth();
+            expect(fastAuth).toEqual({
+                user: { id: "api-user-1", email: "api@example.com", role: "USER" },
+            });
+            expect(mockSupabaseGetUser).not.toHaveBeenCalled();
+
+            // Fallback with AAL1->AAL2 returns 403
+            mockHeadersGet.mockImplementation(() => null);
+            mockSupabaseGetUser.mockResolvedValue({
+                data: { user: { id: "api-user-2", email: "u2@example.com" } },
+            });
+            mockSupabaseGetAal.mockResolvedValue({
+                data: { currentLevel: "aal1", nextLevel: "aal2" },
+                error: null,
+            });
+            const mfaRes = await requireAuth();
+            expect(mfaRes).toBeInstanceOf(NextResponse);
+            expect((mfaRes as NextResponse).status).toBe(403);
+        });
+
+        it("verifyMfaSatisfied fails closed on error/null AAL and blocks updatePassword at AAL1->AAL2", async () => {
+            mockHeadersGet.mockImplementation(() => null);
+            mockSupabaseGetAal.mockResolvedValue({
+                data: null,
+                error: null,
+            });
+            const fakeSupabase = {
+                auth: {
+                    mfa: {
+                        getAuthenticatorAssuranceLevel: mockSupabaseGetAal,
+                    },
+                },
+            } as unknown as Parameters<typeof verifyMfaSatisfied>[0];
+            expect(await verifyMfaSatisfied(fakeSupabase)).toBe(false);
+
+            mockSupabaseGetUser.mockResolvedValue({
+                data: { user: { id: "u-pw", email: "pw@example.com" } },
+            });
+            mockSupabaseGetAal.mockResolvedValue({
+                data: { currentLevel: "aal1", nextLevel: "aal2" },
+                error: null,
+            });
+            const fd = new FormData();
+            fd.set("password", "StrongPass123!");
+            fd.set("confirmPassword", "StrongPass123!");
+            const pwRes = await updatePassword(fd);
+            expect(pwRes).toEqual({
+                error: "Two-factor authentication is required before updating your password.",
+            });
         });
     });
 });

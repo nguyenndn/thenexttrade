@@ -265,9 +265,9 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
                                 : "";
 
                         return (
-                            <div className="p-6 sm:p-8">
-                                <DialogHeader className="mb-5 flex flex-row items-center justify-between space-y-0 pb-0">
-                                    <DialogTitle className="text-lg font-black text-gray-700 dark:text-white tracking-tight mx-auto uppercase">
+                            <div className="p-5 sm:p-6">
+                                <DialogHeader className="mb-4 flex flex-row items-center justify-between space-y-0 pb-0">
+                                    <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-700 dark:text-white tracking-tight mx-auto uppercase">
                                         IB Transfer - {brokerName}
                                     </DialogTitle>
                                 </DialogHeader>
@@ -556,9 +556,9 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
 
                 {/* ===== VIEW 0: VERIFY IB (CONFIRMATION) ===== */}
                 {view === "verify_ib" && pendingData && (
-                    <div className="p-8">
-                        <DialogHeader className="mb-8 mt-2 flex flex-row items-center justify-center space-y-0 pb-0">
-                            <DialogTitle className="text-xl font-black text-gray-700 dark:text-white uppercase tracking-tight text-center">
+                    <div className="p-6 sm:p-7">
+                        <DialogHeader className="mb-4 mt-0 flex flex-row items-center justify-center space-y-0 pb-0">
+                            <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-700 dark:text-white uppercase tracking-tight text-center">
                                 STEP 1: IB VERIFICATION
                             </DialogTitle>
                         </DialogHeader>
@@ -670,8 +670,8 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
                             <ArrowLeft size={20} />
                         </Button>
 
-                        <DialogHeader className="mb-8 mt-2 flex flex-row items-center justify-center space-y-0 pb-0">
-                            <DialogTitle className="text-xl font-black text-gray-700 dark:text-white uppercase tracking-tight text-center">
+                        <DialogHeader className="mb-4 mt-0 flex flex-row items-center justify-center space-y-0 pb-0">
+                            <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-700 dark:text-white uppercase tracking-tight text-center">
                                 STEP 2: BALANCE CHECK
                             </DialogTitle>
                         </DialogHeader>
@@ -776,8 +776,8 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
                             <XCircle size={18} />
                         </Button>
 
-                        <DialogHeader className="mb-8 mt-2 flex flex-col items-center justify-center space-y-0 pb-0">
-                            <DialogTitle className="text-xl font-black text-gray-700 dark:text-white tracking-tight text-center">
+                        <DialogHeader className="mb-4 mt-0 flex flex-col items-center justify-center space-y-0 pb-0">
+                            <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-700 dark:text-white tracking-tight text-center">
                                 Cannot Submit Yet
                             </DialogTitle>
                         </DialogHeader>
@@ -845,12 +845,12 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
 
                 {/* ===== VIEW 1: ADD ACCOUNT FORM ===== */}
                 {view === "form" && (
-                    <div className="p-6">
-                        <DialogHeader>
-                            <DialogTitle className="text-xl font-bold text-gray-700 dark:text-white">
+                    <div className="p-5">
+                        <DialogHeader className="space-y-0.5 text-left">
+                            <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-800 dark:text-white">
                                 Add New Account
                             </DialogTitle>
-                            <DialogDescription className="text-gray-600 dark:text-gray-300">
+                            <DialogDescription className="text-xs text-gray-500 dark:text-gray-400">
                                 Enter your trading account information to
                                 activate license.
                             </DialogDescription>
@@ -1005,8 +1005,8 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
 
                 {/* ===== VIEW 2: REGISTER NEW ACCOUNT ===== */}
                 {view === "register" && (
-                    <div className="p-6">
-                        <DialogHeader>
+                    <div className="p-5">
+                        <DialogHeader className="space-y-0.5 text-left">
                             <div className="flex items-center gap-2">
                                 <Button
                                     variant="outline"
@@ -1016,15 +1016,15 @@ export function AddAccountModal({ brokers }: AddAccountModalProps) {
                                     aria-label="Go back"
                                 >
                                     <ArrowLeft
-                                        size={18}
+                                        size={16}
                                         className="text-gray-600 dark:text-gray-300"
                                     />
                                 </Button>
-                                <DialogTitle className="text-lg font-extrabold text-gray-700 dark:text-white">
+                                <DialogTitle className="text-base sm:text-[17px] font-bold leading-snug text-gray-800 dark:text-white">
                                     Create Your Trading Account
                                 </DialogTitle>
                             </div>
-                            <DialogDescription className="text-sm text-gray-600 dark:text-gray-300 mt-1 pl-8">
+                            <DialogDescription className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 pl-8">
                                 Sign up with a supported broker below to get
                                 started with our EAs.
                             </DialogDescription>

@@ -253,7 +253,7 @@ function addSecurityHeaders(
     );
 
     // Prevent clickjacking
-    response.headers.set("X-Frame-Options", "SAMEORIGIN");
+    response.headers.set("X-Frame-Options", "DENY");
 
     // Prevent MIME sniffing
     response.headers.set("X-Content-Type-Options", "nosniff");
@@ -529,6 +529,6 @@ export const config = {
          * because App Router dynamic segments ([slug], [id]) match those paths
          * and would skip proxy header signing, MFA, IP block, and rate limits.
          */
-        "/((?!_next/static|_next/image|api/build-id|favicon\\.ico|icons/|images/|uploads/|downloads/|Include/|robots\\.txt|sitemap\\.xml|feed\\.xml|manifest\\.json|site\\.webmanifest|sw\\.js|(?:android-chrome-|apple-touch-icon|favicon-|logo_shuriken|og-image)[^/]*\\.(?:png|jpg|ico)$).*)",
+        "/((?!_next/static|_next/image|api/build-id|favicon\\.ico|icons/|images/|uploads/|downloads/|robots\\.txt|sitemap\\.xml|feed\\.xml|manifest\\.json|site\\.webmanifest|sw\\.js|(?:android-chrome-|apple-touch-icon|favicon-|logo_shuriken|og-image)[^/]*\\.(?:png|jpg|ico)$).*)",
     ],
 };

@@ -5,11 +5,12 @@ import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
  * Trusted client IP resolution.
  *
  * Production sits behind Cloudflare, which overwrites `cf-connecting-ip` at the
- * edge. When `CF_ORIGIN_SECRET` is configured in production, proxy IP headers
- * are only trusted if `x-cf-origin-secret` matches in constant time (preventing
- * direct-to-origin spoofing). Every candidate is validated with `net.isIP`.
+ * edge. `cf-connecting-ip` is ONLY trusted when `CF_ORIGIN_SECRET` is configured
+ * and `x-cf-origin-secret` matches in constant time (preventing direct-to-origin
+ * spoofing). When `CF_ORIGIN_SECRET` is unset, `cf-connecting-ip` is ignored.
+ * Every candidate is validated with `net.isIP`.
  *
- * Order: cf-connecting-ip -> x-real-ip -> x-vercel-forwarded-for (first) ->
+ * Order: (verified cf-connecting-ip) -> x-real-ip -> x-vercel-forwarded-for (first) ->
  * x-forwarded-for (first) -> fallback.
  */
 
@@ -41,15 +42,21 @@ export function getClientIpFromHeaders(
     fallback = "127.0.0.1"
 ): string {
     const cfOriginSecret = process.env.CF_ORIGIN_SECRET?.trim();
-    if (cfOriginSecret) {
-        const provided = headerReader.get("x-cf-origin-secret")?.trim() || "";
-        if (!safeCompareSecret(provided, cfOriginSecret)) {
-            return fallback;
-        }
+    const isCfVerified = cfOriginSecret
+        ? safeCompareSecret(
+              headerReader.get("x-cf-origin-secret")?.trim() || "",
+              cfOriginSecret
+          )
+        : false;
+
+    if (cfOriginSecret && !isCfVerified) {
+        return fallback;
     }
 
     return (
-        normalizeValidatedIp(headerReader.get("cf-connecting-ip")) ||
+        (isCfVerified
+            ? normalizeValidatedIp(headerReader.get("cf-connecting-ip"))
+            : undefined) ||
         normalizeValidatedIp(headerReader.get("x-real-ip")) ||
         firstEntry(headerReader.get("x-vercel-forwarded-for")) ||
         firstEntry(headerReader.get("x-forwarded-for")) ||

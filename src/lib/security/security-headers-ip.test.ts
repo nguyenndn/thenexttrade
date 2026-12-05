@@ -43,20 +43,45 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
     });
 
     describe("1. IP Header Fallback Precedence in src/proxy.ts", () => {
-        it("prioritizes cf-connecting-ip when behind Cloudflare", async () => {
-            const req = new NextRequest("http://localhost/about", {
-                headers: {
-                    "cf-connecting-ip": "203.0.113.9",
-                    "x-real-ip": "198.51.100.1",
-                    "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
-                    "x-forwarded-for": "192.0.2.3, 10.0.0.2",
-                    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
-                },
-            });
+        it("prioritizes cf-connecting-ip when behind verified Cloudflare origin secret", async () => {
+            vi.stubEnv("CF_ORIGIN_SECRET", "cf-secret-xyz");
+            try {
+                const req = new NextRequest("http://localhost/about", {
+                    headers: {
+                        "x-cf-origin-secret": "cf-secret-xyz",
+                        "cf-connecting-ip": "203.0.113.9",
+                        "x-real-ip": "198.51.100.1",
+                        "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
+                        "x-forwarded-for": "192.0.2.3, 10.0.0.2",
+                        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    },
+                });
 
-            await proxy(req);
+                await proxy(req);
 
-            expect(generateSessionId).toHaveBeenCalledWith("203.0.113.9", expect.anything());
+                expect(generateSessionId).toHaveBeenCalledWith("203.0.113.9", expect.anything());
+            } finally {
+                vi.unstubAllEnvs();
+            }
+        });
+
+        it("ignores unverified cf-connecting-ip when CF_ORIGIN_SECRET is unset", async () => {
+            vi.stubEnv("CF_ORIGIN_SECRET", "");
+            try {
+                const req = new NextRequest("http://localhost/about", {
+                    headers: {
+                        "cf-connecting-ip": "1.2.3.4",
+                        "x-real-ip": "198.51.100.1",
+                        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                    },
+                });
+
+                await proxy(req);
+
+                expect(generateSessionId).toHaveBeenCalledWith("198.51.100.1", expect.anything());
+            } finally {
+                vi.unstubAllEnvs();
+            }
         });
 
         it("prioritizes x-real-ip when multiple IP headers are present", async () => {
@@ -115,15 +140,35 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
     });
 
     describe("2. Trusted client-IP helper used by auth actions", () => {
-        it("prioritizes cf-connecting-ip when behind Cloudflare", () => {
-            const h = new Headers({
-                "cf-connecting-ip": "203.0.113.9",
-                "x-real-ip": "198.51.100.1",
-                "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
-                "x-forwarded-for": "192.0.2.3, 10.0.0.2",
-            });
+        it("prioritizes cf-connecting-ip when behind verified Cloudflare origin secret", () => {
+            vi.stubEnv("CF_ORIGIN_SECRET", "cf-secret-xyz");
+            try {
+                const h = new Headers({
+                    "x-cf-origin-secret": "cf-secret-xyz",
+                    "cf-connecting-ip": "203.0.113.9",
+                    "x-real-ip": "198.51.100.1",
+                    "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
+                    "x-forwarded-for": "192.0.2.3, 10.0.0.2",
+                });
 
-            expect(getClientIpFromHeaders(h)).toBe("203.0.113.9");
+                expect(getClientIpFromHeaders(h)).toBe("203.0.113.9");
+            } finally {
+                vi.unstubAllEnvs();
+            }
+        });
+
+        it("ignores unverified cf-connecting-ip when CF_ORIGIN_SECRET is unset", () => {
+            vi.stubEnv("CF_ORIGIN_SECRET", "");
+            try {
+                const h = new Headers({
+                    "cf-connecting-ip": "203.0.113.9",
+                    "x-real-ip": "198.51.100.1",
+                });
+
+                expect(getClientIpFromHeaders(h)).toBe("198.51.100.1");
+            } finally {
+                vi.unstubAllEnvs();
+            }
         });
 
         it("prioritizes x-real-ip when cf-connecting-ip is absent", () => {

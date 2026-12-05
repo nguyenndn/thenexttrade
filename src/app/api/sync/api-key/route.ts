@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { generateSyncApiKey, maskSyncApiKey } from "@/lib/utils/api-key";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 /**
  * GET /api/sync/api-key
@@ -17,6 +18,12 @@ export async function GET() {
             return NextResponse.json(
                 { error: "Unauthorized" },
                 { status: 401 }
+            );
+        }
+        if (!(await verifyMfaSatisfied(supabase))) {
+            return NextResponse.json(
+                { error: "Forbidden — MFA verification required" },
+                { status: 403 }
             );
         }
 
@@ -61,6 +68,12 @@ export async function POST() {
             return NextResponse.json(
                 { error: "Unauthorized" },
                 { status: 401 }
+            );
+        }
+        if (!(await verifyMfaSatisfied(supabase))) {
+            return NextResponse.json(
+                { error: "Forbidden — MFA verification required" },
+                { status: 403 }
             );
         }
 
@@ -162,6 +175,12 @@ export async function DELETE() {
             return NextResponse.json(
                 { error: "Unauthorized" },
                 { status: 401 }
+            );
+        }
+        if (!(await verifyMfaSatisfied(supabase))) {
+            return NextResponse.json(
+                { error: "Forbidden — MFA verification required" },
+                { status: 403 }
             );
         }
 

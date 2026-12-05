@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/track";
 import { PasswordStrengthPopover } from "@/components/auth/PasswordStrengthPopover";
 import { passwordSchema } from "@/lib/validations/auth";
 import { cn } from "@/lib/utils";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 
 type SignupStep = 1 | 2 | 3;
 
@@ -30,13 +31,7 @@ function SignupPageContent() {
         searchParams.get("next") ||
         searchParams.get("returnUrl") ||
         searchParams.get("redirect");
-    const nextPath =
-        rawNext &&
-        /^\/(?!\/)/.test(rawNext) &&
-        !rawNext.includes("\\") &&
-        !rawNext.startsWith("/auth/")
-            ? rawNext
-            : null;
+    const nextPath = sanitizeNextPath(rawNext, "") || null;
 
     const [step, setStep] = useState<SignupStep>(1);
     const [loading, setLoading] = useState(false);

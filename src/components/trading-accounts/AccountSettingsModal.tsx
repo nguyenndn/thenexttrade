@@ -353,8 +353,8 @@ export function AccountSettingsModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}
-                <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 sm:py-4 border-b border-dashboard relative bg-white dark:bg-[#1E2028] z-10 shrink-0">
-                    <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-3.5 border-b border-dashboard relative bg-white dark:bg-[#1E2028] z-10 shrink-0">
+                    <h2 className="text-base sm:text-[17px] font-bold leading-snug text-gray-900 dark:text-white">
                         Account Settings
                     </h2>
                     <Button
@@ -364,7 +364,7 @@ export function AccountSettingsModal({
                         aria-label="Close settings"
                         className="w-8 h-8 rounded-lg text-gray-400 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 shrink-0"
                     >
-                        <X size={18} />
+                        <X size={16} />
                     </Button>
                 </div>
 
@@ -594,7 +594,7 @@ export function AccountSettingsModal({
                         <div className="p-3 rounded-lg bg-primary/5 border border-primary/15 text-xs text-gray-600 dark:text-gray-300 flex items-center gap-2.5">
                             <CloudSync size={16} className="text-primary shrink-0" />
                             <p className="text-[11px] leading-relaxed">
-                                Provide your <strong>PASS INVESTOR ( Password also accept )</strong> to enable automated Cloud Sync.
+                                Provide your <strong>INVESTOR PASSWORD ( Password also accept )</strong> to enable automated Cloud Sync.
                             </p>
                         </div>
 
@@ -608,7 +608,7 @@ export function AccountSettingsModal({
                                 data-lpignore="true"
                                 label={
                                     <>
-                                        PASS INVESTOR{" "}
+                                        INVESTOR PASSWORD{" "}
                                         <span className="normal-case">
                                             ( Password also accept )
                                         </span>
@@ -622,7 +622,7 @@ export function AccountSettingsModal({
                                 helperText={
                                     hasCredentials
                                         ? "Password stored for automated Cloud Sync. Update anytime if changed."
-                                        : "Pass investor or master password to enable Cloud Sync."
+                                        : "Investor password or master password to enable Cloud Sync."
                                 }
                             />
                         </div>

@@ -4,6 +4,11 @@ import { detectBroker } from "@/lib/ea/broker-detection";
 import { parseBrokerNumber } from "@/lib/utils";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizeSyncApiKey } from "@/lib/utils/api-key";
+import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
+import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
+
+const MAX_BODY_BYTES = 1 * 1024 * 1024;
+const MAX_ACCOUNTS_PER_REQUEST = 25;
 
 const limiter = rateLimit({
     uniqueTokenPerInterval: 500,
@@ -58,6 +63,7 @@ export async function POST(request: NextRequest) {
                         accountNumber: true,
                         broker: true,
                         server: true,
+                        currency: true,
                     },
                 },
             },
@@ -74,6 +80,7 @@ export async function POST(request: NextRequest) {
                             accountNumber: true,
                             broker: true,
                             server: true,
+                            currency: true,
                         },
                     },
                 },
@@ -87,27 +94,73 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const body = await request.json();
-        const {
-            accounts,
-        }: {
-            accounts: Array<{
-                accountNumber: string;
-                connected: boolean;
-                balance?: number;
-                equity?: number;
-                broker?: string;
-                server?: string;
-                currency?: string;
-                leverage?: string;
-            }>;
-        } = body;
+        const contentLengthHeader = Number(
+            request.headers.get("content-length") || "0"
+        );
+        if (
+            Number.isFinite(contentLengthHeader) &&
+            contentLengthHeader > MAX_BODY_BYTES
+        ) {
+            return NextResponse.json(
+                { error: "Payload exceeds 1MB limit" },
+                { status: 413 }
+            );
+        }
+
+        const rawText = await request.text();
+        if (Buffer.byteLength(rawText, "utf8") > MAX_BODY_BYTES) {
+            return NextResponse.json(
+                { error: "Payload exceeds 1MB limit" },
+                { status: 413 }
+            );
+        }
+
+        type HeartbeatAccountPayload = {
+            accountNumber: string;
+            connected: boolean;
+            balance?: number;
+            equity?: number;
+            broker?: string;
+            server?: string;
+            currency?: string;
+            leverage?: string;
+        };
+
+        let body: { accounts?: HeartbeatAccountPayload[]; [key: string]: unknown };
+        try {
+            body = JSON.parse(rawText);
+        } catch {
+            return NextResponse.json(
+                { error: "Invalid JSON payload" },
+                { status: 400 }
+            );
+        }
+
+        const { accounts } = body;
 
         if (!Array.isArray(accounts)) {
             return NextResponse.json(
                 { error: "Invalid payload" },
                 { status: 400 }
             );
+        }
+
+        if (accounts.length > MAX_ACCOUNTS_PER_REQUEST) {
+            return NextResponse.json(
+                {
+                    error: `Too many accounts in a single request (max ${MAX_ACCOUNTS_PER_REQUEST})`,
+                },
+                { status: 413 }
+            );
+        }
+
+        const dedupedAccounts: HeartbeatAccountPayload[] = [];
+        const seenAccountNumbers = new Set<string>();
+        for (const acct of accounts) {
+            const key = String(acct?.accountNumber ?? "").trim();
+            if (!key || seenAccountNumbers.has(key)) continue;
+            seenAccountNumbers.add(key);
+            dedupedAccounts.push(acct);
         }
 
         // Build account map
@@ -119,7 +172,7 @@ export async function POST(request: NextRequest) {
 
         const updated: string[] = [];
 
-        for (const acct of accounts) {
+        for (const acct of dedupedAccounts) {
             const dbAccount = accountMap.get(String(acct.accountNumber));
             if (!dbAccount) continue;
 
@@ -148,7 +201,22 @@ export async function POST(request: NextRequest) {
                     updateData.server = acct.server;
                 }
             }
-            if (acct.currency) updateData.currency = acct.currency;
+            const wasCentAccount = isCentCurrencyOrServer(
+                dbAccount.currency,
+                dbAccount.server
+            );
+            if (acct.currency) {
+                const normalizedCurrency = normalizeCurrencyCode(
+                    acct.currency,
+                    dbAccount.server || acct.server
+                );
+                if (
+                    !wasCentAccount ||
+                    isCentCurrencyOrServer(normalizedCurrency)
+                ) {
+                    updateData.currency = normalizedCurrency;
+                }
+            }
             if (acct.leverage) updateData.leverage = String(acct.leverage);
 
             await prisma.tradingAccount.update({

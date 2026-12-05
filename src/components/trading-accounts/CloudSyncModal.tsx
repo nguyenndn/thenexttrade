@@ -402,7 +402,7 @@ export function CloudSyncModal({
 
         if (needSavePassword || needSaveServer) {
             if (needSavePassword && !trimmedPassword) {
-                toast.error("Please enter your PASS INVESTOR ( Password also accept ).");
+                toast.error("Please enter your INVESTOR PASSWORD ( Password also accept ).");
                 return;
             }
 
@@ -868,7 +868,7 @@ export function CloudSyncModal({
                             className="h-9 py-2 text-xs"
                             label={
                                 <>
-                                    PASS INVESTOR{" "}
+                                    INVESTOR PASSWORD{" "}
                                     <span className="normal-case">
                                         ( Password also accept )
                                     </span>
@@ -882,7 +882,7 @@ export function CloudSyncModal({
                             helperText={
                                 hasCredentials
                                     ? "Password stored for automated Cloud Sync. Update anytime if changed."
-                                    : "Pass investor or master password to enable Cloud Sync."
+                                    : "Investor password or master password to enable Cloud Sync."
                             }
                         />
                     )}

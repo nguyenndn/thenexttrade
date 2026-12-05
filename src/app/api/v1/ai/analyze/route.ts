@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { normalizeSyncApiKey } from "@/lib/utils/api-key";
 import {
@@ -19,6 +20,35 @@ import {
     getUserQuotaUsage,
     reserveAiRequest,
 } from "@/lib/ai-gateway/quota-service";
+
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_SNAPSHOT_BYTES = 32 * 1024;
+
+const SnapshotSchema = z
+    .object({
+        symbol: z.string().trim().min(1).max(32),
+        chart_timeframe: z.string().trim().min(1).max(32).optional(),
+        timeframe: z.string().trim().min(1).max(32).optional(),
+        price: z
+            .object({
+                current: z.number().finite().nonnegative().optional(),
+                bid: z.number().finite().nonnegative().optional(),
+                ask: z.number().finite().nonnegative().optional(),
+            })
+            .passthrough()
+            .optional(),
+    })
+    .passthrough();
+
+const AnalyzeRequestSchema = z.object({
+    snapshot: SnapshotSchema,
+    analysis: z
+        .object({
+            request_id: z.string().trim().min(1).max(128).optional(),
+            mode: z.string().trim().max(32).optional(),
+        })
+        .optional(),
+});
 
 function usagePayload(quota: Awaited<ReturnType<typeof getUserQuotaUsage>>) {
     return {
@@ -70,9 +100,61 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const body = await request.json();
-        const snapshot = body.snapshot;
-        if (!snapshot?.symbol) {
+        const contentLengthHeader = Number(
+            request.headers.get("content-length") || "0"
+        );
+        if (
+            Number.isFinite(contentLengthHeader) &&
+            contentLengthHeader > MAX_BODY_BYTES
+        ) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "PAYLOAD_TOO_LARGE",
+                    message: "Request body exceeds 64KB limit.",
+                },
+                { status: 413 }
+            );
+        }
+
+        const rawText = await request.text();
+        if (Buffer.byteLength(rawText, "utf8") > MAX_BODY_BYTES) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "PAYLOAD_TOO_LARGE",
+                    message: "Request body exceeds 64KB limit.",
+                },
+                { status: 413 }
+            );
+        }
+
+        let rawBody: unknown;
+        try {
+            rawBody = JSON.parse(rawText);
+        } catch {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "SNAPSHOT_INVALID",
+                    message: "Invalid JSON payload.",
+                },
+                { status: 400 }
+            );
+        }
+
+        const rawSnapshot =
+            typeof rawBody === "object" &&
+            rawBody !== null &&
+            !Array.isArray(rawBody)
+                ? (rawBody as Record<string, unknown>).snapshot
+                : undefined;
+
+        if (
+            typeof rawSnapshot !== "object" ||
+            rawSnapshot === null ||
+            Array.isArray(rawSnapshot)
+        ) {
             return NextResponse.json(
                 {
                     ok: false,
@@ -83,16 +165,47 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        const clientRequestId =
-            body.analysis?.request_id || `srv_${randomUUID()}`;
+        if (
+            Buffer.byteLength(JSON.stringify(rawSnapshot), "utf8") >
+            MAX_SNAPSHOT_BYTES
+        ) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "PAYLOAD_TOO_LARGE",
+                    message: "Snapshot exceeds 32KB limit.",
+                },
+                { status: 413 }
+            );
+        }
+
+        const parsedBody = AnalyzeRequestSchema.safeParse(rawBody);
+        if (!parsedBody.success) {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "SNAPSHOT_INVALID",
+                    message: "Invalid snapshot data.",
+                },
+                { status: 400 }
+            );
+        }
+
+        const { snapshot, analysis } = parsedBody.data;
+        const clientRequestId = analysis?.request_id || `srv_${randomUUID()}`;
+        const scopedRequestId = clientRequestId.startsWith(`${user.id}:`)
+            ? clientRequestId
+            : `${user.id}:${clientRequestId}`;
+
         const reservation = await reserveAiRequest({
-            requestId: clientRequestId,
+            requestId: scopedRequestId,
             userId: user.id,
             symbol: snapshot.symbol,
             timeframe: snapshot.chart_timeframe || snapshot.timeframe,
-            analysisMode: body.analysis?.mode === "AUTO" ? "AUTO" : "MANUAL",
+            analysisMode: analysis?.mode === "AUTO" ? "AUTO" : "MANUAL",
             promptVersion: PROMPT_VERSION,
             taskKey: "TRADE_ANALYSIS",
+            namespaceByUser: true,
         });
 
         if (reservation.status === "DUPLICATE") {
@@ -123,7 +236,7 @@ export async function POST(request: NextRequest) {
         let gatewayResult: GatewayExecutionResult;
         try {
             gatewayResult = await executeAiGateway({
-                requestId: clientRequestId,
+                requestId: scopedRequestId,
                 userId: user.id,
                 snapshot,
                 systemPrompt: buildSystemPrompt(),

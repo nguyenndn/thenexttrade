@@ -135,7 +135,6 @@ describe("Trading Accounts API Route", () => {
         });
 
         it("allows creating 3rd account when user has active Pro access", async () => {
-            (prisma.user.findUnique as any).mockResolvedValue({ syncApiKey: "EXISTING_KEY" });
             (prisma.tradingAccount.count as any).mockResolvedValue(2);
             (getUserProAccess as any).mockResolvedValue({ isPro: true });
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
@@ -163,7 +162,39 @@ describe("Trading Accounts API Route", () => {
             expect(res.status).toBe(200);
             expect(json.success).toBe(true);
             expect(json.account.id).toBe("acc-pro-3");
+            expect(json.account.apiKey).toBeNull();
+            expect(prisma.user.update).not.toHaveBeenCalled();
             expect(notifyAdminsOfNewAccount).toHaveBeenCalled();
+        });
+
+        it("returns apiKey: null and does not generate or update user.syncApiKey on POST", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(0);
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
+            (prisma.tradingAccount.create as any).mockResolvedValue({
+                id: "acc-new-1",
+                userId: mockUser.id,
+                name: "MT5 Account",
+                platform: "MT5",
+                broker: "Exness",
+                accountNumber: "554433",
+            });
+
+            const req = new NextRequest("http://localhost:3000/api/trading-accounts", {
+                method: "POST",
+                body: JSON.stringify({
+                    platform: "MT5",
+                    broker: "Exness",
+                    accountNumber: "554433",
+                }),
+            });
+            const res = await POST(req);
+            const json = await res.json();
+
+            expect(res.status).toBe(200);
+            expect(json.success).toBe(true);
+            expect(json.account.apiKey).toBeNull();
+            expect(prisma.user.findUnique).not.toHaveBeenCalled();
+            expect(prisma.user.update).not.toHaveBeenCalled();
         });
 
         it("returns 400 when account number is already registered under the user", async () => {

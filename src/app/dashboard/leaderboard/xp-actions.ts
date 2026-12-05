@@ -103,36 +103,10 @@ export async function awardJournalXP() {
     });
     if (!recentEntry) return null;
 
-    // 2. Verify that journal XP was not already awarded today (daily cooldown)
-    const recentAward = await prisma.edgeEvent.findFirst({
-        where: {
-            userId,
-            eventType: "JOURNAL_ENTRY",
-            createdAt: { gte: oneDayAgo },
-        },
-    });
-    if (recentAward) return null;
+    // 2. Atomically award daily-capped XP per UTC day (eliminates cooldown race condition)
+    const { awardDailyJournalXp } = await import("@/lib/edge-awards");
+    const reward = await awardDailyJournalXp(userId);
+    if (!reward.awarded) return null;
 
-    const { recordEdgeEventOnce } = await import("@/lib/edge-awards");
-    const recordedEvent = await recordEdgeEventOnce({
-        userId,
-        eventType: "JOURNAL_ENTRY",
-        sourceType: "JournalEntry",
-        sourceId: recentEntry.id,
-        xpAwarded: XP_AWARDS.JOURNAL_ENTRY,
-    });
-    if (recordedEvent === null) return null;
-
-    const result = await addXP(userId, XP_AWARDS.JOURNAL_ENTRY);
-
-    // Check first trade badge
-    const tradeCount = await prisma.journalEntry.count({
-        where: { userId },
-    });
-
-    if (tradeCount >= 1) {
-        await checkAndGrantBadge(userId, "TRADER");
-    }
-
-    return result;
+    return reward.xpResult ?? null;
 }

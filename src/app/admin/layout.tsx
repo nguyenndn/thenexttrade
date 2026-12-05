@@ -1,7 +1,6 @@
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getAuthUser } from "@/lib/auth-cache";
+import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { AdminNotificationBell } from "@/components/admin/AdminNotificationBell";
 import { AdminButtonSizeProvider } from "@/components/providers/AdminButtonSizeProvider";
 
@@ -10,20 +9,21 @@ export default async function AdminLayout({
 }: {
     children: React.ReactNode;
 }) {
-    const user = await getAuthUser();
+    const adminCheck = await verifyAdminSession();
 
-    if (!user) {
-        redirect("/auth/login?next=/admin");
+    if (!adminCheck.ok) {
+        if (adminCheck.status === 401) {
+            redirect("/auth/login?next=/admin");
+        }
+        if (adminCheck.error.includes("MFA")) {
+            redirect("/auth/verify-2fa?next=/admin");
+        }
+        redirect("/dashboard");
     }
 
-    const profile = await prisma.profile.findUnique({
-        where: { userId: user.id },
-        select: { role: true },
-    });
-
-    // Only ADMIN can access admin pages
-    if (profile?.role !== "ADMIN") {
-        redirect("/dashboard");
+    const user = await getAuthUser();
+    if (!user) {
+        redirect("/auth/login?next=/admin");
     }
 
     return (

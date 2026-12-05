@@ -2,32 +2,91 @@ import dns from "dns";
 import net from "net";
 import { URL } from "url";
 
+function ipv6SegmentsToBigInt(segments: number[]): bigint {
+    let result = 0n;
+    for (const seg of segments) {
+        result = (result << 16n) | BigInt(seg);
+    }
+    return result;
+}
+
+function parseIPv6ToSegments(rawAddr: string): number[] | null {
+    let addr = rawAddr;
+    if (addr.includes(".")) {
+        const lastColon = addr.lastIndexOf(":");
+        if (lastColon === -1) return null;
+        const v4Tail = addr.slice(lastColon + 1);
+        if (!net.isIPv4(v4Tail)) return null;
+        const octets = v4Tail.split(".").map((n) => parseInt(n, 10));
+        if (octets.length !== 4 || octets.some((o) => Number.isNaN(o))) {
+            return null;
+        }
+        const hi = ((octets[0] << 8) | octets[1]).toString(16);
+        const lo = ((octets[2] << 8) | octets[3]).toString(16);
+        addr = `${addr.slice(0, lastColon + 1)}${hi}:${lo}`;
+    }
+
+    const halves = addr.split("::");
+    if (halves.length > 2) return null;
+
+    let groups: string[];
+    if (halves.length === 2) {
+        const left = halves[0] === "" ? [] : halves[0].split(":");
+        const right = halves[1] === "" ? [] : halves[1].split(":");
+        const missing = 8 - (left.length + right.length);
+        if (missing < 1) return null;
+        groups = [...left, ...Array<string>(missing).fill("0"), ...right];
+    } else {
+        groups = addr.split(":");
+        if (groups.length !== 8) return null;
+    }
+
+    const segments: number[] = [];
+    for (const group of groups) {
+        if (!/^[0-9a-f]{1,4}$/i.test(group)) {
+            return null;
+        }
+        segments.push(parseInt(group, 16));
+    }
+    return segments;
+}
+
+function isInCidrV6(ip: bigint, prefix: bigint, maskBits: number): boolean {
+    const shift = BigInt(128 - maskBits);
+    return ip >> shift === prefix >> shift;
+}
+
+const IPV4_MAPPED_PREFIX = ipv6SegmentsToBigInt([0, 0, 0, 0, 0, 0xffff, 0, 0]);
+
+const IPV6_BLOCKED_CIDRS: ReadonlyArray<{ prefix: bigint; maskBits: number }> = [
+    // ::/128, ::1/128, and deprecated ::/96 IPv4-compatible addresses
+    { prefix: 0n, maskBits: 96 },
+    // 64:ff9b::/96 (NAT64 well-known prefix)
+    { prefix: ipv6SegmentsToBigInt([0x0064, 0xff9b, 0, 0, 0, 0, 0, 0]), maskBits: 96 },
+    // 64:ff9b:1::/48 (NAT64 local-use prefix)
+    { prefix: ipv6SegmentsToBigInt([0x0064, 0xff9b, 0x0001, 0, 0, 0, 0, 0]), maskBits: 48 },
+    // 2002::/16 (6to4 tunneling)
+    { prefix: ipv6SegmentsToBigInt([0x2002, 0, 0, 0, 0, 0, 0, 0]), maskBits: 16 },
+    // fc00::/7 (Unique Local Addresses)
+    { prefix: ipv6SegmentsToBigInt([0xfc00, 0, 0, 0, 0, 0, 0, 0]), maskBits: 7 },
+    // fe80::/10 (Link-local)
+    { prefix: ipv6SegmentsToBigInt([0xfe80, 0, 0, 0, 0, 0, 0, 0]), maskBits: 10 },
+    // ff00::/8 (Multicast)
+    { prefix: ipv6SegmentsToBigInt([0xff00, 0, 0, 0, 0, 0, 0, 0]), maskBits: 8 },
+    // 100::/64 (Discard-only)
+    { prefix: ipv6SegmentsToBigInt([0x0100, 0, 0, 0, 0, 0, 0, 0]), maskBits: 64 },
+    // 2001:db8::/32 (Documentation)
+    { prefix: ipv6SegmentsToBigInt([0x2001, 0x0db8, 0, 0, 0, 0, 0, 0]), maskBits: 32 },
+];
+
 export function isPrivateIP(ip: string): boolean {
     let normalized = ip.trim().toLowerCase();
-
-    // Normalize dotted or hex IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1, ::ffff:7f00:1)
-    if (normalized.startsWith("::ffff:")) {
-        const tail = normalized.slice(7);
-        if (tail.includes(".")) {
-            normalized = tail;
-        } else {
-            const parts = tail.split(":");
-            if (parts.length === 2) {
-                const hi = parseInt(parts[0], 16);
-                const lo = parseInt(parts[1], 16);
-                if (
-                    Number.isInteger(hi) &&
-                    Number.isInteger(lo) &&
-                    hi >= 0 &&
-                    hi <= 0xffff &&
-                    lo >= 0 &&
-                    lo <= 0xffff
-                ) {
-                    const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
-                    return isPrivateIP(ipv4);
-                }
-            }
-        }
+    if (normalized.startsWith("[") && normalized.endsWith("]")) {
+        normalized = normalized.slice(1, -1);
+    }
+    const zoneIdx = normalized.indexOf("%");
+    if (zoneIdx !== -1) {
+        normalized = normalized.slice(0, zoneIdx);
     }
 
     if (net.isIPv4(normalized)) {
@@ -55,69 +114,146 @@ export function isPrivateIP(ip: string): boolean {
         return false;
     }
 
-    // IPv6 Unspecified / Loopback
-    if (
-        normalized === "::" ||
-        normalized === "::1" ||
-        normalized === "0:0:0:0:0:0:0:0" ||
-        normalized === "0:0:0:0:0:0:0:1"
-    ) {
+    const segments = parseIPv6ToSegments(normalized);
+    if (!segments) {
         return true;
     }
 
-    // Expand full 0:0:0:0:0:ffff:... form
-    if (normalized.startsWith("0:0:0:0:0:ffff:")) {
-        return isPrivateIP(`::ffff:${normalized.slice("0:0:0:0:0:ffff:".length)}`);
+    const ipBigInt = ipv6SegmentsToBigInt(segments);
+
+    // ::ffff:0:0/96 (IPv4-mapped IPv6) -> check mapped IPv4 recursively
+    if (isInCidrV6(ipBigInt, IPV4_MAPPED_PREFIX, 96)) {
+        const hi = segments[6];
+        const lo = segments[7];
+        const ipv4 = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+        return isPrivateIP(ipv4);
     }
 
-    // IPv6 Unique Local (fc00::/7 -> fc.. or fd..)
-    if (normalized.startsWith("fc") || normalized.startsWith("fd")) {
-        return true;
-    }
-
-    // IPv6 Link-local (fe80::/10 -> fe8., fe9., fea., feb.)
-    if (/^fe[89ab]/i.test(normalized)) {
-        return true;
-    }
-
-    return false;
+    return IPV6_BLOCKED_CIDRS.some(({ prefix, maskBits }) =>
+        isInCidrV6(ipBigInt, prefix, maskBits)
+    );
 }
 
-export async function isSafeUrl(urlString: string): Promise<boolean> {
+interface ResolvedEndpoint {
+    host: string;
+    addresses: Array<{ address: string; family: 4 | 6 }>;
+}
+
+function stripIpv6Brackets(hostname: string): string {
+    return hostname.startsWith("[") && hostname.endsWith("]")
+        ? hostname.slice(1, -1)
+        : hostname;
+}
+
+async function resolveAndValidateUrl(
+    urlString: string
+): Promise<ResolvedEndpoint | null> {
     try {
         const parsed = new URL(urlString);
         if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-            return false;
+            return null;
         }
 
-        const host = parsed.hostname;
-        if (!host) return false;
+        const host = stripIpv6Brackets(parsed.hostname);
+        if (!host) return null;
 
         // Direct IP address check
-        if (net.isIP(host)) {
-            return !isPrivateIP(host);
+        const directFamily = net.isIP(host);
+        if (directFamily === 4 || directFamily === 6) {
+            if (isPrivateIP(host)) return null;
+            return {
+                host: host.toLowerCase(),
+                addresses: [{ address: host, family: directFamily }],
+            };
         }
 
-        // Resolve DNS to verify all potential IP addresses
+        // Resolve DNS once to verify all potential IP addresses
         const lookup = await dns.promises.lookup(host, { all: true });
+        if (lookup.length === 0) {
+            return null;
+        }
+
+        const addresses: Array<{ address: string; family: 4 | 6 }> = [];
         for (const entry of lookup) {
             if (isPrivateIP(entry.address)) {
-                return false;
+                return null;
             }
+            const family =
+                entry.family === 6 || net.isIPv6(entry.address) ? 6 : 4;
+            addresses.push({ address: entry.address, family });
         }
 
-        return true;
+        return { host: host.toLowerCase(), addresses };
     } catch {
-        return false;
+        return null;
+    }
+}
+
+export async function isSafeUrl(urlString: string): Promise<boolean> {
+    return (await resolveAndValidateUrl(urlString)) !== null;
+}
+
+type UndiciDispatcher = { close?: () => Promise<void> | void };
+type LookupCallback = (
+    err: NodeJS.ErrnoException | null,
+    address: string | Array<{ address: string; family: number }>,
+    family?: number
+) => void;
+type UndiciAgentConstructor = new (options: {
+    connect?: {
+        lookup?: (
+            hostname: string,
+            options: { all?: boolean },
+            callback: LookupCallback
+        ) => void;
+    };
+}) => UndiciDispatcher;
+
+async function createPinnedDispatcher(
+    endpoint: ResolvedEndpoint
+): Promise<UndiciDispatcher | undefined> {
+    try {
+        const undiciPkg = "undici";
+        const mod = (await import(/* webpackIgnore: true */ undiciPkg)) as {
+            Agent?: UndiciAgentConstructor;
+        };
+        if (typeof mod?.Agent !== "function") {
+            return undefined;
+        }
+
+        return new mod.Agent({
+            connect: {
+                lookup: (hostname, options, callback) => {
+                    const reqHost = stripIpv6Brackets(hostname).toLowerCase();
+                    if (reqHost !== endpoint.host) {
+                        callback(
+                            new Error(
+                                `Unexpected hostname in SSRF-pinned lookup: ${hostname}`
+                            ),
+                            ""
+                        );
+                        return;
+                    }
+                    if (options?.all) {
+                        callback(null, endpoint.addresses);
+                        return;
+                    }
+                    const primary = endpoint.addresses[0];
+                    callback(null, primary.address, primary.family);
+                },
+            },
+        });
+    } catch {
+        return undefined;
     }
 }
 
 const REDIRECT_STATUS_CODES = new Set([301, 302, 303, 307, 308]);
 
 /**
- * Fetch a URL with manual redirect handling so every redirect hop is validated
- * against SSRF rules (preventing 301/302 redirects from a public URL to
- * 127.0.0.1, 169.254.169.254, or RFC1918 private networks).
+ * Fetch a URL with manual redirect handling and DNS-pinned socket connections
+ * so every redirect hop is validated against SSRF rules and immune to DNS
+ * rebinding TOCTOU while preserving TLS SNI and the HTTP Host header.
  */
 export async function safeFetchWithRedirects(
     urlString: string,
@@ -127,19 +263,35 @@ export async function safeFetchWithRedirects(
     let currentUrl = urlString;
 
     for (let hop = 0; hop <= maxRedirects; hop++) {
-        const safe = await isSafeUrl(currentUrl);
-        if (!safe) {
+        const endpoint = await resolveAndValidateUrl(currentUrl);
+        if (!endpoint) {
             throw new Error(`Unsafe URL blocked by SSRF guard: ${currentUrl}`);
         }
 
-        const res = await fetch(currentUrl, {
-            ...init,
-            redirect: "manual",
-        });
+        const dispatcher = await createPinnedDispatcher(endpoint);
+        let res: Response;
+        try {
+            const fetchInit: RequestInit & { dispatcher?: UndiciDispatcher } = {
+                ...init,
+                redirect: "manual",
+                ...(dispatcher ? { dispatcher } : {}),
+            };
+            res = await fetch(currentUrl, fetchInit);
+        } finally {
+            if (dispatcher && typeof dispatcher.close === "function") {
+                try {
+                    await dispatcher.close();
+                } catch {
+                    // Best-effort dispatcher cleanup
+                }
+            }
+        }
 
         if (!REDIRECT_STATUS_CODES.has(res.status)) {
             return res;
         }
+
+        await res.body?.cancel().catch(() => {});
 
         if (hop === maxRedirects) {
             throw new Error(`Too many redirects (>${maxRedirects}) for ${urlString}`);

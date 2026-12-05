@@ -20,6 +20,7 @@ import {
     Mail,
     CloudSync,
     ShieldCheck,
+    Crown,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumInput } from "@/components/ui/PremiumInput";
@@ -382,8 +383,8 @@ export function AddAccountModal({
         desc?: string,
         showBackToChooser: boolean = true
     ) => (
-        <div className="flex items-center justify-between gap-2 p-4 sm:p-6 border-b border-dashboard">
-            <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 sm:py-3.5 border-b border-dashboard shrink-0">
+            <div className="flex items-center gap-2.5 min-w-0">
                 {showBackToChooser &&
                     step !== "chooser" &&
                     step !== "free-setup" &&
@@ -405,17 +406,17 @@ export function AddAccountModal({
                                 else if (step === "pro-review")
                                     setStep("pro-details");
                             }}
-                            className="shrink-0 rounded-lg h-8 w-8 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"
+                            className="shrink-0 rounded-lg h-7 w-7 text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"
                         >
-                            <ArrowLeft size={16} />
+                            <ArrowLeft size={15} />
                         </Button>
                     )}
                 <div className="min-w-0">
-                    <h2 className="text-lg sm:text-xl font-bold text-gray-700 dark:text-white flex items-center gap-2 min-w-0">
+                    <h2 className="text-base sm:text-[17px] font-bold leading-snug text-gray-800 dark:text-white flex items-center gap-2 min-w-0">
                         {title}
                     </h2>
                     {desc && (
-                        <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug mt-0.5">
                             {desc}
                         </p>
                     )}
@@ -426,9 +427,9 @@ export function AddAccountModal({
                 size="icon"
                 onClick={handleClose}
                 aria-label="Close modal"
-                className="shrink-0 rounded-lg text-gray-500 hover:text-gray-600 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5 transition-colors"
+                className="shrink-0 h-8 w-8 rounded-lg text-gray-400 hover:text-gray-700 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10 transition-colors"
             >
-                <X size={20} />
+                <X size={16} />
             </Button>
         </div>
     );
@@ -741,10 +742,10 @@ export function AddAccountModal({
                                 className="h-auto flex flex-col items-start gap-4 p-6 rounded-lg border-2 border-amber-200 dark:border-amber-500/30 hover:border-amber-400 dark:hover:border-amber-500/50 bg-amber-50/50 dark:bg-amber-500/5 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-all text-left group cursor-pointer w-full whitespace-normal"
                             >
                                 <div className="w-12 h-12 rounded-lg bg-gold flex items-center justify-center shadow-md shadow-amber-500/10">
-                                    <Check
+                                    <Crown
                                         size={24}
                                         className="text-black"
-                                        strokeWidth={3}
+                                        strokeWidth={2.25}
                                     />
                                 </div>
                                 <div>
@@ -933,7 +934,7 @@ export function AddAccountModal({
                                     type="password"
                                     label={
                                         <>
-                                            PASS INVESTOR{" "}
+                                            INVESTOR PASSWORD{" "}
                                             <span className="normal-case">
                                                 ( Password also accept )
                                             </span>
@@ -945,7 +946,7 @@ export function AddAccountModal({
                                     data-lpignore="true"
                                     data-1p-ignore="true"
                                     data-form-type="other"
-                                    helperText="Pass investor or master password. Enables automated 24/7 trade sync without VPS or EA."
+                                    helperText="Investor password or master password. Enables automated 24/7 trade sync without VPS or EA."
                                 />
                             </div>
 

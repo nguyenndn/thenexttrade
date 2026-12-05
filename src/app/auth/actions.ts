@@ -26,23 +26,13 @@ import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 import { normalizeCountryCode } from "@/lib/country-utils";
 import { isOnboardingDone } from "@/lib/onboarding/onboarding.server";
 import { buildInitialEmailPreferences } from "@/lib/email/preferences";
+import { sanitizeNextPath } from "@/lib/security/redirect";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 function getAppBaseUrl(): string {
     return (
         process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app"
     ).replace(/\/+$/, "");
-}
-
-function sanitizeNextPath(raw?: string | null): string {
-    if (
-        typeof raw === "string" &&
-        /^\/(?!\/)/.test(raw) &&
-        !raw.includes("\\") &&
-        !raw.startsWith("/auth/")
-    ) {
-        return raw;
-    }
-    return "/dashboard";
 }
 
 function isCustomSmtpConfigured(): boolean {
@@ -62,12 +52,7 @@ export async function login(formData: FormData) {
     const email = formData.get("email") as string;
     let redirectTo = sanitizeNextPath(formData.get("next") as string | null);
 
-    // Apply Rate Limit
-    if (await checkAuthRateLimit("login", ip, email)) {
-        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
-    }
-
-    // 0. Verify Turnstile
+    // 0. Verify Turnstile before incrementing per-email rate-limit counters
     const turnstileToken = formData.get("cf-turnstile-response") as string;
     const turnstileResult = await verifyTurnstile(turnstileToken, ip);
     if (!turnstileResult.success) {
@@ -78,6 +63,11 @@ export async function login(formData: FormData) {
             detail: `Email: ${email}`,
         }).catch(() => {});
         return { error: turnstileResult.error || "Verification failed" };
+    }
+
+    // Apply Rate Limit
+    if (await checkAuthRateLimit("login", ip, email)) {
+        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
     // 1. Validate Input
@@ -245,15 +235,15 @@ export async function signInWithMagicLink(formData: FormData) {
     const safeNext = sanitizeNextPath(formData.get("next") as string | null);
     const ip = await getClientIP();
 
-    if (await checkAuthRateLimit("magic_link", ip, email)) {
-        return { success: true, message: AUTH_ERRORS.RATE_LIMIT_GENERIC };
-    }
-
-    // Verify Turnstile
+    // Verify Turnstile before incrementing per-email rate-limit counters
     const turnstileToken = formData.get("cf-turnstile-response") as string;
     const turnstileResult = await verifyTurnstile(turnstileToken, ip);
     if (!turnstileResult.success) {
         return { error: turnstileResult.error || "Verification failed" };
+    }
+
+    if (await checkAuthRateLimit("magic_link", ip, email)) {
+        return { success: true, message: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
     if (!email) {
@@ -283,15 +273,15 @@ export async function signup(formData: FormData) {
     const ip = await getClientIP();
     const email = formData.get("email") as string;
 
-    if (await checkAuthRateLimit("signup", ip, email)) {
-        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
-    }
-
-    // Verify Turnstile
+    // Verify Turnstile before incrementing per-email rate-limit counters
     const turnstileToken = formData.get("cf-turnstile-response") as string;
     const turnstileResult = await verifyTurnstile(turnstileToken, ip);
     if (!turnstileResult.success) {
         return { error: turnstileResult.error || "Verification failed" };
+    }
+
+    if (await checkAuthRateLimit("signup", ip, email)) {
+        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
     const dataObj = {
@@ -347,12 +337,39 @@ export async function signup(formData: FormData) {
                 },
             });
 
-        if (linkErr || !linkData?.properties?.email_otp) {
+        if (linkErr) {
+            const errMsg = (linkErr.message || "").toLowerCase();
+            const errCode = (linkErr as { code?: string }).code;
+            const isExistingEmail =
+                errCode === "email_exists" ||
+                errMsg.includes("already registered") ||
+                errMsg.includes("already been registered") ||
+                errMsg.includes("already exists");
+
             logSecurityEvent({
                 type: SECURITY_EVENT_TYPES.AUTH_FAILED,
                 ip,
                 path: "/auth/signup",
-                detail: `Email: ${email}. Error: ${linkErr?.message || "Missing OTP"}`,
+                detail: `Email: ${email}. Error: ${linkErr.message}`,
+            }).catch(() => {});
+
+            if (isExistingEmail) {
+                return {
+                    success: true,
+                    requiresVerification: true,
+                    email: validated.data.email,
+                    message: "OTP sent to your email.",
+                };
+            }
+            return { error: AUTH_ERRORS.SIGNUP_GENERIC };
+        }
+
+        if (!linkData?.properties?.email_otp) {
+            logSecurityEvent({
+                type: SECURITY_EVENT_TYPES.AUTH_FAILED,
+                ip,
+                path: "/auth/signup",
+                detail: `Email: ${email}. Error: Missing OTP`,
             }).catch(() => {});
             return { error: AUTH_ERRORS.SIGNUP_GENERIC };
         }
@@ -499,14 +516,14 @@ export async function forgotPassword(formData: FormData) {
     const appUrl = getAppBaseUrl();
     const ip = await getClientIP();
 
-    if (await checkAuthRateLimit("forgot_password", ip, email)) {
-        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
-    }
-
     const turnstileToken = formData.get("cf-turnstile-response") as string;
     const turnstileResult = await verifyTurnstile(turnstileToken, ip);
     if (!turnstileResult.success) {
         return { error: turnstileResult.error || "Verification failed" };
+    }
+
+    if (await checkAuthRateLimit("forgot_password", ip, email)) {
+        return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
     if (!email) {
@@ -528,11 +545,21 @@ export async function updatePassword(formData: FormData) {
         data: { user },
     } = await supabase.auth.getUser();
 
+    if (!user) {
+        return { error: "Unauthorized" };
+    }
+
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return {
+            error: "Two-factor authentication is required before updating your password.",
+        };
+    }
+
     if (
         await checkAuthRateLimit(
             "update_password",
             ip,
-            user?.email ?? undefined
+            user.email ?? undefined
         )
     ) {
         return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };

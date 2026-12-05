@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
-import { generateApiKey, generateSyncApiKey } from "@/lib/utils/api-key";
+import { generateApiKey } from "@/lib/utils/api-key";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
 import { getUserProAccess } from "@/lib/pro-access";
 
@@ -122,25 +122,6 @@ export async function POST(request: NextRequest) {
             );
         }
 
-        // Auto-create or reuse user-level syncApiKey (unified key model)
-        const existingUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { syncApiKey: true },
-        });
-
-        let syncApiKey = existingUser?.syncApiKey ?? null;
-
-        if (!syncApiKey) {
-            syncApiKey = generateSyncApiKey();
-            await prisma.user.update({
-                where: { id: user.id },
-                data: {
-                    syncApiKey,
-                    syncApiKeyCreatedAt: new Date(),
-                },
-            });
-        }
-
         // Legacy per-account key for backward compatibility (hidden from UI)
         const legacyApiKey = generateApiKey();
 
@@ -208,7 +189,7 @@ export async function POST(request: NextRequest) {
                 id: account.id,
                 name: account.name,
                 platform: account.platform,
-                apiKey: syncApiKey, // Return user-level sync key for setup
+                apiKey: null, // Never expose sync/legacy key before IB/license approval
             },
         });
     } catch (error) {

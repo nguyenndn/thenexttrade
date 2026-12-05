@@ -10,6 +10,7 @@ import {
     updateOnboardingSettings,
 } from "@/lib/onboarding/onboarding.server";
 import { extractR2KeyFromUrl } from "@/lib/storage/object-storage";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 
 export const dynamic = "force-dynamic";
 
@@ -137,6 +138,13 @@ export async function GET() {
         );
     }
 
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403, headers: NO_STORE_HEADERS }
+        );
+    }
+
     try {
         const dbUser = await prisma.user.findUnique({
             where: { id: user.id },
@@ -185,6 +193,13 @@ export async function PUT(request: Request) {
     } = await supabase.auth.getUser();
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403 }
+        );
     }
 
     try {

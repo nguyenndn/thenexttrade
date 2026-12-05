@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
     checkUserQuota,
     reserveAiRequest,
+    scopeAiRequestId,
     sweepStaleAiRequests,
     STALE_REQUEST_THRESHOLD_MS,
 } from "./quota-service";
@@ -254,5 +255,71 @@ describe("Quota Service", () => {
             quota: { isPro: false, dailyLimit: 10, usedToday: 10, remainingToday: 0 },
         });
         expect(tx.aiRequest.create).not.toHaveBeenCalled();
+    });
+
+    it("namespaces clientRequestId per user when namespaceByUser is enabled", async () => {
+        (getUserProAccess as any).mockResolvedValue({ isPro: false });
+        const seenIds = new Set<string>();
+        const tx = {
+            $executeRaw: vi.fn().mockResolvedValue(1),
+            aiRequest: {
+                findUnique: vi.fn(async ({ where }: { where: { requestId: string } }) =>
+                    seenIds.has(where.requestId)
+                        ? { id: "existing", requestId: where.requestId }
+                        : null
+                ),
+                updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+                count: vi.fn().mockResolvedValue(0),
+                create: vi.fn(async ({ data }: { data: { requestId: string } }) => {
+                    seenIds.add(data.requestId);
+                    return { id: `row:${data.requestId}` };
+                }),
+            },
+        };
+        (prisma.$transaction as any).mockImplementation(async (callback: any) =>
+            callback(tx)
+        );
+
+        expect(scopeAiRequestId("user-a", "req-1")).toBe("user-a:req-1");
+        expect(scopeAiRequestId("user-a", "user-a:req-1")).toBe("user-a:req-1");
+
+        const resA = await reserveAiRequest({
+            requestId: "shared-client-id",
+            userId: "user-a",
+            symbol: "XAUUSD",
+            analysisMode: "MANUAL",
+            promptVersion: "1.1",
+            namespaceByUser: true,
+        });
+        const resB = await reserveAiRequest({
+            requestId: "shared-client-id",
+            userId: "user-b",
+            symbol: "XAUUSD",
+            analysisMode: "MANUAL",
+            promptVersion: "1.1",
+            namespaceByUser: true,
+        });
+        const resADup = await reserveAiRequest({
+            requestId: "shared-client-id",
+            userId: "user-a",
+            symbol: "XAUUSD",
+            analysisMode: "MANUAL",
+            promptVersion: "1.1",
+            namespaceByUser: true,
+        });
+
+        expect(resA.status).toBe("RESERVED");
+        expect(resB.status).toBe("RESERVED");
+        expect(resADup.status).toBe("DUPLICATE");
+        expect(tx.aiRequest.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                requestId: "user-a:shared-client-id",
+            }),
+        });
+        expect(tx.aiRequest.create).toHaveBeenCalledWith({
+            data: expect.objectContaining({
+                requestId: "user-b:shared-client-id",
+            }),
+        });
     });
 });

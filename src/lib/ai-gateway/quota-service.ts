@@ -115,11 +115,24 @@ export interface ReserveAiRequestInput {
     analysisMode: string;
     promptVersion: string;
     taskKey?: string;
+    namespaceByUser?: boolean;
+}
+
+/**
+ * Namespaces a client-supplied AI requestId to the authenticated user so two
+ * users cannot collide on or probe each other's request IDs.
+ */
+export function scopeAiRequestId(userId: string, requestId: string): string {
+    const prefix = `${userId}:`;
+    return requestId.startsWith(prefix) ? requestId : `${prefix}${requestId}`;
 }
 
 export async function reserveAiRequest(input: ReserveAiRequestInput) {
     const proAccess = await getUserProAccess(input.userId);
     const dailyLimit = getDailyLimitForUser(proAccess);
+    const effectiveRequestId = input.namespaceByUser
+        ? scopeAiRequestId(input.userId, input.requestId)
+        : input.requestId;
 
     return prisma.$transaction(
         async (tx) => {
@@ -127,7 +140,7 @@ export async function reserveAiRequest(input: ReserveAiRequestInput) {
             await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
             const duplicate = await tx.aiRequest.findUnique({
-                where: { requestId: input.requestId },
+                where: { requestId: effectiveRequestId },
             });
             if (duplicate) {
                 return { status: "DUPLICATE" as const };
@@ -157,7 +170,7 @@ export async function reserveAiRequest(input: ReserveAiRequestInput) {
 
             const aiRequest = await tx.aiRequest.create({
                 data: {
-                    requestId: input.requestId,
+                    requestId: effectiveRequestId,
                     userId: input.userId,
                     symbol: input.symbol,
                     timeframe: input.timeframe,

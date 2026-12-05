@@ -8,6 +8,7 @@ import {
     type ProxyAalState,
     signProxyAuth,
 } from "@/lib/security/proxy-auth-hmac";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 
 // =============================================================================
 // MAINTENANCE CONFIG CACHE (module-level, per process, 30s TTL)
@@ -161,42 +162,46 @@ export async function updateSession(
     }
 
     const path = request.nextUrl.pathname;
+    const isMfaExemptPath =
+        path.startsWith("/auth/verify-2fa") ||
+        path.startsWith("/auth/signout") ||
+        path.startsWith("/auth/callback") ||
+        path.startsWith("/auth/confirm") ||
+        path.startsWith("/auth/update-password") ||
+        path.startsWith("/api/auth/");
+    const isProtectedPage =
+        path.startsWith("/dashboard") ||
+        path.startsWith("/onboarding") ||
+        (path.startsWith("/admin") && !path.startsWith("/admin/login"));
+    const isAuthenticatedApi = path.startsWith("/api/") && !isMfaExemptPath;
 
     // 1. Protected Routes (Dashboard, Onboarding, Admin — except admin login page)
-    if (
-        !user &&
-        (path.startsWith("/dashboard") ||
-            path.startsWith("/onboarding") ||
-            (path.startsWith("/admin") && !path.startsWith("/admin/login")))
-    ) {
+    if (!user && isProtectedPage) {
         const loginUrl = new URL("/auth/login", request.url);
         return NextResponse.redirect(loginUrl);
     }
 
     let aalState: ProxyAalState = user ? "unchecked" : "anon";
 
-    if (
-        user &&
-        supabase &&
-        (path.startsWith("/dashboard") ||
-            path.startsWith("/onboarding") ||
-            (path.startsWith("/admin") && !path.startsWith("/admin/login")))
-    ) {
+    if (user && supabase && (isProtectedPage || isAuthenticatedApi)) {
         const { data: aal, error } =
             await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
         if (
-            !error &&
-            aal &&
-            aal.currentLevel === "aal1" &&
-            aal.nextLevel === "aal2"
+            error ||
+            !aal ||
+            (aal.currentLevel === "aal1" && aal.nextLevel === "aal2")
         ) {
+            if (isAuthenticatedApi) {
+                return NextResponse.json(
+                    { error: "Forbidden — MFA verification required" },
+                    { status: 403 }
+                );
+            }
             const verifyUrl = new URL("/auth/verify-2fa", request.url);
             verifyUrl.searchParams.set("next", path);
             return NextResponse.redirect(verifyUrl);
         }
-        if (!error && aal) {
-            aalState = "mfa_ok";
-        }
+        aalState = "mfa_ok";
     }
 
     // Response forwarded to the app, stamped with the HMAC-signed verified
@@ -218,13 +223,7 @@ export async function updateSession(
             request.nextUrl.searchParams.get("next") ||
             request.nextUrl.searchParams.get("returnUrl") ||
             request.nextUrl.searchParams.get("redirect");
-        const safeRedirect =
-            rawRedirect &&
-            /^\/(?!\/)/.test(rawRedirect) &&
-            !rawRedirect.includes("\\") &&
-            !rawRedirect.startsWith("/auth/")
-                ? rawRedirect
-                : "/dashboard";
+        const safeRedirect = sanitizeNextPath(rawRedirect);
         return NextResponse.redirect(new URL(safeRedirect, request.url));
     }
 
