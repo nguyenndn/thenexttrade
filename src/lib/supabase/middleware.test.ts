@@ -201,4 +201,68 @@ describe("updateSession middleware auth short-circuit", () => {
             "https://thenexttrade.app/dashboard/journal?tab=1"
         );
     });
+
+    it("redirects anonymous `/admin/login` requests to `/auth/login?next=%2Fadmin` without calling createServerClient", async () => {
+        const req = new NextRequest("https://thenexttrade.app/admin/login");
+        const res = await updateSession(req);
+
+        expect(createServerClient).not.toHaveBeenCalled();
+        expect(mockGetUser).not.toHaveBeenCalled();
+        expect(res.status).toBe(307);
+        expect(res.headers.get("location")).toBe(
+            "https://thenexttrade.app/auth/login?next=%2Fadmin"
+        );
+    });
+
+    it("redirects anonymous `/admin/ib/pipeline` requests to `/auth/login?next=%2Fadmin%2Fib%2Fpipeline` without calling createServerClient", async () => {
+        const req = new NextRequest("https://thenexttrade.app/admin/ib/pipeline");
+        const res = await updateSession(req);
+
+        expect(createServerClient).not.toHaveBeenCalled();
+        expect(mockGetUser).not.toHaveBeenCalled();
+        expect(res.status).toBe(307);
+        expect(res.headers.get("location")).toBe(
+            "https://thenexttrade.app/auth/login?next=%2Fadmin%2Fib%2Fpipeline"
+        );
+    });
+
+    it("redirects authenticated `/admin/login` requests with satisfied AAL to `/admin`", async () => {
+        mockGetUser.mockResolvedValue({
+            data: { user: { id: "admin-1", app_metadata: { role: "ADMIN" } } },
+        });
+        mockGetAal.mockResolvedValue({
+            data: { currentLevel: "aal2", nextLevel: "aal2" },
+            error: null,
+        });
+        const req = new NextRequest("https://thenexttrade.app/admin/login", {
+            headers: { cookie: "sb-project-auth-token=fake-jwt" },
+        });
+
+        const res = await updateSession(req);
+
+        expect(res.status).toBe(307);
+        expect(res.headers.get("location")).toBe(
+            "https://thenexttrade.app/admin"
+        );
+    });
+
+    it("redirects authenticated `/admin/login` requests with pending MFA to `/auth/verify-2fa?next=%2Fadmin`", async () => {
+        mockGetUser.mockResolvedValue({
+            data: { user: { id: "admin-1", app_metadata: { role: "ADMIN" } } },
+        });
+        mockGetAal.mockResolvedValue({
+            data: { currentLevel: "aal1", nextLevel: "aal2" },
+            error: null,
+        });
+        const req = new NextRequest("https://thenexttrade.app/admin/login", {
+            headers: { cookie: "sb-project-auth-token=fake-jwt" },
+        });
+
+        const res = await updateSession(req);
+
+        expect(res.status).toBe(307);
+        expect(res.headers.get("location")).toBe(
+            "https://thenexttrade.app/auth/verify-2fa?next=%2Fadmin"
+        );
+    });
 });

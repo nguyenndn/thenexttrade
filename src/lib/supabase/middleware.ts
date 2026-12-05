@@ -172,12 +172,20 @@ export async function updateSession(
     const isProtectedPage =
         path.startsWith("/dashboard") ||
         path.startsWith("/onboarding") ||
-        (path.startsWith("/admin") && !path.startsWith("/admin/login"));
+        path.startsWith("/admin");
+    const isLegacyAdminLoginPath =
+        path === "/admin/login" || path.startsWith("/admin/login/");
     const isAuthenticatedApi = path.startsWith("/api/") && !isMfaExemptPath;
 
-    // 1. Protected Routes (Dashboard, Onboarding, Admin — except admin login page)
+    // 1. Protected Routes (Dashboard, Onboarding, Admin)
     if (!user && isProtectedPage) {
         const loginUrl = new URL("/auth/login", request.url);
+        if (path.startsWith("/admin")) {
+            loginUrl.searchParams.set(
+                "next",
+                isLegacyAdminLoginPath ? "/admin" : path
+            );
+        }
         return NextResponse.redirect(loginUrl);
     }
 
@@ -198,7 +206,10 @@ export async function updateSession(
                 );
             }
             const verifyUrl = new URL("/auth/verify-2fa", request.url);
-            verifyUrl.searchParams.set("next", path);
+            verifyUrl.searchParams.set(
+                "next",
+                isLegacyAdminLoginPath ? "/admin" : path
+            );
             return NextResponse.redirect(verifyUrl);
         }
         aalState = "mfa_ok";
@@ -209,8 +220,8 @@ export async function updateSession(
     // not pay duplicate Supabase network round-trips.
     const response = buildForwardedResponse(user?.id ?? null, aalState);
 
-    // 2. Admin Login — already authenticated users go to admin dashboard
-    if (user && path.startsWith("/admin/login")) {
+    // 2. Legacy Admin Login bookmark — redirect authenticated users to admin dashboard
+    if (user && isLegacyAdminLoginPath) {
         return NextResponse.redirect(new URL("/admin", request.url));
     }
 

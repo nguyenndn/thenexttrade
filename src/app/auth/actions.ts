@@ -146,9 +146,11 @@ export async function login(formData: FormData) {
             }
         }
         await recordSession(user.id);
-        const onboardingDone = await isOnboardingDone(user.id);
-        if (!onboardingDone) {
-            redirectTo = "/onboarding";
+        if (!redirectTo.startsWith("/admin")) {
+            const onboardingDone = await isOnboardingDone(user.id);
+            if (!onboardingDone) {
+                redirectTo = "/onboarding";
+            }
         }
 
         // Check for 2FA

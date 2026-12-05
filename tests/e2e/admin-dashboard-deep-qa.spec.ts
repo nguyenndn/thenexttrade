@@ -43,14 +43,15 @@ async function loginAsAdmin(page: Page) {
         throw new Error("ADMIN_QA_EMAIL and ADMIN_QA_PASSWORD are required");
     }
 
-    await page.goto("/admin/login", { waitUntil: "domcontentloaded" });
+    await page.goto("/auth/login?next=/admin", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle", { timeout: 12_000 }).catch(() => {});
     await page.locator('input[name="email"]').fill(adminEmail);
     await page.locator('input[name="password"]').fill(adminPassword);
     await Promise.all([
-        page.waitForURL(/\/admin(?!\/login)/, { timeout: 45_000 }),
-        page.getByRole("button", { name: /sign in to admin/i }).click(),
+        page.waitForURL(/\/admin(?:\/|$)/, { timeout: 45_000 }),
+        page.getByRole("button", { name: /^login$/i }).click(),
     ]);
+    await expect(page).not.toHaveURL(/\/auth\/login/);
 }
 
 async function recordStep(area: string, action: string, fn: () => Promise<string | void>) {
