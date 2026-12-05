@@ -64,14 +64,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above LH high + spread",
-                    "TP >= 2.5R or 100+ pips",
+                    "Stop Loss above LH high + spread",
+                    "Take Profit 100+ pips (at least 1:2.5)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below HL low + spread",
-                        "TP >= 2.5R or 100+ pips",
+                        "Stop Loss below HL low + spread",
+                        "Take Profit 100+ pips (at least 1:2.5)",
                     ],
                 },
             },
@@ -141,7 +141,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Cancel all buy ideas as soon as the bearish body-close CHoCH finishes.",
                 ],
                 validityCondition:
-                    "Clear sequence confirmed: HH -> LH -> Body-Close CHoCH below Final HL.",
+                    "Clear sequence confirmed: HH → LH → Body-Close CHoCH below Final HL.",
                 warningNote:
                     "Selling before a body-close CHoCH puts your trade at risk of sudden uptrend continuation spikes.",
             },
@@ -165,7 +165,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Place a Sell Limit on the very first pullback to the LH Open line with a fixed stop-loss.",
                 howToIdentify: [
                     "Place Sell Limit at the LH Open line and set Stop-Loss above the LH wick plus spread.",
-                    "Move Stop-Loss to Breakeven at +1.0R and Take Profit at >= 100 pips or 1:2.5 R:R.",
+                    "Move Stop-Loss to Breakeven at +1.0R and Take Profit at 100+ pips or 1:2.5 R:R.",
                     "Delete the pending limit right away if price hits your target early or before major news.",
                 ],
                 validityCondition:
@@ -182,7 +182,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             ],
         },
         mt5ExecutionNotes: [
-            "Test 30–50 clean XAUUSD setups on M30/H1 before trading live, and keep risk at <= 1.0% per trade.",
+            "Test 30–50 clean XAUUSD setups on M30/H1 before trading live, and keep risk at most 1% per trade.",
             "Remember Bid vs. Ask spread on Gold sells: add a 25–30 point ($0.25–$0.30) buffer to protect your SL.",
             "Log every trade in your Journal so you can track rule discipline across a steady sample of trades.",
         ],
@@ -192,10 +192,10 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         coreProblem:
             "Scalpers often chase M5 breakout candles above small pullback highs. They pay wider spread at high prices and get stopped out on normal small pullbacks.",
         institutionalEdge:
-            "Mark Base Levels 1, 2, and 3 on the breakout candle pair. This keeps M5 XAUUSD stops tight at 25–40 pips while aiming for >= 1:2.5 R:R (or 50+ pips) with the H1 trend.",
+            "Mark Base Levels 1, 2, and 3 on the breakout candle pair. This keeps M5 XAUUSD stops tight at 25–40 pips while aiming for at least 1:2.5 R:R (or 50+ pips) with the H1 trend.",
         sessionBestWindow: "London & NY Open",
         xauusdPipCalibration:
-            "Sized for fast M5 Gold scalps: distance from Base Level 1 to Base Level 3 is usually 25–45 pips ($2.50–$4.50). Aim for >= 50 pips profit or >= 1:2.5 R:R.",
+            "Sized for fast M5 Gold scalps: distance from Base Level 1 to Base Level 3 is usually 25–45 pips ($2.50–$4.50). Aim for 50+ pips profit or at least 1:2.5 R:R.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -235,13 +235,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 title: "3-Level Base Entry Plan",
                 checks: [
                     "Buy Limit at Base Level 1 Open",
-                    "Fresh (Untouched) base zone",
+                    "Base zone is fresh (never tested)",
                 ],
                 mirror: {
                     title: "3-Level Base Entry Plan",
                     checks: [
                         "Sell Limit at Base Level 1 Open",
-                        "Fresh (Untouched) base zone",
+                        "Base zone is fresh (never tested)",
                     ],
                 },
             },
@@ -250,14 +250,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL below Base Level 3 + spread",
-                    "TP >= 2.5R or 50+ pips",
+                    "Stop Loss below Base Level 3 + spread",
+                    "Take Profit 50+ pips (at least 1:2.5)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL above Base Level 3 + spread",
-                        "TP >= 2.5R or 50+ pips",
+                        "Stop Loss above Base Level 3 + spread",
+                        "Take Profit 50+ pips (at least 1:2.5)",
                     ],
                 },
             },
@@ -292,7 +292,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "M5 scalps work best when they follow an active H1 trend instead of trading into nearby H1 resistance or support.",
                 howToIdentify: [
                     "Check for clean Higher Highs and Higher Lows (for Buys) or Lower Lows (for Sells) on H1.",
-                    "Mark the nearest opposite H1 S/R level so your scalp has >= 50 pips of clear distance.",
+                    "Mark the nearest opposite H1 S/R level so your scalp has at least 50 pips of clear distance.",
                     "Wait for a small M5 pullback instead of buying far-extended H1 candles.",
                 ],
                 validityCondition:
@@ -324,7 +324,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Mark Base Level 3 at the lowest wick tip (for Buys) or highest wick tip (for Sells).",
                 ],
                 validityCondition:
-                    "All 3 base levels are clearly separated and remain Fresh (Untouched) since the breakout.",
+                    "All 3 base levels are clearly separated and stay fresh (never tested) since the breakout.",
             },
             {
                 stepNumber: 4,
@@ -333,8 +333,8 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Wait for price to pull back into the base zone before entering the trade.",
                 howToIdentify: [
                     "Place Buy Limit at Base Level 1 (or split 50/50 between Base Level 1 and Base Level 2).",
-                    "Set Stop-Loss just past Base Level 3 plus Gold spread buffer, keeping risk <= 1%.",
-                    "Check that your target offers >= 1:2.5 R:R or at least 50 pips profit.",
+                    "Set Stop-Loss just past Base Level 3 plus Gold spread buffer, keeping risk at most 1%.",
+                    "Check that your target offers at least 1:2.5 R:R or 50+ pips profit.",
                 ],
                 validityCondition:
                     "Limit order sits ready for the first retest with zero chasing above Base Level 1.",
@@ -376,7 +376,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Draw one horizontal line on the exact Open of an engulfed base candle, then delete it after the first touch. This keeps your entries on clean, first-time bounces.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "Set Stop-Loss past the engulfing candle pair high or low (usually 35–55 pips / $3.50–$5.50 on M15/H1 XAUUSD). Aim for >= 50 pips profit or >= 1:2.0 R:R.",
+            "Set Stop-Loss past the engulfing candle pair high or low (usually 35–55 pips / $3.50–$5.50 on M15/H1 XAUUSD). Aim for 50+ pips profit or at least 1:2.0 R:R.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -400,13 +400,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 title: "Fresh Level Check",
                 checks: [
                     "Line on engulfed candle Open",
-                    "Fresh (Untouched) — zero wicks",
+                    "Fresh level — zero past wicks touched",
                 ],
                 mirror: {
                     title: "Fresh Level Check",
                     checks: [
                         "Line on engulfed candle Open",
-                        "Fresh (Untouched) — zero wicks",
+                        "Fresh level — zero past wicks touched",
                     ],
                 },
             },
@@ -431,13 +431,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & One-Touch Rule",
                 checks: [
-                    "SL below pair low + spread",
+                    "Stop Loss below pair low + spread",
                     "Delete line after 1st touch",
                 ],
                 mirror: {
                     title: "Stop & One-Touch Rule",
                     checks: [
-                        "SL above pair high + spread",
+                        "Stop Loss above pair high + spread",
                         "Delete line after 1st touch",
                     ],
                 },
@@ -455,9 +455,9 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Single horizontal line drawn at the exact Open of the small engulfed base candle.",
             },
             {
-                term: "Fresh (Untouched)",
+                term: "Fresh Level (Never Tested)",
                 meaning:
-                    "A level never touched by any candle body or wick since the strong move left it.",
+                    "A price level never touched by any candle body or wick since the strong move left it.",
             },
             {
                 term: "Already Tested (Used Level)",
@@ -503,7 +503,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Check every candle to the right and confirm zero wicks touched this price.",
                 ],
                 validityCondition:
-                    "100% Fresh (Untouched) status confirmed before placing any pending limit.",
+                    "100% Fresh (never tested) status confirmed before placing any pending limit.",
                 warningNote:
                     "If even one wick touched the line after price left, mark it Already Tested and skip it.",
             },
@@ -511,14 +511,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 4,
                 title: "Place First-Touch Limit and Stop-Loss",
                 definition:
-                    "Enter on the very first touch while keeping risk capped just past the candle pair.",
+                    "Enter on the very first touch while keeping risk small just past the candle pair.",
                 howToIdentify: [
-                    "Place your Buy Limit or Sell Limit strictly on the exact Engulfed Open line.",
+                    "Place your Buy Limit or Sell Limit right on the exact Engulfed Open line.",
                     "Set Stop-Loss just outside the engulfing pair high or low plus XAUUSD spread.",
-                    "Check clear distance to the nearest opposite Fresh S/R (>= 50 pips or >= 1:2.0 R:R).",
+                    "Check clear distance to the nearest opposite Fresh S/R (50+ pips or at least 1:2.0 R:R).",
                 ],
                 validityCondition:
-                    "Hard SL sits cleanly outside the pair wick tip with <= 1% account risk.",
+                    "Hard SL sits cleanly outside the pair wick tip with at most 1% account risk.",
             },
             {
                 stepNumber: 5,
@@ -557,7 +557,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Wait for a strong red candle to break support first. Then sell the first pullback when old support flips into resistance for clean 1:2.0+ scalps.",
         sessionBestWindow: "NY Open & London",
         xauusdPipCalibration:
-            "M5/M15 XAUUSD support-flip stops sit 25–45 pips ($2.50–$4.50) above the broken S/R high plus spread. Aim for >= 50 pips down toward untouched lower wicks.",
+            "M5/M15 XAUUSD support-flip stops sit 25–45 pips ($2.50–$4.50) above the broken S/R high plus spread. Aim for 50+ pips down toward fresh lower wicks.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -612,14 +612,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above broken support + spread",
-                    "TP >= 2.0R or 50+ pips",
+                    "Stop Loss above broken support + spread",
+                    "Take Profit 50+ pips (at least 1:2.0)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below broken resistance + spread",
-                        "TP >= 2.0R or 50+ pips",
+                        "Stop Loss below broken resistance + spread",
+                        "Take Profit 50+ pips (at least 1:2.0)",
                     ],
                 },
             },
@@ -643,7 +643,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 term: "Lower Wick Target Zone",
                 meaning:
-                    "Untouched lower wick lows below the breakdown acting as clean downside profit targets.",
+                    "Fresh lower wick lows below the breakdown acting as clean downside profit targets.",
             },
         ],
         executionSteps: [
@@ -683,16 +683,16 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "Extend the old support line rightward as your new flipped resistance zone.",
                     "Remember trapped buyers sit in a loss there waiting to exit near breakeven.",
-                    "Check that the nearest untouched lower wick sits >= 50 pips (or >= 2.0R) below.",
+                    "Check that the nearest fresh lower wick sits 50+ pips (or at least 2.0R) below.",
                 ],
                 validityCondition:
-                    "Clear space below the breakdown low offers >= 1:2.0 R:R before lower wick targets.",
+                    "Clear space below the breakdown low offers at least 1:2.0 R:R before lower wick targets.",
             },
             {
                 stepNumber: 4,
                 title: "Enter First Pullback at Broken Support",
                 definition:
-                    "Enter with a Sell Limit or M5 rejection close strictly on the first upward retest.",
+                    "Enter with a Sell Limit or M5 rejection close only on the first upward retest.",
                 howToIdentify: [
                     "Place Sell Limit at the lower edge of flipped resistance (or wait for an M5 wick).",
                     "Set Stop-Loss above the broken support top plus 10–20 pips ($1.00–$2.00) spread buffer.",
@@ -708,11 +708,11 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Lock in scalp gains as price drops down into stop orders below the breakdown.",
                 howToIdentify: [
                     "Move Stop-Loss to Breakeven once price breaks back past the breakdown low.",
-                    "Take Profit in full at >= 50 pips or at the untouched lower wicks.",
+                    "Take Profit in full at 50+ pips or at the fresh lower wicks.",
                     "Close the trade manually if price climbs back and closes cleanly above resistance.",
                 ],
                 validityCondition:
-                    "Never add to a losing short against reclaimed support—respect your fixed stop.",
+                    "Never add to a losing short if price breaks back above old support—respect your fixed stop.",
             },
         ],
         oppositeSideMirror: {
@@ -727,7 +727,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         mt5ExecutionNotes: [
             "During CPI/NFP news spikes, wait 3–5 minutes for XAUUSD spreads to drop below 35 points first.",
             "Keep your Stop-Loss placed on the MT5 server and never widen it hoping support breaks again.",
-            "Target goal: >= 50 pips ($5.00 Gold move) or >= 1:2.0 R:R on every scalp.",
+            "Target goal: 50+ pips ($5.00 Gold move) or at least 1:2.0 R:R on every scalp.",
         ],
     },
     "msnr-line-body-levels": {
@@ -738,7 +738,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Line-Chart Body S/R marks exact Open/Close body turns like V valleys, A peaks, S/R flips, and QML Left Shoulders. These body levels stay clean across all price feeds.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "H1/H4 Gold QML and Line-Chart body trades use 50–80 pip stops past the Head or wick tip. Target >= 100 pips or >= 1:2.5 R:R to the next Fresh opposite zone.",
+            "H1/H4 Gold QML and Line-Chart body trades use 50–80 pip stops past the Head or wick tip. Target 100+ pips or at least 1:2.5 R:R to the next Fresh opposite zone.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -746,13 +746,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 title: "Line Chart Peak = SELL",
                 checks: [
                     "Sharp A-peak or Left Shoulder",
-                    "Fresh (Untouched) body level",
+                    "Fresh body level (never tested)",
                 ],
                 mirror: {
                     title: "Line Chart Valley = BUY",
                     checks: [
                         "Sharp V-valley or Left Shoulder",
-                        "Fresh (Untouched) body level",
+                        "Fresh body level (never tested)",
                     ],
                 },
             },
@@ -793,14 +793,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above pattern high + spread",
-                    "TP ahead of opposite Fresh S/R",
+                    "Stop Loss above pattern high + spread",
+                    "Take Profit ahead of opposite Fresh S/R",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below pattern low + spread",
-                        "TP ahead of opposite Fresh S/R",
+                        "Stop Loss below pattern low + spread",
+                        "Take Profit ahead of opposite Fresh S/R",
                     ],
                 },
             },
@@ -843,7 +843,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
             {
                 stepNumber: 2,
-                title: "Check 100% Fresh (Untouched) Status",
+                title: "Check 100% Fresh (Never Tested) Status",
                 definition:
                     "Check that the horizontal body line has never been touched since it formed—not even by a wick.",
                 howToIdentify: [
@@ -877,7 +877,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "Place Sell or Buy Limit on the QML Left Shoulder body price or Fresh A/V line.",
                     "Set Stop-Loss safely outside the QML Head or pattern wick tip plus XAUUSD spread.",
-                    "Check >= 1:2.5 R:R and >= 100 pips space ahead of the nearest opposite H1/H4 Fresh zone.",
+                    "Check at least 1:2.5 R:R and 100+ pips space ahead of the nearest opposite H1/H4 Fresh zone.",
                 ],
                 validityCondition:
                     "Clear price space confirmed between entry and primary profit target.",
@@ -901,25 +901,25 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             bullets: [
                 "Switch to Line Chart on H4/H1 and mark a sharp V-shaped Left Shoulder low.",
                 "Wait for price to sweep below LS (Head), then close a full candle body above the Neckline (HH).",
-                "Check that the Left Shoulder body level is still 100% Fresh (Untouched) on the way up.",
+                "Check that the Left Shoulder body level is still 100% Fresh (never tested) on the way up.",
                 "Place Buy Limit on the LS body price, and set Stop-Loss below the Head wick tip + spread.",
             ],
         },
         mt5ExecutionNotes: [
             "Timeframe order: D1 > H4 > H1 > M15. Never trade M15 against a Fresh D1 or H4 body level.",
             "Remember MT5 and TradingView Line Charts plot Close prices, so check the exact body price.",
-            "Target goal: >= 1:2.5 R:R or minimum 50 / 100 pips profit on H1/H4 swings.",
+            "Target goal: at least 1:2.5 R:R or minimum 50 / 100 pips profit on H1/H4 swings.",
         ],
     },
     "upper-snr-above-bos": {
         presetId: "upper-snr-above-bos",
         coreProblem:
-            "Traders often sell right on a fresh BOS line. Price then bounces up to hit their stop-losses before reaching an untouched sideways supply zone sitting above the BOS.",
+            "Traders often sell right on a fresh BOS line. Price then bounces up to hit their stop-losses before reaching a fresh sideways supply zone sitting above the BOS.",
         institutionalEdge:
-            "Skip early sells at the BOS line and place your Sell Limit at the untouched upper sideways zone. Let the early-seller stop sweep bring price right to your entry.",
+            "Skip early sells at the BOS line and place your Sell Limit at the fresh upper sideways zone. Let the early-seller stop sweep bring price right to your entry.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "Upper sideways S/R trades on H1 Gold use 50–85 pip ($5.00–$8.50) stops above the sideways range high. Target >= 100 pips profit and >= 1:3.0 R:R.",
+            "Upper sideways S/R trades on H1 Gold use 50–85 pip ($5.00–$8.50) stops above the sideways range high. Target 100+ pips profit and at least 1:3.0 R:R.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -942,13 +942,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "H1",
                 title: "Upper Sideways Zone",
                 checks: [
-                    "Untouched range sits above BOS",
+                    "Fresh range sits above the BOS",
                     "Open gap between BOS and range",
                 ],
                 mirror: {
                     title: "Lower Sideways Zone",
                     checks: [
-                        "Untouched range sits below BOS",
+                        "Fresh range sits below the BOS",
                         "Open gap between BOS and range",
                     ],
                 },
@@ -974,14 +974,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above range high + spread",
-                    "TP >= 3.0R or 100+ pips",
+                    "Stop Loss above range high + spread",
+                    "Take Profit 100+ pips (at least 1:3.0)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below range low + spread",
-                        "TP >= 3.0R or 100+ pips",
+                        "Stop Loss below range low + spread",
+                        "Take Profit 100+ pips (at least 1:3.0)",
                     ],
                 },
             },
@@ -995,7 +995,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 term: "Upper Sideways Supply Zone",
                 meaning:
-                    "Fresh (Untouched) horizontal pause zone formed before the BOS drop, sitting higher up.",
+                    "Fresh (never tested) horizontal pause zone formed before the BOS drop, sitting higher up.",
             },
             {
                 term: "Early BOS Short Trap",
@@ -1024,16 +1024,16 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             },
             {
                 stepNumber: 2,
-                title: "Scan Above BOS for an Untouched Sideways Zone",
+                title: "Scan Above BOS for a Fresh Sideways Zone",
                 definition:
-                    "Look above the BOS line for a Fresh (Untouched) horizontal pause range that started the drop.",
+                    "Look above the BOS line for a fresh horizontal pause range that started the drop.",
                 howToIdentify: [
-                    "Trace upward from the BOS candle to find a multi-candle sideways range left untouched.",
+                    "Trace upward from the BOS candle to find a multi-candle sideways range never tested yet.",
                     "Check that visible open space separates the BOS line from that upper sideways zone.",
                     "Mark the Line Chart price or the Open of the strong red candle leaving the range.",
                 ],
                 validityCondition:
-                    "Upper sideways zone sits clearly above the BOS level and remains 100% Fresh (Untouched).",
+                    "Upper sideways zone sits clearly above the BOS level and stays 100% fresh.",
             },
             {
                 stepNumber: 3,
@@ -1042,11 +1042,11 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Protect your capital by refusing to sell the first shallow bounce onto the BOS line.",
                 howToIdentify: [
                     "Remember that early seller stop-losses sit just above shallow BOS bounce levels.",
-                    "Keep the BOS line free of orders whenever a clean untouched range sits higher up.",
+                    "Keep the BOS line free of orders whenever a clean fresh range sits higher up.",
                     "Set a price alert just below the bottom edge of the upper sideways zone.",
                 ],
                 validityCondition:
-                    "Zero early sells placed near BOS while the upper sideways zone remains untouched.",
+                    "Zero early sells placed near BOS while the upper sideways zone stays fresh.",
                 warningNote:
                     "Selling directly at BOS while a clean sideways zone sits overhead is the #1 stop-hunt mistake.",
             },
@@ -1058,7 +1058,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "Place Sell Limit at the exact Open of the strong red bar leaving the sideways zone.",
                     "Set Stop-Loss cleanly above the highest wick of the upper sideways range + spread.",
-                    "Check >= 1:3.0 R:R back down toward the BOS swing low and new lows.",
+                    "Check at least 1:3.0 R:R back down toward the BOS swing low and new lows.",
                 ],
                 validityCondition:
                     "Deep rally sweeps the BOS level and touches the upper sideways zone without closing above it.",
@@ -1081,7 +1081,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             directionLabel: "LONG (Buy) Setup Mirror — Lower Sideways Zone Below Bullish BOS",
             bullets: [
                 "Check for a strong bullish H1/H4 BOS closing cleanly above a swing high.",
-                "Scan below the BOS line for a Fresh (Untouched) lower sideways demand range.",
+                "Scan below the BOS line for a fresh lower sideways demand range.",
                 "Skip buying shallow dips right at the BOS line where retail stop-losses sit below.",
                 "Place Buy Limit at the strong green candle Open in the lower range, SL below range low + spread.",
             ],
@@ -1089,245 +1089,64 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         mt5ExecutionNotes: [
             "Patience works well here: deep pullbacks above BOS often fill during London-to-NY sweeps.",
             "Do not trade the upper sideways zone again if a prior wick already touched it.",
-            "Target goal: >= 1:3.0 R:R or minimum 50 / 100 pips profit on XAUUSD H1/H4.",
+            "Target goal: at least 1:3.0 R:R or minimum 50 / 100 pips profit on XAUUSD H1/H4.",
         ],
     },
-    "bb-snr-confluence": {
-        presetId: "bb-snr-confluence",
+    "fresh-snr-zone": {
+        presetId: "fresh-snr-zone",
         coreProblem:
-            "Trading every outer Bollinger Band (20,2) touch gets stopped out in strong trends. Plain S/R levels without stretched price also often give weak bounces.",
+            "Traders repeatedly draw wide messy zones around old levels that price has already visited two or three times, getting stopped out when remaining orders run dry.",
         institutionalEdge:
-            "Wait for price to hit both the outer Bollinger Band (20,2) AND a Fresh H1/H4 S/R level at the exact same spot. This filters weak touches into cleaner reversals.",
-        sessionBestWindow: "Asian & London Sessions",
-        xauusdPipCalibration:
-            "H1/H4 Gold BB + S/R trades use 45–75 pip ($4.50–$7.50) stops past the outer wick plus spread. Aim for the 20 SMA middle line or >= 100 pips to opposite S/R.",
-        reasonsOfEntry: [
-            {
-                stepLabel: "#1",
-                timeframeTag: "H4/H1",
-                title: "Fresh S/R Ceiling = SELL",
-                checks: [
-                    "Fresh (Untouched) H1/H4 resistance",
-                    "Bands flat — no news spike",
-                ],
-                mirror: {
-                    title: "Fresh S/R Floor = BUY",
-                    checks: [
-                        "Fresh (Untouched) H1/H4 support",
-                        "Bands flat — no news spike",
-                    ],
-                },
-            },
-            {
-                stepLabel: "#2",
-                timeframeTag: "H1",
-                title: "Outer Band Overlap",
-                checks: [
-                    "Price hits Upper BB (20,2)",
-                    "Upper BB touches Fresh S/R",
-                ],
-                mirror: {
-                    title: "Outer Band Overlap",
-                    checks: [
-                        "Price hits Lower BB (20,2)",
-                        "Lower BB touches Fresh S/R",
-                    ],
-                },
-            },
-            {
-                stepLabel: "#3",
-                timeframeTag: "H1",
-                title: "No Band-Walk Entry",
-                checks: [
-                    "No big body closing outside BB",
-                    "Enter sell at overlap touch",
-                ],
-                mirror: {
-                    title: "No Band-Walk Entry",
-                    checks: [
-                        "No big body closing outside BB",
-                        "Enter buy at overlap touch",
-                    ],
-                },
-            },
-            {
-                stepLabel: "#4",
-                timeframeTag: "EXIT",
-                title: "Stop & Target Plan",
-                checks: [
-                    "SL above wick tip + spread",
-                    "TP at 20 SMA or 100+ pips",
-                ],
-                mirror: {
-                    title: "Stop & Target Plan",
-                    checks: [
-                        "SL below wick tip + spread",
-                        "TP at 20 SMA or 100+ pips",
-                    ],
-                },
-            },
-        ],
-        glossary: [
-            {
-                term: "Bollinger Bands (20, 2)",
-                meaning:
-                    "20-period moving average middle line with upper and lower outer bands set at 2 standard deviations.",
-            },
-            {
-                term: "Outer BB + Fresh S/R Overlap",
-                meaning:
-                    "Exact spot where price touches both the outer (20, 2) Bollinger Band and a Fresh H1/H4 S/R line.",
-            },
-            {
-                term: "20 SMA Middle Line Target",
-                meaning:
-                    "Center moving average line where partial profit or breakeven protection is commonly taken.",
-            },
-            {
-                term: "Band-Walk Warning",
-                meaning:
-                    "Strong breakout trend where candles keep closing along the outer band; counter-trend trades are forbidden.",
-            },
-        ],
-        executionSteps: [
-            {
-                stepNumber: 1,
-                title: "Mark Fresh H1/H4 S/R Levels First",
-                definition:
-                    "Always mark your horizontal S/R level BEFORE checking where the Bollinger Bands sit.",
-                howToIdentify: [
-                    "Mark the cleanest Fresh (Untouched) H1/H4/D1 A-peak or V-valley body levels first.",
-                    "Check that the level has never been touched before the current swing.",
-                    "Skip crowded mid-range levels sitting inside slow and messy sideways price action.",
-                ],
-                validityCondition:
-                    "Fresh H1/H4 horizontal S/R level marked cleanly before price arrives.",
-            },
-            {
-                stepNumber: 2,
-                title: "Check Bollinger Band (20,2) Overlap",
-                definition:
-                    "Wait for stretched price at the outer band to meet your pre-marked S/R level.",
-                howToIdentify: [
-                    "Add standard Bollinger Bands (Length 20, StdDev 2.0) to your H1 or H4 chart.",
-                    "Check that Upper Band meets Fresh Resistance (for Sells) or Lower Band meets Fresh Support (for Buys).",
-                    "Skip setups where price hits Fresh S/R while still sitting near the middle 20 SMA.",
-                ],
-                validityCondition:
-                    "Outer (20, 2) Bollinger Band visually meets Fresh S/R right when price arrives.",
-                warningNote:
-                    "Never trade against an outer BB touch alone during strong news without Fresh S/R behind it.",
-            },
-            {
-                stepNumber: 3,
-                title: "Check for Band-Walk Momentum and News",
-                definition:
-                    "Skip strong trend breakouts where both outer bands open wide and point steeply.",
-                howToIdentify: [
-                    "Check that the Bollinger Bands look mostly flat or gently sloped, not widening steeply.",
-                    "Check the calendar so no high-impact news release arrives within 30 minutes.",
-                    "Wait for price to touch the overlap without closing a large full body outside the band.",
-                ],
-                validityCondition:
-                    "First contact shows a clear pause or bounce instead of candles walking along the outer band.",
-            },
-            {
-                stepNumber: 4,
-                title: "Enter at Overlap with Buffered Stop-Loss",
-                definition:
-                    "Enter right at the BB + S/R overlap with a fixed stop-loss past the outer wick tip.",
-                howToIdentify: [
-                    "Enter on the touch or inside-band close right on the Fresh S/R overlap.",
-                    "Set Stop-Loss outside the rejection wick tip plus a XAUUSD spread buffer.",
-                    "Check that distance to the 20 SMA or opposite S/R gives >= 1:2.0 R:R or >= 100 pips.",
-                ],
-                validityCondition:
-                    "Risk kept at <= 1% equity with a fixed server stop outside the overlap wick.",
-            },
-            {
-                stepNumber: 5,
-                title: "Move to Breakeven and Scale at 20 SMA",
-                definition:
-                    "Protect capital quickly because bounce trades lose their edge if price fails to turn.",
-                howToIdentify: [
-                    "Move Stop-Loss to Breakeven as soon as the open trade hits +1.0R.",
-                    "Take Profit 1 at the 20 SMA Middle Line and trail the rest toward opposite H1 S/R.",
-                    "Close the trade manually if H1 closes cleanly past the Fresh S/R level.",
-                ],
-                validityCondition:
-                    "Strict single-touch rule; never re-enter if candles start walking outside the band.",
-            },
-        ],
-        oppositeSideMirror: {
-            directionLabel: "LONG (Buy) Setup Mirror — Lower BB + Fresh Support S/R",
-            bullets: [
-                "Mark a Fresh (Untouched) H1/H4 Support V-level below current price before checking bands.",
-                "Wait for price to touch both the Lower Bollinger Band (20,2) and that Fresh Support.",
-                "Check that the bands are not widening steeply during a heavy news drop.",
-                "Enter Buy at Lower BB + Fresh S/R, set SL below wick tip + spread, and target 20 SMA.",
-            ],
-        },
-        mt5ExecutionNotes: [
-            "Use Bollinger Bands strictly on H1 or H4 paired with H1/H4 S/R—skip noisy M1 charts.",
-            "On 2-decimal XAUUSD, check for >= 100 pips distance toward opposite H1 structure.",
-            "Log BB + S/R trades consistently to compare your win rate in Asian vs. London sessions.",
-        ],
-    },
-    "bb-snr-wick-rejection": {
-        presetId: "bb-snr-wick-rejection",
-        coreProblem:
-            "Unconfirmed limit orders placed against fast counter-trend moves get stopped out when price breaks straight through the Bollinger Band and S/R without slowing down.",
-        institutionalEdge:
-            "Wait for a closed candle wick to spike past the outer Bollinger Band at S/R and close its body back inside. This proves the pullback stalled before you join the main trend.",
+            "Boxing the full Low-to-High height of a fresh H4/H1 base candle ahead of a sharp push isolates clean unfilled supply or demand for a high-R:R first touch.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "Set Stop-Loss past the rejection wick tip (55–90 pips on H1/H4 Gold plus spread). Target >= 100 pips profit and >= 1:2.5 R:R with the main trend.",
+            "On H1/H4 Gold, box compact 35–75 pip ($3.50–$7.50) base zones and place SL 15 pips beyond the outer zone edge, targeting at least 1:2.5 R:R to the opposite fresh zone.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
                 timeframeTag: "H4/H1",
-                title: "Main Trend = SELL",
+                title: "Sharp Bearish Move Away",
                 checks: [
-                    "H4/H1 LH/LL downtrend active",
-                    "20 SMA slopes downward",
+                    "Strong red candles leave base fast",
+                    "Clear open path below base zone",
                 ],
                 mirror: {
-                    title: "Main Trend = BUY",
+                    title: "Sharp Bullish Move Away",
                     checks: [
-                        "H4/H1 HH/HL uptrend active",
-                        "20 SMA slopes upward",
+                        "Strong green candles leave base fast",
+                        "Clear open path above base zone",
                     ],
                 },
             },
             {
                 stepLabel: "#2",
-                timeframeTag: "H1",
-                title: "Pullback Hits Outer BB",
+                timeframeTag: "H4/H1",
+                title: "100% Fresh Supply Zone",
                 checks: [
-                    "Bounce reaches Upper BB (20,2)",
-                    "Upper BB aligns with S/R",
+                    "Box base Low to High cleanly",
+                    "Zero past wicks touched zone",
                 ],
                 mirror: {
-                    title: "Pullback Hits Outer BB",
+                    title: "100% Fresh Demand Zone",
                     checks: [
-                        "Dip reaches Lower BB (20,2)",
-                        "Lower BB aligns with S/R",
+                        "Box base Low to High cleanly",
+                        "Zero past wicks touched zone",
                     ],
                 },
             },
             {
                 stepLabel: "#3",
-                timeframeTag: "H1",
-                title: "Wick Rejection Close",
+                timeframeTag: "M15",
+                title: "Near-Edge Sell Limit",
                 checks: [
-                    "Long upper wick spikes past BB",
-                    "Candle body closes back inside",
+                    "Sell Limit at bottom zone edge",
+                    "Cancel if H4 target fills first",
                 ],
                 mirror: {
-                    title: "Wick Rejection Close",
+                    title: "Near-Edge Buy Limit",
                     checks: [
-                        "Long lower wick spikes past BB",
-                        "Candle body closes back inside",
+                        "Buy Limit at top zone edge",
+                        "Cancel if H4 target fills first",
                     ],
                 },
             },
@@ -1336,117 +1155,122 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above wick tip + spread",
-                    "TP >= 2.5R at prior swing low",
+                    "Stop Loss above top zone edge + spread",
+                    "Take Profit at opposite zone (1:2.5+)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below wick tip + spread",
-                        "TP >= 2.5R at prior swing high",
+                        "Stop Loss below bottom zone edge + spread",
+                        "Take Profit at opposite zone (1:2.5+)",
                     ],
                 },
             },
         ],
         glossary: [
             {
-                term: "Rejection Wick Close",
+                term: "Fresh S/R Zone",
                 meaning:
-                    "Closed candle whose long wick spikes past the outer BB + S/R while its body closes firmly back inside.",
+                    "A Low-to-High H4 or H1 base rectangle marked ahead of a strong move, never yet visited by price.",
             },
             {
-                term: "Trend Pullback Continuation",
+                term: "Near Zone Edge (Entry Line)",
                 meaning:
-                    "Entering strictly in the H4/H1 main trend direction once a temporary pullback stalls.",
+                    "The side of the Supply or Demand box facing current market price where your pending limit order waits.",
             },
             {
-                term: "Outer Band Spike",
+                term: "Outer Zone Edge (Stop Line)",
                 meaning:
-                    "Short push outside the outer (20, 2) band that traps late counter-trend breakout buyers.",
+                    "The back edge of the zone box; closing past this price proves the zone failed to hold.",
+            },
+            {
+                term: "Single-Touch Deletion Rule",
+                meaning:
+                    "Deleting the marked zone permanently after its first return trade finishes so you never chase weak re-entries.",
             },
         ],
         executionSteps: [
             {
                 stepNumber: 1,
-                title: "Check the Main H4 / H1 Trend Direction",
+                title: "Spot a Strong Push Leaving a Clean Base",
                 definition:
-                    "Only trade BB + S/R wick rejections that put you back in line with the main trend.",
+                    "Start by finding fast momentum bars moving sharply away from a brief pause candle.",
                 howToIdentify: [
-                    "Check for a clean HH/HL uptrend (for Buys) or LH/LL downtrend (for Sells) on H4 and H1.",
-                    "Check that the 20 SMA slope clearly points in your trade direction.",
-                    "Watch for a counter-trend pullback moving back toward a nearby S/R level.",
+                    "Scan H4 and H1 for two or more strong full candles surging straight away from a pause.",
+                    "Locate the final small pause or counter candle right before the sharp move started.",
+                    "Confirm clean open chart space in front of the move with at least 1:2.5 potential.",
                 ],
                 validityCondition:
-                    "Clear H4/H1 primary trend alignment confirmed.",
+                    "Strong push leaves the base candle without sideways overlap or messy stalling.",
             },
             {
                 stepNumber: 2,
-                title: "Wait for Pullback Into Outer BB + S/R",
+                title: "Box Full Base Bounds and Verify Fresh Status",
                 definition:
-                    "Wait patiently until the pullback reaches the outer Bollinger Band overlapping S/R.",
+                    "Draw the zone cleanly from the Low to the High of the base candle and confirm zero prior touches.",
                 howToIdentify: [
-                    "Mark the nearby H1/H4 S/R zone standing in the path of the pullback.",
-                    "Wait patiently for pullback candles to reach the outer Bollinger Band (20,2).",
-                    "Stay out and do not enter until the rejection candle actually closes.",
+                    "Draw rectangle borders neatly across the exact Low and High of the selected base candle.",
+                    "Trace forward in time and verify that zero later wicks or bodies touched inside the box.",
+                    "Discard wide sloppy zones larger than 80 pips on Gold H1 in favor of compact bases.",
                 ],
                 validityCondition:
-                    "Price touches or spikes past the outer BB overlapping the S/R level.",
+                    "Zone box remains 100% fresh between creation and the current market candle.",
                 warningNote:
-                    "Placing limit orders before the candle closes leaves you open to full-body breakouts.",
+                    "Drawing on an already-tested second or third bounce removes your first-touch edge.",
             },
             {
                 stepNumber: 3,
-                title: "Wait for Closed Rejection Wick Inside Band",
+                title: "Set Pending Limit at the Near Zone Edge",
                 definition:
-                    "Wait for the candle close to prove counter-trend buyers or sellers were pushed back.",
+                    "Place your pending limit order cleanly on the near zone border facing current price.",
                 howToIdentify: [
-                    "Check the candle at close and confirm a long wick spiked past BB + S/R.",
-                    "Check that the candle body closed back inside the outer BB (Pinbar or Engulfing).",
-                    "Skip any candle that closes strong and full outside the outer Bollinger Band.",
+                    "For Supply zones above price, set Sell Limit on the bottom zone edge.",
+                    "For Demand zones below price, set Buy Limit on the top zone edge.",
+                    "Add a small 5–10 pip Gold front-run buffer only when spread widens near rollover.",
                 ],
                 validityCondition:
-                    "Closed candle shows >= 40% rejection wick with its body closed back inside the outer band.",
+                    "Pending limit armed on a fresh zone with at least 1:2.5 Risk:Reward.",
             },
             {
                 stepNumber: 4,
-                title: "Enter on Close and Set SL Past Wick Tip",
+                title: "Place Hard SL Safely Outside the Zone",
                 definition:
-                    "Enter right at the confirmation close (or a small 30% wick pullback) with SL beyond the tip.",
+                    "Always keep Stop-Loss outside the entire box plus XAUUSD spread buffer, never inside the middle.",
                 howToIdentify: [
-                    "Enter a market order at confirmation close in the main trend direction.",
-                    "Set Stop-Loss cleanly past the rejection wick tip plus Gold spread buffer.",
-                    "Check that distance to the prior swing high or low gives >= 1:2.5 R:R and >= 100 pips.",
+                    "Measure Stop-Loss beyond the top edge (for Sells) or bottom edge (for Buys) + 15 pips spread.",
+                    "Size position at most 1% account risk based on total edge-to-edge SL distance.",
+                    "Cancel the limit immediately if high-impact news (CPI/NFP) drops within 30 minutes.",
                 ],
                 validityCondition:
-                    "R:R >= 2.5 checked to the primary trend target before entering.",
+                    "Hard Stop-Loss sits cleanly outside the outer zone edge before price fills.",
             },
             {
                 stepNumber: 5,
-                title: "Trail Into Main Trend Expansion",
+                title: "Protect at +1.0R and Delete Used Zone",
                 definition:
-                    "Hold the renewed trend wave toward new highs or lows past the prior swing.",
+                    "Shift to Breakeven after a clean initial bounce and delete the zone once the first touch finishes.",
                 howToIdentify: [
-                    "Move Stop-Loss to Breakeven once price crosses the 20 SMA middle line in your favor.",
-                    "Take Profit in part at the prior H4/H1 swing high or low and trail the rest.",
-                    "Close immediately if an opposite H1 candle closes past the rejection wick tip.",
+                    "Move Stop-Loss to Breakeven once the trade moves +1.0R in your direction.",
+                    "Take profit ahead of the nearest fresh opposite H1/H4 S/R zone (at least 1:2.5).",
+                    "Delete the zone from your chart immediately after the first touch closes.",
                 ],
                 validityCondition:
-                    "One confirmation entry attempt per pullback—do not re-enter if the rejection wick tip breaks.",
+                    "One clean entry per Fresh S/R Zone; never re-enter the same box a second time.",
             },
         ],
         oppositeSideMirror: {
-            directionLabel: "LONG (Buy) Setup Mirror — Lower BB + Support Wick Rejection",
+            directionLabel: "LONG (Buy) Setup Mirror — Fresh H4/H1 Demand Zone (1st Touch)",
             bullets: [
-                "Check for a clear H4/H1 bullish uptrend making a temporary downward pullback.",
-                "Wait for a pullback candle to spike down past Lower BB (20,2) at Support.",
-                "Wait for the candle to close back inside Lower BB with a long lower rejection wick.",
-                "Enter Buy on close, set SL below wick tip + spread, and target prior HH (>= 2.5R).",
+                "Scan H4/H1 for a sharp upward rally surging cleanly off a compact base candle.",
+                "Box the base candle cleanly from Low to High and confirm zero prior touches.",
+                "Place Buy Limit cleanly on the top edge of the Fresh Demand Zone.",
+                "Set hard SL safely past the bottom zone edge + spread, aiming at least 1:2.5 to upper Supply.",
             ],
         },
         mt5ExecutionNotes: [
-            "Waiting for the H1 candle close removes over half of early pullback losses on XAUUSD.",
-            "Add a 10–20 pip ($1.00–$2.00) wick and spread buffer past wick tips on Gold.",
-            "Target goal: >= 1:2.5 R:R or minimum 50 / 100 pips profit.",
+            "Compact H1/H4 zones keep Gold risk predictable without chasing lower-timeframe noise.",
+            "Always add a 10–15 pip ($1.00–$1.50) XAUUSD spread buffer past the outer edge of the box.",
+            "Track win rates between H4 and H1 zones in your Journal to focus on your cleanest timeframe.",
         ],
     },
     "choch-fib-ote": {
@@ -1457,7 +1281,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Pull Fibonacci from 1.0 (old swing) to 0.0 (completed CHoCH swing) and place a Limit in the 0.618–0.79 Fib zone. This gives a close entry with a tight SL past 0.886.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "Tight 0.618–0.79 Fib pullback stops past 0.886 usually take 35–60 pips ($3.50–$6.00) on H1 XAUUSD. This allows >= 1:3.0 R:R (100–180 pips) back to Fib 0.0.",
+            "Tight 0.618–0.79 Fib pullback stops past 0.886 usually take 35–60 pips ($3.50–$6.00) on H1 XAUUSD. This allows at least 1:3.0 R:R (100–180 pips) back to Fib 0.0.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -1512,14 +1336,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above 0.886 + spread",
-                    "TP at Fib 0.0 (>= 3.0R)",
+                    "Stop Loss above Fib 0.886 + spread",
+                    "Take Profit at Fib 0.0 (at least 1:3.0)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below 0.886 + spread",
-                        "TP at Fib 0.0 (>= 3.0R)",
+                        "Stop Loss below Fib 0.886 + spread",
+                        "Take Profit at Fib 0.0 (at least 1:3.0)",
                     ],
                 },
             },
@@ -1528,7 +1352,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 term: "Fib Points 1.0 to 0.0",
                 meaning:
-                    "Fibonacci pulled strictly from the old trend swing (1.0) to the finished first CHoCH tip (0.0).",
+                    "Fibonacci pulled cleanly from the old trend swing (1.0) to the finished first CHoCH tip (0.0).",
             },
             {
                 term: "Deep Fib Pullback Zone (0.618 – 0.79)",
@@ -1546,14 +1370,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 1,
                 title: "Wait for Strong Body-Close CHoCH",
                 definition:
-                    "Never draw reversal Fibonacci levels until a candle body has broken the prior structural swing.",
+                    "Never draw reversal Fibonacci levels until a candle body has broken the prior main swing.",
                 howToIdentify: [
                     "Check that the prior trend swing low or high was broken cleanly by a strong body close.",
                     "Mark the starting swing high or low where the CHoCH move began.",
                     "Wait and do not enter a trade during the first breakout candle.",
                 ],
                 validityCondition:
-                    "Clear structural CHoCH confirmed by a full candle-body close.",
+                    "Clear CHoCH trend break confirmed by a full candle-body close.",
             },
             {
                 stepNumber: 2,
@@ -1590,11 +1414,11 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Improve reward-to-risk by setting SL just past 0.886 while aiming at Fib 0.0.",
                 howToIdentify: [
                     "Set Stop-Loss just outside the 0.886 line plus a Gold spread buffer.",
-                    "Take Profit 1 near 0.272 and main Take Profit at Fib 0.0 (>= 3.0R).",
-                    "Check that risk stays <= 1% equity with >= 100 pips profit distance on H1/H4.",
+                    "Take Profit 1 near 0.272 and main Take Profit at Fib 0.0 (at least 1:3.0).",
+                    "Check that risk stays at most 1% of your account with 100+ pips profit distance on H1/H4.",
                 ],
                 validityCondition:
-                    "Distance from Fib entry to Fib 0.0 is >= 3x distance from entry to 0.886 SL.",
+                    "Distance from Fib entry to Fib 0.0 is at least 3x distance from entry to 0.886 SL.",
             },
             {
                 stepNumber: 5,
@@ -1616,13 +1440,13 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 "Wait for a downtrend LH ceiling to break upward with a full candle-body CHoCH.",
                 "Wait for the bullish CHoCH leg to form a Swing High (0.0), then pull Fib 1.0 to 0.0.",
                 "Place Buy Limit inside the 0.618–0.79 Fib pullback zone instead of buying near Fib 0.0.",
-                "Set Stop-Loss cleanly below 0.886 plus spread, and target the Fib 0.0 Swing High (>= 3.0R).",
+                "Set Stop-Loss cleanly below 0.886 plus spread, and target the Fib 0.0 Swing High (at least 1:3.0).",
             ],
         },
         mt5ExecutionNotes: [
             "Using the 0.705 Fib midpoint gives a good balance of fill rate and tight R:R on H1 XAUUSD.",
             "Add a 10–20 pip ($1.00–$2.00) wick and spread buffer past 0.886—avoid exact round numbers.",
-            "Target standard: >= 1:3.0 R:R or minimum 50 / 100 pips profit.",
+            "Target standard: at least 1:3.0 R:R or minimum 50 / 100 pips profit.",
         ],
     },
     "swing-liquidity-sweep": {
@@ -1633,7 +1457,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             "Mark clear range liquidity levels early, wait for a counter-trend wick to sweep them, and enter only after the candle body closes back inside. Swept liquidity now sits behind your SL.",
         sessionBestWindow: "London & NY Open",
         xauusdPipCalibration:
-            "H1/M15 Gold sweep stops sit just past the sweep wick tip (40–70 pips / $4.00–$7.00). Aim for >= 100 pips profit and >= 1:2.5 R:R to the opposite edge of the range.",
+            "H1/M15 Gold sweep stops sit just past the sweep wick tip (40–70 pips / $4.00–$7.00). Aim for 100+ pips profit and at least 1:2.5 R:R to the opposite edge of the range.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
@@ -1688,14 +1512,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "SL above sweep wick + spread",
-                    "TP >= 2.5R at range floor",
+                    "Stop Loss above sweep wick + spread",
+                    "Take Profit at range floor (at least 1:2.5)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "SL below sweep wick + spread",
-                        "TP >= 2.5R at range ceiling",
+                        "Stop Loss below sweep wick + spread",
+                        "Take Profit at range ceiling (at least 1:2.5)",
                     ],
                 },
             },
@@ -1707,14 +1531,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Flat swing highs or lows where pending orders cluster just outside the sideways range.",
             },
             {
-                term: "Liquidity Sweep & Reclaim",
+                term: "Liquidity Sweep & Close Inside",
                 meaning:
                     "A candle wick spikes past the range edge to sweep liquidity, then closes its body firmly back inside.",
             },
             {
                 term: "Opposite Range Liquidity",
                 meaning:
-                    "Fresh (Untouched) liquidity sitting beyond the opposite edge of the sideways box.",
+                    "Fresh (never tested) liquidity sitting beyond the opposite edge of the sideways box.",
             },
         ],
         executionSteps: [
@@ -1748,10 +1572,10 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 3,
                 title: "Wait for Liquidity Sweep and Close Inside",
                 definition:
-                    "Never enter before the sweep candle closes BACK INSIDE the range boundary.",
+                    "Never enter before the sweep candle closes BACK INSIDE the range box.",
                 howToIdentify: [
                     "Wait for a spike wick to push clearly past the equal highs or lows line.",
-                    "Wait patiently until candle close confirms the body sits strictly back inside the range.",
+                    "Wait patiently until candle close confirms the body sits cleanly back inside the range.",
                     "Skip any candle whose body closes strong and full outside the swept line.",
                 ],
                 validityCondition:
@@ -1767,7 +1591,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "Enter in the main trend direction right on the close back inside the range.",
                     "Set Stop-Loss cleanly past the sweep wick tip plus your XAUUSD spread.",
-                    "Check that the opposite range edge offers >= 1:2.5 R:R and >= 100 pips distance.",
+                    "Check that the opposite range edge offers at least 1:2.5 R:R and 100+ pips distance.",
                 ],
                 validityCondition:
                     "Hard SL sits safely behind the freshly cleared sweep wick.",
@@ -1783,22 +1607,22 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                     "Close manually if price comes back and closes a full body past the swept swing.",
                 ],
                 validityCondition:
-                    "Strict discipline: never widen SL for a second deeper sweep.",
+                    "Keep stop discipline: never widen SL for a second deeper sweep.",
             },
         ],
         oppositeSideMirror: {
-            directionLabel: "LONG (Buy) Setup Mirror — Bullish Trend Liquidity Sweep & Reclaim",
+            directionLabel: "LONG (Buy) Setup Mirror — Bullish Trend Liquidity Sweep & Close Inside",
             bullets: [
                 "Check for a strong bullish H1/H4 uptrend pausing inside a clean horizontal box.",
                 "Mark clean Equal Lows liquidity right below the range floor.",
                 "Wait for a sharp wick to make a Liquidity Sweep below the lows and close its body back inside.",
-                "Enter Buy on close inside, set SL below sweep wick + spread, and target opposite range highs (>= 2.5R).",
+                "Enter Buy on close inside, set SL below sweep wick + spread, and target opposite range highs (at least 1:2.5).",
             ],
         },
         mt5ExecutionNotes: [
             "Sweep-and-close setups spike often at London Open (07:00 UTC) and NY Open (13:30 UTC).",
             "Add a 10–20 pip ($1.00–$2.00) wick and spread buffer on XAUUSD sweep-wick stops.",
-            "Target goal: >= 1:2.5 R:R or minimum 50 / 100 pips profit.",
+            "Target goal: at least 1:2.5 R:R or minimum 50 / 100 pips profit.",
         ],
     },
     "rare-snr-flipped-gap-doji": {
@@ -1806,23 +1630,23 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         coreProblem:
             "Traders treat all support and resistance zones the same and hold losing S/R flip trades even after H1 or M15 candle bodies close cleanly past their stop-loss line.",
         institutionalEdge:
-            "Sort S/R into Classic, Gap, and Doji types, pair sweeps with clean S/R flips, and exit right away on a body close past your swing boundary to keep risk tight.",
+            "Sort S/R into Classic, Gap, and Doji types, pair sweeps with clean S/R flips, and exit right away on a body close past your swing line to keep risk tight.",
         sessionBestWindow: "London & NY Sessions",
         xauusdPipCalibration:
-            "Gap and Doji S/R flip stops past the swing line take 45–80 pips ($4.50–$8.00) on H1 XAUUSD. Aim for >= 100 pips or >= 1:2.5 R:R to the next Fresh S/R.",
+            "Gap and Doji S/R flip stops past the swing line take 45–80 pips ($4.50–$8.00) on H1 XAUUSD. Aim for 100+ pips or at least 1:2.5 R:R to the next Fresh S/R.",
         reasonsOfEntry: [
             {
                 stepLabel: "#1",
                 timeframeTag: "D1/H4",
                 title: "Fresh Gap/Doji S/R = SELL",
                 checks: [
-                    "Fresh (Untouched) Gap or Doji",
+                    "Fresh Gap or Doji level (never tested)",
                     "Aligns with H4/D1 bearish bias",
                 ],
                 mirror: {
                     title: "Fresh Gap/Doji S/R = BUY",
                     checks: [
-                        "Fresh (Untouched) Gap or Doji",
+                        "Fresh Gap or Doji level (never tested)",
                         "Aligns with H4/D1 bullish bias",
                     ],
                 },
@@ -1846,16 +1670,16 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 stepLabel: "#3",
                 timeframeTag: "H1/M15",
-                title: "Entry & Exit Boundary",
+                title: "Entry & Stop Exit Line",
                 checks: [
-                    "Sell at refined Gap/Doji open",
-                    "Swing high exit line marked",
+                    "Sell at refined Gap or Doji open",
+                    "Mark swing high as exit line",
                 ],
                 mirror: {
-                    title: "Entry & Exit Boundary",
+                    title: "Entry & Stop Exit Line",
                     checks: [
-                        "Buy at refined Gap/Doji open",
-                        "Swing low exit line marked",
+                        "Buy at refined Gap or Doji open",
+                        "Mark swing low as exit line",
                     ],
                 },
             },
@@ -1864,14 +1688,14 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 timeframeTag: "EXIT",
                 title: "Stop & Target Plan",
                 checks: [
-                    "Exit on body close above high",
-                    "TP >= 2.5R at opposite Fresh S/R",
+                    "Exit if body closes above high",
+                    "Take Profit at fresh S/R (1:2.5+)",
                 ],
                 mirror: {
                     title: "Stop & Target Plan",
                     checks: [
-                        "Exit on body close below low",
-                        "TP >= 2.5R at opposite Fresh S/R",
+                        "Exit if body closes below low",
+                        "Take Profit at fresh S/R (1:2.5+)",
                     ],
                 },
             },
@@ -1885,7 +1709,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
             {
                 term: "Refined S/R Flip",
                 meaning:
-                    "Fresh (Untouched) S/R Flip narrowed from H4/H1 down to the strong breakout candle.",
+                    "Fresh (never tested) S/R Flip narrowed from H4/H1 down to the strong breakout candle.",
             },
             {
                 term: "Hard Body-Close Exit Line",
@@ -1898,9 +1722,9 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 1,
                 title: "Sort S/R Type and Check H4/D1 Freshness",
                 definition:
-                    "Mark whether the active level is Classic, Gap, or Doji S/R and check that it is Fresh (Untouched).",
+                    "Mark whether the active level is Classic, Gap, or Doji S/R and check that it is fresh (never tested).",
                 howToIdentify: [
-                    "Scan D1/H4/H1 charts for untouched Gap levels or tight Doji pivots starting sharp moves.",
+                    "Scan D1/H4/H1 charts for fresh Gap levels or tight Doji pivots starting sharp moves.",
                     "Check for zero prior touches from formation right up to the current candle.",
                     "Check the main higher-timeframe trend direction on D1 and H4 charts first.",
                 ],
@@ -1924,11 +1748,11 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 stepNumber: 3,
                 title: "Mark Your Hard Body-Close Exit Line",
                 definition:
-                    "Remove guesswork by marking the exact swing boundary that ends the trade idea.",
+                    "Remove guesswork by marking the exact swing price that ends the trade idea.",
                 howToIdentify: [
                     "Mark the hard exit line at the Swing High (for Sells) or Swing Low (for Buys).",
                     "Check that the hard exit line sits cleanly past the refined S/R flip level.",
-                    "Check that distance to target offers >= 1:2.5 R:R and >= 100 pips profit.",
+                    "Check that distance to target offers at least 1:2.5 R:R and 100+ pips profit.",
                 ],
                 validityCondition:
                     "Both the refined entry price and hard exit line are drawn clearly before entry.",
@@ -1943,7 +1767,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
                 howToIdentify: [
                     "For swings: place a pending Limit directly at the refined H1/H4 Gap or Doji level.",
                     "For scalps: wait for price to touch the flip level then enter on an M15 engulfing close.",
-                    "Keep risk <= 1% equity with a server Stop-Loss outside the exit line + spread.",
+                    "Keep risk at most 1% of your account with a server Stop-Loss outside the exit line + spread.",
                 ],
                 validityCondition:
                     "First retest touches the clean flip level without closing past the hard exit line.",
@@ -1965,7 +1789,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         oppositeSideMirror: {
             directionLabel: "LONG (Buy) Setup Mirror — Bullish Gap/Doji Resistance-to-Support Flip",
             bullets: [
-                "Find a Fresh (Untouched) Gap or Doji S/R zone aligned with bullish H4/D1 direction.",
+                "Find a Fresh (never tested) Gap or Doji S/R zone aligned with bullish H4/D1 direction.",
                 "Wait for a downside stop sweep followed by strong buying closing above resistance.",
                 "Mark your hard exit line cleanly below the sweep low wick tip on your chart.",
                 "Enter Buy at the Gap/Doji retest, SL below exit line + spread, and exit if body closes below.",
@@ -1974,7 +1798,7 @@ export const CORE_PLAYBOOK_GUIDES: Record<string, PlaybookDeepGuide> = {
         mt5ExecutionNotes: [
             "Gap and Doji levels on XAUUSD often sit near round $5/$10 prices (such as 3600.00 / 3650.00).",
             "Never turn a failed Scalp S/R flip into a Swing hold after your hard exit line breaks.",
-            "Target standard: >= 1:2.5 R:R or minimum 50 / 100 pips profit.",
+            "Target standard: at least 1:2.5 R:R or minimum 50 / 100 pips profit.",
         ],
     },
 };

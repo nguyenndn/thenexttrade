@@ -4,6 +4,7 @@ import { getPlaybookDeepGuide } from "./playbook-guides";
 import { SCHEMATIC_SCENES } from "@/components/strategies/schematic-scenes";
 import { CORE_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-core";
 import { EXTENDED_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-extended";
+import { PRICE_ACTION_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-price-action";
 
 const BANNED_TERMS = [
     "unlock your potential",
@@ -130,7 +131,39 @@ const BANNED_WORD_PATTERNS: RegExp[] = [
     /\bdemand a\b|\bdemands a\b|\bdemanding\b/i,
     /\b(compresses|blended|outranks?)\b/i,
     /\bpierc(e|es|ed|ing)\b/i,
+    /\buntouched\b/i,
+    /\bstrict(ly)?\b/i,
+    /\bcapped\b/i,
+    /\bequity\b/i,
+    /\btail(s)?\b/i,
+    /\bfar\s+(zone|top|bottom|flip[\s-]?)?\s*edge\b/i,
+    /(<=|>=)/,
+    /\bcoincid(e|es|ed|ing)\b/i,
+    /\bdeparture(s)?\b/i,
+    /\bnested\b/i,
+    /\bexpansion\b/i,
+    /\bcontext\b/i,
+    /\bgently\b/i,
+    /\bslic(e|es|ed|ing)\b/i,
+    /\bproject(ed|s|ing)?\b/i,
+    /\bboundar(y|ies)\b/i,
+    /\binstitutional\b/i,
+    /\bstructural\b/i,
+    /\bexhaust(ed|ion|s)?\b/i,
+    /\bprecision\b/i,
+    /\babsorption\b/i,
+    /\bsubsequent\b/i,
+    /\breclaim(s|ed|ing)?\b/i,
 ];
+
+function collectStringValues(value: unknown): string[] {
+    if (typeof value === "string") return [value];
+    if (Array.isArray(value)) return value.flatMap(collectStringValues);
+    if (value && typeof value === "object") {
+        return Object.values(value).flatMap(collectStringValues);
+    }
+    return [];
+}
 
 function assertCleanGlobalTraderCopy(rawText: string, scopeLabel: string) {
     const lowered = rawText.toLowerCase();
@@ -143,8 +176,24 @@ function assertCleanGlobalTraderCopy(rawText: string, scopeLabel: string) {
 }
 
 describe("Playbook deep strategy guides", () => {
-    it("provides complete structured execution guides for all 23 gallery strategies", () => {
-        expect(PLAYBOOK_PRESETS).toHaveLength(23);
+    it("provides complete structured execution guides for all 28 gallery strategies", () => {
+        expect(PLAYBOOK_PRESETS).toHaveLength(28);
+        expect(PLAYBOOK_PRESETS.find((p) => p.id === "bb-snr-confluence")).toBeUndefined();
+        expect(PLAYBOOK_PRESETS.find((p) => p.id === "bb-snr-wick-rejection")).toBeUndefined();
+        expect(PLAYBOOK_PRESETS.find((p) => p.id === "trade-manager-split-tp")).toBeUndefined();
+        expect(PLAYBOOK_PRESETS[6]?.id).toBe("fresh-snr-zone");
+        expect(PLAYBOOK_PRESETS[6]?.name).toBe("Strategy 7 - Fresh S/R Zone");
+        expect(PLAYBOOK_PRESETS.slice(21).map((p) => p.id)).toEqual([
+            "pinbar-zone-rejection",
+            "inside-bar-zone-breakout",
+            "trendline-break-retest",
+            "mtf-top-down-curve",
+            "breakout-pullback-entry",
+            "sbr-rbs-role-reversal",
+            "engulfing-zone-reversal",
+        ]);
+        expect(PLAYBOOK_PRESETS[21]?.name).toBe("Strategy 22 - Price Action Pinbar (Hammer & Shooting Star) at Zone");
+        expect(PLAYBOOK_PRESETS[27]?.name).toBe("Strategy 28 - Bullish & Bearish Engulfing at Key Zone");
 
         for (const preset of PLAYBOOK_PRESETS) {
             const guide = getPlaybookDeepGuide(preset.id);
@@ -175,6 +224,20 @@ describe("Playbook deep strategy guides", () => {
                 expect(reason.stepLabel).toBe(`#${idx + 1}`);
                 expect(reason.checks.length).toBeGreaterThanOrEqual(2);
                 expect(reason.mirror.checks.length).toBeGreaterThanOrEqual(2);
+                const reasonTexts = [
+                    reason.title,
+                    reason.mirror.title,
+                    ...reason.checks,
+                    ...reason.mirror.checks,
+                ];
+                for (const text of reasonTexts) {
+                    expect(text, `${preset.id} reason contains raw comparison symbol`).not.toMatch(/[<>]=?|\s[<>]\s/);
+                    expect(text, `${preset.id} reason uses cryptic "SL past"`).not.toMatch(/sl past/i);
+                    expect(text, `${preset.id} reason uses cryptic "far edge/zone"`).not.toMatch(/far (zone|edge)/i);
+                }
+                for (const check of [...reason.checks, ...reason.mirror.checks]) {
+                    expect(check.length, `${preset.id} reason check too long: ${check}`).toBeLessThanOrEqual(75);
+                }
             });
 
             const { id: _id, schematicType: _st, ...presetCopy } = preset;
@@ -187,21 +250,22 @@ describe("Playbook deep strategy guides", () => {
                 scene.timeBand?.label ?? "",
             ];
 
-            const rawCopy = JSON.stringify({ presetCopy, guideCopy, sceneLabels });
+            const rawCopy = collectStringValues({ presetCopy, guideCopy, sceneLabels }).join("\n");
             assertCleanGlobalTraderCopy(rawCopy, preset.id);
         }
 
         const replayEntries = Object.entries({
             ...CORE_SCENE_REPLAY_CONFIGS,
             ...EXTENDED_SCENE_REPLAY_CONFIGS,
+            ...PRICE_ACTION_SCENE_REPLAY_CONFIGS,
         });
         for (const [sceneKey, config] of replayEntries) {
-            const stepText = JSON.stringify(
+            const stepText = collectStringValues(
                 config.steps.map((s) => ({
                     primary: s.primary,
                     mirrored: s.mirrored,
                 }))
-            );
+            ).join("\n");
             assertCleanGlobalTraderCopy(stepText, `replay:${sceneKey}`);
         }
 
@@ -234,19 +298,19 @@ describe("Playbook deep strategy guides", () => {
         expect(strategy14Combined).toContain("LIQUIDITY SWEEP");
         expect(strategy14Combined).not.toMatch(/stop[\s-]*sweep|ssl[\s-]*sweep|bsl[\s-]*sweep/i);
 
-        const strategy16 = PLAYBOOK_PRESETS.find((p) => p.id === "smc-london-sweep");
-        expect(strategy16?.name).toBe("Strategy 16 - London Session Liquidity Sweep & Reversal");
-        expect(strategy16?.name).not.toMatch(/stop[\s-]*sweep/i);
+        const strategy15 = PLAYBOOK_PRESETS.find((p) => p.id === "smc-london-sweep");
+        expect(strategy15?.name).toBe("Strategy 15 - London Session Liquidity Sweep & Reversal");
+        expect(strategy15?.name).not.toMatch(/stop[\s-]*sweep/i);
         expect(SCHEMATIC_SCENES["london-sweep"].zones?.[0]?.label).toBe("ASIAN RANGE");
         expect(SCHEMATIC_SCENES["london-sweep"].zones?.[0]?.label).not.toContain("54P");
-        const strategy16Combined = JSON.stringify({
-            preset: strategy16,
+        const strategy15Combined = JSON.stringify({
+            preset: strategy15,
             guide: getPlaybookDeepGuide("smc-london-sweep"),
             zones: SCHEMATIC_SCENES["london-sweep"].zones,
             callouts: SCHEMATIC_SCENES["london-sweep"].callouts,
             replay: EXTENDED_SCENE_REPLAY_CONFIGS["london-sweep"],
         });
-        expect(strategy16Combined).toContain("LIQUIDITY SWEEP");
-        expect(strategy16Combined).not.toMatch(/stop[\s-]*sweep|ssl[\s-]*sweep|bsl[\s-]*sweep/i);
+        expect(strategy15Combined).toContain("LIQUIDITY SWEEP");
+        expect(strategy15Combined).not.toMatch(/stop[\s-]*sweep|ssl[\s-]*sweep|bsl[\s-]*sweep/i);
     });
 });

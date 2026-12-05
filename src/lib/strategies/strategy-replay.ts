@@ -4,6 +4,7 @@ import type { ChartFibRuler, ChartLevel, ChartPolyline, ChartTimeBand, ChartZone
 import type { PlaybookSchematicType } from "./playbook-presets";
 import { CORE_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-core";
 import { EXTENDED_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-extended";
+import { PRICE_ACTION_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-price-action";
 import type { ReplayLivePipsState, ReplayMilestone, SceneReplayConfig } from "./strategy-replay-types";
 
 export type { ReplayLivePipsState, ReplayMilestone, SceneReplayConfig } from "./strategy-replay-types";
@@ -11,6 +12,7 @@ export type { ReplayLivePipsState, ReplayMilestone, SceneReplayConfig } from "./
 export const SCENE_REPLAY_CONFIGS: Record<PlaybookSchematicType, SceneReplayConfig> = {
     ...CORE_SCENE_REPLAY_CONFIGS,
     ...EXTENDED_SCENE_REPLAY_CONFIGS,
+    ...PRICE_ACTION_SCENE_REPLAY_CONFIGS,
 };
 
 const USD_FMT = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

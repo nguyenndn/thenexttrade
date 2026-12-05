@@ -1,11 +1,9 @@
 import { AlertTriangle } from "lucide-react";
-import {
-    PRESET_MIN_PROFIT_PIPS_SUFFIX,
-    formatPresetMinRr,
-    type PlaybookPreset,
-} from "@/lib/strategies/playbook-presets";
+import type { PlaybookPreset } from "@/lib/strategies/playbook-presets";
 import type { PlaybookDeepGuide } from "@/lib/strategies/playbook-guides-types";
 import { PlaybookReasonsSidebarCard } from "./PlaybookReasonsSidebarCard";
+import { StrategyRiskDisclaimerCard } from "../StrategyRiskDisclaimerCard";
+import { StrategySpecsMatrixCard } from "../StrategySpecsMatrixCard";
 
 interface PlaybookHeroSpecsSidebarProps {
     preset: PlaybookPreset;
@@ -22,45 +20,16 @@ export function PlaybookHeroSpecsSidebar({
 }: PlaybookHeroSpecsSidebarProps) {
     return (
         <div className="lg:col-span-4 space-y-3">
-            <div className="grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/10 rounded-xl border border-dashboard bg-gray-50/70 dark:bg-[#151925] overflow-hidden">
-                <div className="p-2.5 sm:p-3">
-                    <p className="text-[10px] font-bold uppercase text-gray-400">
-                        Timeframes
-                    </p>
-                    <p className="text-xs font-black tabular-nums text-gray-800 dark:text-white mt-0.5">
-                        {preset.timeframes.join(" · ")}
-                    </p>
-                </div>
-                <div className="p-2.5 sm:p-3">
-                    <p className="text-[10px] font-bold uppercase text-gray-400">
-                        Best Pairs
-                    </p>
-                    <p className="text-xs font-black text-gray-800 dark:text-white mt-0.5 truncate">
-                        {preset.pairs.join(", ")}
-                    </p>
-                </div>
-                <div className="p-2.5 sm:p-3">
-                    <p className="text-[10px] font-bold uppercase text-gray-400">
-                        Min Profit (R:R)
-                    </p>
-                    <p className="text-[11px] sm:text-xs font-black tabular-nums mt-0.5 whitespace-nowrap truncate">
-                        <span className="text-emerald-600 dark:text-emerald-400">
-                            {formatPresetMinRr(preset.riskRewardMin)}
-                        </span>
-                        <span className="text-gray-800 dark:text-white">
-                            {` / ${PRESET_MIN_PROFIT_PIPS_SUFFIX}`}
-                        </span>
-                    </p>
-                </div>
-                <div className="p-2.5 sm:p-3">
-                    <p className="text-[10px] font-bold uppercase text-gray-400">
-                        Best Session
-                    </p>
-                    <p className="text-xs font-black text-gray-800 dark:text-white mt-0.5 truncate">
-                        {guide.sessionBestWindow}
-                    </p>
-                </div>
-            </div>
+            <StrategySpecsMatrixCard
+                timeframes={preset.timeframes}
+                pairs={preset.pairs}
+                riskRewardMin={preset.riskRewardMin}
+                fourthSpec={{
+                    label: "Best Session",
+                    value: guide.sessionBestWindow,
+                    tone: "session",
+                }}
+            />
 
             <PlaybookReasonsSidebarCard
                 guide={guide}
@@ -79,6 +48,8 @@ export function PlaybookHeroSpecsSidebar({
                     </p>
                 </div>
             </div>
+
+            <StrategyRiskDisclaimerCard />
         </div>
     );
 }

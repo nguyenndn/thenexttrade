@@ -22,7 +22,12 @@ import { PlaybookDetailWorkspace } from "@/components/strategies/detail/Playbook
 
 export const dynamic = "force-dynamic";
 
-const LEGACY_SLUG_REDIRECTS: Record<string, string> = { "ict-htf-poi-ote": "h4-zone-liquidity-sweep-fvg" };
+const LEGACY_SLUG_REDIRECTS: Record<string, string> = {
+    "ict-htf-poi-ote": "h4-zone-liquidity-sweep-fvg",
+    "bb-snr-confluence": "fresh-snr-zone",
+    "bb-snr-wick-rejection": "fresh-snr-zone",
+};
+const REMOVED_SLUGS = new Set(["trade-manager-split-tp"]);
 
 export async function generateMetadata({
     params,
@@ -47,6 +52,7 @@ export default async function PlaybookTemplateDetailPage({
     if (!user) redirect("/auth/login");
 
     const { slug } = await params;
+    if (REMOVED_SLUGS.has(slug)) redirect("/dashboard/strategies?tab=templates");
     if (LEGACY_SLUG_REDIRECTS[slug]) redirect(`/dashboard/strategies/templates/${LEGACY_SLUG_REDIRECTS[slug]}`);
     const preset = getPlaybookPresetById(slug);
     const guide = preset ? getPlaybookDeepGuide(preset.id) : undefined;

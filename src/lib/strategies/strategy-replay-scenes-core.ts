@@ -7,8 +7,7 @@ export const CORE_SCENE_REPLAY_CONFIGS: Record<
     | "post-dump-flip"
     | "msnr-qml"
     | "snr-above-bos"
-    | "bb-snr-touch"
-    | "bb-snr-wick-rejection"
+    | "fresh-snr-zone"
     | "fib-ote"
     | "liquidity-sweep"
     | "rare-snr-gap-doji"
@@ -93,8 +92,8 @@ export const CORE_SCENE_REPLAY_CONFIGS: Record<
             },
             {
                 id: "fresh-approach", barIdx: 18, pauseMs: 850,
-                primary: { shortLabel: "3. Untouched Wait", title: "Buy Limit Waits at Fresh 1st-Touch Line", caption: "Price pulls back toward the untouched {entry} line for its first touch." },
-                mirrored: { shortLabel: "3. Untouched Wait", title: "Sell Limit Waits at Fresh 1st-Touch Line", caption: "Price pulls back toward the untouched {entry} line for its first touch." },
+                primary: { shortLabel: "3. Fresh Line Wait", title: "Buy Limit Waits at Fresh 1st-Touch Line", caption: "Price pulls back toward the fresh {entry} line for its first touch." },
+                mirrored: { shortLabel: "3. Fresh Line Wait", title: "Sell Limit Waits at Fresh 1st-Touch Line", caption: "Price pulls back toward the fresh {entry} line for its first touch." },
             },
             {
                 id: "first-touch-fill", barIdx: 25, pauseMs: 1100,
@@ -179,8 +178,8 @@ export const CORE_SCENE_REPLAY_CONFIGS: Record<
             },
             {
                 id: "bos-break", barIdx: 9, pauseMs: 900,
-                primary: { shortLabel: "2. BOS Break", title: "Bearish Break of Structure (BOS)", caption: "Strong red candle closes below support while upper supply base stays untouched." },
-                mirrored: { shortLabel: "2. BOS Break", title: "Bullish Break of Structure (BOS)", caption: "Strong green candle closes above resistance while lower demand base stays untouched." },
+                primary: { shortLabel: "2. BOS Break", title: "Bearish Break of Structure (BOS)", caption: "Strong red candle closes below support while upper supply base stays fresh." },
+                mirrored: { shortLabel: "2. BOS Break", title: "Bullish Break of Structure (BOS)", caption: "Strong green candle closes above resistance while lower demand base stays fresh." },
             },
             {
                 id: "skip-bos", barIdx: 15, pauseMs: 850,
@@ -199,65 +198,82 @@ export const CORE_SCENE_REPLAY_CONFIGS: Record<
             },
         ],
     },
-    "bb-snr-touch": {
-        levelLineRevealBars: { 0: 4 },
-        levelBadgeRevealBars: { 0: 6 },
+    "fresh-snr-zone": {
         steps: [
             {
-                id: "premark-snr", barIdx: 6, pauseMs: 800,
-                primary: { shortLabel: "1. Mark Fresh S/R", title: "Untouched H1/H4 Resistance Marked", caption: "Draw one clean Fresh resistance line above current sideways movement." },
-                mirrored: { shortLabel: "1. Mark Fresh S/R", title: "Untouched H1/H4 Support Marked", caption: "Draw one clean Fresh support line below current sideways movement." },
+                id: "box-zone",
+                barIdx: 5,
+                pauseMs: 850,
+                primary: {
+                    shortLabel: "1. Box Fresh Zone",
+                    title: "Fresh Supply Zone Marked",
+                    caption: "Mark full Low-to-High bounds around the base candle ahead of the strong selloff.",
+                },
+                mirrored: {
+                    shortLabel: "1. Box Fresh Zone",
+                    title: "Fresh Demand Zone Marked",
+                    caption: "Mark full Low-to-High bounds around the base candle ahead of the strong rally.",
+                },
             },
             {
-                id: "band-expansion", barIdx: 15, pauseMs: 850,
-                primary: { shortLabel: "2. Push to Upper BB", title: "Price Climbs Toward Upper BB (20,2)", caption: "Buying pushes candles up into the stretched outer Bollinger Band." },
-                mirrored: { shortLabel: "2. Push to Lower BB", title: "Price Drops Toward Lower BB (20,2)", caption: "Selling pushes candles down into the stretched outer Bollinger Band." },
+                id: "stay-untouched",
+                barIdx: 13,
+                pauseMs: 850,
+                primary: {
+                    shortLabel: "2. Stay Fresh",
+                    title: "Price Stays Cleanly Away From Zone",
+                    caption: "Untested bars build below {entry}, leaving sell orders completely fresh.",
+                },
+                mirrored: {
+                    shortLabel: "2. Stay Fresh",
+                    title: "Price Stays Cleanly Away From Zone",
+                    caption: "Untested bars build above {entry}, leaving buy orders completely fresh.",
+                },
             },
             {
-                id: "snr-approach", barIdx: 21, pauseMs: 850,
-                primary: { shortLabel: "3. BB Meets S/R", title: "Upper Band Lines Up With Fresh S/R", caption: "Upper Bollinger Band lines up with Fresh Resistance at {entry} — ready to sell." },
-                mirrored: { shortLabel: "3. BB Meets S/R", title: "Lower Band Lines Up With Fresh S/R", caption: "Lower Bollinger Band lines up with Fresh Support at {entry} — ready to buy." },
+                id: "limit-ready",
+                barIdx: 20,
+                pauseMs: 850,
+                primary: {
+                    shortLabel: "3. Set Edge Limit",
+                    title: "Sell Limit Ready at Near Edge",
+                    caption: "Set Sell Limit at {entry} with hard SL at {sl} ({slPips}p) outside the zone.",
+                },
+                mirrored: {
+                    shortLabel: "3. Set Edge Limit",
+                    title: "Buy Limit Ready at Near Edge",
+                    caption: "Set Buy Limit at {entry} with hard SL at {sl} ({slPips}p) outside the zone.",
+                },
             },
             {
-                id: "bb-snr-fill", barIdx: 23, pauseMs: 1100,
-                primary: { shortLabel: "4. BB + S/R Sell", title: "Short Filled at Upper BB + S/R ({entry})", caption: "Two-signal touch fills Short with {slPips}p SL ({sl}) aiming for 20 SMA ({tp})." },
-                mirrored: { shortLabel: "4. BB + S/R Buy", title: "Long Filled at Lower BB + S/R ({entry})", caption: "Two-signal touch fills Long with {slPips}p SL ({sl}) aiming for 20 SMA ({tp})." },
+                id: "first-touch",
+                barIdx: 22,
+                pauseMs: 1100,
+                primary: {
+                    shortLabel: "4. 1st Touch Sell",
+                    title: "Short Filled on 1st Zone Touch ({entry})",
+                    caption: "First entry inside Fresh Supply fills Short with {slPips}p SL aiming at {tp}.",
+                },
+                mirrored: {
+                    shortLabel: "4. 1st Touch Buy",
+                    title: "Long Filled on 1st Zone Touch ({entry})",
+                    caption: "First entry inside Fresh Demand fills Long with {slPips}p SL aiming at {tp}.",
+                },
             },
             {
-                id: "tp-hit", barIdx: 45, pauseMs: 1100,
-                primary: { shortLabel: "5. TP Hit (+{tpPips}p)", title: "20 SMA Middle Band Reached (+{tpPips}p)", caption: "Overstretched price moves cleanly back to the 20 SMA target at {tp}." },
-                mirrored: { shortLabel: "5. TP Hit (+{tpPips}p)", title: "20 SMA Middle Band Reached (+{tpPips}p)", caption: "Overstretched price bounces cleanly back to the 20 SMA target at {tp}." },
-            },
-        ],
-    },
-    "bb-snr-wick-rejection": {
-        levelLineRevealBars: { 0: 4 },
-        levelBadgeRevealBars: { 0: 7 },
-        steps: [
-            {
-                id: "h4-trend", barIdx: 9, pauseMs: 800,
-                primary: { shortLabel: "1. H4 Sell Trend", title: "H4 / H1 Direction = SELL", caption: "Clear lower highs and lower lows set bearish bias before waiting for pullbacks." },
-                mirrored: { shortLabel: "1. H4 Buy Trend", title: "H4 / H1 Direction = BUY", caption: "Clear higher highs and higher lows set bullish bias before waiting for pullbacks." },
-            },
-            {
-                id: "band-pullback", barIdx: 19, pauseMs: 850,
-                primary: { shortLabel: "2. Pullback to BB", title: "Pullback Climbs Into BB + S/R Zone", caption: "Price bounces against the H4 downtrend into S/R and the Upper Band." },
-                mirrored: { shortLabel: "2. Pullback to BB", title: "Pullback Drops Into BB + S/R Zone", caption: "Price dips against the H4 uptrend into S/R and the Lower Band." },
-            },
-            {
-                id: "rejection-wick", barIdx: 22, pauseMs: 950,
-                primary: { shortLabel: "3. Pinbar Reject", title: "Closed Pinbar Wick Spikes Outside Band", caption: "Long upper wick pokes above the outer band and closes firmly back inside." },
-                mirrored: { shortLabel: "3. Pinbar Reject", title: "Closed Pinbar Wick Spikes Outside Band", caption: "Long lower wick pokes below the outer band and closes firmly back inside." },
-            },
-            {
-                id: "close-entry", barIdx: 23, pauseMs: 1100,
-                primary: { shortLabel: "4. Close Sell", title: "Short Confirmed After Pinbar ({entry})", caption: "Closed rejection enters Short with {slPips}p SL ({sl}) above wick tip and {tpPips}p TP." },
-                mirrored: { shortLabel: "4. Close Buy", title: "Long Confirmed After Pinbar ({entry})", caption: "Closed rejection enters Long with {slPips}p SL ({sl}) below wick tip and {tpPips}p TP." },
-            },
-            {
-                id: "tp-hit", barIdx: 45, pauseMs: 1100,
-                primary: { shortLabel: "5. TP Hit (+{tpPips}p)", title: "1:{rr} Target Reached (+{tpPips} Pips)", caption: "Main H4 downtrend resumes sharply to hit full TP at {tp}." },
-                mirrored: { shortLabel: "5. TP Hit (+{tpPips}p)", title: "1:{rr} Target Reached (+{tpPips} Pips)", caption: "Main H4 uptrend resumes sharply to hit full TP at {tp}." },
+                id: "tp-hit",
+                barIdx: 43,
+                pauseMs: 1100,
+                primary: {
+                    shortLabel: "5. TP Hit (+{tpPips}p)",
+                    title: "1:{rr} Target Reached (+{tpPips} Pips)",
+                    caption: "Fresh supply pushes a clean 1:{rr} drop down to {tp}, then delete the used zone.",
+                },
+                mirrored: {
+                    shortLabel: "5. TP Hit (+{tpPips}p)",
+                    title: "1:{rr} Target Reached (+{tpPips} Pips)",
+                    caption: "Fresh demand pushes a clean 1:{rr} rally up to {tp}, then delete the used zone.",
+                },
             },
         ],
     },
@@ -313,8 +329,8 @@ export const CORE_SCENE_REPLAY_CONFIGS: Record<
             },
             {
                 id: "reclaim-entry", barIdx: 27, pauseMs: 1100,
-                primary: { shortLabel: "4. Reclaim Sell", title: "Short Confirmed After Sweep ({entry})", caption: "Reclaim triggers Short with {slPips}p SL ({sl}) above sweep wick and {tpPips}p TP." },
-                mirrored: { shortLabel: "4. Reclaim Buy", title: "Long Confirmed After Sweep ({entry})", caption: "Reclaim triggers Long with {slPips}p SL ({sl}) below sweep wick and {tpPips}p TP." },
+                primary: { shortLabel: "4. Close Sell", title: "Short Confirmed After Sweep ({entry})", caption: "Closing inside triggers Short with {slPips}p SL ({sl}) above sweep wick and {tpPips}p TP." },
+                mirrored: { shortLabel: "4. Close Buy", title: "Long Confirmed After Sweep ({entry})", caption: "Closing inside triggers Long with {slPips}p SL ({sl}) below sweep wick and {tpPips}p TP." },
             },
             {
                 id: "tp-hit", barIdx: 41, pauseMs: 1100,

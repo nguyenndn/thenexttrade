@@ -11,11 +11,11 @@ import { AXIS_X, PLOT_LEFT, VIEW_H } from "./SchematicAxisAndTags";
 import { calculateGoldPips, normToScenePrice } from "./schematic-candle-builder";
 
 describe("PlaybookSchematicSvg", () => {
-    it("renders 36–48 continuous TradingView candles (o[i] === c[i-1]) for all 23 numbered templates", () => {
+    it("renders 36–48 continuous TradingView candles (o[i] === c[i-1]) for all 28 numbered templates", () => {
         const types = PLAYBOOK_PRESETS.map((p) => p.schematicType);
-        expect(PLAYBOOK_PRESETS).toHaveLength(23);
-        expect(types).toHaveLength(23);
-        expect(new Set(types).size).toBe(23);
+        expect(PLAYBOOK_PRESETS).toHaveLength(28);
+        expect(types).toHaveLength(28);
+        expect(new Set(types).size).toBe(28);
 
         PLAYBOOK_PRESETS.forEach((preset, idx) => {
             expect(preset.name.startsWith(`Strategy ${idx + 1} - `), preset.name).toBe(true);
@@ -47,9 +47,9 @@ describe("PlaybookSchematicSvg", () => {
         });
     });
 
-    it("enforces XAUUSD 2-decimal pricing and exact Gold pip R:R math across all 24 scenes and 20 lessons", () => {
+    it("enforces XAUUSD 2-decimal pricing and exact Gold pip R:R math across all 30 scenes and 20 lessons", () => {
         const entries = Object.entries(SCHEMATIC_SCENES);
-        expect(entries).toHaveLength(24);
+        expect(entries).toHaveLength(30);
 
         for (const [type, scene] of entries) {
             expect(scene.symbol, `${type} must use XAUUSD`).toBe("XAUUSD");
@@ -106,7 +106,7 @@ describe("PlaybookSchematicSvg", () => {
         }
     });
 
-    it("places all chart labels and right-axis tags/ticks with zero overlaps and zero monospace fonts across all 24 scenes", () => {
+    it("places all chart labels and right-axis tags/ticks with zero overlaps and zero monospace fonts across all 30 scenes", () => {
         const rectsOverlap = (
             ax1: number,
             ay1: number,
@@ -185,7 +185,7 @@ describe("PlaybookSchematicSvg", () => {
         }
     });
 
-    it("mirrors all 24 scenes cleanly (LONG <-> SHORT) with continuous candles, preserved Gold pip R:R, and zero overlaps", () => {
+    it("mirrors all 30 scenes cleanly (LONG <-> SHORT) with continuous candles, preserved Gold pip R:R, and zero overlaps", () => {
         const rectsOverlap = (
             ax1: number, ay1: number, ax2: number, ay2: number,
             bx1: number, by1: number, bx2: number, by2: number
@@ -271,29 +271,21 @@ describe("PlaybookSchematicSvg", () => {
         }
     });
 
-    it("visually proves Fresh (Untouched) S/R origin and >= 14 untouched bars before Bollinger Band confluence in bb-snr-touch and bb-snr-wick-rejection", () => {
-        const touch = SCHEMATIC_SCENES["bb-snr-touch"];
-        expect(touch.candles).toHaveLength(46);
-        expect(touch.levels![0].price).toBe(72);
-        expect(touch.candles[2].c).toBe(72);
-        for (let i = 5; i <= 22; i++) {
-            expect(touch.candles[i].h, `bb-snr-touch bar #${i} must stay strictly below 72`).toBeLessThan(72);
+    it("visually proves Fresh (Untouched) S/R Zone encloses base candle #3, keeps >= 16 untouched bars before trigger #22 in fresh-snr-zone", () => {
+        const zoneScene = SCHEMATIC_SCENES["fresh-snr-zone"];
+        const zone = zoneScene.zones![0];
+        const baseBar = zoneScene.candles[zone.startIdx];
+        expect(zoneScene.candles).toHaveLength(44);
+        expect(zone.startIdx).toBe(3);
+        expect(zone.bottomPrice).toBe(baseBar.l);
+        expect(zone.topPrice).toBe(baseBar.h);
+        expect(zone.bottomPrice).toBe(68);
+        expect(zone.topPrice).toBe(76);
+        for (let i = 5; i <= 21; i++) {
+            expect(zoneScene.candles[i].h, `fresh-snr-zone bar #${i} must stay strictly below 68`).toBeLessThan(68);
         }
-        expect(touch.candles[23].h).toBeGreaterThan(72);
-        expect(touch.position.triggerIdx).toBe(23);
-
-        const wick = SCHEMATIC_SCENES["bb-snr-wick-rejection"];
-        expect(wick.candles).toHaveLength(46);
-        expect(wick.levels![0].price).toBe(68);
-        expect(wick.candles[1].c).toBe(68);
-        expect(wick.candles[4].c).toBe(68);
-        expect(wick.candles[6].c).toBeLessThan(60);
-        for (let i = 7; i <= 21; i++) {
-            expect(wick.candles[i].h, `bb-snr-wick-rejection bar #${i} must stay strictly below 68`).toBeLessThan(68);
-        }
-        expect(wick.candles[22].h).toBeGreaterThan(78);
-        expect(wick.candles[22].c).toBeLessThan(68);
-        expect(wick.position.triggerIdx).toBe(23);
+        expect(zoneScene.candles[22].h).toBeGreaterThanOrEqual(68);
+        expect(zoneScene.position.triggerIdx).toBe(22);
     });
 
     it("models rare-snr-gap-doji as a Rally-Doji-Rally base (o === c) enclosed Low-to-High and flipped by bearish breakdown", () => {
@@ -352,5 +344,21 @@ describe("PlaybookSchematicSvg", () => {
         expect(mOrigin.c).toBeGreaterThan(mOrigin.o);
         expect(mZone.bottomPrice).toBe(mOrigin.l);
         expect(mZone.topPrice).toBe(mOrigin.h);
+    });
+
+    it("enforces Price Action bar geometry for pinbar-zone-rejection, inside-bar-zone-breakout, and engulfing-zone-reversal", () => {
+        const pinbar = SCHEMATIC_SCENES["pinbar-zone-rejection"];
+        const hammer = pinbar.candles[21];
+        const hammerRange = hammer.h - hammer.l;
+        const lowerWick = Math.min(hammer.o, hammer.c) - hammer.l;
+        expect(lowerWick / hammerRange).toBeGreaterThanOrEqual(2 / 3);
+
+        const inside = SCHEMATIC_SCENES["inside-bar-zone-breakout"];
+        expect(inside.candles[21].h).toBeLessThan(inside.candles[20].h);
+        expect(inside.candles[21].l).toBeGreaterThan(inside.candles[20].l);
+
+        const engulf = SCHEMATIC_SCENES["engulfing-zone-reversal"];
+        expect(engulf.candles[22].c).toBeGreaterThan(engulf.candles[21].h);
+        expect(engulf.candles[22].l).toBeLessThan(engulf.candles[21].l);
     });
 });

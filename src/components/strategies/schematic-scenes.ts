@@ -2,6 +2,7 @@ import type { PlaybookSchematicType } from "@/lib/strategies/playbook-presets";
 import { buildContinuousCandles, type CandleBar } from "./schematic-candle-builder";
 import { ACADEMY_SCHEMATIC_SCENES } from "./schematic-academy-scenes";
 import { EXTENDED_SCHEMATIC_SCENES } from "./schematic-extended-scenes";
+import { PRICE_ACTION_SCHEMATIC_SCENES } from "./schematic-price-action-scenes";
 
 export type SchematicTone = "gold" | "emerald" | "red" | "cyan" | "blue" | "slate";
 
@@ -84,6 +85,7 @@ export interface SchematicScene {
 export const SCHEMATIC_SCENES: Record<PlaybookSchematicType, SchematicScene> = {
     ...ACADEMY_SCHEMATIC_SCENES,
     ...EXTENDED_SCHEMATIC_SCENES,
+    ...PRICE_ACTION_SCHEMATIC_SCENES,
 
     "choch-retest": {
         symbol: "XAUUSD",

@@ -99,6 +99,9 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(screen.getByText("London & NY Overlap")).toBeTruthy();
         expect(screen.queryByText(/07:00/)).toBeNull();
         expect(screen.getByText("Mistake to Avoid")).toBeTruthy();
+        expect(screen.getByText("Educational Risk Disclaimer")).toBeTruthy();
+        expect(screen.getByText(/educational purposes only/i)).toBeTruthy();
+        expect(screen.getByText(/No strategy guarantees profit/i)).toBeTruthy();
         expect(screen.getByText("Step-by-Step")).toBeTruthy();
         expect(screen.getByText("Chart Example")).toBeTruthy();
         expect(screen.queryByText("Institutional Execution Edge")).toBeNull();
@@ -116,13 +119,15 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(screen.getByText("SELL SETUP")).toBeTruthy();
 
         expect(screen.getByRole("heading", { name: "Step-by-Step Guide" })).toBeTruthy();
-        expect(screen.getByText("What to Do")).toBeTruthy();
-        expect(screen.getAllByText("How to Identify").length).toBeGreaterThanOrEqual(1);
-        expect(screen.getAllByText("Valid Setup Check").length).toBeGreaterThanOrEqual(1);
+        expect(screen.queryByText("What to Do")).toBeNull();
+        expect(screen.queryByText("How to Identify")).toBeNull();
+        expect(screen.queryByText("Valid Setup Check")).toBeNull();
         expect(screen.getByText("01")).toBeTruthy();
         expect(screen.getByText("05")).toBeTruthy();
-        expect(screen.getByText(/MT5 & Gold Trading Tips/i)).toBeTruthy();
-        expect(screen.getByText("Gold (XAUUSD) Pip Guide")).toBeTruthy();
+        expect(screen.getByText(g1.executionSteps[0].title)).toBeTruthy();
+        expect(screen.getByText(g1.executionSteps[0].validityCondition)).toBeTruthy();
+        expect(screen.queryByText(/MT5 & Gold Trading Tips/i)).toBeNull();
+        expect(screen.queryByText("Gold (XAUUSD) Pip Guide")).toBeNull();
         expect(screen.queryByRole("button", { name: /Setup & MT5 Tips/i })).toBeNull();
         expect(screen.queryByText(/Opposite-Side Setup/i)).toBeNull();
 
@@ -132,7 +137,7 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
 
         fireEvent.click(screen.getByRole("button", { name: /Show Terms/i }));
         expect(screen.getByText("HH (Higher High)")).toBeTruthy();
-        expect(container.querySelector(".lg\\:grid-cols-4")).toBeTruthy();
+        expect(container.querySelector(".lg\\:grid-cols-3")).toBeTruthy();
 
         fireEvent.click(screen.getByRole("button", { name: /Hide Terms/i }));
         expect(screen.queryByText("HH (Higher High)")).toBeNull();

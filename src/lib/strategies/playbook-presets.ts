@@ -1,4 +1,5 @@
 import { EXTENDED_PLAYBOOK_PRESETS } from "./playbook-presets-extended";
+import { PRICE_ACTION_PLAYBOOK_PRESETS } from "./playbook-presets-price-action";
 
 export const RULE_CATEGORIES = [
     "ENTRY",
@@ -36,12 +37,18 @@ export type PlaybookSchematicType =
     | "split-tp-be"
     | "post-dump-flip"
     | "snr-above-bos"
-    | "bb-snr-touch"
-    | "bb-snr-wick-rejection"
+    | "fresh-snr-zone"
     | "rare-snr-gap-doji"
     | "snr-trendline-hook"
     | "htf-structure-ote"
-    | "htf-storyline-ltf-rejection";
+    | "htf-storyline-ltf-rejection"
+    | "pinbar-zone-rejection"
+    | "inside-bar-zone-breakout"
+    | "trendline-break-retest"
+    | "mtf-top-down-curve"
+    | "breakout-pullback-entry"
+    | "sbr-rbs-role-reversal"
+    | "engulfing-zone-reversal";
 
 export function stripStrategyNumberPrefix(name: string): string {
     return name.trim().replace(/^strategy\s+\d+\s*[-–—:]\s*/i, "");
@@ -304,7 +311,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Enter on first retest only with hard SL beyond LH + spread (risk <= 1%)",
+                title: "Enter on first retest only with hard SL beyond LH + spread (max 1% risk)",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -331,7 +338,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "h4-zone-liquidity-sweep-fvg",
-        name: "Strategy 14 - H4 Key Zone + Liquidity Sweep + FVG Pullback",
+        name: "Strategy 13 - H4 Key Zone + Liquidity Sweep + FVG Pullback",
         description:
             "Trade at an H4 demand or supply zone: wait for an M15 liquidity sweep, a strong breakout shift (CHoCH), and enter on a Fair Value Gap + Fib pullback.",
         formula: "H4 Key Zone → M15 Liquidity Sweep & Break → FVG + Fib Pullback",
@@ -340,7 +347,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         style: "Intraday",
         market: "Forex & Gold",
         schematicType: "ict-ote",
-        rules: "1. Price touches pre-marked H4 Demand/Supply zone near range liquidity\n2. M15 sweeps liquidity and closes a strong breakout candle\n3. Breakout leg leaves a clean Fair Value Gap overlapping 0.62-0.79 Fib\n4. Enter inside FVG + Fib zone with hard SL beyond sweep wick\n5. Require >= 2R target distance to major H4 swing high/low",
+        rules: "1. Price touches pre-marked H4 Demand/Supply zone near range liquidity\n2. M15 sweeps liquidity and closes a strong breakout candle\n3. Breakout leg leaves a clean Fair Value Gap overlapping 0.62-0.79 Fib\n4. Enter inside FVG + Fib zone with hard SL beyond sweep wick\n5. Require at least 1:2.0 target distance to major H4 swing high/low",
         ruleItems: [
             {
                 title: "Pre-mark H4 Key Zone (Base / FVG) before dropping to M15/M5",
@@ -358,7 +365,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set hard SL beyond sweep wick with >= 2R target distance",
+                title: "Set hard SL beyond sweep wick with at least 1:2.0 target distance",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -379,7 +386,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         pairs: ["XAUUSD", "EURUSD", "GBPUSD", "US30"],
         idealEntry: "Overlap of M15 Fair Value Gap and 0.62-0.79 Fib pullback",
         idealStopLoss: "Beyond the sweep wick + spread buffer",
-        idealTakeProfit: "Opposite H4 swing high/low (>= 2.5R)",
+        idealTakeProfit: "Opposite H4 swing high/low (at least 1:2.5)",
         riskRewardMin: 2.5,
         referenceImages: [],
     },
@@ -394,7 +401,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         style: "Scalp",
         market: "Forex & Gold",
         schematicType: "three-tier",
-        rules: "1. Trade strictly in H1 primary trend direction\n2. Mark pending stops above/below the last M5 pullback swing\n3. Wait for an M5 candle body close past that pullback swing\n4. Plot Base Level 1 (candle open), Level 2 (50% midpoint), Level 3 (swing wick)\n5. Set Limit at Level 1 with tight hard SL beyond Level 3",
+        rules: "1. Trade only in the H1 main trend direction\n2. Mark pending stops above/below the last M5 pullback swing\n3. Wait for an M5 candle body close past that pullback swing\n4. Plot Base Level 1 (candle open), Level 2 (50% midpoint), Level 3 (swing wick)\n5. Set Limit at Level 1 with tight hard SL beyond Level 3",
         ruleItems: [
             {
                 title: "Confirm clean H1 trend direction before scanning M5 entries",
@@ -412,7 +419,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Place Limit at Base Level 1 with tight hard SL beyond Level 3 (risk <= 1%)",
+                title: "Place Limit at Base Level 1 with tight hard SL beyond Level 3 (max 1% risk)",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -436,7 +443,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         id: "pending-fresh-snr",
         name: "Strategy 3 - Fresh S/R First-Touch Limit",
         description:
-            "Mark a razor-thin line at the exact Open of an engulfed base candle before a strong push, and trade strictly on its first untested touch.",
+            "Mark a clear single line at the exact Open of an engulfed base candle before a strong push, and trade only on its first untested touch.",
         formula: "Strong Push → Engulfed Base Candle → Fresh S/R Limit (1st Touch)",
         commonTrap:
             "Drawing wide sloppy zones or re-trading old levels on a 3rd or 4th touch after pending orders are gone.",
@@ -461,7 +468,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set hard SL behind the engulfing candle high or low with >= 2R target",
+                title: "Set hard SL behind the engulfing candle high or low with 1:2.0+ target",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -492,7 +499,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         style: "Intraday",
         market: "Forex & Gold",
         schematicType: "msnr-qml",
-        rules: "1. Toggle Line Chart to mark exact Open/Close V, A, or QML Left Shoulder\n2. Confirm level is 100% Fresh (untouched even by a wick)\n3. For S/R flips or QML, require full candle body close past structure\n4. Set Limit at body line, hard SL outside pattern wick tip\n5. Cancel limit if opposite target hits before fill",
+        rules: "1. Toggle Line Chart to mark exact Open/Close V, A, or QML Left Shoulder\n2. Confirm level is 100% Fresh (never tested even by a wick)\n3. For S/R flips or QML, require full candle body close past structure\n4. Set Limit at body line, hard SL outside pattern wick tip\n5. Cancel limit if opposite target hits before fill",
         ruleItems: [
             {
                 title: "Name exact setup (V, A, QML, Support Flip, Resistance Flip, or 50% Wick)",
@@ -500,7 +507,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Mark horizontal line strictly on candle Open/Close body (Line Chart check)",
+                title: "Mark horizontal line cleanly on candle Open/Close body (Line Chart check)",
                 category: "ENTRY",
                 severity: "HIGH",
             },
@@ -515,7 +522,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set hard SL behind Head/wick tip with risk <= 1% and R:R >= 2.5",
+                title: "Set hard SL behind Head/wick tip with max 1% risk and 1:2.5+ target",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -532,7 +539,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "choch-fib-ote",
-        name: "Strategy 9 - Trend Break (CHoCH) + Fib 0.618–0.79 Pullback",
+        name: "Strategy 8 - Trend Break (CHoCH) + Fib 0.618–0.79 Pullback",
         description:
             "Avoid wide stops on reversals by pulling Fibonacci across the completed CHoCH leg and entering deep inside the 0.618–0.79 pullback zone.",
         formula: "Body-Close CHoCH → Pull Fib (1 → 0) → 0.618–0.79 Limit (SL > 0.886)",
@@ -559,7 +566,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set tight hard SL beyond 0.886 Fib level (risk <= 1%)",
+                title: "Set tight hard SL beyond 0.886 Fib level (max 1% risk)",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -575,16 +582,16 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         pairs: ["XAUUSD", "EURUSD", "BTCUSD"],
         idealEntry: "0.618 to 0.79 Fibonacci pullback band",
         idealStopLoss: "Beyond 0.886 Fibonacci stop level",
-        idealTakeProfit: "0.0 Fibonacci swing high or low (>= 3.0R)",
+        idealTakeProfit: "0.0 Fibonacci swing high or low (at least 1:3.0)",
         riskRewardMin: 3.0,
         referenceImages: [],
     },
     {
         id: "swing-liquidity-sweep",
-        name: "Strategy 10 - Range Liquidity Sweep & Trend Continuation",
+        name: "Strategy 9 - Range Liquidity Sweep & Trend Continuation",
         description:
             "Wait for a counter-trend wick to make a Liquidity Sweep past equal range highs or lows, close back inside the box, and trade with the main trend.",
-        formula: "Main Trend → Range Highs/Lows → Liquidity Sweep & Reclaim → Trend Entry",
+        formula: "Main Trend → Range Highs/Lows → Liquidity Sweep & Close Inside → Trend Entry",
         commonTrap:
             "Chasing false breakout wicks against the main trend, or entering early inside the range before liquidity is swept.",
         style: "Intraday",
@@ -603,12 +610,12 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Enter strictly in main trend direction once candle closes back inside",
+                title: "Enter only in main trend direction once candle closes back inside",
                 category: "ENTRY",
                 severity: "HIGH",
             },
             {
-                title: "Place hard SL above/below the sweep wick tip (risk <= 1%)",
+                title: "Place hard SL above/below the sweep wick tip (max 1% risk)",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -622,7 +629,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         setupType: "Continuation",
         timeframes: ["H1", "M15"],
         pairs: ["XAUUSD", "GBPUSD", "US30"],
-        idealEntry: "Close of liquidity-sweep candle reclaiming back inside the range",
+        idealEntry: "Close of liquidity-sweep candle closing back inside the range",
         idealStopLoss: "Beyond the liquidity-sweep candle wick tip",
         idealTakeProfit: "Liquidity beyond the opposite side of the range",
         riskRewardMin: 2.5,
@@ -630,7 +637,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "snr-engulfing-411",
-        name: "Strategy 12 - Dual-BOS Base Pullback Swing",
+        name: "Strategy 11 - Dual-BOS Base Pullback Swing",
         description:
             "Top-down swing pullback requiring two Breaks of Structure (BOS) in a row and a fresh engulfing demand or supply base.",
         formula: "D1/H4 Trend → 2 Structure Breaks (BOS) → Fresh Base Pullback",
@@ -657,7 +664,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set TP ahead of opposite lower-timeframe S/R zone with R:R >= 3.0",
+                title: "Set TP ahead of opposite lower-timeframe S/R zone (at least 1:3.0)",
                 category: "EXIT",
                 severity: "MEDIUM",
             },
@@ -679,7 +686,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "smc-london-sweep",
-        name: "Strategy 16 - London Session Liquidity Sweep & Reversal",
+        name: "Strategy 15 - London Session Liquidity Sweep & Reversal",
         description:
             "Liquidity sweep of Asian session high or low during London Open followed by an M15 breakout shift and 50% FVG pullback entry.",
         formula: "Asian Range → Liquidity Sweep → M15 Structure Break → 50% FVG Limit",
@@ -723,7 +730,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "break-and-retest",
-        name: "Strategy 18 - Break & Retest Trend Continuation",
+        name: "Strategy 17 - Break & Retest Trend Continuation",
         description:
             "Catch clean pullback retests of broken support/resistance levels inside an active H4 trend.",
         formula: "H4 Trend → Key Pivot Body Break → First Flip-Zone Retest → M15 Reject",
@@ -761,13 +768,13 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         pairs: ["XAUUSD", "EURUSD", "GBPUSD", "US30"],
         idealEntry: "Retest of Support/Resistance Flip Zone",
         idealStopLoss: "Beyond retested flip zone + volatility buffer",
-        idealTakeProfit: "Next H4 structural swing high or low",
+        idealTakeProfit: "Next major H4 swing high or low",
         riskRewardMin: 2.5,
         referenceImages: [],
     },
     {
         id: "asian-range-squeeze",
-        name: "Strategy 19 - Asian Sideways Range Breakout",
+        name: "Strategy 18 - Asian Sideways Range Breakout",
         description:
             "Filter for tight sideways Asian session consolidation (< 100 pips on XAUUSD) to catch clean London/NY session breakouts.",
         formula: "Tight Asian Sideways (< 100p) → M15 Body Breakout → 50% Midpoint SL",
@@ -803,7 +810,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         setupType: "Breakout",
         timeframes: ["M15", "M5"],
         pairs: ["XAUUSD", "GBPUSD", "EURUSD", "BTCUSD"],
-        idealEntry: "On M15 close outside boundary or first retest of box edge",
+        idealEntry: "On M15 close outside range or first retest of box edge",
         idealStopLoss: "Asian range 50% midpoint",
         idealTakeProfit: "2x Asian range height (Measured Move target)",
         riskRewardMin: 2.0,
@@ -811,7 +818,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "supply-demand-flip",
-        name: "Strategy 20 - Supply & Demand Break-and-Flip",
+        name: "Strategy 19 - Supply & Demand Break-and-Flip",
         description:
             "When an H1/H4 Demand zone breaks cleanly via a strong full-body candle (little or no wick), short the first retest when broken Demand flips to Supply.",
         formula: "H4/H1 Zone → Strong Full-Body Break → First Retest of Flip Zone",
@@ -833,7 +840,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Mark newly flipped boundary (Demand to Supply or vice versa)",
+                title: "Mark newly flipped zone (Demand to Supply or vice versa)",
                 category: "MANAGEMENT",
                 severity: "MEDIUM",
             },
@@ -855,19 +862,19 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
     },
     {
         id: "ict-silver-bullet",
-        name: "Strategy 17 - NY 10–11 AM FVG Scalp (Silver Bullet)",
+        name: "Strategy 16 - NY 10–11 AM FVG Scalp (Silver Bullet)",
         description:
             "Trade clean 1m/5m Fair Value Gaps only during the active 60-minute Silver Bullet windows (10:00–11:00 AM NY or 03:00–04:00 AM London).",
         formula: "10–11 AM NY Window → Session Stop Sweep → M1/M5 FVG Limit",
         commonTrap:
-            "Taking FVG setups outside the strict 60-minute macro window during slow sideways hours.",
+            "Taking FVG setups outside the fixed 60-minute session window during slow sideways hours.",
         style: "Scalp",
         market: "Forex & Gold",
         schematicType: "silver-bullet",
-        rules: "1. Trade strictly inside the 60-minute Silver Bullet window\n2. Wait for a stop sweep of nearest session high or low\n3. Spot strong move leaving a clean Fair Value Gap (FVG)\n4. Set limit entry inside FVG",
+        rules: "1. Trade only inside the 60-minute Silver Bullet window\n2. Wait for a stop sweep of nearest session high or low\n3. Spot strong move leaving a clean Fair Value Gap (FVG)\n4. Set limit entry inside FVG",
         ruleItems: [
             {
-                title: "Trade strictly inside the 60-minute Silver Bullet window",
+                title: "Trade only inside the 60-minute Silver Bullet window",
                 category: "SESSION",
                 severity: "HIGH",
             },
@@ -900,16 +907,16 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
 
     {
         id: "volume-profile-val-poc",
-        name: "Strategy 21 - Volume Profile Value Area to POC",
+        name: "Strategy 20 - Volume Profile Value Area to POC",
         description:
-            "Trade outer Session Value Area boundaries (VAL or VAH) only when lined up with a fresh M15 supply/demand zone, targeting the Daily POC.",
+            "Trade outer Session Value Area edges (VAL or VAH) only when lined up with a fresh M15 supply/demand zone, targeting the Daily POC.",
         formula: "VAL/VAH Edge + M15 Base Zone → Rejection Confirm → Daily POC TP",
         commonTrap:
             "Entering trades right on the middle Daily POC line where messy sideways trading stalls both buyers and sellers.",
         style: "Intraday",
         market: "XAUUSD & Futures",
         schematicType: "volume-profile-poc",
-        rules: "1. Never open new entries right on the middle Daily POC line\n2. Confirm fresh M15 Base Zone overlaps Session VAL (Buy) or VAH (Sell)\n3. Place hard SL beyond the outer Value Area boundary wick\n4. Take TP1 at Daily POC and hold remaining position toward opposite edge",
+        rules: "1. Never open new entries right on the middle Daily POC line\n2. Confirm fresh M15 Base Zone overlaps Session VAL (Buy) or VAH (Sell)\n3. Place hard SL beyond the outer Value Area edge wick\n4. Take TP1 at Daily POC and hold remaining position toward opposite edge",
         ruleItems: [
             {
                 title: "Verify session range shape and skip entries right on middle Daily POC",
@@ -922,7 +929,7 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
                 severity: "HIGH",
             },
             {
-                title: "Set hard SL outside outer Value Area boundary + spread buffer",
+                title: "Set hard SL outside outer Value Area edge + spread buffer",
                 category: "RISK",
                 severity: "HIGH",
             },
@@ -936,54 +943,10 @@ const CORE_NUMBERED_PRESETS: PlaybookPreset[] = [
         setupType: "Mean Reversion",
         timeframes: ["H1", "M15", "M5"],
         pairs: ["XAUUSD", "EURUSD", "US30"],
-        idealEntry: "Limit or rejection close at VAL (Buy) / VAH (Sell) boundary",
+        idealEntry: "Limit or rejection close at VAL (Buy) / VAH (Sell) edge",
         idealStopLoss: "Beyond outer Value Area edge and M15 base high or low",
-        idealTakeProfit: "Daily POC (TP1) and opposite Value Area boundary (TP2)",
+        idealTakeProfit: "Daily POC (TP1) and opposite Value Area edge (TP2)",
         riskRewardMin: 2.2,
-        referenceImages: [],
-    },
-    {
-        id: "trade-manager-split-tp",
-        name: "Strategy 22 - 3-Part Take Profit & Auto Breakeven",
-        description:
-            "Split each MT5 setup into 3 equal orders (33% each across TP1, TP2, TP3) with automatic breakeven at TP1 and cleanup of unfilled limits.",
-        formula: "Risk <= 1.5% Check → 3 Equal Orders (TP1/TP2/TP3) → TP1 Auto-BE",
-        commonTrap:
-            "Moving your stop-loss manually or forgetting unfilled limit orders after price already hit TP1.",
-        style: "Scalp",
-        market: "XAUUSD (MT5)",
-        schematicType: "split-tp-be",
-        rules: "1. Check total setup risk <= 1.5% equity before placing orders\n2. Split volume into 3 equal orders at TP1, TP2, TP3 (33% each)\n3. Auto-move remaining stops to Breakeven + offset at TP1\n4. Auto-cancel remaining unfilled limits once TP1 hits",
-        ruleItems: [
-            {
-                title: "Check total setup risk <= 1.5% account equity before entry",
-                category: "RISK",
-                severity: "HIGH",
-            },
-            {
-                title: "Split entry volume into 3 equal orders across TP1, TP2, TP3 (33% each)",
-                category: "ENTRY",
-                severity: "HIGH",
-            },
-            {
-                title: "Trigger Auto-BE + offset as soon as TP1 closes in profit",
-                category: "MANAGEMENT",
-                severity: "HIGH",
-            },
-            {
-                title: "Cancel remaining unfilled pending orders once TP1 hits",
-                category: "EXIT",
-                severity: "MEDIUM",
-            },
-        ],
-        color: "#F59E0B",
-        setupType: "Execution Protocol",
-        timeframes: ["M15", "M5"],
-        pairs: ["XAUUSD"],
-        idealEntry: "Confirmed setup split into 3 equal orders (TP1 / TP2 / TP3)",
-        idealStopLoss: "Structural swing stop checked against live Dollar R:R",
-        idealTakeProfit: "TP1 (50 pips) / TP2 (100 pips) / TP3 (200 pips) scaled",
-        riskRewardMin: 2.0,
         referenceImages: [],
     },
 ];
@@ -998,6 +961,7 @@ export const ACADEMY_SPECIALTY_PRESETS: PlaybookPreset[] = [];
 export const PLAYBOOK_PRESETS: PlaybookPreset[] = [
     ...CORE_NUMBERED_PRESETS,
     ...Object.values(EXTENDED_PLAYBOOK_PRESETS),
+    ...Object.values(PRICE_ACTION_PLAYBOOK_PRESETS),
 ].sort((a, b) => extractStrategyNumber(a.name) - extractStrategyNumber(b.name));
 
 export function getPlaybookPresetById(id: string): PlaybookPreset | undefined {

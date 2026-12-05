@@ -10,11 +10,9 @@ import {
     DialogFooter,
 } from "@/components/ui/Dialog";
 import { PlaybookSchematicSvg } from "./PlaybookSchematicSvg";
-import {
-    PRESET_MIN_PROFIT_PIPS_SUFFIX,
-    formatPresetMinRr,
-    type PlaybookPreset,
-} from "@/lib/strategies/playbook-presets";
+import { StrategyRiskDisclaimerCard } from "./StrategyRiskDisclaimerCard";
+import { StrategySpecsMatrixCard } from "./StrategySpecsMatrixCard";
+import type { PlaybookPreset } from "@/lib/strategies/playbook-presets";
 
 interface PlaybookTemplatePreviewModalProps {
     preset: PlaybookPreset | null;
@@ -106,44 +104,20 @@ export function PlaybookTemplatePreviewModal({
                         </div>
                     </div>
 
+                    <StrategyRiskDisclaimerCard />
+
                     {/* 2x2 Matrix Specs Card */}
-                    <div className="grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/10 rounded-xl border border-dashboard bg-gray-50/70 dark:bg-[#151925] overflow-hidden">
-                        <div className="p-3">
-                            <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Timeframes
-                            </p>
-                            <p className="text-xs font-black tabular-nums text-gray-800 dark:text-white mt-0.5">
-                                {preset.timeframes.join(" · ")}
-                            </p>
-                        </div>
-                        <div className="p-3">
-                            <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Target Pairs
-                            </p>
-                            <p className="text-xs font-black text-gray-800 dark:text-white mt-0.5 truncate">
-                                {preset.pairs.join(", ")}
-                            </p>
-                        </div>
-                        <div className="p-2.5 sm:p-3">
-                            <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Min Profit (R:R)
-                            </p>
-                            <p className="text-[11px] sm:text-xs font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5 whitespace-nowrap truncate">
-                                {formatPresetMinRr(preset.riskRewardMin)}
-                                <span className="font-semibold text-gray-600 dark:text-gray-300">
-                                    {` / ${PRESET_MIN_PROFIT_PIPS_SUFFIX}`}
-                                </span>
-                            </p>
-                        </div>
-                        <div className="p-3">
-                            <p className="text-[10px] font-bold uppercase text-gray-400">
-                                Stop-Loss (Invalidation)
-                            </p>
-                            <p className="text-xs font-bold text-gray-700 dark:text-gray-200 mt-0.5 line-clamp-1">
-                                {preset.idealStopLoss}
-                            </p>
-                        </div>
-                    </div>
+                    <StrategySpecsMatrixCard
+                        timeframes={preset.timeframes}
+                        pairs={preset.pairs}
+                        pairsLabel="Target Pairs"
+                        riskRewardMin={preset.riskRewardMin}
+                        fourthSpec={{
+                            label: "Stop-Loss",
+                            value: preset.idealStopLoss,
+                            tone: "stopLoss",
+                        }}
+                    />
 
                     {/* Built-in Auditable Rule Checklist */}
                     <div className="rounded-xl border border-dashboard bg-white dark:bg-[#1E2028] p-4 space-y-2.5">

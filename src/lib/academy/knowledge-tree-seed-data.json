@@ -1245,7 +1245,7 @@
       "duration": 6,
       "metaDescription": "Eliminate directional confusion with top-down H4 bias, H1 key-level breaks, and M15 confirmation triggers.",
       "schematicType": "break-retest",
-      "presetIds": ["break-and-retest", "bb-snr-confluence", "bb-snr-wick-rejection"],
+      "presetIds": ["break-and-retest", "fresh-snr-zone"],
       "objective": "Align Higher-Timeframe Direction (H4), Location (H1), and Execution Trigger (M15) so lower-timeframe noise stops shaking you out.",
       "steps": [
         "1. Step 1 — Direction (H4 / D1): Identify whether Gold is printing higher highs/lows or lower highs/lows, matching GSN Trade Manager Tab 3 Confluence.",
@@ -1407,7 +1407,7 @@
       "duration": 6,
       "metaDescription": "Eliminate early profit panic by automating 3:3:3 split targets, TP1 breakeven protection, and smart partial trims.",
       "schematicType": "split-tp-be",
-      "presetIds": ["trade-manager-split-tp"],
+      "presetIds": [],
       "objective": "Execute split-target orders cleanly via GSN Trade Manager (or MT5 split tickets) so TP1 covers risk early while TP2/TP3 capture runners.",
       "steps": [
         "1. Plan Entry, Stop Loss, and TP1-TP3 visually BEFORE firing so you inspect live Dollar Risk and R:R upfront.",
@@ -1571,7 +1571,7 @@
       "duration": 7,
       "metaDescription": "Understand semi-auto DCA lot caps, Zone Box fences, Smart Shield hedging, and why every EA still needs hard caps.",
       "schematicType": "pending-snr",
-      "presetIds": ["trade-manager-split-tp"],
+      "presetIds": [],
       "objective": "Govern Semi-Auto recovery (Trade Manager Tab 4) and Automated Grid EAs (GoldScalperNinja / Shadow Matrix) with explicit lot caps, margin cushions, and demo verification.",
       "steps": [
         "1. Understand Recovery Math: exponential multipliers (1.5x-1.6x) escalate margin rapidly past order #6 unless countered by per-order/total lot caps or a Break-Even Lot solver.",

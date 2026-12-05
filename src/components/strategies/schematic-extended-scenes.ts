@@ -4,8 +4,7 @@ import { buildContinuousCandles } from "./schematic-candle-builder";
 export type ExtendedSchematicKey =
     | "post-dump-flip"
     | "snr-above-bos"
-    | "bb-snr-touch"
-    | "bb-snr-wick-rejection"
+    | "fresh-snr-zone"
     | "rare-snr-gap-doji"
     | "snr-trendline-hook"
     | "htf-structure-ote"
@@ -82,114 +81,53 @@ export const EXTENDED_SCHEMATIC_SCENES: Record<ExtendedSchematicKey, SchematicSc
         },
     },
 
-    "bb-snr-touch": {
+    "fresh-snr-zone": {
         symbol: "XAUUSD",
         timeframe: "1h",
         priceBase: 3615,
         priceSpan: 50,
         direction: "SHORT",
-        rrLabel: "2.0R",
-        candles: buildContinuousCandles(
-            54,
-            [
-                62, 69, 72, 71, 58, 46, 42, 43, 38, 45,
-                44, 50, 49, 44, 46, 53, 52, 58, 57, 63,
-                62, 67, 66, 71, 58, 59, 49, 48, 50, 43,
-                42, 38, 41, 37, 40, 36, 39, 38, 41, 39,
-                40, 37, 39, 38, 37, 38,
-            ],
-            {
-                2: { h: 73.5 },
-                3: { h: 73.5 },
-                4: { h: 72 },
-                8: { l: 36 },
-                21: { h: 68.5 },
-                22: { h: 68 },
-                23: { h: 74.5 }, // Exact touch of Upper BB + Fresh S/R (72)
-                24: { h: 72 },
-                31: { l: 36 },
-            }
-        ),
-        polylines: [
-            {
-                tone: "cyan",
-                points: [[0, 76], [9, 58], [16, 63], [23, 72.5], [31, 62], [39, 53], [45, 50]],
-            },
-            {
-                tone: "slate",
-                dashed: true,
-                points: [[0, 62], [9, 46], [16, 51], [23, 58], [31, 48], [39, 41], [45, 39]],
-            },
-            {
-                tone: "cyan",
-                points: [[0, 48], [9, 34], [16, 39], [23, 43.5], [31, 34], [39, 29], [45, 28]],
-            },
-        ],
-        levels: [
-            { startIdx: 2, endIdx: 27, price: 72, tone: "gold", badge: "Upper BB + Fresh S/R", badgeIdx: 13.5, badgePos: "above" },
-        ],
-        callouts: [{ idx: 3, price: 74, label: "S/R Start", tone: "gold", pos: "above" }],
-        position: {
-            startIdx: 23, endIdx: 45.4, triggerIdx: 23,
-            direction: "SHORT", entryPrice: 72, slPrice: 88, tpPrice: 40, rrLabel: "2.0R",
-        },
-    },
-
-    "bb-snr-wick-rejection": {
-        symbol: "XAUUSD",
-        timeframe: "4h",
-        priceBase: 3600,
-        priceSpan: 80,
-        direction: "SHORT",
         rrLabel: "2.5R",
         candles: buildContinuousCandles(
-            84,
+            61,
             [
-                74, 68, 75, 74, 68, 73, 57, 56, 43, 39,
-                38, 45, 44, 50, 49, 45, 52, 51, 57, 56,
-                61, 65, 64, 51, 52, 40, 39, 41, 30, 29,
-                31, 23, 22, 24, 17, 14, 17, 15, 16, 13,
-                15, 14, 16, 13, 12, 13,
+                63, 65, 69, 71, 56, 42, 38, 40, 37, 44,
+                43, 49, 48, 42, 44, 50, 49, 56, 55, 61,
+                60, 63, 64, 52, 53, 44, 43, 37, 38, 32,
+                31, 27, 29, 25, 27, 23, 25, 22, 24, 21,
+                23, 20, 22, 21,
             ],
             {
-                1: { l: 67.5 },
-                4: { l: 67.5 },
-                5: { h: 74.5 },
-                6: { h: 73.5, l: 56 },
-                10: { l: 36 },
-                20: { h: 63 },
-                21: { h: 66 },
-                22: { h: 81, l: 62 }, // Long Pinbar wick piercing Upper BB (70) + Fresh S/R (68)
-                23: { h: 65 },
-                35: { l: 12 },
-                44: { l: 11 },
+                3: { l: 68, h: 76 },
+                4: { h: 72 },
+                22: { h: 73, l: 62 },
+                31: { l: 26 },
+                41: { l: 19 },
             }
         ),
-        polylines: [
+        zones: [
             {
-                tone: "cyan",
-                points: [[0, 88], [6, 80], [12, 62], [22, 70], [32, 48], [45, 32]],
+                startIdx: 3,
+                endIdx: 24,
+                topPrice: 76,
+                bottomPrice: 68,
+                tone: "gold",
+                label: "FRESH S/R ZONE",
             },
-            {
-                tone: "slate",
-                dashed: true,
-                points: [[0, 76], [6, 67], [12, 50], [22, 56], [32, 35], [45, 21]],
-            },
-            {
-                tone: "cyan",
-                points: [[0, 64], [6, 54], [12, 38], [22, 42], [32, 22], [45, 10]],
-            },
-        ],
-        levels: [
-            { startIdx: 1, endIdx: 25, price: 68, tone: "gold", dashed: true, badge: "Upper BB + Fresh S/R", badgeIdx: 14, badgePos: "above" },
         ],
         callouts: [
-            { idx: 4, price: 66.5, label: "S/R Start", tone: "gold", pos: "below" },
-            { idx: 22, price: 81, label: "PINBAR REJECT", tone: "red", pos: "above" },
+            { idx: 3, price: 77, label: "Zone Base", tone: "gold", pos: "above" },
+            { idx: 22, price: 74, label: "1st Touch", tone: "red", pos: "above" },
         ],
         position: {
-            startIdx: 23, endIdx: 45.4, triggerIdx: 23,
-            direction: "SHORT", entryPrice: 64, slPrice: 84, tpPrice: 14, rrLabel: "2.5R",
+            startIdx: 22,
+            endIdx: 43.4,
+            triggerIdx: 22,
+            direction: "SHORT",
+            entryPrice: 68,
+            slPrice: 84,
+            tpPrice: 28,
+            rrLabel: "2.5R",
         },
     },
 

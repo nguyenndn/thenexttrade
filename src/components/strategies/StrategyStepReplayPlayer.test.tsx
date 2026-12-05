@@ -57,9 +57,9 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
         expect(container.innerHTML).not.toContain("font-mono");
     });
 
-    it("provides valid 5-step timeline order and clean copy across all 24 scenes", () => {
-        const allTypes = Array.from(new Set<PlaybookSchematicType>([...PLAYBOOK_PRESETS.map((p) => p.schematicType), "gold-spread-buffer"]));
-        expect(allTypes).toHaveLength(24);
+    it("provides valid 5-step timeline order and clean copy across all 30 scenes", () => {
+        const allTypes = Array.from(new Set<PlaybookSchematicType>([...PLAYBOOK_PRESETS.map((p) => p.schematicType), "gold-spread-buffer", "split-tp-be"]));
+        expect(allTypes).toHaveLength(30);
 
         for (const type of allTypes) {
             for (const mirrored of [false, true]) {
@@ -87,7 +87,7 @@ describe("StrategyStepReplayPlayer (ST1–ST23 rollout)", () => {
     });
 
     it("renders multi-primitive strategies (ST2, ST5, ST7, ST9, ST17, ST23) without font-mono", () => {
-        const samples: PlaybookSchematicType[] = ["three-tier", "msnr-qml", "bb-snr-touch", "fib-ote", "silver-bullet", "htf-storyline-ltf-rejection"];
+        const samples: PlaybookSchematicType[] = ["three-tier", "msnr-qml", "fresh-snr-zone", "fib-ote", "silver-bullet", "htf-storyline-ltf-rejection", "pinbar-zone-rejection", "engulfing-zone-reversal"];
         for (const type of samples) {
             const { container, unmount } = render(<StrategyStepReplayPlayer type={type} />);
             expect(container.textContent).not.toContain("PIPS · TP HIT");

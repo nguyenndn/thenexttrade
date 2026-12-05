@@ -279,8 +279,8 @@ export const EXTENDED_SCENE_REPLAY_CONFIGS: Record<
             },
             {
                 id: "va-fill", barIdx: 21, pauseMs: 1100,
-                primary: { shortLabel: "4. VAL Edge Buy", title: "Long Filled at VAL + Base ({entry})", caption: "Outer boundary bounce triggers Long with {slPips} pips SL ({sl}) targeting POC." },
-                mirrored: { shortLabel: "4. VAH Edge Sell", title: "Short Filled at VAH + Base ({entry})", caption: "Outer boundary rejection triggers Short with {slPips} pips SL ({sl}) targeting POC." },
+                primary: { shortLabel: "4. VAL Edge Buy", title: "Long Filled at VAL + Base ({entry})", caption: "Outer edge bounce triggers Long with {slPips} pips SL ({sl}) targeting POC." },
+                mirrored: { shortLabel: "4. VAH Edge Sell", title: "Short Filled at VAH + Base ({entry})", caption: "Outer edge rejection triggers Short with {slPips} pips SL ({sl}) targeting POC." },
             },
             {
                 id: "poc-hit", barIdx: 37, pauseMs: 1100,
@@ -295,8 +295,8 @@ export const EXTENDED_SCENE_REPLAY_CONFIGS: Record<
         steps: [
             {
                 id: "risk-check", barIdx: 10, pauseMs: 800,
-                primary: { shortLabel: "1. Risk <= 1.5%", title: "Confirm Combined Risk <= 1.5%", caption: "Verify total risk across all 3 split MT5 tickets stays under 1.5%." },
-                mirrored: { shortLabel: "1. Risk <= 1.5%", title: "Confirm Combined Risk <= 1.5%", caption: "Verify total risk across all 3 split MT5 tickets stays under 1.5%." },
+                primary: { shortLabel: "1. Risk Max 1.5%", title: "Confirm Combined Risk Max 1.5%", caption: "Verify total risk across all 3 split MT5 tickets stays under 1.5%." },
+                mirrored: { shortLabel: "1. Risk Max 1.5%", title: "Confirm Combined Risk Max 1.5%", caption: "Verify total risk across all 3 split MT5 tickets stays under 1.5%." },
             },
             {
                 id: "split-orders", barIdx: 12, pauseMs: 950,
