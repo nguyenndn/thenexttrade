@@ -1,9 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { sendEmail } from "@/lib/services/email.service";
-import { renderWelcomeEmailHtml } from "@/lib/email-lab/sample-data";
-import { WELCOME_EMAIL_D0 } from "@/lib/emails/welcome-sequence";
-import { canSendEmailCategory } from "@/lib/email/preferences";
-import { isAcademyEnabled } from "@/app/admin/academy/actions";
+import { notifyUserOfProTrialStarted } from "@/lib/pro-trial-notifications.server";
 
 /**
  * Onboarding state stored in User.settings.onboarding
@@ -72,25 +68,6 @@ export async function updateOnboardingSettings(
     });
 }
 
-async function createWelcomeNotification(userId: string): Promise<void> {
-    const academyEnabled = await isAcademyEnabled();
-    const message = academyEnabled
-        ? "Your trading command center is ready. Connect your MT5 account to start syncing trades automatically, or explore Academy to sharpen your edge."
-        : "Your trading command center is ready. Connect your MT5 account to sync live trade telemetry automatically and monitor your risk discipline.";
-
-    await prisma.notification.create({
-        data: {
-            userId,
-            type: "FEATURE_UPDATE",
-            title: "Welcome to TheNextTrade!",
-            message,
-            link: "/dashboard/accounts",
-            icon: "Rocket",
-            priority: "NORMAL",
-        },
-    });
-}
-
 /**
  * Mark onboarding as completed.
  *
@@ -106,39 +83,8 @@ export async function completeOnboarding(userId: string): Promise<void> {
         lastCompletedStep: 4,
     });
 
-    // Create welcome notification so the bell is never empty for new users
-    await createWelcomeNotification(userId);
-
-    // D0 welcome email (docs/EMAIL.md — "Welcome email after successful
-    // verification"). Fire-and-forget: a transport failure must never break
-    // onboarding. Respects the user's welcome email preference.
-    await sendWelcomeEmailOnCompletion(userId);
-}
-
-/**
- * Send the D0 welcome email once after onboarding completes.
- * Swallows all failures — email is a bonus, not a blocker.
- */
-async function sendWelcomeEmailOnCompletion(userId: string): Promise<void> {
-    try {
-        const user = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { email: true, name: true, settings: true },
-        });
-        if (!user?.email) return;
-        if (!canSendEmailCategory(user.settings, "welcome")) return;
-
-        await sendEmail({
-            to: user.email,
-            subject: WELCOME_EMAIL_D0.subject,
-            html: renderWelcomeEmailHtml(
-                WELCOME_EMAIL_D0,
-                user.name || "Trader"
-            ),
-        });
-    } catch {
-        /* never break onboarding on email failure */
-    }
+    // Idempotent Day 0 Pro Trial + Welcome notification & email
+    await notifyUserOfProTrialStarted(userId);
 }
 
 /**
@@ -148,6 +94,9 @@ export async function skipOnboarding(userId: string): Promise<void> {
     await updateOnboardingSettings(userId, {
         skippedAt: new Date().toISOString(),
     });
+
+    // Ensure skipped onboarding still delivers the Day 0 Pro Trial notice & email
+    await notifyUserOfProTrialStarted(userId);
 }
 
 /**

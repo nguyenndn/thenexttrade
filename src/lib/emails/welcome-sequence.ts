@@ -30,15 +30,15 @@ export interface WelcomeEmailTemplate {
  */
 export const WELCOME_EMAIL_D0: WelcomeEmailTemplate = {
     id: "welcome_d0",
-    subject: "Welcome to TheNextTrade — Let's set up your edge 🚀",
+    subject: "Welcome to TheNextTrade — Your 7-Day Partner Pro Trial Is Active",
     triggerAfterHours: 0,
     requiresNoTrades: false,
     body: {
-        headline: "Welcome to TheNextTrade!",
+        headline: "Welcome to TheNextTrade — Your 7-Day Pro Trial Is Live",
         preheader:
-            "Your trading command center is ready. Here's how to get started.",
+            "Your trading command center and 7-day Partner Pro trial are active right now.",
         bodyText:
-            "You've just joined a community of disciplined traders who track, analyze, and improve their performance every day.\n\nHere are your first 3 steps:\n\n1. Connect your MT5 account for automatic trade sync\n2. Configure your daily drawdown and risk limits\n3. Log your first trade to unlock your dashboard\n\nYour dashboard is waiting — let's make it come alive.",
+            "You now have full access to a 7-day free Partner Pro trial — no card required — so you can test every analytics and AI workflow with real execution data.\n\nHere are your first 3 steps:\n\n1. Connect your MT5 account via 1-Click Cloud Sync or EA\n2. Configure your daily drawdown and risk limits\n3. Log or sync your first trade to activate AI Coach & analytics",
         ctaText: "Open Your Dashboard →",
         ctaHref: "/dashboard",
     },

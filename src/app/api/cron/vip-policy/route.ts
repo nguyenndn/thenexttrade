@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { runVipPolicyReconciliation } from "@/lib/services/vip-policy.service";
+import { processTrialLifecycleReminders } from "@/lib/pro-trial-notifications.server";
 import { requireCronSecret } from "@/lib/api-auth";
 import { recordCronRun } from "@/lib/cron/cron-health.server";
 
@@ -14,12 +15,14 @@ export async function GET(request: NextRequest) {
         }
 
         const result = await runVipPolicyReconciliation();
+        const trialReminders = await processTrialLifecycleReminders();
         await recordCronRun("vip-policy", cronStartedAt, "SUCCESS");
 
         return NextResponse.json({
             success: true,
             timestamp: new Date().toISOString(),
             result,
+            trialReminders,
         });
     } catch (error) {
         console.error("VIP Policy cron error:", error);

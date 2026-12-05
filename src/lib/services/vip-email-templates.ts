@@ -34,7 +34,7 @@ export function buildVipTrialEndingSoonEmailHtml(
         Hi ${escapeHtml(data.userName)}, your free trial expires on <strong>${escapeHtml(data.trialEndsAt)}</strong>.
       </p>
       <p style="font-size: 14px; color: #78350F; line-height: 1.6; margin: 0;">
-        To maintain your unlimited MT5 Auto-Sync, 50 AI requests/day, AI Coach, and Weekly Review without paying subscription fees, simply connect a funded partner account.
+        To maintain your unlimited MT5 Auto-Sync, AI Discipline Coaching, Cognitive Bias Profiler, and Weekly Review without paying subscription fees, simply connect a funded partner account.
       </p>
     </div>
 
@@ -42,10 +42,10 @@ export function buildVipTrialEndingSoonEmailHtml(
     <div style="background: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; margin: 20px 0; text-align: left;">
       <div style="font-size: 13px; font-weight: 700; color: #111827; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;">What You Keep With Active VIP:</div>
       <div style="font-size: 14px; color: #374151; line-height: 1.8;">
-        <div>✅ <strong>50 AI requests/day</strong> (Full AI Coach & Psychology Insights)</div>
-        <div>✅ <strong>Unlimited MT5 Auto-Sync</strong> with Trade Manager EA</div>
-        <div>✅ <strong>Weekly Performance Reviews</strong> & Action Plans</div>
-        <div>✅ <strong>Pro Playbook Templates</strong> & Full Academy Access</div>
+        <div>✅ <strong>AI Discipline Coaching</strong> (execution review &amp; discipline score)</div>
+        <div>✅ <strong>Unlimited MT5 Accounts</strong> &amp; 1-Click Cloud / EA Auto-Sync</div>
+        <div>✅ <strong>Cognitive Bias Profiler</strong>, Edge Leak Detector &amp; Rule Violation Tracker</div>
+        <div>✅ <strong>Auto Weekly Coach Action Plans</strong> &amp; Verified Partner EA Downloads</div>
       </div>
     </div>
 
@@ -106,7 +106,7 @@ export function buildVipTrialEndedEmailHtml(
         Hi <strong>${escapeHtml(data.userName)}</strong>,
       </p>
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0 0 12px 0;">
-        Your 7-day free trial has expired and your account has transitioned to the <strong>Free Plan</strong> (1 MT5 account, 10 AI requests/day, standard trade journal).
+        Your 7-day free trial has expired and your account has transitioned to the <strong>Free Plan</strong> (up to 2 MT5 accounts and standard trade journal).
       </p>
       <p style="font-size: 14px; color: #374151; line-height: 1.6; margin: 0;">
         All your existing trade logs, analytics, and journal history remain 100% intact and safe.

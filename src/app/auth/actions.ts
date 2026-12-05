@@ -29,6 +29,7 @@ import { buildInitialEmailPreferences } from "@/lib/email/preferences";
 import { sanitizeNextPath } from "@/lib/security/redirect";
 import { verifyMfaSatisfied } from "@/lib/api-auth";
 import { notifyAdminsOfNewUser } from "@/lib/admin/admin-notification.server";
+import { notifyUserOfProTrialStarted } from "@/lib/pro-trial-notifications.server";
 
 function getAppBaseUrl(): string {
     return (
@@ -490,6 +491,7 @@ export async function signup(formData: FormData) {
                     country: normalizedCountry,
                     source: "Email Signup",
                 });
+                await notifyUserOfProTrialStarted(data.user.id);
             }
         } catch {
             // Silently handle insert error
@@ -736,6 +738,7 @@ export async function verifyOtpAction(formData: FormData) {
                     country: normalizedCountry,
                     source: "Email OTP",
                 });
+                await notifyUserOfProTrialStarted(data.user.id);
             }
         } catch {
             // Silently handle insert error

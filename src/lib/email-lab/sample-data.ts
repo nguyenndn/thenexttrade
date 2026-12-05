@@ -9,6 +9,7 @@ import {
     buildUnifiedEmailHtml,
     GOLD_CTA_BUTTON_STYLE,
 } from "../services/email.service";
+import { escapeHtml } from "../sanitize";
 
 export interface ReportEmailData {
     userName: string;
@@ -112,11 +113,48 @@ export function getSampleActivationLink(
 
 export function renderWelcomeEmailHtml(
     template: WelcomeEmailTemplate,
-    userName = "Email Lab Trader"
+    userName = "Email Lab Trader",
+    options?: { trialEndsAt?: string }
 ): string {
     const appUrl =
         process.env.NEXT_PUBLIC_APP_URL || "https://thenexttrade.app";
     const btnStyles = `${GOLD_CTA_BUTTON_STYLE} margin: 16px 0;`;
+    const safeUserName = escapeHtml(userName);
+
+    const sampleTrialEnd =
+        options?.trialEndsAt ||
+        new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString(
+            "en-US",
+            {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+                timeZone: "UTC",
+            }
+        );
+
+    const trialBlockHtml =
+        template.id === "welcome_d0"
+            ? `
+ <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 12px; padding: 18px; margin: 20px 0;">
+  <div style="font-size: 13px; font-weight: 800; color: #92400E; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px;">
+   7-Day Partner Pro Trial Active (Ends ${escapeHtml(sampleTrialEnd)})
+  </div>
+  <p style="font-size: 13px; color: #78350F; line-height: 1.55; margin: 0 0 10px 0;">
+   Every new account starts with a free 7-day Partner Pro trial. These Pro features are already active for you:
+  </p>
+  <ul style="margin: 0 0 10px 0; padding-left: 18px; font-size: 13px; color: #374151; line-height: 1.7;">
+   <li><strong>Unlimited MT5 Accounts</strong> (Free tier: up to 2 accounts)</li>
+   <li><strong>AI Discipline Coaching</strong> (DeepSeek-powered execution review)</li>
+   <li><strong>Cognitive Bias Profiler</strong> (4D behavioral bias radar &amp; action plan)</li>
+   <li><strong>Edge Leak Detector &amp; Rule Violation Tracker</strong></li>
+   <li><strong>Auto Weekly Coach Action Plans</strong></li>
+  </ul>
+  <p style="font-size: 12px; color: #78350F; line-height: 1.5; margin: 0;">
+   <strong>Keep Pro free after your trial ($0 subscription):</strong> connect a REAL partner MT5 account ($200+ at Exness, Vantage, VT Markets, or Ultima Markets). Verified Partner Pro members also get Trade Manager EA downloads &amp; VIP Telegram access.
+  </p>
+ </div>`
+            : "";
 
     // Format paragraph breaks and bullets
     const bodyFormatted = template.body.bodyText
@@ -139,9 +177,10 @@ export function renderWelcomeEmailHtml(
         .join("");
 
     const bodyHtml = `
- <p>Hi ${userName},</p>
+ <p>Hi ${safeUserName},</p>
  <h3 style="color: #111827; font-size: 18px; font-weight: 800; margin: 20px 0 10px 0;">${template.body.headline}</h3>
  <p style="color: #6B7280; font-style: italic; margin: 0 0 20px 0; font-size: 14px;">${template.body.preheader}</p>
+ ${trialBlockHtml}
  <div style="margin-bottom: 20px;">
  ${bodyFormatted}
  </div>

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { buildInitialEmailPreferences } from "@/lib/email/preferences";
 import { sanitizeNextPath } from "@/lib/security/redirect";
 import { notifyAdminsOfNewUser } from "@/lib/admin/admin-notification.server";
+import { notifyUserOfProTrialStarted } from "@/lib/pro-trial-notifications.server";
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url);
@@ -96,6 +97,7 @@ export async function GET(request: Request) {
                             name: metaName || null,
                             source: "Magic Link",
                         });
+                        await notifyUserOfProTrialStarted(authUser.id);
                     }
                 } catch (upsertErr) {
                     console.error(

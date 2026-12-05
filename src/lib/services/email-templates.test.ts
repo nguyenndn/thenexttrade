@@ -183,7 +183,7 @@ describe("Email Templates & Builder Service", () => {
         expect(html).toContain("Your 7-Day VIP Trial Ends Soon");
         expect(html).toContain(data.userName);
         expect(html).toContain(data.trialEndsAt);
-        expect(html).toContain("50 AI requests/day");
+        expect(html).toContain("AI Discipline Coaching");
         expect(html).toContain("Vantage, Exness, VTMarkets, or Ultima Markets");
         expect(html).toContain("Connect Funded Account");
     });

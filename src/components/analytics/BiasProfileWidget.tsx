@@ -5,9 +5,7 @@ import {
     Brain,
     Crown,
     AlertCircle,
-    BookOpen,
     Activity,
-    ChevronRight,
     Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
@@ -28,13 +26,6 @@ interface BiasData {
     fomo: number;
     overconfidence: number;
     emotionalContagion: number;
-}
-
-interface RecommendedLesson {
-    id: string;
-    title: string;
-    slug: string;
-    path: string;
 }
 
 type DominantBiasKey =
@@ -77,7 +68,6 @@ export function BiasProfileWidget({ accountId }: { accountId?: string }) {
         dominantBias: DominantBiasKey;
         assessment: string;
         actionPlan: string;
-        recommendedLesson: RecommendedLesson;
     } | null>(null);
 
     const loadBiasProfile = useCallback(async () => {
@@ -100,13 +90,12 @@ export function BiasProfileWidget({ accountId }: { accountId?: string }) {
                 return;
             }
 
-            if (res.success && res.biases && res.recommendedLesson) {
+            if (res.success && res.biases) {
                 setProfile({
                     biases: res.biases,
                     dominantBias: res.dominantBias as DominantBiasKey,
                     assessment: res.assessment || "",
                     actionPlan: res.actionPlan || "",
-                    recommendedLesson: res.recommendedLesson,
                 });
             }
         } catch {
@@ -230,7 +219,7 @@ export function BiasProfileWidget({ accountId }: { accountId?: string }) {
                             </li>
                             <li className="flex items-center gap-2">
                                 <div className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                                Targeted Academy lessons to fix identified leaks
+                                Personalized mindset assessment &amp; action plan
                             </li>
                         </ul>
                     </div>
@@ -484,45 +473,6 @@ export function BiasProfileWidget({ accountId }: { accountId?: string }) {
                             {renderFormattedText(profile.actionPlan)}
                         </p>
                     </div>
-                </div>
-            </div>
-
-            {/* Recommended Lesson CTA Loop */}
-            <div className="p-4 border-t border-dashboard bg-gray-50/50 dark:bg-white/[0.01]">
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 overflow-hidden">
-                        <div className="p-1 rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
-                            <BookOpen className="h-3.5 w-3.5" />
-                        </div>
-                        <div className="overflow-hidden">
-                            <p className="text-[9px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider">
-                                Mindset Correction Lesson
-                            </p>
-                            <p className="text-xs font-black text-gray-700 dark:text-gray-200 truncate leading-snug">
-                                {profile.recommendedLesson.title}
-                            </p>
-                        </div>
-                    </div>
-
-                    <Link
-                        href={profile.recommendedLesson.path}
-                        className="shrink-0 w-full sm:w-auto"
-                    >
-                        <Button className="w-full sm:w-auto justify-center bg-gold hover:bg-amber-600 text-white font-bold text-xs py-2 px-3 rounded-lg flex items-center gap-0.5 shadow-md shadow-amber-500/20 border-none">
-                            Correct Mental Bias
-                            <ChevronRight className="h-3.5 w-3.5" />
-                        </Button>
-                    </Link>
-                </div>
-                <div className="hidden sm:flex items-center gap-1.5 mt-2 justify-center text-[10px] text-gray-500 dark:text-gray-400">
-                    <Brain className="h-3 w-3 text-amber-500" />
-                    <span>
-                        Complete the recommended lesson to earn{" "}
-                        <strong className="font-bold text-amber-600 dark:text-amber-400">
-                            +100 Edge
-                        </strong>{" "}
-                        &amp; a Special Badge!
-                    </span>
                 </div>
             </div>
         </div>
