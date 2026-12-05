@@ -13,7 +13,6 @@ import {
     ClipboardCheck,
     Route,
     LayoutTemplate,
-    Lightbulb,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
@@ -28,7 +27,6 @@ import { StrategyCard } from "./StrategyCard";
 import { StrategyEmptyState } from "./StrategyEmptyState";
 import { GlobalRulesPanel } from "./GlobalRulesPanel";
 import { PlaybookGalleryPanel } from "./PlaybookGalleryPanel";
-import { TradingTipsSopPanel } from "./TradingTipsSopPanel";
 import { PLAYBOOK_PRESETS } from "@/lib/strategies/playbook-presets";
 import {
     StrategyCompliancePanel,
@@ -55,7 +53,6 @@ const TradingRuleModal = dynamic(() => import("@/components/rules/TradingRuleMod
 export type StrategiesHubTab =
     | "strategies"
     | "templates"
-    | "tips"
     | "global-rules"
     | "compliance";
 
@@ -168,7 +165,6 @@ export function StrategyManager({
         if (
             urlTab === "strategies" ||
             urlTab === "templates" ||
-            urlTab === "tips" ||
             urlTab === "global-rules" ||
             urlTab === "compliance"
         ) {
@@ -419,16 +415,6 @@ export function StrategyManager({
                         </span>
                     </TabsTrigger>
                     <TabsTrigger
-                        value="tips"
-                        className="shrink-0 sm:w-auto justify-center rounded-none sm:rounded-lg px-3 sm:px-4 py-2.5 sm:py-1.5 text-xs sm:text-sm font-bold transition-all duration-300 flex items-center gap-1.5 sm:gap-2 border-0 sm:border whitespace-nowrap border-transparent hover:border-transparent min-w-0"
-                        activeIndicatorClassName="inset-[auto_0_0_0] h-[2px] !bg-gold shadow-none rounded-full border-0 sm:!-inset-[1px] sm:h-auto sm:rounded-lg sm:shadow-md sm:shadow-amber-500/20"
-                        activeTextClassName="text-amber-600 dark:text-amber-400 sm:!text-white"
-                    >
-                        <Lightbulb className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                        <span className="sm:hidden truncate">Tips & SOP</span>
-                        <span className="hidden sm:inline">Trading Tips & SOP</span>
-                    </TabsTrigger>
-                    <TabsTrigger
                         value="global-rules"
                         className="shrink-0 sm:w-auto justify-center rounded-none sm:rounded-lg px-3 sm:px-4 py-2.5 sm:py-1.5 text-xs sm:text-sm font-bold transition-all duration-300 flex items-center gap-1.5 sm:gap-2 border-0 sm:border whitespace-nowrap border-transparent hover:border-transparent min-w-0"
                         activeIndicatorClassName="inset-[auto_0_0_0] h-[2px] !bg-gold shadow-none rounded-full border-0 sm:!-inset-[1px] sm:h-auto sm:rounded-lg sm:shadow-md sm:shadow-amber-500/20"
@@ -595,16 +581,6 @@ export function StrategyManager({
                             router.refresh();
                             fetchPerformanceAndCompliance();
                         }}
-                    />
-                </TabsContent>
-
-                {/* TAB 3: TRADING TIPS & SOP */}
-                <TabsContent value="tips" className="mt-2 md:mt-6">
-                    <TradingTipsSopPanel
-                        existingGlobalRuleTitles={initialRules
-                            .filter((r) => !r.strategyId)
-                            .map((r) => r.title)}
-                        onRuleAdded={handleRuleRefresh}
                     />
                 </TabsContent>
 

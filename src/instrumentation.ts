@@ -15,5 +15,14 @@ export async function register() {
         const { EconomicSchedulerService } =
             await import("@/lib/services/economic-scheduler.service");
         EconomicSchedulerService.init();
+
+        const { reconcileMisclassifiedCloudSyncAccounts } =
+            await import("@/lib/sync/cloud-sync-account-type.server");
+        void reconcileMisclassifiedCloudSyncAccounts().catch((err) => {
+            console.error(
+                "[CloudSync] Startup accountType reconciliation failed:",
+                err
+            );
+        });
     }
 }

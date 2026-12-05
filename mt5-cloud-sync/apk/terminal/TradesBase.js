@@ -52,6 +52,48 @@ const {
  *
  * ZERO dependency on MT5 Desktop (terminal64.exe / Python MetaTrader5 IPC).
  */
+const NON_LIVE_SERVER_PATTERN = /(demo|trial|practice|evaluation|paper)/i;
+
+/**
+ * Resolves MT5 account trade mode strictly from native broker AccountRecord first,
+ * falling back to explicit server metadata rather than unrelated seeded accounts.
+ */
+function resolveAccountTradeMode({ nativeAccountRecord, matchedAcc, serverRecord, serverName }) {
+  if (
+    nativeAccountRecord &&
+    typeof nativeAccountRecord === 'object' &&
+    (nativeAccountRecord.demo === true ||
+      nativeAccountRecord.contest === true ||
+      nativeAccountRecord.real === true)
+  ) {
+    if (nativeAccountRecord.demo === true) {
+      return { accountTradeMode: 'DEMO', accountTradeModeSource: 'MT5_NATIVE' };
+    }
+    if (nativeAccountRecord.contest === true) {
+      return { accountTradeMode: 'CONTEST', accountTradeModeSource: 'MT5_NATIVE' };
+    }
+    return { accountTradeMode: 'REAL', accountTradeModeSource: 'MT5_NATIVE' };
+  }
+
+  const normalizedServer = String(serverName || '').trim();
+  if (/contest/i.test(normalizedServer)) {
+    return { accountTradeMode: 'CONTEST', accountTradeModeSource: 'SERVER_HEURISTIC' };
+  }
+  if (NON_LIVE_SERVER_PATTERN.test(normalizedServer)) {
+    return { accountTradeMode: 'DEMO', accountTradeModeSource: 'SERVER_HEURISTIC' };
+  }
+  if (serverRecord?.demoEnable === true) {
+    return { accountTradeMode: 'DEMO', accountTradeModeSource: 'SERVER_HEURISTIC' };
+  }
+  if (matchedAcc && (matchedAcc.real || matchedAcc.contest || matchedAcc.demo)) {
+    return {
+      accountTradeMode: matchedAcc.real ? 'REAL' : matchedAcc.contest ? 'CONTEST' : 'DEMO',
+      accountTradeModeSource: 'SERVER_HEURISTIC',
+    };
+  }
+  return { accountTradeMode: 'REAL', accountTradeModeSource: 'SERVER_HEURISTIC' };
+}
+
 const RUNNER_STAGE_PATTERN =
   /\[Pump\] (AUTHORIZED|Authentication|Terminal sync|History response|Pump deadline|Requested|Sync failed)|\[Socket\] Connect|Connected TCP|\[TradeTime\]|\[BrokerInfoAPI\]|\[Unidbg\] MetaTrader5\.initialize/;
 
@@ -872,12 +914,10 @@ class TradesBase {
     limit = 500000
   } = {}) {
     const allAccounts = this.accountsBase.getAllAccounts();
-    const targetAcc =
-      (login
-        ? allAccounts.find((a) => String(a.login) === String(login).replace(/^cl/i, ''))
-        : null) ||
-      this.networkManager.currentAccount ||
-      allAccounts[0];
+    const matchedAcc = login
+      ? allAccounts.find((a) => String(a.login) === String(login).replace(/^cl/i, '')) || null
+      : null;
+    const targetAcc = login ? matchedAcc : this.networkManager.currentAccount || allAccounts[0];
 
     const numericLogin =
       Number(String(login || '').replace(/^cl/i, '')) ||
@@ -999,12 +1039,28 @@ class TradesBase {
       const tradeAllowed = Boolean(nativeResult.tradeAllowed ?? !isInvestor);
       isInvestor = !tradeAllowed;
 
+      const nativeAccountRecord =
+        nativeResult.accountRecord && typeof nativeResult.accountRecord === 'object'
+          ? nativeResult.accountRecord
+          : null;
+      const resolvedCompany =
+        (nativeAccountRecord?.company && String(nativeAccountRecord.company).trim()) ||
+        (nativeResult.company && String(nativeResult.company).trim()) ||
+        company;
+      const resolvedAccountName =
+        (nativeAccountRecord?.name && String(nativeAccountRecord.name).trim()) ||
+        targetAcc?.name ||
+        `Account #${numericLogin}`;
       const currentBalance = Number(
         tradeInfo.balance ?? posSummaryRaw.balance ?? targetAcc?.balance ?? 117409.77
       );
       const currentEquity = Number(tradeInfo.equity ?? currentBalance);
-      const currency = targetAcc?.currency || 'USD';
-      const leverage = Number(targetAcc?.leverage || 500);
+      const currency =
+        (nativeAccountRecord?.currency && String(nativeAccountRecord.currency).trim()) ||
+        targetAcc?.currency ||
+        'USD';
+      const nativeLev = Number(nativeAccountRecord?.leverage || 0);
+      const leverage = nativeLev > 0 ? nativeLev : Number(targetAcc?.leverage || 500);
       const maxItems = Math.max(1, Number(limit) || 5000);
 
       // Update saved account balance/equity in AccountsBase if present
@@ -1176,7 +1232,22 @@ class TradesBase {
       }
 
       // libcommon.so timestamps are already in broker server time (UTC representation), so gmtOffset = 0
-      const accountTradeMode = targetAcc?.real ? 'REAL' : targetAcc?.contest ? 'CONTEST' : 'DEMO';
+      const { accountTradeMode, accountTradeModeSource } = resolveAccountTradeMode({
+        nativeAccountRecord,
+        matchedAcc,
+        serverRecord: srv,
+        serverName,
+      });
+      const safeNativeAccountRecord = nativeAccountRecord
+        ? {
+            real: Boolean(nativeAccountRecord.real),
+            demo: Boolean(nativeAccountRecord.demo),
+            contest: Boolean(nativeAccountRecord.contest),
+            currency,
+            leverage,
+            company: resolvedCompany,
+          }
+        : null;
       const gmtOffset = 0;
       const nowUtcMs = Date.now();
       const clientTimeIso = new Date(nowUtcMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -1189,15 +1260,17 @@ class TradesBase {
       const accountInfoPayload = {
         login: numericLogin,
         accountNumber: String(numericLogin),
-        name: targetAcc?.name || 'NGUYEN DUY NGUYEN',
+        name: resolvedAccountName,
         server: serverName,
-        broker: company,
-        company,
+        broker: resolvedCompany,
+        company: resolvedCompany,
         currency,
         balance: Number(currentBalance.toFixed(2)),
         equity: Number(currentEquity.toFixed(2)),
         leverage,
         accountTradeMode,
+        accountTradeModeSource,
+        accountRecord: safeNativeAccountRecord,
         clientTime: clientTimeMt5,
         clientTimeIso,
         gmtOffset,
@@ -1211,13 +1284,15 @@ class TradesBase {
         eaVersion: '2.4.0',
         platform: 'MT5',
         accountNumber: numericLogin,
-        broker: company,
+        broker: resolvedCompany,
         server: serverName,
         currency,
         balance: Number(currentBalance.toFixed(2)),
         equity: Number(currentEquity.toFixed(2)),
         leverage,
         accountTradeMode,
+        accountTradeModeSource,
+        accountRecord: safeNativeAccountRecord,
         clientTime: clientTimeIso,
         gmtOffset,
         isSyncing: false
@@ -1231,10 +1306,12 @@ class TradesBase {
         eaVersion: '2.4.0',
         platform: 'MT5',
         accountTradeMode,
+        accountTradeModeSource,
+        accountRecord: safeNativeAccountRecord,
         clientTime: clientTimeMt5,
         gmtOffset,
         accountNumber: String(numericLogin),
-        broker: company,
+        broker: resolvedCompany,
         server: serverName,
         currency,
         balance: Number(currentBalance.toFixed(2)),
@@ -1468,7 +1545,12 @@ class TradesBase {
     }
 
     // 7. Build TRADE_SYNC_SPECIFICATION.md envelopes (Section 4.1 Heartbeat & Section 5.1 Sync)
-    const accountTradeMode = targetAcc?.real ? 'REAL' : targetAcc?.contest ? 'CONTEST' : 'DEMO';
+    const { accountTradeMode, accountTradeModeSource } = resolveAccountTradeMode({
+      nativeAccountRecord: null,
+      matchedAcc,
+      serverRecord: srv,
+      serverName,
+    });
     const gmtOffset = 0;
     const nowUtcMs = Date.now();
     const clientTimeIso = new Date(nowUtcMs).toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -1482,7 +1564,7 @@ class TradesBase {
     const accountInfoPayload = {
       login: numericLogin,
       accountNumber: String(numericLogin),
-      name: targetAcc?.name || 'NGUYEN DUY NGUYEN',
+      name: targetAcc?.name || `Account #${numericLogin}`,
       server: serverName,
       broker: company,
       company,
@@ -1491,6 +1573,7 @@ class TradesBase {
       equity: Number(currentEquity.toFixed(2)),
       leverage,
       accountTradeMode,
+      accountTradeModeSource,
       clientTime: clientTimeMt5,
       clientTimeIso,
       gmtOffset,
@@ -1511,6 +1594,7 @@ class TradesBase {
       equity: Number(currentEquity.toFixed(2)),
       leverage,
       accountTradeMode,
+      accountTradeModeSource,
       clientTime: clientTimeIso,
       gmtOffset,
       isSyncing: false
@@ -1523,6 +1607,7 @@ class TradesBase {
       eaVersion: '2.4.0',
       platform: 'MT5',
       accountTradeMode,
+      accountTradeModeSource,
       clientTime: clientTimeMt5,
       gmtOffset,
       accountNumber: String(numericLogin),
@@ -1591,4 +1676,6 @@ class TradesBase {
   }
 }
 
-module.exports = { TradesBase };
+TradesBase.resolveAccountTradeMode = resolveAccountTradeMode;
+
+module.exports = { TradesBase, resolveAccountTradeMode };

@@ -821,6 +821,36 @@ public class Mt5NativeRunner extends AbstractJni {
             m.put("externalId", extObj != null ? String.valueOf(extObj.getValue()) : "");
             return dvmClass.newObject(m);
         }
+        if (signature.equals("net/metaquotes/metatrader5/types/AccountRecord-><init>(Ljava/lang/String;JZZZLjava/lang/String;[BJZJZZZLjava/lang/String;Ljava/lang/String;DBILjava/lang/String;Ljava/util/List;JIJ)V")) {
+            Map<String, Object> m = new LinkedHashMap<>();
+            DvmObject<?> nameObj = vaList.getObjectArg(0);
+            DvmObject<?> srvObj = vaList.getObjectArg(5);
+            DvmObject<?> compObj = vaList.getObjectArg(13);
+            DvmObject<?> currObj = vaList.getObjectArg(14);
+            DvmObject<?> emailObj = vaList.getObjectArg(18);
+            m.put("name", nameObj != null && nameObj.getValue() != null ? String.valueOf(nameObj.getValue()) : "");
+            m.put("login", vaList.getLongArg(1));
+            m.put("hasPassword", vaList.getIntArg(2) != 0);
+            m.put("hasCertificate", vaList.getIntArg(3) != 0);
+            m.put("hasCertPassword", vaList.getIntArg(4) != 0);
+            m.put("server", srvObj != null && srvObj.getValue() != null ? String.valueOf(srvObj.getValue()) : "");
+            m.put("lastAccess", vaList.getLongArg(7));
+            m.put("demo", vaList.getIntArg(8) != 0);
+            m.put("rights", vaList.getLongArg(9));
+            m.put("contest", vaList.getIntArg(10) != 0);
+            m.put("preliminary", vaList.getIntArg(11) != 0);
+            m.put("real", vaList.getIntArg(12) != 0);
+            m.put("company", compObj != null && compObj.getValue() != null ? String.valueOf(compObj.getValue()) : "");
+            m.put("currency", currObj != null && currObj.getValue() != null ? String.valueOf(currObj.getValue()) : "");
+            m.put("deposit", vaList.getDoubleArg(15));
+            m.put("currencyDigits", vaList.getIntArg(16));
+            m.put("leverage", vaList.getIntArg(17));
+            m.put("email", emailObj != null && emailObj.getValue() != null ? String.valueOf(emailObj.getValue()) : "");
+            m.put("flags", vaList.getLongArg(20));
+            m.put("accountType", vaList.getIntArg(21));
+            m.put("clientLogin", vaList.getLongArg(22));
+            return dvmClass.newObject(m);
+        }
         try {
             return super.newObjectV(vm, dvmClass, signature, vaList);
         } catch (UnsupportedOperationException e) {
@@ -1877,6 +1907,27 @@ public class Mt5NativeRunner extends AbstractJni {
 
                     int trdAllowed = termTradeObj.callJniMethodInt(emulator, "tradeAllowed()Z") & 0xff;
 
+                    Map<String, Object> accountRecordMap = null;
+                    try {
+                        DvmObject<?> accRecObj = accountsBaseObj.callJniMethodObject(
+                                emulator,
+                                "accountCurrent()Lnet/metaquotes/metatrader5/types/AccountRecord;"
+                        );
+                        if (accRecObj == null && serverHash != null) {
+                            accRecObj = accountsBaseObj.callJniMethodObject(
+                                    emulator,
+                                    "accountsGet(J[B)Lnet/metaquotes/metatrader5/types/AccountRecord;",
+                                    login,
+                                    serverHash
+                            );
+                        }
+                        if (accRecObj != null) {
+                            accountRecordMap = new LinkedHashMap<>(fieldsOf(accRecObj));
+                        }
+                    } catch (Exception accEx) {
+                        System.out.println("[Unidbg] Failed reading AccountRecord: " + accEx.getMessage());
+                    }
+
                     if (outputJsonFile != null) {
                         try {
                             if (outputJsonFile.getParentFile() != null) {
@@ -1892,6 +1943,7 @@ public class Mt5NativeRunner extends AbstractJni {
                                 writer.write(",\"brokerTimeZoneMinutes\":" + brokerTzMinutes);
                                 writer.write(",\"firstSync\":" + firstSyncMode);
                                 writer.write(",\"tradeAllowed\":" + (trdAllowed != 0));
+                                writer.write(",\"accountRecord\":" + toJson(accountRecordMap));
                                 writer.write(",\"tradeInfo\":" + toJson(tradeInfoMap));
                                 writer.write(",\"positionSummary\":" + toJson(posSummaryMap));
                                 writer.write(",\"openPositions\":" + toJson(openPositionsOut));
@@ -2041,6 +2093,7 @@ public class Mt5NativeRunner extends AbstractJni {
                         payload.put("brokerTimeZoneMinutes", brokerTzMinutes);
                         payload.put("firstSync", firstSyncMode);
                         payload.put("tradeAllowed", trdAllowed != 0);
+                        payload.put("accountRecord", accountRecordMap);
                         payload.put("tradeInfo", tradeInfoMap);
                         payload.put("positionSummary", posSummaryMap);
                         payload.put("positions", positionsOut);

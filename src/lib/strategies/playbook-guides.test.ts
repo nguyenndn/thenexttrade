@@ -4,7 +4,6 @@ import { getPlaybookDeepGuide } from "./playbook-guides";
 import { SCHEMATIC_SCENES } from "@/components/strategies/schematic-scenes";
 import { CORE_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-core";
 import { EXTENDED_SCENE_REPLAY_CONFIGS } from "./strategy-replay-scenes-extended";
-import { TRADING_SOP_PILLARS } from "./trading-tips-sop";
 
 const BANNED_TERMS = [
     "unlock your potential",
@@ -204,20 +203,6 @@ describe("Playbook deep strategy guides", () => {
                 }))
             );
             assertCleanGlobalTraderCopy(stepText, `replay:${sceneKey}`);
-        }
-
-        for (const pillar of TRADING_SOP_PILLARS) {
-            const pillarText = JSON.stringify({
-                title: pillar.title,
-                subtitle: pillar.subtitle,
-                badgeLabel: pillar.badgeLabel,
-                items: pillar.items.map((item) => ({
-                    title: item.title,
-                    detail: item.detail,
-                    ruleDraft: item.ruleDraft,
-                })),
-            });
-            assertCleanGlobalTraderCopy(pillarText, `sop:${pillar.id}`);
         }
 
         const strategy19 = PLAYBOOK_PRESETS.find((p) => p.id === "asian-range-squeeze");

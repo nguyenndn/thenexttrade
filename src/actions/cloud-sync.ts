@@ -14,7 +14,7 @@ import {
 } from "@/lib/utils/cent-account";
 import { classifyTradeResult } from "@/lib/utils/trade-classification";
 import { EATrade, RawEATrade, parseEATrade } from "@/lib/ea/utils";
-import { isLiveTradingPayload } from "@/lib/trading-account-classification";
+import { resolveCloudSyncAccountType } from "@/lib/sync/cloud-sync-account-type";
 import { decryptPassword, encryptPassword } from "@/lib/crypto";
 import { rateLimit } from "@/lib/rate-limit";
 import { isInternalError, toPublicErrorMessage } from "@/lib/errors/public-error";
@@ -545,6 +545,8 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         const equity = Number(syncResult.syncEnvelope?.equity ?? balance);
         const leverage = syncResult.syncEnvelope?.leverage;
         const accountTradeMode = syncResult.syncEnvelope?.accountTradeMode;
+        const accountTradeModeSource =
+            syncResult.syncEnvelope?.accountTradeModeSource;
 
         const parsedTrades: EATrade[] = [];
         for (const rawTrade of rawTrades) {
@@ -572,12 +574,20 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             : uniqueTrades.filter((t) => t.closeTime !== null);
 
         const tickets = eligibleTrades.map((t) => t.ticket);
+        const wasCentAccount = isCentCurrencyOrServer(
+            existingCurrency,
+            serverName
+        );
         const resolvedCurrency = normalizeCurrencyCode(
             currency,
             server,
             eligibleTrades.map((t) => t.symbol)
         );
-        const isCent = isCentAccount({ currency: resolvedCurrency, server });
+        const finalCurrency =
+            wasCentAccount && !isCentCurrencyOrServer(resolvedCurrency, server)
+                ? existingCurrency || resolvedCurrency
+                : resolvedCurrency;
+        const isCent = isCentAccount({ currency: finalCurrency, server });
         const normalizedLotFor = (trade: EATrade) =>
             normalizeLotSize(
                 trade.volume,
@@ -647,12 +657,12 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         });
 
         const detectedBroker = detectBroker(server, broker);
-        const isRealAccount = isLiveTradingPayload({
+        const resolvedAccountType = resolveCloudSyncAccountType({
             accountTradeMode,
+            accountTradeModeSource,
             server,
-            broker,
+            broker: detectedBroker || broker,
         });
-        const resolvedAccountType = isRealAccount ? "REAL" : "DEMO";
         const received = eligibleTrades.length;
 
         let inserted = 0;
@@ -807,7 +817,7 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
                     lastSync: new Date(),
                     eaVersion: "2.4.0",
                     totalTrades: exactTotalTrades,
-                    currency: resolvedCurrency,
+                    currency: finalCurrency,
                     server,
                     ...(detectedBroker || broker
                         ? { broker: detectedBroker || broker }
