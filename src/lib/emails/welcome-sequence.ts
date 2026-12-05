@@ -36,9 +36,9 @@ export const WELCOME_EMAIL_D0: WelcomeEmailTemplate = {
     body: {
         headline: "Welcome to TheNextTrade — Your 7-Day Pro Trial Is Live",
         preheader:
-            "Your trading command center and 7-day Partner Pro trial are active right now.",
+            "Your trading journal and 7-day Partner Pro trial are active right now.",
         bodyText:
-            "You now have full access to a 7-day free Partner Pro trial — no card required — so you can test every analytics and AI workflow with real execution data.\n\nHere are your first 3 steps:\n\n1. Connect your MT5 account via 1-Click Cloud Sync or EA\n2. Configure your daily drawdown and risk limits\n3. Log or sync your first trade to activate AI Coach & analytics",
+            "You now have full access to a 7-day free Partner Pro trial — no card required — so you can test every analytics and execution workflow with real MT5 trade data.\n\nHere are your first 3 steps:\n\n1. Connect your MT5 account via 1-Click Cloud Sync (read-only Investor Password) or Trade Manager EA\n2. Configure your daily drawdown and risk limits\n3. Sync or log your first trade to activate Session Analytics & Weekly Reviews",
         ctaText: "Open Your Dashboard →",
         ctaHref: "/dashboard",
     },
@@ -49,16 +49,16 @@ export const WELCOME_EMAIL_D0: WelcomeEmailTemplate = {
  */
 export const WELCOME_EMAIL_D1: WelcomeEmailTemplate = {
     id: "welcome_d1",
-    subject: "Your dashboard is waiting 📊",
+    subject: "Connect your MT5 account in 60 seconds",
     triggerAfterHours: 24,
     requiresNoTrades: true,
     body: {
-        headline: "Your dashboard is waiting for you",
+        headline: "Your journal is ready for read-only MT5 sync",
         preheader:
-            "Connect your account to start tracking trades automatically.",
+            "Connect via Cloud Sync with your read-only MT5 Investor Password.",
         bodyText:
-            "Hey! Just a quick reminder — your TheNextTrade dashboard is set up and ready to go.\n\nThe fastest way to get started is connecting your MT5 account. Once connected, all your trades sync automatically — no manual work needed.\n\nAlternatively, you can log trades manually from the Trading Journal.",
-        ctaText: "Connect Your Account →",
+            "Quick reminder — your TheNextTrade journal is ready.\n\nThe fastest way to start is 1-Click Cloud Sync using your read-only MT5 Investor Password (cannot place trades or withdraw funds). Once linked, your closed trades sync automatically on mobile and desktop.\n\nYou can also log trades manually inside the Trading Journal.",
+        ctaText: "Connect MT5 Read-Only →",
         ctaHref: "/dashboard/accounts",
     },
 };
@@ -68,16 +68,16 @@ export const WELCOME_EMAIL_D1: WelcomeEmailTemplate = {
  */
 export const WELCOME_EMAIL_D3: WelcomeEmailTemplate = {
     id: "welcome_d3",
-    subject: "Here's what you're missing 👀",
+    subject: "Find your biggest trading leak in 60 seconds",
     triggerAfterHours: 72,
     requiresNoTrades: true,
     body: {
-        headline: "Here's what your dashboard looks like with data",
+        headline: "See which habits and sessions cost you money",
         preheader:
-            "Performance charts, AI insights, Trade Score — all unlocked with your first trade.",
+            "Session P&L, Behavioral Leak Radar, and Sunday Weekly Reviews — unlocked with your first synced trade.",
         bodyText:
-            "After just one trade logged, your dashboard unlocks:\n\n• Performance charts with cumulative P&L\n• AI-powered Trade Score and insights\n• Psychology tracker for emotional patterns\n• Session & symbol analytics\n• Weekly review reports\n\nAll it takes is connecting your MT5 account or logging a single trade manually.",
-        ctaText: "Start Now →",
+            "After syncing your first trades read-only, your dashboard unlocks:\n\n• Session P&L across London, New York, and Asian windows\n• Behavioral Leak Radar showing revenge sizing and early exits\n• Drawdown and rule-compliance tracking\n• Sunday Weekly Reviews with 1 concrete priority for next week\n\nConnect via 1-Click Cloud Sync (read-only Investor Password) or log a single trade manually.",
+        ctaText: "Sync First Trades →",
         ctaHref: "/dashboard/accounts?setup=sync",
     },
 };

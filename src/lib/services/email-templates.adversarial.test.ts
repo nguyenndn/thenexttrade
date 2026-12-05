@@ -244,7 +244,7 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
             expect(html).toContain("0.00");
             expect(html).toContain("No symbol data available");
             // Note: When topMistakes.length === 0, the mistakes section is omitted entirely
-            expect(html).not.toContain("⚠️ Recurring Mistakes");
+            expect(html).not.toContain("Recurring Mistakes");
             verifyHtmlWellFormed(html);
         });
 
@@ -269,8 +269,8 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
             };
 
             const html = buildReportEmailHtml(negativeData);
-            // Empirical observation: `pnlSign` is "" and `data.netPnL.toFixed(0)` is "-100000", rendering "$-100000"
-            expect(html).toContain("$-100000");
+            expect(html).toContain("-$100000");
+            expect(html).not.toContain("$-100000");
             expect(html).toContain("#EF4444"); // Red color for negative P&L per design/ui-guide.md
             expect(html).toContain("↓"); // Down arrow for delta vs previous
             expect(html).toContain("XAUUSD");
@@ -393,8 +393,8 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
             };
 
             const html = buildReportEmailHtml(testData);
-            // Empirical observation: `-$${data.avgLoss.toFixed(0)}` results in `-$-20`
-            expect(html).toContain("-$-20");
+            expect(html).toContain("-$20");
+            expect(html).not.toContain("-$-20");
             verifyHtmlWellFormed(html);
         });
     });

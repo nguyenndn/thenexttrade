@@ -27,6 +27,8 @@ export interface ReportEmailData {
     prevWinRate: number | null;
     topSymbols: { name: string; pnl: number }[];
     topMistakes: { name: string; count: number }[];
+    sessions?: { name: string; trades: number; pnl: number; winRate: number }[];
+    planCompliance?: number | null;
     reportUrl: string;
 }
 
@@ -59,6 +61,12 @@ export function getSampleReportEmailData(
                 { name: "Moved SL", count: 2 },
                 { name: "Late Entry", count: 1 },
             ],
+            sessions: [
+                { name: "London", trades: 8, pnl: 310.0, winRate: 75.0 },
+                { name: "New York", trades: 4, pnl: 102.5, winRate: 50.0 },
+                { name: "Asian", trades: 2, pnl: -70.0, winRate: 0.0 },
+            ],
+            planCompliance: 86,
             reportUrl: `${appUrl}/dashboard/reports/weekly`,
         };
     } else {
@@ -86,6 +94,12 @@ export function getSampleReportEmailData(
                 { name: "FOMO Entry", count: 5 },
                 { name: "Revenge Trading", count: 3 },
             ],
+            sessions: [
+                { name: "New York", trades: 32, pnl: 215.0, winRate: 56.3 },
+                { name: "London", trades: 24, pnl: -140.3, winRate: 45.8 },
+                { name: "Asian", trades: 12, pnl: -260.0, winRate: 33.3 },
+            ],
+            planCompliance: 61,
             reportUrl: `${appUrl}/dashboard/reports/monthly`,
         };
     }

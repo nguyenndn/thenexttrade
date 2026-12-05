@@ -3,6 +3,7 @@ import { generateReportsForAllUsers } from "@/lib/services/report-generator.serv
 import {
     sendEmail,
     buildReportEmailHtml,
+    buildReportEmailText,
 } from "@/lib/services/email.service";
 import { prisma } from "@/lib/prisma";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
@@ -92,6 +93,12 @@ export async function GET(request: Request) {
                     where: { id: r.result.reportId },
                 });
 
+                const absPnl = Math.abs(report?.netPnL ?? 0).toFixed(0);
+                const signedPnl =
+                    (report?.netPnL ?? 0) < 0 && absPnl !== "0"
+                        ? `-$${absPnl}`
+                        : `+$${absPnl}`;
+
                 await prisma.notification.create({
                     data: {
                         userId: r.userId,
@@ -101,12 +108,13 @@ export async function GET(request: Request) {
                                 : "MONTHLY_REPORT",
                         title:
                             type === "WEEKLY"
-                                ? "📈 Your Weekly Report is Ready!"
-                                : "📈 Your Monthly Report is Ready!",
-                        message:
-                            type === "WEEKLY"
-                                ? `Your weekly trading report is ready. Check your performance summary!`
-                                : `Your monthly trading report is ready. Review your progress!`,
+                                ? `Weekly Report Ready (${signedPnl})`
+                                : `Monthly Report Ready (${signedPnl})`,
+                        message: report
+                            ? `Review your ${report.totalTrades} trades and execution notes from ${report.periodLabel}.`
+                            : type === "WEEKLY"
+                              ? "Your weekly trading report is ready. Review your performance summary."
+                              : "Your monthly trading report is ready. Review your progress.",
                         priority: "NORMAL",
                         link: NOTIFICATION_ROUTES.REPORTS,
                     },
@@ -122,7 +130,7 @@ export async function GET(request: Request) {
                     const baseUrl =
                         process.env.NEXT_PUBLIC_APP_URL ||
                         "https://thenexttrade.app";
-                    const reportHtml = buildReportEmailHtml({
+                    const reportEmailData = {
                         userName: user.name || "Trader",
                         periodLabel: report.periodLabel,
                         type,
@@ -143,16 +151,24 @@ export async function GET(request: Request) {
                         topMistakes: (
                             (report.topMistakes as any[]) || []
                         ).slice(0, 3),
+                        sessions: ((report.bySession as any[]) || []).slice(
+                            0,
+                            4
+                        ),
+                        planCompliance: report.planCompliance,
                         reportUrl: `${baseUrl}/dashboard/reports`,
-                    });
+                    };
+                    const reportHtml = buildReportEmailHtml(reportEmailData);
+                    const reportText = buildReportEmailText(reportEmailData);
 
                     const sent = await sendEmail({
                         to: user.email,
                         subject:
                             type === "WEEKLY"
-                                ? `📈 Weekly Report: ${report.netPnL >= 0 ? "+" : ""}$${report.netPnL.toFixed(0)} — ${report.periodLabel}`
-                                : `📈 Monthly Report: ${report.netPnL >= 0 ? "+" : ""}$${report.netPnL.toFixed(0)} — ${report.periodLabel}`,
+                                ? `Weekly Review: ${signedPnl} (${report.totalTrades} trades) — ${report.periodLabel}`
+                                : `Monthly Review: ${signedPnl} (${report.totalTrades} trades) — ${report.periodLabel}`,
                         html: reportHtml,
+                        text: reportText,
                     });
 
                     if (sent) {

@@ -5,6 +5,7 @@ import { appendActivationReminderSend } from "@/lib/onboarding/activation-remind
 import {
     buildActivationEmailHtml,
     buildActivationEmailSubject,
+    buildActivationEmailText,
 } from "@/lib/emails/activation-reminders";
 import { sendEmail } from "@/lib/services/email.service";
 import { requireCronSecret } from "@/lib/api-auth";
@@ -48,35 +49,35 @@ export async function GET(request: NextRequest) {
             let icon = "Rocket";
 
             if (c.type === "NO_ACCOUNT_24H") {
-                title = "Complete your setup 🚀";
+                title = "Connect your MT5 account";
                 message =
-                    "Connect your trading account to start tracking trades and unlocking professional metrics.";
+                    "Link your MT5 account via read-only Cloud Sync (Investor Password) in 60 seconds.";
                 link =
                     "/dashboard/accounts?action=add&source=activation-reminder";
                 icon = "PlusCircle";
             } else if (c.type === "NO_FIRST_DATA_24H") {
-                title = "Sync your first trade 📊";
+                title = "Sync your first trade";
                 message =
                     c.preferredSyncMethod === "MANUAL"
-                        ? "Log your first trade manually to unlock performance charts and AI insights."
-                        : "Sync your first trade from MetaTrader to unlock performance charts and AI insights.";
+                        ? "Log your first trade manually to unlock performance charts and risk stats."
+                        : "Sync your first trade via read-only Cloud Sync or MT5 to unlock session and risk stats.";
                 link =
                     c.preferredSyncMethod === "MANUAL"
                         ? "/dashboard/journal?action=log-trade"
                         : "/dashboard/accounts?setup=sync";
                 icon = "BarChart3";
             } else if (c.type === "STILL_NO_FIRST_VALUE_72H") {
-                title = "Unlock your AI Dashboard ✨";
+                title = "Unlock your live trade analytics";
                 message =
-                    "You're missing out on AI Trade Score, Psychology Trackers, and Weekly Performance reviews.";
+                    "Sync your MT5 history read-only in 60s to see behavioral leaks, session stats, and weekly reviews.";
                 link = "/dashboard/accounts?setup=sync";
                 icon = "Brain";
             } else if (c.type === "MOBILE_SYNC_FALLBACK") {
-                title = "Finish MT5 setup on desktop 💻";
+                title = "Connect Cloud Sync from mobile";
                 message =
-                    "Auto-syncing requires local desktop setup. Open the desktop setup link or log manually for now.";
+                    "Sync your MT5 history right now using read-only Cloud Sync, or install Trade Manager EA on Windows Desktop later.";
                 link =
-                    "/dashboard/journal?action=log-trade&source=mobile-fallback";
+                    "/dashboard/accounts?setup=sync&source=mobile-fallback";
                 icon = "Laptop";
             }
 
@@ -120,6 +121,12 @@ export async function GET(request: NextRequest) {
                     c.preferredSyncMethod,
                     ctaLink
                 );
+                const text = buildActivationEmailText(
+                    c.type,
+                    c.name,
+                    c.preferredSyncMethod,
+                    ctaLink
+                );
 
                 let emailSent = false;
                 if (isDryRun) {
@@ -133,6 +140,7 @@ export async function GET(request: NextRequest) {
                         to: c.email,
                         subject,
                         html,
+                        text,
                     });
                 }
 

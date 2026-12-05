@@ -39,6 +39,11 @@ export async function processWelcomeNudges(): Promise<WelcomeNudgeResult> {
             id: true,
             createdAt: true,
             settings: true,
+            tradingAccounts: {
+                select: {
+                    totalTrades: true,
+                },
+            },
             _count: {
                 select: {
                     journalEntries: true,
@@ -50,28 +55,52 @@ export async function processWelcomeNudges(): Promise<WelcomeNudgeResult> {
 
     for (const user of eligibleUsers) {
         const settings = (user.settings as Record<string, any>) || {};
+        const onboarding = (settings.onboarding as Record<string, any>) || {};
+        const activationReminders =
+            (onboarding.activationReminders as Record<string, any>) || {};
+        const activationSentList = Array.isArray(activationReminders.sent)
+            ? (activationReminders.sent as Array<{ type?: string }>)
+            : [];
+        const activationSentTypes = new Set(
+            activationSentList.map((entry) => entry?.type).filter(Boolean)
+        );
         const welcomeNudges: Record<string, boolean> =
             settings.welcomeNudges || {};
         const hoursSinceCreation =
             (now.getTime() - user.createdAt.getTime()) / (1000 * 60 * 60);
 
         // Skip users who already have trades (they're activated)
-        if (user._count.journalEntries > 0) {
+        const hasTrades =
+            user._count.journalEntries > 0 ||
+            user.tradingAccounts.some((acc) => acc.totalTrades > 0);
+        if (hasTrades) {
             result.skipped++;
             continue;
         }
 
-        // D1: 24h+ after registration, no trades, not yet sent
-        if (hoursSinceCreation >= 24 && !welcomeNudges.d1Sent) {
+        // Respect activation snooze/dismiss preference
+        if (
+            activationReminders.dismissedUntil &&
+            new Date(activationReminders.dismissedUntil) > now
+        ) {
+            result.skipped++;
+            continue;
+        }
+
+        // D1: 24h+ after registration, no trades, not yet sent (or covered by activation-reminders)
+        const d1AlreadyCovered =
+            activationSentTypes.has("NO_ACCOUNT_24H") ||
+            activationSentTypes.has("NO_FIRST_DATA_24H");
+        if (hoursSinceCreation >= 24 && !welcomeNudges.d1Sent && !d1AlreadyCovered) {
             await prisma.notification.create({
                 data: {
                     userId: user.id,
                     type: "FEATURE_UPDATE",
-                    title: "Your dashboard is waiting 📊",
+                    title: "Your journal is ready for read-only MT5 sync",
                     message:
                         user._count.tradingAccounts === 0
-                            ? "Connect your MT5 account to start tracking trades automatically. It only takes 60 seconds."
-                            : "Your account is connected! Sync your first trades to unlock Performance Charts, Trade Score, and AI insights.",
+                            ? "Connect your MT5 account via Cloud Sync (read-only Investor Password) in 60 seconds to start tracking automatically."
+                            : "Your MT5 account is linked! Run a quick Cloud Sync to pull in your trades and risk stats.",
                     link:
                         user._count.tradingAccounts === 0
                             ? "/dashboard/accounts"
@@ -85,15 +114,16 @@ export async function processWelcomeNudges(): Promise<WelcomeNudgeResult> {
             result.d1Sent++;
         }
 
-        // D3: 72h+ after registration, still no trades, not yet sent
-        if (hoursSinceCreation >= 72 && !welcomeNudges.d3Sent) {
+        // D3: 72h+ after registration, still no trades, not yet sent (or covered by activation-reminders)
+        const d3AlreadyCovered = activationSentTypes.has("STILL_NO_FIRST_VALUE_72H");
+        if (hoursSinceCreation >= 72 && !welcomeNudges.d3Sent && !d3AlreadyCovered) {
             await prisma.notification.create({
                 data: {
                     userId: user.id,
                     type: "FEATURE_UPDATE",
-                    title: "Here's what you're missing 👀",
+                    title: "Find your biggest trading leak in 60 seconds",
                     message:
-                        "After just one trade, your dashboard unlocks: Performance Charts, AI Trade Score, Psychology Tracker, Session Analytics, and Weekly Reports.",
+                        "Sync just 1 trade read-only to check your Session P&L, Behavioral Leak Radar, and Weekly Review breakdown.",
                     link: "/dashboard/accounts?setup=sync",
                     icon: "Brain",
                     priority: "NORMAL",

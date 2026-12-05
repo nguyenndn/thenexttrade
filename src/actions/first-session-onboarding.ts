@@ -15,6 +15,7 @@ import { sendEmail } from "@/lib/services/email.service";
 import {
     buildActivationEmailSubject,
     buildActivationEmailHtml,
+    buildActivationEmailText,
 } from "@/lib/emails/activation-reminders";
 
 const SyncMethodSchema = z.enum(["EA_SYNC", "MANUAL"]);
@@ -242,11 +243,18 @@ export async function sendDesktopSetupLinkAction(method: "EA_SYNC") {
         method,
         link
     );
+    const text = buildActivationEmailText(
+        "MOBILE_SYNC_FALLBACK",
+        freshUser.name,
+        method,
+        link
+    );
 
     const emailSent = await sendEmail({
         to: freshUser.email,
         subject,
         html,
+        text,
     });
 
     if (!emailSent) {

@@ -279,7 +279,82 @@ interface ReportEmailData {
     prevWinRate: number | null;
     topSymbols: { name: string; pnl: number }[];
     topMistakes: { name: string; count: number }[];
+    sessions?: { name: string; trades: number; pnl: number; winRate: number }[];
+    planCompliance?: number | null;
     reportUrl: string;
+}
+
+function formatSignedUsd(amount: number): string {
+    if (!Number.isFinite(amount)) return "$0";
+    const abs = Math.abs(amount).toFixed(0);
+    if (amount < 0 && abs !== "0") return `-$${abs}`;
+    return `+$${abs}`;
+}
+
+function buildReportLeakFocus(data: ReportEmailData): {
+    title: string;
+    detail: string;
+    tone: "warning" | "positive";
+} | null {
+    if (data.topMistakes.length > 0) {
+        const top = data.topMistakes[0];
+        return {
+            title: `Priority Fix: ${top.name}`,
+            detail: `${top.name} happened ${top.count}x this period. Lock your entry and stop-loss rules before placing orders next week.`,
+            tone: "warning",
+        };
+    }
+
+    const worstSession = (data.sessions || [])
+        .filter((s) => Number.isFinite(s.pnl) && s.pnl < 0)
+        .sort((a, b) => a.pnl - b.pnl)[0];
+    if (worstSession) {
+        return {
+            title: `Session Leak: ${worstSession.name}`,
+            detail: `${worstSession.name} cost ${formatSignedUsd(worstSession.pnl)} across ${worstSession.trades} trades (${worstSession.winRate.toFixed(1)}% win rate). Consider skipping or cutting risk during this window.`,
+            tone: "warning",
+        };
+    }
+
+    if (
+        data.largestLoss < 0 &&
+        data.avgWin > 0 &&
+        Math.abs(data.largestLoss) >= data.avgWin * 2
+    ) {
+        const ratio = (Math.abs(data.largestLoss) / data.avgWin).toFixed(1);
+        return {
+            title: "Outsized Loss Alert",
+            detail: `Your largest loss (${formatSignedUsd(data.largestLoss)}) wiped out ${ratio}x your average win (+$${Math.abs(data.avgWin).toFixed(0)}). Tighten hard risk per trade before sizing up.`,
+            tone: "warning",
+        };
+    }
+
+    if (data.netPnL >= 0) {
+        const bestSymbol = data.topSymbols.find(
+            (s) => Number.isFinite(s.pnl) && s.pnl > 0
+        );
+        if (bestSymbol) {
+            return {
+                title: "Protect Your Best Edge",
+                detail: `Best performance came from ${bestSymbol.name} (${formatSignedUsd(bestSymbol.pnl)}). Stick to the same setup rules next week.`,
+                tone: "positive",
+            };
+        }
+        if (data.totalTrades > 0) {
+            return {
+                title: "Protect Your Consistency",
+                detail: `Net ${formatSignedUsd(data.netPnL)} across ${data.totalTrades} trades with ${data.winRate.toFixed(1)}% win rate. Stay selective and wait for A+ setups.`,
+                tone: "positive",
+            };
+        }
+        return null;
+    }
+
+    return {
+        title: "Drawdown Control Focus",
+        detail: `Net drawdown was ${formatSignedUsd(data.netPnL)} across ${data.totalTrades} trades. Review losing entries in your journal before increasing lot size.`,
+        tone: "warning",
+    };
 }
 
 function getDeltaHtml(
@@ -297,11 +372,74 @@ function getDeltaHtml(
     return `<span style="color:${color};font-size:12px;font-weight:600">${arrow} ${formatted} vs prev</span>`;
 }
 
+export function buildReportEmailText(data: ReportEmailData): string {
+    const typeLabel = data.type === "WEEKLY" ? "Weekly" : "Monthly";
+    const lines: string[] = [
+        `TheNextTrade — ${typeLabel} Review (${data.periodLabel})`,
+        "",
+        `Hi ${data.userName || "Trader"},`,
+        "",
+        `Net P&L: ${formatSignedUsd(data.netPnL)}`,
+        `Win Rate: ${data.winRate.toFixed(1)}%`,
+        `Total Trades: ${data.totalTrades}`,
+        `Profit Factor: ${Number.isFinite(data.profitFactor) ? data.profitFactor.toFixed(2) : "Infinity"}`,
+        `Avg Win / Loss: +$${Math.abs(data.avgWin).toFixed(0)} / -$${Math.abs(data.avgLoss).toFixed(0)}`,
+    ];
+
+    if (data.largestWin > 0 || data.largestLoss < 0) {
+        lines.push(
+            `Best / Worst Trade: ${formatSignedUsd(data.largestWin)} / ${formatSignedUsd(data.largestLoss)}`
+        );
+    }
+
+    if (typeof data.planCompliance === "number" && Number.isFinite(data.planCompliance)) {
+        lines.push(`Plan Compliance: ${data.planCompliance.toFixed(0)}%`);
+    }
+
+    const focus = buildReportLeakFocus(data);
+    if (focus) {
+        lines.push("", `Focus for Next Week — ${focus.title}:`, focus.detail);
+    }
+
+    if (data.topSymbols.length > 0) {
+        lines.push(
+            "",
+            "Top Traded Symbols:",
+            ...data.topSymbols.map((s) => `- ${s.name}: ${formatSignedUsd(s.pnl)}`)
+        );
+    }
+
+    if (data.sessions && data.sessions.length > 0) {
+        lines.push(
+            "",
+            "Session Breakdown:",
+            ...data.sessions.map(
+                (s) =>
+                    `- ${s.name}: ${formatSignedUsd(s.pnl)} (${s.trades} trades, ${s.winRate.toFixed(1)}% win)`
+            )
+        );
+    }
+
+    if (data.topMistakes.length > 0) {
+        lines.push(
+            "",
+            "Recurring Mistakes:",
+            ...data.topMistakes.map((m) => `- ${m.name}: ${m.count}x`)
+        );
+    }
+
+    lines.push("", `View Full Report: ${data.reportUrl}`);
+    return lines.join("\n");
+}
+
 export function buildReportEmailHtml(data: ReportEmailData): string {
     const isPositive = data.netPnL >= 0;
     const pnlColor = isPositive ? EMAIL_GOLD_COLORS.primaryGreen : EMAIL_GOLD_COLORS.dangerRed;
-    const pnlSign = isPositive ? "+" : "";
     const typeLabel = data.type === "WEEKLY" ? "Weekly" : "Monthly";
+    const signedNetPnL = formatSignedUsd(data.netPnL);
+    const leakFocus = buildReportLeakFocus(data);
+    const sessions = data.sessions || [];
+    const showBestWorst = data.largestWin > 0 || data.largestLoss < 0;
 
     const topSymbolsHtml =
         data.topSymbols.length > 0
@@ -311,12 +449,30 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
                       (s) =>
                           `<tr>
                             <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#374151;">${escapeHtml(s.name)}</td>
-                            <td align="right" style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:700;color:${s.pnl >= 0 ? EMAIL_GOLD_COLORS.primaryGreen : EMAIL_GOLD_COLORS.dangerRed};">${s.pnl >= 0 ? "+" : ""}$${s.pnl.toFixed(0)}</td>
+                            <td align="right" style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:700;color:${s.pnl >= 0 ? EMAIL_GOLD_COLORS.primaryGreen : EMAIL_GOLD_COLORS.dangerRed};">${formatSignedUsd(s.pnl)}</td>
                           </tr>`
                   )
                   .join("") +
               `</table>`
             : '<p style="color:#6B7280;font-size:13px;margin:4px 0;">No symbol data available</p>';
+
+    const sessionsHtml =
+        sessions.length > 0
+            ? `
+  <h3 style="font-size:14px;font-weight:700;color:#111827;margin:0 0 8px">Session Breakdown</h3>
+  <div style="margin-bottom:20px">
+    <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0">
+      ${sessions
+          .map(
+              (s) => `<tr>
+        <td style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:600;color:#374151;">${escapeHtml(s.name)} <span style="font-weight:400;color:#6B7280;">(${s.trades} trades · ${s.winRate.toFixed(0)}% win)</span></td>
+        <td align="right" style="padding:8px 0;border-bottom:1px solid #F3F4F6;font-size:13px;font-weight:700;color:${s.pnl >= 0 ? EMAIL_GOLD_COLORS.primaryGreen : EMAIL_GOLD_COLORS.dangerRed};">${formatSignedUsd(s.pnl)}</td>
+      </tr>`
+          )
+          .join("")}
+    </table>
+  </div>`
+            : "";
 
     const topMistakesHtml =
         data.topMistakes.length > 0
@@ -331,21 +487,46 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
                   )
                   .join("") +
               `</table>`
-            : '<p style="color:#6B7280;font-size:13px;margin:4px 0;">No recurring mistakes recorded 🎉</p>';
+            : '<p style="color:#6B7280;font-size:13px;margin:4px 0;">No recurring mistakes recorded</p>';
+
+    const leakFocusHtml = leakFocus
+        ? `
+  <div style="background:${leakFocus.tone === "warning" ? "#FFFBEB" : "#ECFDF5"};border:1px solid ${leakFocus.tone === "warning" ? "#FDE68A" : "#A7F3D0"};border-radius:10px;padding:14px 16px;margin-bottom:20px;">
+    <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.6px;color:${leakFocus.tone === "warning" ? "#B45309" : "#047857"};margin-bottom:4px;">Focus for Next Week</div>
+    <div style="font-size:14px;font-weight:700;color:#111827;margin-bottom:4px;">${escapeHtml(leakFocus.title)}</div>
+    <div style="font-size:13px;color:#374151;line-height:1.5;">${escapeHtml(leakFocus.detail)}</div>
+  </div>`
+        : "";
+
+    const bestWorstHtml = showBestWorst
+        ? `
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom:20px;border-collapse:separate;border-spacing:8px;">
+    <tr>
+      <td width="50%" style="background:#F9FAFB;border-radius:8px;padding:10px 14px;border:1px solid #E5E7EB;vertical-align:top;">
+        <div style="font-size:11px;color:#6B7280;text-transform:uppercase;">Best Trade</div>
+        <div style="font-size:15px;font-weight:700;color:${EMAIL_GOLD_COLORS.primaryGreen};margin-top:2px;">${formatSignedUsd(data.largestWin)}</div>
+      </td>
+      <td width="50%" style="background:#F9FAFB;border-radius:8px;padding:10px 14px;border:1px solid #E5E7EB;vertical-align:top;">
+        <div style="font-size:11px;color:#6B7280;text-transform:uppercase;">Worst Trade</div>
+        <div style="font-size:15px;font-weight:700;color:${data.largestLoss < 0 ? EMAIL_GOLD_COLORS.dangerRed : "#111827"};margin-top:2px;">${formatSignedUsd(data.largestLoss)}</div>
+      </td>
+    </tr>
+  </table>`
+        : "";
 
     const bodyHtml = `
   <!-- Greeting -->
-  <p style="font-size:15px;color:#374151;margin:0 0 16px">Hi ${escapeHtml(data.userName)}, here is your trading performance summary for <strong>${escapeHtml(data.periodLabel)}</strong>:</p>
+  <p style="font-size:15px;color:#374151;margin:0 0 16px">Hi ${escapeHtml(data.userName)}, here is your trading review for <strong>${escapeHtml(data.periodLabel)}</strong>:</p>
 
   <!-- Big Hero Stat (Net PnL) -->
   <div style="background:#F9FAFB;border-radius:12px;padding:20px;text-align:center;margin-bottom:20px;border:1px solid #E5E7EB">
     <div style="font-size:12px;color:#6B7280;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px">Net P&L</div>
-    <div style="font-size:32px;font-weight:800;color:${pnlColor};letter-spacing:-0.5px">${pnlSign}$${data.netPnL.toFixed(0)}</div>
+    <div style="font-size:32px;font-weight:800;color:${pnlColor};letter-spacing:-0.5px">${signedNetPnL}</div>
     ${getDeltaHtml(data.netPnL, data.prevPnL)}
   </div>
 
   <!-- Key Metrics 2x2 Grid -->
-  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom:24px;border-collapse:separate;border-spacing:8px;">
+  <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom:20px;border-collapse:separate;border-spacing:8px;">
     <tr>
       <td width="50%" style="background:#F9FAFB;border-radius:8px;padding:12px 14px;border:1px solid #E5E7EB;vertical-align:top;">
         <div style="font-size:11px;color:#6B7280;text-transform:uppercase;">Win Rate</div>
@@ -365,21 +546,26 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
       <td width="50%" style="background:#F9FAFB;border-radius:8px;padding:12px 14px;border:1px solid #E5E7EB;vertical-align:top;">
         <div style="font-size:11px;color:#6B7280;text-transform:uppercase;">Avg Win / Loss</div>
         <div style="font-size:14px;font-weight:600;color:#111827;margin-top:4px;">
-          <span style="color:${EMAIL_GOLD_COLORS.primaryGreen};">+$${data.avgWin.toFixed(0)}</span> / <span style="color:${EMAIL_GOLD_COLORS.dangerRed};">-$${data.avgLoss.toFixed(0)}</span>
+          <span style="color:${EMAIL_GOLD_COLORS.primaryGreen};">+$${Math.abs(data.avgWin).toFixed(0)}</span> / <span style="color:${EMAIL_GOLD_COLORS.dangerRed};">-$${Math.abs(data.avgLoss).toFixed(0)}</span>
         </div>
       </td>
     </tr>
   </table>
 
+  ${bestWorstHtml}
+  ${leakFocusHtml}
+
   <!-- Top Symbols -->
-  <h3 style="font-size:14px;font-weight:700;color:#111827;margin:0 0 8px">📊 Top Traded Symbols</h3>
+  <h3 style="font-size:14px;font-weight:700;color:#111827;margin:0 0 8px">Top Traded Symbols</h3>
   <div style="margin-bottom:20px">${topSymbolsHtml}</div>
+
+  ${sessionsHtml}
 
   ${
       data.topMistakes.length > 0
           ? `
   <!-- Top Mistakes -->
-  <h3 style="font-size:14px;font-weight:700;color:#111827;margin:0 0 8px">⚠️ Recurring Mistakes</h3>
+  <h3 style="font-size:14px;font-weight:700;color:#111827;margin:0 0 8px">Recurring Mistakes</h3>
   <div style="margin-bottom:24px">${topMistakesHtml}</div>
   `
           : ""
@@ -387,13 +573,13 @@ export function buildReportEmailHtml(data: ReportEmailData): string {
 
   <!-- CTA (Gold Brand) -->
   <div style="text-align:center;margin:32px 0 16px">
-    <a href="${sanitizeEmailHref(data.reportUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">View Full Report →</a>
+    <a href="${sanitizeEmailHref(data.reportUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">Review Full Breakdown →</a>
   </div>
   `;
 
     return buildUnifiedEmailHtml({
-        subject: `Your ${typeLabel} Report 📈`,
-        preheader: `${typeLabel} trading performance summary.`,
+        subject: `${typeLabel} Review: ${signedNetPnL} (${data.totalTrades} trades)`,
+        preheader: `${signedNetPnL} net | ${data.winRate.toFixed(1)}% win rate | ${data.totalTrades} trades — ${leakFocus ? leakFocus.title : "review your key edge"}`,
         bodyHtml,
     });
 }

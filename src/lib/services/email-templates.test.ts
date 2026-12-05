@@ -6,6 +6,7 @@ import {
     buildMilestoneAchievementEmailHtml,
     buildUnifiedEmailHtml,
     buildReportEmailHtml,
+    buildReportEmailText,
     buildNudgeEmailHtml,
     buildSignupOtpEmailHtml,
     buildResendOtpEmailHtml,
@@ -18,6 +19,10 @@ import {
     buildVipPolicyPausedEmailHtml,
     buildVipFundingGraceEmailHtml,
 } from "./email.service";
+import {
+    buildActivationEmailHtml,
+    buildActivationEmailText,
+} from "../emails/activation-reminders";
 import {
     getSampleEALicenseData,
     getSampleEAUpdateData,
@@ -229,6 +234,62 @@ describe("Email Templates & Builder Service", () => {
         expect(html).toContain(data.broker);
         expect(html).toContain(data.graceDeadline);
         expect(html).toContain("Manage Trading Accounts");
+    });
+
+    it("renders Report email with signed USD formatting, Best/Worst Trade, Session Breakdown, and leak focus", () => {
+        const monthlyData = getSampleReportEmailData("MONTHLY");
+        const html = buildReportEmailHtml(monthlyData);
+        const text = buildReportEmailText(monthlyData);
+
+        expect(html).toContain("-$185");
+        expect(html).not.toContain("$-185");
+        expect(html).toContain("Best Trade");
+        expect(html).toContain("Worst Trade");
+        expect(html).toContain("Session Breakdown");
+        expect(html).toContain("Asian");
+        expect(html).toContain("Focus for Next Week");
+        expect(html).toContain("Priority Fix: Overtrading");
+
+        expect(text).toContain("Net P&L: -$185");
+        expect(text).toContain("Session Breakdown:");
+        expect(text).toContain("Priority Fix: Overtrading");
+
+        const noMistakesHtml = buildReportEmailHtml({
+            ...monthlyData,
+            topMistakes: [],
+        });
+        expect(noMistakesHtml).toContain("Session Leak: Asian");
+        expect(noMistakesHtml).not.toContain("Recurring Mistakes");
+    });
+
+    it("renders Activation Reminder emails with read-only Investor Password trust messaging and no clichés", () => {
+        const noAccountHtml = buildActivationEmailHtml(
+            "NO_ACCOUNT_24H",
+            "Minh",
+            "EA_SYNC",
+            "https://thenexttrade.app/dashboard/accounts"
+        );
+        const noAccountText = buildActivationEmailText(
+            "NO_ACCOUNT_24H",
+            "Minh",
+            "EA_SYNC",
+            "https://thenexttrade.app/dashboard/accounts"
+        );
+
+        expect(noAccountHtml).toContain("Investor Password");
+        expect(noAccountHtml).toContain("Cloud Sync");
+        expect(noAccountHtml.toLowerCase()).not.toContain("command center");
+        expect(noAccountText).toContain("read-only MT5 Investor Password");
+        expect(noAccountText.toLowerCase()).not.toContain("command center");
+
+        const mobileHtml = buildActivationEmailHtml(
+            "MOBILE_SYNC_FALLBACK",
+            "Minh",
+            "EA_SYNC",
+            "https://thenexttrade.app/dashboard/accounts?setup=sync"
+        );
+        expect(mobileHtml).toContain("Cloud Sync");
+        expect(mobileHtml).toContain("Investor Password");
     });
 });
 
