@@ -3,7 +3,9 @@
     "vantage",
     "starttrader",
     "startrader",
-    "icmarketssc-demo"
+    "icmarketssc-demo",
+    "exness",
+    "exness-mt5real"
   ],
   "servers": [
     {
@@ -950,6 +952,4090 @@
         "icmarketssc-demo"
       ],
       "updatedAt": "2026-11-30T14:49:26.438Z"
+    },
+    {
+      "name": "ExnessBZ-MT5Real",
+      "serverName": "ExnessBZ-MT5Real",
+      "broker": "Exness",
+      "company": "Exness (BZ) Ltd.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D4CD1088D16AA17ED80A161D4E09AA91.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessCY-Demo",
+      "serverName": "ExnessCY-Demo",
+      "broker": "Exness",
+      "company": "Exness (CY) Ltd",
+      "website": "www.exness.eu",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/A/A7F9A13A6BC57F904D194F8341483932.png",
+      "isDemo": true,
+      "accessPoints": [
+        "63.179.160.248:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessCY-LP_Real1",
+      "serverName": "ExnessCY-LP_Real1",
+      "broker": "Exness",
+      "company": "Exness (CY) Ltd",
+      "website": "www.exness.eu",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/A/A7F9A13A6BC57F904D194F8341483932.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.11.152.87:443",
+        "18.195.134.90:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Real10",
+      "serverName": "ExnessKE-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Real21",
+      "serverName": "ExnessKE-MT5Real21",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.246.134.43:443",
+        "102.37.159.237:443",
+        "20.45.135.2:443",
+        "96.0.47.188:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Real4",
+      "serverName": "ExnessKE-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Real9",
+      "serverName": "ExnessKE-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Trial10",
+      "serverName": "ExnessKE-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Trial4",
+      "serverName": "ExnessKE-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessKE-MT5Trial9",
+      "serverName": "ExnessKE-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness (KE) Limited",
+      "website": "www.exness.ke",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/DD2F6E2500051092F3A8C76B88486DA8.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real",
+      "serverName": "ExnessMU-MT5Real",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real10",
+      "serverName": "ExnessMU-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real11",
+      "serverName": "ExnessMU-MT5Real11",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.67.122.225:443",
+        "52.73.41.65:443",
+        "23.23.74.192:443",
+        "161.193.8.135:443",
+        "40.90.251.65:443",
+        "78.12.178.37:443",
+        "8.208.114.196:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real12",
+      "serverName": "ExnessMU-MT5Real12",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "177.71.171.180:443",
+        "54.67.94.210:443",
+        "54.84.23.231:443",
+        "23.21.145.188:443",
+        "161.193.8.50:443",
+        "57.152.33.36:443",
+        "8.208.24.15:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real15",
+      "serverName": "ExnessMU-MT5Real15",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.254.116.205:443",
+        "8.215.5.164:443",
+        "47.236.188.97:443",
+        "47.81.26.116:443",
+        "43.209.161.130:443",
+        "8.213.195.98:443",
+        "47.236.74.176:443",
+        "18.167.203.102:443",
+        "13.127.157.194:443",
+        "108.137.57.117:443",
+        "40.192.30.163:443",
+        "149.129.245.145:443",
+        "45.57.138.251:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real2",
+      "serverName": "ExnessMU-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real3",
+      "serverName": "ExnessMU-MT5Real3",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.208.71:443",
+        "13.215.255.33:443",
+        "108.142.103.190:443",
+        "8.209.59.86:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real4",
+      "serverName": "ExnessMU-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real5",
+      "serverName": "ExnessMU-MT5Real5",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.62.137:443",
+        "3.0.10.176:443",
+        "13.230.181.100:443",
+        "35.78.32.199:443",
+        "47.91.11.74:443",
+        "118.178.56.37:443",
+        "182.92.74.120:443",
+        "139.224.0.193:443",
+        "43.201.2.249:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real50",
+      "serverName": "ExnessMU-MT5Real50",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.210:443",
+        "47.91.38.194:443",
+        "15.160.42.68:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real6",
+      "serverName": "ExnessMU-MT5Real6",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.228.212.224:443",
+        "47.236.202.214:443",
+        "18.162.80.129:443",
+        "13.200.25.237:443",
+        "43.209.194.108:443",
+        "47.81.25.29:443",
+        "47.242.24.237:443",
+        "13.203.50.181:443",
+        "43.218.225.134:443",
+        "40.192.20.163:443",
+        "45.57.137.234:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real7",
+      "serverName": "ExnessMU-MT5Real7",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.142.221.83:443",
+        "47.236.30.76:443",
+        "16.163.54.191:443",
+        "8.213.198.111:443",
+        "43.209.159.19:443",
+        "8.210.36.92:443",
+        "3.109.95.134:443",
+        "13.202.233.100:443",
+        "108.136.63.180:443",
+        "18.60.2.6:443",
+        "8.215.8.151:443",
+        "45.57.138.54:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real8",
+      "serverName": "ExnessMU-MT5Real8",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.88.18:443",
+        "8.222.215.171:443",
+        "18.163.222.77:443",
+        "8.213.193.202:443",
+        "43.210.41.218:443",
+        "8.210.65.143:443",
+        "13.235.111.106:443",
+        "3.111.236.214:443",
+        "108.137.112.67:443",
+        "98.130.90.51:443",
+        "45.57.138.142:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Real9",
+      "serverName": "ExnessMU-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial",
+      "serverName": "ExnessMU-MT5Trial",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.169.228.6:443",
+        "3.73.96.119:443",
+        "52.74.99.52:443",
+        "48.222.228.182:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial10",
+      "serverName": "ExnessMU-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial11",
+      "serverName": "ExnessMU-MT5Trial11",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.82.21:443",
+        "54.215.107.234:443",
+        "44.209.198.249:443",
+        "161.193.8.106:443",
+        "3.216.50.11:443",
+        "135.237.125.77:443",
+        "8.208.26.28:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial12",
+      "serverName": "ExnessMU-MT5Trial12",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.177.74:443",
+        "52.9.125.1:443",
+        "44.196.182.66:443",
+        "161.193.5.248:443",
+        "98.84.89.96:443",
+        "172.210.69.191:443",
+        "8.208.8.76:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial2",
+      "serverName": "ExnessMU-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial3",
+      "serverName": "ExnessMU-MT5Trial3",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.43.204.72:443",
+        "54.64.144.218:443",
+        "139.224.60.222:443",
+        "48.222.242.154:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial4",
+      "serverName": "ExnessMU-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial5",
+      "serverName": "ExnessMU-MT5Trial5",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.85.196:443",
+        "54.251.125.75:443",
+        "35.79.6.111:443",
+        "43.200.19.88:443",
+        "3.34.111.183:443",
+        "8.219.152.73:443",
+        "115.29.177.27:443",
+        "47.116.112.20:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial6",
+      "serverName": "ExnessMU-MT5Trial6",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.130.41.116:443",
+        "57.182.183.85:443",
+        "16.79.3.122:443",
+        "18.61.99.175:443",
+        "8.219.172.6:443",
+        "47.236.224.248:443",
+        "47.81.62.132:443",
+        "43.210.112.100:443",
+        "45.57.137.238:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial7",
+      "serverName": "ExnessMU-MT5Trial7",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.81.217:443",
+        "13.114.223.90:443",
+        "16.79.3.18:443",
+        "18.61.63.206:443",
+        "47.245.95.97:443",
+        "47.81.14.118:443",
+        "8.213.236.229:443",
+        "45.57.137.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial8",
+      "serverName": "ExnessMU-MT5Trial8",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.220.142.2:443",
+        "52.196.79.8:443",
+        "16.78.12.239:443",
+        "18.61.152.247:443",
+        "8.215.7.168:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMU-MT5Trial9",
+      "serverName": "ExnessMU-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness (MU) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/F8ADDCD6A3BD73D173BFCF36C4078AA0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real",
+      "serverName": "ExnessSC-MT5Real",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real10",
+      "serverName": "ExnessSC-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real11",
+      "serverName": "ExnessSC-MT5Real11",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.67.122.225:443",
+        "52.73.41.65:443",
+        "23.23.74.192:443",
+        "161.193.8.135:443",
+        "40.90.251.65:443",
+        "78.12.178.37:443",
+        "8.208.114.196:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real12",
+      "serverName": "ExnessSC-MT5Real12",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "177.71.171.180:443",
+        "54.67.94.210:443",
+        "54.84.23.231:443",
+        "23.21.145.188:443",
+        "161.193.8.50:443",
+        "57.152.33.36:443",
+        "8.208.24.15:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real15",
+      "serverName": "ExnessSC-MT5Real15",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.254.116.205:443",
+        "8.215.5.164:443",
+        "47.236.188.97:443",
+        "47.81.26.116:443",
+        "43.209.161.130:443",
+        "8.213.195.98:443",
+        "47.236.74.176:443",
+        "18.167.203.102:443",
+        "13.127.157.194:443",
+        "108.137.57.117:443",
+        "40.192.30.163:443",
+        "149.129.245.145:443",
+        "45.57.138.251:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real2",
+      "serverName": "ExnessSC-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real3",
+      "serverName": "ExnessSC-MT5Real3",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.208.71:443",
+        "13.215.255.33:443",
+        "108.142.103.190:443",
+        "8.209.59.86:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real4",
+      "serverName": "ExnessSC-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real5",
+      "serverName": "ExnessSC-MT5Real5",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.62.137:443",
+        "3.0.10.176:443",
+        "13.230.181.100:443",
+        "35.78.32.199:443",
+        "47.91.11.74:443",
+        "118.178.56.37:443",
+        "182.92.74.120:443",
+        "139.224.0.193:443",
+        "43.201.2.249:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real50",
+      "serverName": "ExnessSC-MT5Real50",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.210:443",
+        "47.91.38.194:443",
+        "15.160.42.68:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real6",
+      "serverName": "ExnessSC-MT5Real6",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.228.212.224:443",
+        "47.236.202.214:443",
+        "18.162.80.129:443",
+        "13.200.25.237:443",
+        "43.209.194.108:443",
+        "47.81.25.29:443",
+        "47.242.24.237:443",
+        "13.203.50.181:443",
+        "43.218.225.134:443",
+        "40.192.20.163:443",
+        "45.57.137.234:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real7",
+      "serverName": "ExnessSC-MT5Real7",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.142.221.83:443",
+        "47.236.30.76:443",
+        "16.163.54.191:443",
+        "8.213.198.111:443",
+        "43.209.159.19:443",
+        "8.210.36.92:443",
+        "3.109.95.134:443",
+        "13.202.233.100:443",
+        "108.136.63.180:443",
+        "18.60.2.6:443",
+        "8.215.8.151:443",
+        "45.57.138.54:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real8",
+      "serverName": "ExnessSC-MT5Real8",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.88.18:443",
+        "8.222.215.171:443",
+        "18.163.222.77:443",
+        "8.213.193.202:443",
+        "43.210.41.218:443",
+        "8.210.65.143:443",
+        "13.235.111.106:443",
+        "3.111.236.214:443",
+        "108.137.112.67:443",
+        "98.130.90.51:443",
+        "45.57.138.142:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Real9",
+      "serverName": "ExnessSC-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial",
+      "serverName": "ExnessSC-MT5Trial",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.169.228.6:443",
+        "3.73.96.119:443",
+        "52.74.99.52:443",
+        "48.222.228.182:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial10",
+      "serverName": "ExnessSC-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial11",
+      "serverName": "ExnessSC-MT5Trial11",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.82.21:443",
+        "54.215.107.234:443",
+        "44.209.198.249:443",
+        "161.193.8.106:443",
+        "3.216.50.11:443",
+        "135.237.125.77:443",
+        "8.208.26.28:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial12",
+      "serverName": "ExnessSC-MT5Trial12",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.177.74:443",
+        "52.9.125.1:443",
+        "44.196.182.66:443",
+        "161.193.5.248:443",
+        "98.84.89.96:443",
+        "172.210.69.191:443",
+        "8.208.8.76:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial2",
+      "serverName": "ExnessSC-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial3",
+      "serverName": "ExnessSC-MT5Trial3",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.43.204.72:443",
+        "54.64.144.218:443",
+        "139.224.60.222:443",
+        "48.222.242.154:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial4",
+      "serverName": "ExnessSC-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial5",
+      "serverName": "ExnessSC-MT5Trial5",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.85.196:443",
+        "54.251.125.75:443",
+        "35.79.6.111:443",
+        "43.200.19.88:443",
+        "3.34.111.183:443",
+        "8.219.152.73:443",
+        "115.29.177.27:443",
+        "47.116.112.20:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial6",
+      "serverName": "ExnessSC-MT5Trial6",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.130.41.116:443",
+        "57.182.183.85:443",
+        "16.79.3.122:443",
+        "18.61.99.175:443",
+        "8.219.172.6:443",
+        "47.236.224.248:443",
+        "47.81.62.132:443",
+        "43.210.112.100:443",
+        "45.57.137.238:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial7",
+      "serverName": "ExnessSC-MT5Trial7",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.81.217:443",
+        "13.114.223.90:443",
+        "16.79.3.18:443",
+        "18.61.63.206:443",
+        "47.245.95.97:443",
+        "47.81.14.118:443",
+        "8.213.236.229:443",
+        "45.57.137.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial8",
+      "serverName": "ExnessSC-MT5Trial8",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.220.142.2:443",
+        "52.196.79.8:443",
+        "16.78.12.239:443",
+        "18.61.152.247:443",
+        "8.215.7.168:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSC-MT5Trial9",
+      "serverName": "ExnessSC-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSCLtd-Demo",
+      "serverName": "ExnessSCLtd-Demo",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": true,
+      "accessPoints": [
+        "63.179.160.248:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessSCLtd-LP_Real1",
+      "serverName": "ExnessSCLtd-LP_Real1",
+      "broker": "Exness",
+      "company": "Exness (SC) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/3/3F765266785721830C126B95051604E3.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.11.152.87:443",
+        "18.195.134.90:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessUK-Demo",
+      "serverName": "ExnessUK-Demo",
+      "broker": "Exness",
+      "company": "Exness (UK) Ltd",
+      "website": "www.exness.uk",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/FC1BC708C6B2D5EEC1A4EA29BB771E8C.png",
+      "isDemo": true,
+      "accessPoints": [
+        "63.179.160.248:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessUK-LP_Real1",
+      "serverName": "ExnessUK-LP_Real1",
+      "broker": "Exness",
+      "company": "Exness (UK) Ltd",
+      "website": "www.exness.uk",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/F/FC1BC708C6B2D5EEC1A4EA29BB771E8C.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.11.152.87:443",
+        "18.195.134.90:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real",
+      "serverName": "ExnessVG-MT5Real",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real10",
+      "serverName": "ExnessVG-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real11",
+      "serverName": "ExnessVG-MT5Real11",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.67.122.225:443",
+        "52.73.41.65:443",
+        "23.23.74.192:443",
+        "161.193.8.135:443",
+        "40.90.251.65:443",
+        "78.12.178.37:443",
+        "8.208.114.196:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real12",
+      "serverName": "ExnessVG-MT5Real12",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "177.71.171.180:443",
+        "54.67.94.210:443",
+        "54.84.23.231:443",
+        "23.21.145.188:443",
+        "161.193.8.50:443",
+        "57.152.33.36:443",
+        "8.208.24.15:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real15",
+      "serverName": "ExnessVG-MT5Real15",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.254.116.205:443",
+        "8.215.5.164:443",
+        "47.236.188.97:443",
+        "47.81.26.116:443",
+        "43.209.161.130:443",
+        "8.213.195.98:443",
+        "47.236.74.176:443",
+        "18.167.203.102:443",
+        "13.127.157.194:443",
+        "108.137.57.117:443",
+        "40.192.30.163:443",
+        "149.129.245.145:443",
+        "45.57.138.251:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real2",
+      "serverName": "ExnessVG-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real3",
+      "serverName": "ExnessVG-MT5Real3",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.208.71:443",
+        "13.215.255.33:443",
+        "108.142.103.190:443",
+        "8.209.59.86:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real4",
+      "serverName": "ExnessVG-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real5",
+      "serverName": "ExnessVG-MT5Real5",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.62.137:443",
+        "3.0.10.176:443",
+        "13.230.181.100:443",
+        "35.78.32.199:443",
+        "47.91.11.74:443",
+        "118.178.56.37:443",
+        "182.92.74.120:443",
+        "139.224.0.193:443",
+        "43.201.2.249:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real50",
+      "serverName": "ExnessVG-MT5Real50",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.210:443",
+        "47.91.38.194:443",
+        "15.160.42.68:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real6",
+      "serverName": "ExnessVG-MT5Real6",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.228.212.224:443",
+        "47.236.202.214:443",
+        "18.162.80.129:443",
+        "13.200.25.237:443",
+        "43.209.194.108:443",
+        "47.81.25.29:443",
+        "47.242.24.237:443",
+        "13.203.50.181:443",
+        "43.218.225.134:443",
+        "40.192.20.163:443",
+        "45.57.137.234:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real7",
+      "serverName": "ExnessVG-MT5Real7",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.142.221.83:443",
+        "47.236.30.76:443",
+        "16.163.54.191:443",
+        "8.213.198.111:443",
+        "43.209.159.19:443",
+        "8.210.36.92:443",
+        "3.109.95.134:443",
+        "13.202.233.100:443",
+        "108.136.63.180:443",
+        "18.60.2.6:443",
+        "8.215.8.151:443",
+        "45.57.138.54:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real8",
+      "serverName": "ExnessVG-MT5Real8",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.88.18:443",
+        "8.222.215.171:443",
+        "18.163.222.77:443",
+        "8.213.193.202:443",
+        "43.210.41.218:443",
+        "8.210.65.143:443",
+        "13.235.111.106:443",
+        "3.111.236.214:443",
+        "108.137.112.67:443",
+        "98.130.90.51:443",
+        "45.57.138.142:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Real9",
+      "serverName": "ExnessVG-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial",
+      "serverName": "ExnessVG-MT5Trial",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.169.228.6:443",
+        "3.73.96.119:443",
+        "52.74.99.52:443",
+        "48.222.228.182:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial10",
+      "serverName": "ExnessVG-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial11",
+      "serverName": "ExnessVG-MT5Trial11",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.82.21:443",
+        "54.215.107.234:443",
+        "44.209.198.249:443",
+        "161.193.8.106:443",
+        "3.216.50.11:443",
+        "135.237.125.77:443",
+        "8.208.26.28:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial12",
+      "serverName": "ExnessVG-MT5Trial12",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.177.74:443",
+        "52.9.125.1:443",
+        "44.196.182.66:443",
+        "161.193.5.248:443",
+        "98.84.89.96:443",
+        "172.210.69.191:443",
+        "8.208.8.76:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial2",
+      "serverName": "ExnessVG-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial3",
+      "serverName": "ExnessVG-MT5Trial3",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.43.204.72:443",
+        "54.64.144.218:443",
+        "139.224.60.222:443",
+        "48.222.242.154:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial4",
+      "serverName": "ExnessVG-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial5",
+      "serverName": "ExnessVG-MT5Trial5",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.85.196:443",
+        "54.251.125.75:443",
+        "35.79.6.111:443",
+        "43.200.19.88:443",
+        "3.34.111.183:443",
+        "8.219.152.73:443",
+        "115.29.177.27:443",
+        "47.116.112.20:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial6",
+      "serverName": "ExnessVG-MT5Trial6",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.130.41.116:443",
+        "57.182.183.85:443",
+        "16.79.3.122:443",
+        "18.61.99.175:443",
+        "8.219.172.6:443",
+        "47.236.224.248:443",
+        "47.81.62.132:443",
+        "43.210.112.100:443",
+        "45.57.137.238:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial7",
+      "serverName": "ExnessVG-MT5Trial7",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.81.217:443",
+        "13.114.223.90:443",
+        "16.79.3.18:443",
+        "18.61.63.206:443",
+        "47.245.95.97:443",
+        "47.81.14.118:443",
+        "8.213.236.229:443",
+        "45.57.137.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial8",
+      "serverName": "ExnessVG-MT5Trial8",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.220.142.2:443",
+        "52.196.79.8:443",
+        "16.78.12.239:443",
+        "18.61.152.247:443",
+        "8.215.7.168:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVG-MT5Trial9",
+      "serverName": "ExnessVG-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVGLtd-Demo",
+      "serverName": "ExnessVGLtd-Demo",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": true,
+      "accessPoints": [
+        "63.179.160.248:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessVGLtd-LP_Real1",
+      "serverName": "ExnessVGLtd-LP_Real1",
+      "broker": "Exness",
+      "company": "Exness (VG) Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1934DB8C0D7F911B0A43BA2C90D93B68.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.11.152.87:443",
+        "18.195.134.90:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real",
+      "serverName": "ExnessBV-MT5Real",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real10",
+      "serverName": "ExnessBV-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real11",
+      "serverName": "ExnessBV-MT5Real11",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.67.122.225:443",
+        "52.73.41.65:443",
+        "23.23.74.192:443",
+        "161.193.8.135:443",
+        "40.90.251.65:443",
+        "78.12.178.37:443",
+        "8.208.114.196:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real12",
+      "serverName": "ExnessBV-MT5Real12",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "177.71.171.180:443",
+        "54.67.94.210:443",
+        "54.84.23.231:443",
+        "23.21.145.188:443",
+        "161.193.8.50:443",
+        "57.152.33.36:443",
+        "8.208.24.15:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real15",
+      "serverName": "ExnessBV-MT5Real15",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.254.116.205:443",
+        "8.215.5.164:443",
+        "47.236.188.97:443",
+        "47.81.26.116:443",
+        "43.209.161.130:443",
+        "8.213.195.98:443",
+        "47.236.74.176:443",
+        "18.167.203.102:443",
+        "13.127.157.194:443",
+        "108.137.57.117:443",
+        "40.192.30.163:443",
+        "149.129.245.145:443",
+        "45.57.138.251:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real2",
+      "serverName": "ExnessBV-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real3",
+      "serverName": "ExnessBV-MT5Real3",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.208.71:443",
+        "13.215.255.33:443",
+        "108.142.103.190:443",
+        "8.209.59.86:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real4",
+      "serverName": "ExnessBV-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real5",
+      "serverName": "ExnessBV-MT5Real5",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.62.137:443",
+        "3.0.10.176:443",
+        "13.230.181.100:443",
+        "35.78.32.199:443",
+        "47.91.11.74:443",
+        "118.178.56.37:443",
+        "182.92.74.120:443",
+        "139.224.0.193:443",
+        "43.201.2.249:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real50",
+      "serverName": "ExnessBV-MT5Real50",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.210:443",
+        "47.91.38.194:443",
+        "15.160.42.68:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real6",
+      "serverName": "ExnessBV-MT5Real6",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.228.212.224:443",
+        "47.236.202.214:443",
+        "18.162.80.129:443",
+        "13.200.25.237:443",
+        "43.209.194.108:443",
+        "47.81.25.29:443",
+        "47.242.24.237:443",
+        "13.203.50.181:443",
+        "43.218.225.134:443",
+        "40.192.20.163:443",
+        "45.57.137.234:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real7",
+      "serverName": "ExnessBV-MT5Real7",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.142.221.83:443",
+        "47.236.30.76:443",
+        "16.163.54.191:443",
+        "8.213.198.111:443",
+        "43.209.159.19:443",
+        "8.210.36.92:443",
+        "3.109.95.134:443",
+        "13.202.233.100:443",
+        "108.136.63.180:443",
+        "18.60.2.6:443",
+        "8.215.8.151:443",
+        "45.57.138.54:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real8",
+      "serverName": "ExnessBV-MT5Real8",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.88.18:443",
+        "8.222.215.171:443",
+        "18.163.222.77:443",
+        "8.213.193.202:443",
+        "43.210.41.218:443",
+        "8.210.65.143:443",
+        "13.235.111.106:443",
+        "3.111.236.214:443",
+        "108.137.112.67:443",
+        "98.130.90.51:443",
+        "45.57.138.142:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Real9",
+      "serverName": "ExnessBV-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial",
+      "serverName": "ExnessBV-MT5Trial",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.169.228.6:443",
+        "3.73.96.119:443",
+        "52.74.99.52:443",
+        "48.222.228.182:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial10",
+      "serverName": "ExnessBV-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial11",
+      "serverName": "ExnessBV-MT5Trial11",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.82.21:443",
+        "54.215.107.234:443",
+        "44.209.198.249:443",
+        "161.193.8.106:443",
+        "3.216.50.11:443",
+        "135.237.125.77:443",
+        "8.208.26.28:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial12",
+      "serverName": "ExnessBV-MT5Trial12",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.177.74:443",
+        "52.9.125.1:443",
+        "44.196.182.66:443",
+        "161.193.5.248:443",
+        "98.84.89.96:443",
+        "172.210.69.191:443",
+        "8.208.8.76:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial2",
+      "serverName": "ExnessBV-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial3",
+      "serverName": "ExnessBV-MT5Trial3",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.43.204.72:443",
+        "54.64.144.218:443",
+        "139.224.60.222:443",
+        "48.222.242.154:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial4",
+      "serverName": "ExnessBV-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial5",
+      "serverName": "ExnessBV-MT5Trial5",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.85.196:443",
+        "54.251.125.75:443",
+        "35.79.6.111:443",
+        "43.200.19.88:443",
+        "3.34.111.183:443",
+        "8.219.152.73:443",
+        "115.29.177.27:443",
+        "47.116.112.20:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial6",
+      "serverName": "ExnessBV-MT5Trial6",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.130.41.116:443",
+        "57.182.183.85:443",
+        "16.79.3.122:443",
+        "18.61.99.175:443",
+        "8.219.172.6:443",
+        "47.236.224.248:443",
+        "47.81.62.132:443",
+        "43.210.112.100:443",
+        "45.57.137.238:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial7",
+      "serverName": "ExnessBV-MT5Trial7",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.81.217:443",
+        "13.114.223.90:443",
+        "16.79.3.18:443",
+        "18.61.63.206:443",
+        "47.245.95.97:443",
+        "47.81.14.118:443",
+        "8.213.236.229:443",
+        "45.57.137.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial8",
+      "serverName": "ExnessBV-MT5Trial8",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.220.142.2:443",
+        "52.196.79.8:443",
+        "16.78.12.239:443",
+        "18.61.152.247:443",
+        "8.215.7.168:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessBV-MT5Trial9",
+      "serverName": "ExnessBV-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness B.V.",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/1/1BA2BDF79B41D3B160F6FBFD24AA4781.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessJO-MT5Real2",
+      "serverName": "ExnessJO-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness Limited Jordan LLC",
+      "website": "www.exness.jo",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/66D01E7E806827AA27ECCACC250F622D.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessJO-MT5Real35",
+      "serverName": "ExnessJO-MT5Real35",
+      "broker": "Exness",
+      "company": "Exness Limited Jordan LLC",
+      "website": "www.exness.jo",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/66D01E7E806827AA27ECCACC250F622D.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.115.10:443",
+        "18.102.236.24:443",
+        "8.209.55.244:443",
+        "63.177.200.84:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessJO-MT5Trial16",
+      "serverName": "ExnessJO-MT5Trial16",
+      "broker": "Exness",
+      "company": "Exness Limited Jordan LLC",
+      "website": "www.exness.jo",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/66D01E7E806827AA27ECCACC250F622D.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.108.45:443",
+        "15.161.211.1:443",
+        "3.64.32.35:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessJO-MT5Trial2",
+      "serverName": "ExnessJO-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness Limited Jordan LLC",
+      "website": "www.exness.jo",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/66D01E7E806827AA27ECCACC250F622D.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Real32",
+      "serverName": "ExnessMenaFinancial-MT5Real32",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.114.42:443",
+        "35.152.156.131:443",
+        "47.91.117.41:443",
+        "18.194.203.148:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Real33",
+      "serverName": "ExnessMenaFinancial-MT5Real33",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.104.156:443",
+        "18.102.34.69:443",
+        "8.209.60.28:443",
+        "3.64.51.243:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Real34",
+      "serverName": "ExnessMenaFinancial-MT5Real34",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.120.187:443",
+        "18.102.88.234:443",
+        "47.91.106.178:443",
+        "63.187.116.109:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Real35",
+      "serverName": "ExnessMenaFinancial-MT5Real35",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.115.10:443",
+        "18.102.236.24:443",
+        "8.209.55.244:443",
+        "63.177.200.84:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Trial15",
+      "serverName": "ExnessMenaFinancial-MT5Trial15",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.105.29:443",
+        "35.152.113.204:443",
+        "47.91.124.0:443",
+        "3.70.152.120:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "ExnessMenaFinancial-MT5Trial16",
+      "serverName": "ExnessMenaFinancial-MT5Trial16",
+      "broker": "Exness",
+      "company": "Exness Mena Financial Brokers L.L.C",
+      "website": "exness.ae",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/6/6C70399946549ADA8F54131681E15BD0.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.108.45:443",
+        "15.161.211.1:443",
+        "3.64.32.35:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial",
+      "serverName": "Exness-MT5Trial",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.169.228.6:443",
+        "3.73.96.119:443",
+        "52.74.99.52:443",
+        "48.222.228.182:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial10",
+      "serverName": "Exness-MT5Trial10",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.215.242:443",
+        "102.133.128.153:443",
+        "20.164.48.76:443",
+        "mt5t10ap99.ekscc.com:443",
+        "96.0.46.253:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial11",
+      "serverName": "Exness-MT5Trial11",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.82.21:443",
+        "54.215.107.234:443",
+        "44.209.198.249:443",
+        "161.193.8.106:443",
+        "3.216.50.11:443",
+        "135.237.125.77:443",
+        "8.208.26.28:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial12",
+      "serverName": "Exness-MT5Trial12",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.207.177.74:443",
+        "52.9.125.1:443",
+        "44.196.182.66:443",
+        "161.193.5.248:443",
+        "98.84.89.96:443",
+        "172.210.69.191:443",
+        "8.208.8.76:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial14",
+      "serverName": "Exness-MT5Trial14",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.78.66:443",
+        "18.166.127.142:443",
+        "13.203.126.116:443",
+        "8.213.197.81:443",
+        "43.218.211.31:443",
+        "98.130.31.197:443",
+        "45.57.138.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial15",
+      "serverName": "Exness-MT5Trial15",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.105.29:443",
+        "35.152.113.204:443",
+        "47.91.124.0:443",
+        "3.70.152.120:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial16",
+      "serverName": "Exness-MT5Trial16",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.108.45:443",
+        "15.161.211.1:443",
+        "3.64.32.35:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial17",
+      "serverName": "Exness-MT5Trial17",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.213.81.113:443",
+        "16.78.218.32:443",
+        "18.166.47.221:443",
+        "15.206.31.153:443",
+        "8.213.226.195:443",
+        "45.57.137.53:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial2",
+      "serverName": "Exness-MT5Trial2",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.56.97:443",
+        "9.163.79.25:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial3",
+      "serverName": "Exness-MT5Trial3",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.43.204.72:443",
+        "54.64.144.218:443",
+        "139.224.60.222:443",
+        "48.222.242.154:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial4",
+      "serverName": "Exness-MT5Trial4",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.9.105.98:443",
+        "57.182.155.186:443",
+        "106.14.26.34:443",
+        "172.211.188.133:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial5",
+      "serverName": "Exness-MT5Trial5",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.85.196:443",
+        "54.251.125.75:443",
+        "35.79.6.111:443",
+        "43.200.19.88:443",
+        "3.34.111.183:443",
+        "8.219.152.73:443",
+        "115.29.177.27:443",
+        "47.116.112.20:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial6",
+      "serverName": "Exness-MT5Trial6",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.130.41.116:443",
+        "57.182.183.85:443",
+        "16.79.3.122:443",
+        "18.61.99.175:443",
+        "8.219.172.6:443",
+        "47.236.224.248:443",
+        "47.81.62.132:443",
+        "43.210.112.100:443",
+        "45.57.137.238:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial7",
+      "serverName": "Exness-MT5Trial7",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.81.217:443",
+        "13.114.223.90:443",
+        "16.79.3.18:443",
+        "18.61.63.206:443",
+        "47.245.95.97:443",
+        "47.81.14.118:443",
+        "8.213.236.229:443",
+        "45.57.137.226:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial8",
+      "serverName": "Exness-MT5Trial8",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.220.142.2:443",
+        "52.196.79.8:443",
+        "16.78.12.239:443",
+        "18.61.152.247:443",
+        "8.215.7.168:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Trial9",
+      "serverName": "Exness-MT5Trial9",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.140.197:443",
+        "4.253.92.108:443",
+        "102.133.202.178:443",
+        "96.0.46.31:443",
+        "mt5t09ap99.ekscc.com:443",
+        "15.103.0.9:443"
+      ],
+      "keywords": [
+        "exness"
+      ],
+      "updatedAt": "2026-12-05T14:16:30.167Z"
+    },
+    {
+      "name": "Exness-MT5Real",
+      "serverName": "Exness-MT5Real",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.178.63.121:443",
+        "48.222.251.98:443",
+        "8.209.63.83:443",
+        "43.211.3.14:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real10",
+      "serverName": "Exness-MT5Real10",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.109.252:443",
+        "102.37.151.16:443",
+        "13.246.60.84:443",
+        "20.87.66.93:443",
+        "96.0.46.95:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real11",
+      "serverName": "Exness-MT5Real11",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.67.122.225:443",
+        "52.73.41.65:443",
+        "23.23.74.192:443",
+        "161.193.8.135:443",
+        "40.90.251.65:443",
+        "78.12.178.37:443",
+        "8.208.114.196:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real12",
+      "serverName": "Exness-MT5Real12",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "177.71.171.180:443",
+        "54.67.94.210:443",
+        "54.84.23.231:443",
+        "23.21.145.188:443",
+        "161.193.8.50:443",
+        "57.152.33.36:443",
+        "8.208.24.15:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real15",
+      "serverName": "Exness-MT5Real15",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.254.116.205:443",
+        "8.215.5.164:443",
+        "47.236.188.97:443",
+        "47.81.26.116:443",
+        "43.209.161.130:443",
+        "8.213.195.98:443",
+        "47.236.74.176:443",
+        "18.167.203.102:443",
+        "13.127.157.194:443",
+        "108.137.57.117:443",
+        "40.192.30.163:443",
+        "149.129.245.145:443",
+        "45.57.138.251:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real16",
+      "serverName": "Exness-MT5Real16",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.255.103.130:443",
+        "47.81.24.165:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real17",
+      "serverName": "Exness-MT5Real17",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "3.0.221.208:443",
+        "8.219.115.48:443",
+        "47.236.57.164:443",
+        "18.166.255.82:443",
+        "3.6.114.210:443",
+        "149.129.232.3:443",
+        "8.213.199.162:443",
+        "43.208.159.80:443",
+        "8.213.208.163:443",
+        "45.57.138.61:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real18",
+      "serverName": "Exness-MT5Real18",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.163.244.18:443",
+        "54.251.82.95:443",
+        "8.219.231.164:443",
+        "47.236.68.202:443",
+        "13.127.162.167:443",
+        "16.78.186.62:443",
+        "47.81.24.23:443",
+        "43.210.119.228:443",
+        "45.57.138.88:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real19",
+      "serverName": "Exness-MT5Real19",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.168.160.105:443",
+        "13.228.107.144:443",
+        "108.142.37.207:443",
+        "47.91.39.4:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real2",
+      "serverName": "Exness-MT5Real2",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "35.179.30.211:443",
+        "132.220.50.134:443",
+        "8.209.56.241:443",
+        "47.131.105.115:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real20",
+      "serverName": "Exness-MT5Real20",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.156.94:443",
+        "18.162.211.12:443",
+        "3.110.255.27:443",
+        "8.213.198.190:443",
+        "43.218.35.144:443",
+        "98.130.21.82:443",
+        "149.129.244.13:443",
+        "43.209.68.81:443",
+        "45.57.138.112:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real21",
+      "serverName": "Exness-MT5Real21",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.246.134.43:443",
+        "102.37.159.237:443",
+        "20.45.135.2:443",
+        "96.0.47.188:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real22",
+      "serverName": "Exness-MT5Real22",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.228.87.171:443",
+        "13.52.13.147:443",
+        "44.219.41.32:443",
+        "54.225.188.33:443",
+        "161.193.5.176:443",
+        "40.76.143.26:443",
+        "8.208.27.96:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real23",
+      "serverName": "Exness-MT5Real23",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.74.18:443",
+        "39.105.108.244:443",
+        "8.133.208.74:443",
+        "47.110.49.197:443",
+        "123.57.64.218:443",
+        "101.132.242.212:443",
+        "43.202.144.114:443",
+        "8.134.56.106:443",
+        "114.55.141.146:443",
+        "139.196.140.55:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real24",
+      "serverName": "Exness-MT5Real24",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.251.226.243:443",
+        "18.167.48.17:443",
+        "13.201.109.64:443",
+        "47.81.25.82:443",
+        "43.218.190.99:443",
+        "98.130.88.120:443",
+        "43.208.227.254:443",
+        "45.57.138.1:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real25",
+      "serverName": "Exness-MT5Real25",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.255.94.100:443",
+        "18.163.88.185:443",
+        "13.127.160.119:443",
+        "8.213.196.51:443",
+        "16.78.63.160:443",
+        "40.192.23.134:443",
+        "147.139.165.251:443",
+        "43.208.206.168:443",
+        "45.57.138.207:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real26",
+      "serverName": "Exness-MT5Real26",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.251.65.214:443",
+        "18.162.139.114:443",
+        "13.202.210.133:443",
+        "47.81.26.114:443",
+        "16.78.175.174:443",
+        "18.61.223.114:443",
+        "149.129.254.193:443",
+        "43.209.217.40:443",
+        "45.57.138.158:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real27",
+      "serverName": "Exness-MT5Real27",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.244.182.234:443",
+        "4.222.185.223:443",
+        "13.246.119.193:443",
+        "20.164.110.208:443",
+        "96.0.46.140:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real28",
+      "serverName": "Exness-MT5Real28",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.221.65.95:443",
+        "16.163.178.174:443",
+        "13.203.14.126:443",
+        "8.213.192.185:443",
+        "43.218.203.218:443",
+        "18.60.135.245:443",
+        "43.209.27.142:443",
+        "45.57.137.83:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real29",
+      "serverName": "Exness-MT5Real29",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.140.81.197:443",
+        "18.167.82.7:443",
+        "35.154.141.61:443",
+        "47.81.24.107:443",
+        "16.78.247.227:443",
+        "18.60.124.106:443",
+        "43.210.75.201:443",
+        "45.57.138.42:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real3",
+      "serverName": "Exness-MT5Real3",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.135.208.71:443",
+        "13.215.255.33:443",
+        "108.142.103.190:443",
+        "8.209.59.86:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real30",
+      "serverName": "Exness-MT5Real30",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "20.87.66.217:443",
+        "13.246.253.3:443",
+        "102.37.150.151:443",
+        "96.0.45.202:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real31",
+      "serverName": "Exness-MT5Real31",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "74.178.253.230:443",
+        "3.8.52.232:443",
+        "47.91.39.118:443",
+        "18.136.177.99:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real32",
+      "serverName": "Exness-MT5Real32",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.114.42:443",
+        "35.152.156.131:443",
+        "47.91.117.41:443",
+        "18.194.203.148:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real33",
+      "serverName": "Exness-MT5Real33",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.104.156:443",
+        "18.102.34.69:443",
+        "8.209.60.28:443",
+        "3.64.51.243:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real34",
+      "serverName": "Exness-MT5Real34",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.120.187:443",
+        "18.102.88.234:443",
+        "47.91.106.178:443",
+        "63.187.116.109:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real35",
+      "serverName": "Exness-MT5Real35",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.115.10:443",
+        "18.102.236.24:443",
+        "8.209.55.244:443",
+        "63.177.200.84:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real36",
+      "serverName": "Exness-MT5Real36",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.139.13.36:443",
+        "108.137.127.22:443",
+        "18.162.195.61:443",
+        "13.232.57.98:443",
+        "8.213.219.136:443",
+        "43.210.95.221:443",
+        "45.57.133.69:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real37",
+      "serverName": "Exness-MT5Real37",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.139.14.115:443",
+        "43.218.14.209:443",
+        "18.166.10.187:443",
+        "3.7.194.96:443",
+        "47.81.38.33:443",
+        "43.208.174.219:443",
+        "45.57.137.71:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real38",
+      "serverName": "Exness-MT5Real38",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.136.152.15:443",
+        "43.218.230.174:443",
+        "18.167.227.19:443",
+        "3.108.189.201:443",
+        "47.81.35.220:443",
+        "43.210.118.53:443",
+        "45.57.138.182:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real39",
+      "serverName": "Exness-MT5Real39",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "54.251.47.193:443",
+        "108.137.187.10:443",
+        "18.166.44.198:443",
+        "3.111.2.175:443",
+        "8.213.224.214:443",
+        "43.209.248.73:443",
+        "45.57.131.233:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real4",
+      "serverName": "Exness-MT5Real4",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.41.141.232:443",
+        "13.251.150.243:443",
+        "98.64.171.242:443",
+        "47.91.38.195:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real40",
+      "serverName": "Exness-MT5Real40",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "118.178.143.102:443",
+        "54.46.65.13:443",
+        "47.100.187.61:443",
+        "3.37.137.23:443",
+        "8.138.102.124:443",
+        "54.254.216.30:443",
+        "13.114.5.77:443",
+        "47.93.229.122:443",
+        "47.111.162.111:443",
+        "47.103.130.213:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real41",
+      "serverName": "Exness-MT5Real41",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "118.178.140.117:443",
+        "54.46.27.205:443",
+        "47.101.47.245:443",
+        "3.35.39.89:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real42",
+      "serverName": "Exness-MT5Real42",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.111.164.111:443",
+        "18.163.155.152:443",
+        "106.15.239.94:443",
+        "52.78.186.91:443",
+        "8.163.0.20:443",
+        "47.93.227.203:443",
+        "47.111.165.206:443",
+        "47.103.198.157:443",
+        "47.114.98.106:443",
+        "8.148.144.178:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real43",
+      "serverName": "Exness-MT5Real43",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.98.136.128:443",
+        "16.163.163.48:443",
+        "139.196.33.234:443",
+        "15.165.211.131:443",
+        "8.134.171.239:443",
+        "54.254.190.154:443",
+        "176.34.49.179:443",
+        "60.205.220.107:443",
+        "116.62.166.225:443",
+        "101.132.192.168:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real44",
+      "serverName": "Exness-MT5Real44",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.237.89.237:443",
+        "47.81.24.200:443",
+        "16.163.27.126:443",
+        "15.232.142.22:443",
+        "43.211.22.23:443",
+        "13.205.238.201:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real46",
+      "serverName": "Exness-MT5Real46",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "114.55.167.191:443",
+        "43.199.106.167:443",
+        "106.15.63.87:443",
+        "3.34.26.242:443",
+        "8.138.84.124:443",
+        "18.140.31.101:443",
+        "18.178.107.29:443",
+        "101.200.51.200:443",
+        "47.111.176.65:443",
+        "139.196.207.211:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real48",
+      "serverName": "Exness-MT5Real48",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.166.173.237:443",
+        "47.236.224.63:443",
+        "47.87.64.201:443",
+        "43.210.165.242:443",
+        "16.4.71.97:443",
+        "43.218.173.231:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real5",
+      "serverName": "Exness-MT5Real5",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "16.163.62.137:443",
+        "3.0.10.176:443",
+        "13.230.181.100:443",
+        "35.78.32.199:443",
+        "47.91.11.74:443",
+        "118.178.56.37:443",
+        "182.92.74.120:443",
+        "139.224.0.193:443",
+        "43.201.2.249:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real50",
+      "serverName": "Exness-MT5Real50",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.210:443",
+        "47.91.38.194:443",
+        "15.160.42.68:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real51",
+      "serverName": "Exness-MT5Real51",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "47.91.39.137:443",
+        "16.22.9.92:443",
+        "47.91.37.233:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real6",
+      "serverName": "Exness-MT5Real6",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.228.212.224:443",
+        "47.236.202.214:443",
+        "18.162.80.129:443",
+        "13.200.25.237:443",
+        "43.209.194.108:443",
+        "47.81.25.29:443",
+        "47.242.24.237:443",
+        "13.203.50.181:443",
+        "43.218.225.134:443",
+        "40.192.20.163:443",
+        "45.57.137.234:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real7",
+      "serverName": "Exness-MT5Real7",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "18.142.221.83:443",
+        "47.236.30.76:443",
+        "16.163.54.191:443",
+        "8.213.198.111:443",
+        "43.209.159.19:443",
+        "8.210.36.92:443",
+        "3.109.95.134:443",
+        "13.202.233.100:443",
+        "108.136.63.180:443",
+        "18.60.2.6:443",
+        "8.215.8.151:443",
+        "45.57.138.54:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real8",
+      "serverName": "Exness-MT5Real8",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "52.74.88.18:443",
+        "8.222.215.171:443",
+        "18.163.222.77:443",
+        "8.213.193.202:443",
+        "43.210.41.218:443",
+        "8.210.65.143:443",
+        "13.235.111.106:443",
+        "3.111.236.214:443",
+        "108.137.112.67:443",
+        "98.130.90.51:443",
+        "45.57.138.142:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
+    },
+    {
+      "name": "Exness-MT5Real9",
+      "serverName": "Exness-MT5Real9",
+      "broker": "Exness",
+      "company": "Exness Technologies Ltd",
+      "website": "www.exness.com",
+      "logoUrl": "https://download.terminal.free/cdn/mobile/logos/D/D1DF1F68BBC141252E24E64D777A5390.png",
+      "isDemo": false,
+      "accessPoints": [
+        "13.247.45.206:443",
+        "102.133.149.124:443",
+        "13.247.117.0:443",
+        "102.37.176.1:443",
+        "96.0.45.64:443"
+      ],
+      "keywords": [
+        "exness",
+        "exness-mt5real"
+      ],
+      "updatedAt": "2026-12-05T14:17:08.542Z"
     }
   ]
 }

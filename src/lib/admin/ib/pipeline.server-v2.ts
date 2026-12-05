@@ -43,6 +43,9 @@ export async function getPipelineQueueV2(
     if (filters.broker && filters.broker !== "ALL") {
         where.broker = { equals: filters.broker, mode: "insensitive" };
     }
+    if (filters.registrationType && filters.registrationType !== "ALL") {
+        where.registrationType = filters.registrationType;
+    }
 
     const requests = await prisma.vipRequest.findMany({
         where,
@@ -156,6 +159,7 @@ export async function getPipelineQueueV2(
             graceExpiresAt: null,
             adminNote: req.adminNote || null,
             screenshotUrl: req.screenshotUrl || null,
+            registrationType: req.registrationType || "UNKNOWN",
         };
     });
 

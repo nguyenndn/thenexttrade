@@ -164,6 +164,7 @@ interface NotifyVipRequestParams {
     balance?: string | null;
     userEmail?: string | null;
     userName?: string | null;
+    registrationType?: string | null;
 }
 
 /**
@@ -174,9 +175,16 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
     try {
         const traderIdentifier =
             params.userName || params.userEmail || "A trader";
+        const typeLabel =
+            params.registrationType === "NEW_ACCOUNT"
+                ? "Direct IB Link"
+                : params.registrationType === "IB_TRANSFER"
+                  ? "IB Transfer (Broker Processing)"
+                  : null;
         const title = `New VIP Request: ${params.broker} (${params.accountNumber})`;
         const balanceStr = params.balance ? ` • Balance: $${params.balance}` : "";
-        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}.`;
+        const typeStr = typeLabel ? ` • Type: ${typeLabel}` : "";
+        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}${typeStr}.`;
         const link = `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=vip-broker`;
 
         scheduleTelegramDispatch({
@@ -193,6 +201,7 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
                     : []),
                 { label: "Broker", value: params.broker },
                 { label: "Account", value: `#${params.accountNumber}` },
+                ...(typeLabel ? [{ label: "Type", value: typeLabel }] : []),
                 ...(params.balance
                     ? [{ label: "Balance", value: `$${params.balance}` }]
                     : []),

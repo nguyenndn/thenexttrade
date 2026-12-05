@@ -352,6 +352,14 @@ export function AddAccountModal({
         if (fullName) formData.set("fullName", fullName);
         if (country) formData.set("country", country);
         if (proServer) formData.set("server", proServer);
+        formData.set(
+            "registrationType",
+            accountStatus === "new"
+                ? "NEW_ACCOUNT"
+                : accountStatus === "existing"
+                  ? "IB_TRANSFER"
+                  : "UNKNOWN"
+        );
         formData.set("cf-turnstile-response", turnstileToken);
 
         startTransition(async () => {
@@ -458,6 +466,7 @@ export function AddAccountModal({
         if (fullName) formData.set("fullName", fullName);
         if (country) formData.set("country", country);
         if (proServer) formData.set("server", proServer);
+        formData.set("registrationType", "IB_TRANSFER");
         formData.set("cf-turnstile-response", turnstileToken);
 
         startTransition(async () => {
@@ -744,7 +753,7 @@ export function AddAccountModal({
                                 <div className="w-12 h-12 rounded-lg bg-gold flex items-center justify-center shadow-md shadow-amber-500/10">
                                     <Crown
                                         size={24}
-                                        className="text-black"
+                                        className="text-white"
                                         strokeWidth={2.25}
                                     />
                                 </div>

@@ -104,4 +104,98 @@ describe("UserAccountsList", () => {
         expect(eaVersionBadge.className).toContain("tabular-nums");
         expect(eaVersionBadge.className).not.toContain("font-mono");
     });
+
+    it("normalizes Cent account balance and equity to USD in summary badge and displays USD equivalent", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        currency: "USC",
+                        balance: 7472,
+                        equity: 7472,
+                    }),
+                ]}
+                proEntitlements={[]}
+                vipRequests={[]}
+            />
+        );
+
+        expect(screen.getByText(/\$74\.72 Bal · \$74\.72 Eq/)).toBeTruthy();
+        expect(screen.queryByText(/\$7,472\.00 Bal/)).toBeNull();
+        expect(screen.getByText("7,472.00 USC")).toBeTruthy();
+        expect(screen.getByText("≈ $74.72 USD")).toBeTruthy();
+    });
+
+    it("aggregates mixed USD, Cent, and Demo accounts in normalized USD excluding Demo", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-usd",
+                        name: "Standard USD",
+                        currency: "USD",
+                        balance: 100,
+                        equity: 100,
+                        accountType: "REAL",
+                    }),
+                    makeAccount({
+                        id: "acc-cent",
+                        name: "Exness Cent",
+                        currency: "USC",
+                        balance: 7472,
+                        equity: 7472,
+                        accountType: "REAL",
+                    }),
+                    makeAccount({
+                        id: "acc-demo",
+                        name: "Demo Test",
+                        currency: "USD",
+                        balance: 5000,
+                        equity: 5000,
+                        accountType: "DEMO",
+                        server: "Exness-MT5Trial",
+                    }),
+                ]}
+                proEntitlements={[]}
+                vipRequests={[]}
+            />
+        );
+
+        expect(screen.getByText("3 Total (2 Real)")).toBeTruthy();
+        expect(screen.getByText(/\$174\.72 Bal · \$174\.72 Eq/)).toBeTruthy();
+    });
+
+    it("renders Direct Link badge for NEW_ACCOUNT pending request and IB Transfer badge for IB_TRANSFER pending request", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({ id: "acc-new", name: "Direct Acc", accountNumber: "111111" }),
+                    makeAccount({ id: "acc-tx", name: "Transfer Acc", accountNumber: "222222" }),
+                ]}
+                proEntitlements={[]}
+                vipRequests={[
+                    {
+                        id: "vip-new",
+                        tradingAccountId: "acc-new",
+                        accountNumber: "111111",
+                        status: "PENDING",
+                        registrationType: "NEW_ACCOUNT",
+                    },
+                    {
+                        id: "vip-tx",
+                        tradingAccountId: "acc-tx",
+                        accountNumber: "222222",
+                        status: "PENDING",
+                        registrationType: "IB_TRANSFER",
+                    },
+                ]}
+            />
+        );
+
+        expect(screen.getByText("Direct Link")).toBeTruthy();
+        expect(screen.getByText("IB Transfer")).toBeTruthy();
+    });
 });

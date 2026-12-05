@@ -19,6 +19,7 @@ import {
     Check,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { VipRegistrationTypeBadge } from "@/components/admin/ib/VipRegistrationTypeBadge";
 import { Button } from "@/components/ui/Button";
 import {
     DropdownMenu,
@@ -58,6 +59,7 @@ interface UserVipProTabProps {
             country: string | null;
             screenshotUrl: string | null;
             status: "PENDING" | "APPROVED" | "REJECTED";
+            registrationType?: string | null;
             rejectReason: string | null;
             reviewedBy: string | null;
             reviewedAt: string | Date | null;
@@ -485,6 +487,9 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
                                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-amber-500/15 text-amber-600 dark:text-amber-400">
                                     <Clock size={12} /> Pending VIP Request
                                 </span>
+                                <VipRegistrationTypeBadge
+                                    registrationType={req.registrationType}
+                                />
                                 <span className="font-bold text-gray-800 dark:text-white">
                                     {req.broker} #{req.accountNumber}
                                 </span>

@@ -41,6 +41,7 @@ export default async function VipPipelinePage({ searchParams }: PageProps) {
             product: params.product,
             accountHealth: params.accountHealth,
             capitalBand: params.capitalBand,
+            registrationType: params.registrationType,
             minAgeHours: parseNumber(params.minAgeHours),
             maxAgeHours: parseNumber(params.maxAgeHours),
             page: params.page ? parseInt(params.page, 10) || 1 : 1,

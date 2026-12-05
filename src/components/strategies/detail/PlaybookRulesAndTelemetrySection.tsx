@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Flower2, ShieldAlert, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShieldAlert, TrendingUp } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { PlaybookPreset } from "@/lib/strategies/playbook-presets";
 import type { PlaybookDetailTelemetry, PlaybookRuleStat } from "@/lib/strategies/playbook-guides-types";
@@ -60,7 +60,7 @@ function formatTradeDate(iso: string) {
 }
 
 export function PlaybookTelemetryTabContent({ telemetry }: { telemetry: PlaybookDetailTelemetry }) {
-    const bloomTrades = Math.min(telemetry.totalTrades, telemetry.requiredTrades);
+    const avgPnl = telemetry.totalTrades > 0 ? telemetry.totalPnL / telemetry.totalTrades : null;
     const isScrollable = telemetry.recentTrades.length >= 6;
     return (
         <div className="space-y-4">
@@ -86,9 +86,9 @@ export function PlaybookTelemetryTabContent({ telemetry }: { telemetry: Playbook
                     </p>
                 </div>
                 <div className="rounded-xl border border-gray-200/80 dark:border-white/10 bg-gray-50/70 dark:bg-[#151925] p-3">
-                    <p className="text-[10px] font-bold uppercase text-gray-400">Sample Progress</p>
-                    <p className="text-lg font-black text-amber-600 dark:text-gold mt-0.5 inline-flex items-center gap-1.5">
-                        <Flower2 size={16} /><span>{`${bloomTrades}/${telemetry.requiredTrades}`}</span>
+                    <p className="text-[10px] font-bold uppercase text-gray-400">Avg P&amp;L / Trade</p>
+                    <p className={cn("text-lg font-black mt-0.5", avgPnl === null ? "text-gray-900 dark:text-white" : avgPnl >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-red-500")}>
+                        {avgPnl !== null ? `${avgPnl >= 0 ? "+" : "-"}$${Math.abs(avgPnl).toFixed(2)}` : "—"}
                     </p>
                 </div>
             </div>

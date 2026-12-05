@@ -48,6 +48,7 @@ import { PremiumInput } from "@/components/ui/PremiumInput";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AnimatedStatCard } from "@/components/admin/dashboard/AnimatedStatCard";
 import { toast } from "sonner";
+import { VipRegistrationTypeBadge } from "@/components/admin/ib/VipRegistrationTypeBadge";
 import { IbPipelineItem, LifecycleStage } from "@/lib/admin/ib/ib-monitor.types";
 
 interface Props {
@@ -454,6 +455,16 @@ export function VipPipelineClient({
                         onChange={(value) => updateFilterParams({ accountHealth: value })}
                     />
                     <FilterMenu
+                        label="Type"
+                        value={currentParams.registrationType}
+                        options={[
+                            { value: "ALL", label: "All Types" },
+                            { value: "NEW_ACCOUNT", label: "Direct Link" },
+                            { value: "IB_TRANSFER", label: "IB Transfer" },
+                        ]}
+                        onChange={(value) => updateFilterParams({ registrationType: value })}
+                    />
+                    <FilterMenu
                         label="Capital"
                         value={currentParams.capitalBand}
                         options={[
@@ -501,6 +512,7 @@ export function VipPipelineClient({
                                 <th className="py-3 px-4">Trader / Request</th>
                                 <th className="py-3 px-4">Lifecycle Stage</th>
                                 <th className="py-3 px-4">Broker & Account</th>
+                                <th className="py-3 px-4">Type</th>
                                 <th className="py-3 px-4">Submitted vs Live Capital</th>
                                 <th className="py-3 px-4">Age / Time</th>
                                 <th className="py-3 text-right px-4">Actions</th>
@@ -509,7 +521,7 @@ export function VipPipelineClient({
                         <tbody className="divide-y divide-gray-100 dark:divide-white/5 text-sm">
                             {items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="text-center py-12 text-gray-400">
+                                    <td colSpan={7} className="text-center py-12 text-gray-400">
                                         No pipeline requests found.
                                     </td>
                                 </tr>
@@ -547,6 +559,18 @@ export function VipPipelineClient({
                                                     #{req.accountNumber}
                                                 </p>
                                             </div>
+                                        </td>
+
+                                        {/* Registration Type */}
+                                        <td className="py-3.5 px-4">
+                                            {req.registrationType === "NEW_ACCOUNT" ||
+                                            req.registrationType === "IB_TRANSFER" ? (
+                                                <VipRegistrationTypeBadge
+                                                    registrationType={req.registrationType}
+                                                />
+                                            ) : (
+                                                <span className="text-xs text-gray-400">—</span>
+                                            )}
                                         </td>
 
                                         {/* Capital Comparison */}

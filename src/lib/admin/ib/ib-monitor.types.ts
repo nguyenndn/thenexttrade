@@ -216,4 +216,5 @@ export interface IbPipelineItem {
     graceExpiresAt: string | null;
     adminNote: string | null;
     screenshotUrl: string | null;
+    registrationType?: string | null;
 }

@@ -69,6 +69,7 @@ export interface PipelineQueryFilters {
     broker?: string;
     accountHealth?: string;
     capitalBand?: string;
+    registrationType?: string;
     minAgeHours?: number;
     maxAgeHours?: number;
     search?: string;
@@ -190,6 +191,7 @@ export async function getPipelineQueue(
             graceExpiresAt: null,
             adminNote: req.adminNote || null,
             screenshotUrl: req.screenshotUrl || null,
+            registrationType: req.registrationType || "UNKNOWN",
         };
     });
 

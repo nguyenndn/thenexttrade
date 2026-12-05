@@ -4,9 +4,15 @@ import Link from "next/link";
 import { LineChart, WalletCards, Bot, Hash, Server } from "lucide-react";
 import { format, formatDistanceToNow } from "date-fns";
 import { AccountIbAttributionBadge } from "@/components/admin/users/AccountIbAttributionBadge";
+import { VipRegistrationTypeBadge } from "@/components/admin/ib/VipRegistrationTypeBadge";
 import { SavedPasswordReveal } from "@/components/trading-accounts/SavedPasswordReveal";
 import { CredentialCopyChip } from "@/components/trading-accounts/CredentialCopyChip";
 import { normalizeSyncSource } from "@/lib/sync/sync-source";
+import {
+    convertToUsdEquivalent,
+    formatAccountBalance,
+    getCurrencyInfo,
+} from "@/lib/utils/cent-account";
 
 export interface TradingAccountItem {
     id: string;
@@ -77,6 +83,7 @@ export interface UserVipRequestItem {
     tradingAccountId?: string | null;
     accountNumber?: string | null;
     status: string;
+    registrationType?: string | null;
 }
 
 interface UserAccountsListProps {
@@ -110,11 +117,18 @@ export function UserAccountsList({
             !a.server?.toLowerCase().includes("demo")
     );
     const totalBalance = liveAccounts.reduce(
-        (sum, a) => sum + (a.balance || 0),
+        (sum, a) =>
+            sum + convertToUsdEquivalent(a.balance || 0, a.currency, a.server),
         0
     );
     const totalEquity = liveAccounts.reduce(
-        (sum, a) => sum + (a.equity ?? a.balance ?? 0),
+        (sum, a) =>
+            sum +
+            convertToUsdEquivalent(
+                a.equity ?? a.balance ?? 0,
+                a.currency,
+                a.server
+            ),
         0
     );
 
@@ -186,12 +200,12 @@ export function UserAccountsList({
                     </span>
                     {liveAccounts.length > 0 && (
                         <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 px-3 py-1 rounded-lg font-mono tabular-nums">
-                            ${totalBalance.toLocaleString(undefined, {
+                            ${totalBalance.toLocaleString("en-US", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                             })}{" "}
                             Bal · $
-                            {totalEquity.toLocaleString(undefined, {
+                            {totalEquity.toLocaleString("en-US", {
                                 minimumFractionDigits: 2,
                                 maximumFractionDigits: 2,
                             })}{" "}
@@ -234,8 +248,22 @@ export function UserAccountsList({
                                     (e.status === "ACTIVE" ||
                                         e.status === "GRACE")
                             );
+                        const currencyInfo = getCurrencyInfo(
+                            acc.currency,
+                            acc.server
+                        );
+                        const showUsdEquivalent =
+                            currencyInfo.isCent ||
+                            (currencyInfo.code !== "USD" &&
+                                currencyInfo.code !== "USDT" &&
+                                currencyInfo.code !== "USDC");
+                        const usdBalance = convertToUsdEquivalent(
+                            acc.balance || 0,
+                            acc.currency,
+                            acc.server
+                        );
                         const trimmedAccountNumber = acc.accountNumber?.trim();
-                        const hasPendingPartnerRequest = vipRequests.some(
+                        const pendingPartnerRequest = vipRequests.find(
                             (r) =>
                                 r.status === "PENDING" &&
                                 (r.tradingAccountId === acc.id ||
@@ -243,6 +271,9 @@ export function UserAccountsList({
                                         Boolean(trimmedAccountNumber) &&
                                         r.accountNumber?.trim() ===
                                             trimmedAccountNumber))
+                        );
+                        const hasPendingPartnerRequest = Boolean(
+                            pendingPartnerRequest
                         );
 
                         return (
@@ -279,9 +310,16 @@ export function UserAccountsList({
                                             )}
                                             {hasPendingPartnerRequest &&
                                                 !isAccountPro && (
-                                                    <span className="shrink-0 text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-lg uppercase tracking-wider">
-                                                        Partner Request: Pending
-                                                    </span>
+                                                    <>
+                                                        <span className="shrink-0 text-[10px] font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 px-2 py-0.5 rounded-lg uppercase tracking-wider">
+                                                            Partner Request: Pending
+                                                        </span>
+                                                        <VipRegistrationTypeBadge
+                                                            registrationType={
+                                                                pendingPartnerRequest?.registrationType
+                                                            }
+                                                        />
+                                                    </>
                                                 )}
                                         </div>
 
@@ -411,30 +449,31 @@ export function UserAccountsList({
                                         />
                                         <div className="text-right">
                                             <p className="text-base font-black text-gray-800 dark:text-white font-mono tabular-nums">
-                                                {new Intl.NumberFormat(
-                                                    "en-US",
-                                                    {
-                                                        style: "currency",
-                                                        currency:
-                                                            acc.currency ||
-                                                            "USD",
-                                                        maximumFractionDigits: 2,
-                                                    }
-                                                ).format(acc.balance || 0)}
+                                                {formatAccountBalance(
+                                                    acc.balance || 0,
+                                                    acc.currency,
+                                                    acc.server
+                                                )}
                                             </p>
                                             {typeof acc.equity === "number" && (
                                                 <p className="text-[11px] text-gray-500 font-mono tabular-nums">
                                                     Eq:{" "}
-                                                    {new Intl.NumberFormat(
+                                                    {formatAccountBalance(
+                                                        acc.equity,
+                                                        acc.currency,
+                                                        acc.server
+                                                    )}
+                                                </p>
+                                            )}
+                                            {showUsdEquivalent && (
+                                                <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                                                    {`≈ $${usdBalance.toLocaleString(
                                                         "en-US",
                                                         {
-                                                            style: "currency",
-                                                            currency:
-                                                                acc.currency ||
-                                                                "USD",
+                                                            minimumFractionDigits: 2,
                                                             maximumFractionDigits: 2,
                                                         }
-                                                    ).format(acc.equity)}
+                                                    )} USD`}
                                                 </p>
                                             )}
                                         </div>

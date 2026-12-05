@@ -173,7 +173,8 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
 
         fireEvent.click(resultsTabBtn);
         expect(screen.getByText("My Trade Results")).toBeTruthy();
-        expect(screen.getByText("Sample Progress")).toBeTruthy();
+        expect(screen.getByText("Avg P&L / Trade")).toBeTruthy();
+        expect(screen.queryByText("Sample Progress")).toBeNull();
 
         const htmlScalp = renderToString(
             <PlaybookDetailHeader
@@ -256,7 +257,7 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(screen.queryByText("Sample HTML Preview")).toBeNull();
         expect(screen.getByText("+$385.00")).toBeTruthy();
         expect(screen.getByText("67%")).toBeTruthy();
-        expect(screen.getByText("3/5")).toBeTruthy();
+        expect(screen.getByText("+$128.33")).toBeTruthy();
         expect(container3.querySelector("table")!.parentElement!.className).not.toContain("max-h-[216px]");
 
         unmount3();
@@ -297,6 +298,6 @@ describe("PlaybookGalleryPanel & dedicated detail pages", () => {
         expect(table6.querySelector("thead")!.className).toContain("top-0");
         expect(screen.getByText("44720.00 → 44810.00")).toBeTruthy();
         expect(screen.getByText("+$715.00")).toBeTruthy();
-        expect(screen.getByText("5/5")).toBeTruthy();
+        expect(screen.getByText("+$119.17")).toBeTruthy();
     });
 });

@@ -138,6 +138,7 @@ describe("Partner Pro Account Actions", () => {
             formData.set("telegramId", "@trader123");
             formData.set("fullName", "Trader Test");
             formData.set("country", "VN");
+            formData.set("registrationType", "NEW_ACCOUNT");
             formData.set("cf-turnstile-response", "mock-token");
 
             const result = await createPartnerProAccount(formData);
@@ -145,9 +146,52 @@ describe("Partner Pro Account Actions", () => {
             expect(result.error).toBeUndefined();
             expect(result.success).toBe(true);
             expect(result.accountId).toBe("new-account-id");
-            expect(prisma.vipRequest.create).toHaveBeenCalled();
+            expect(prisma.vipRequest.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({
+                        registrationType: "NEW_ACCOUNT",
+                    }),
+                })
+            );
             expect(notifyAdminsOfVipRequest).toHaveBeenCalledOnce();
             expect(notifyAdminsOfNewAccount).toHaveBeenCalledOnce();
+        });
+
+        it("persists IB_TRANSFER registrationType when submitting an existing-account IB transfer", async () => {
+            const formData = new FormData();
+            formData.set("broker", "EXNESS");
+            formData.set("accountNumber", "881122");
+            formData.set("balance", "500");
+            formData.set("email", "transfer@example.com");
+            formData.set("telegramId", "@transfer");
+            formData.set("fullName", "Transfer Trader");
+            formData.set("country", "VN");
+            formData.set("registrationType", "IB_TRANSFER");
+            formData.set("cf-turnstile-response", "mock-token");
+
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
+            (prisma.proEntitlement.findFirst as any).mockResolvedValue(null);
+            (prisma.vipRequest.findFirst as any).mockResolvedValue(null);
+            (prisma.tradingAccount.create as any).mockResolvedValue({
+                id: "transfer-acc-id",
+                userId: mockUser.id,
+                broker: "EXNESS",
+                accountNumber: "881122",
+                createdAt: new Date(),
+            });
+            (prisma.vipRequest.create as any).mockResolvedValue({
+                id: "vip-transfer-req-id",
+            });
+
+            const transferResult = await createPartnerProAccount(formData);
+            expect(transferResult.success).toBe(true);
+            expect(prisma.vipRequest.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({
+                        registrationType: "IB_TRANSFER",
+                    }),
+                })
+            );
         });
 
         it("auto-links entitlement immediately when adding an account matching an unlinked approved Pro record", async () => {
@@ -344,7 +388,13 @@ describe("Partner Pro Account Actions", () => {
 
             expect(result.success).toBe(true);
             expect(result.accountId).toBe("free-acc-upgrade");
-            expect(prisma.vipRequest.create).toHaveBeenCalled();
+            expect(prisma.vipRequest.create).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    data: expect.objectContaining({
+                        registrationType: "IB_TRANSFER",
+                    }),
+                })
+            );
             expect(notifyAdminsOfVipRequest).toHaveBeenCalledOnce();
             expect(notifyAdminsOfNewAccount).not.toHaveBeenCalled();
         });

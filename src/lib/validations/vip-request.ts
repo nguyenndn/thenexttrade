@@ -194,6 +194,26 @@ export const BROKER_INFO: Record<
     },
 };
 
+export const VIP_REGISTRATION_TYPES = [
+    "NEW_ACCOUNT",
+    "IB_TRANSFER",
+    "UNKNOWN",
+] as const;
+export type VipRegistrationType = (typeof VIP_REGISTRATION_TYPES)[number];
+
+export function normalizeVipRegistrationType(
+    raw?: string | null
+): VipRegistrationType {
+    const normalized = (raw || "").trim().toUpperCase();
+    if (normalized === "NEW" || normalized === "NEW_ACCOUNT") {
+        return "NEW_ACCOUNT";
+    }
+    if (normalized === "EXISTING" || normalized === "IB_TRANSFER") {
+        return "IB_TRANSFER";
+    }
+    return "UNKNOWN";
+}
+
 export const vipRequestSchema = z
     .object({
         broker: z.enum(SUPPORTED_BROKERS),
@@ -205,6 +225,7 @@ export const vipRequestSchema = z
         country: z.string().max(100).optional(),
         screenshotUrl: z.string().url().max(500).optional().or(z.literal("")),
         server: z.string().max(100).optional(),
+        registrationType: z.enum(VIP_REGISTRATION_TYPES).optional(),
     })
     .superRefine((data, ctx) => {
         const info = BROKER_INFO[data.broker];

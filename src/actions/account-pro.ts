@@ -3,7 +3,11 @@
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
-import { vipRequestSchema, SUPPORTED_BROKERS } from "@/lib/validations/vip-request";
+import {
+    vipRequestSchema,
+    SUPPORTED_BROKERS,
+    normalizeVipRegistrationType,
+} from "@/lib/validations/vip-request";
 import { z } from "zod";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { generateApiKey } from "@/lib/utils/api-key";
@@ -61,6 +65,10 @@ export async function createPartnerProAccount(
         const firstError = parsed.error.issues[0];
         return { error: firstError?.message || "Invalid input" };
     }
+
+    const registrationType = normalizeVipRegistrationType(
+        formData.get("registrationType") as string | null
+    );
 
     const {
         broker,
@@ -221,6 +229,7 @@ export async function createPartnerProAccount(
                 fullName: fullName || null,
                 country: country || null,
                 screenshotUrl: screenshotUrl || null,
+                registrationType,
             },
         });
 
@@ -253,6 +262,7 @@ export async function createPartnerProAccount(
             balance,
             userEmail: email,
             userName: fullName || null,
+            registrationType,
         });
 
         revalidatePath("/dashboard/accounts");
@@ -354,6 +364,10 @@ export async function upgradeToPartnerPro(
     }
 
     const { email, telegramId, fullName, country, screenshotUrl } = parsed.data;
+
+    const registrationType = normalizeVipRegistrationType(
+        (formData.get("registrationType") as string | null) || "IB_TRANSFER"
+    );
 
     // Normalize broker for VipRequest storage (admin-facing)
     const normalizedBroker = normalizeBroker(account.broker);
@@ -462,6 +476,7 @@ export async function upgradeToPartnerPro(
                 fullName: fullName || null,
                 country: country || null,
                 screenshotUrl: screenshotUrl || null,
+                registrationType,
             },
         });
 
@@ -480,6 +495,7 @@ export async function upgradeToPartnerPro(
             balance: balanceStr,
             userEmail: email,
             userName: fullName || null,
+            registrationType,
         });
 
         revalidatePath("/dashboard/accounts");
