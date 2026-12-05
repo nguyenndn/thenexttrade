@@ -3,8 +3,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
-import { NotificationType, NotificationPriority } from "@prisma/client";
-import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
+import { notifyAdminsOfFeedback } from "@/lib/admin/admin-notification.server";
 import { checkAuthRateLimit } from "@/lib/security/auth-rate-limit";
 import { AUTH_ERRORS } from "@/lib/security/auth-errors";
 import { getClientIpFromHeaders } from "@/lib/security/client-ip";
@@ -63,33 +62,14 @@ export async function POST(req: Request) {
             },
         });
 
-        // Notify all admins about new feedback
-        const admins = await prisma.profile.findMany({
-            where: { role: "ADMIN" },
-            select: { userId: true },
+        await notifyAdminsOfFeedback({
+            feedbackId: feedback.id,
+            userId: user.id,
+            type,
+            message,
+            userEmail: user.email,
+            userName: user.name,
         });
-
-        if (admins.length > 0) {
-            const label =
-                type === "BUG" ? "Bug Report" : "Feature Request";
-            const preview =
-                message.length > 80
-                    ? message.slice(0, 80) + "…"
-                    : message;
-
-            await prisma.notification.createMany({
-                data: admins.map((admin) => ({
-                    userId: admin.userId,
-                    type: NotificationType.FEEDBACK_RECEIVED,
-                    title: `New Feedback: ${label}`,
-                    message: preview,
-                    priority: NotificationPriority.NORMAL,
-                    link: NOTIFICATION_ROUTES.FEEDBACK_ADMIN,
-                    dedupeKey: `admin-feedback-${feedback.id}-${admin.userId}`,
-                })),
-                skipDuplicates: true,
-            });
-        }
 
         return NextResponse.json({ success: true, id: feedback.id });
     } catch (error) {

@@ -35,6 +35,7 @@ import {
     FileBarChart,
     Database,
     Mail,
+    Bell,
     CloudSync,
 } from "lucide-react";
 
@@ -224,6 +225,7 @@ export const adminMenuItems = [
             { name: "Messages", href: "/admin/messages" },
             { name: "Settings", href: "/admin/settings" },
             { name: "Email Lab", href: "/admin/email-lab" },
+            { name: "Notification Lab", href: "/admin/notification-lab" },
         ],
     },
 ];
@@ -371,6 +373,11 @@ export const adminMenuGroups = [
             { name: "Messages", href: "/admin/messages", icon: Mail },
             { name: "Settings", href: "/admin/settings", icon: Settings },
             { name: "Email Lab", href: "/admin/email-lab", icon: Mail },
+            {
+                name: "Notification Lab",
+                href: "/admin/notification-lab",
+                icon: Bell,
+            },
         ],
     },
 ];

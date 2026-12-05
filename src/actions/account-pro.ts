@@ -227,7 +227,8 @@ export async function createPartnerProAccount(
         // Link latest IbLead (fire-and-forget)
         linkIbLeadToVipRequest(broker).catch(() => {});
 
-        // Notify Admins about the connected account itself (new accounts only)
+        // Notify Admins about the connected account itself (new accounts only).
+        // Skip duplicate Telegram ping because notifyAdminsOfVipRequest fires right below.
         if (isNewAccount) {
             await notifyAdminsOfNewAccount({
                 accountId: tradingAccountId,
@@ -238,6 +239,7 @@ export async function createPartnerProAccount(
                 userEmail: email,
                 userName: fullName || null,
                 link: `/admin/users/${user.id}?tab=vip-broker`,
+                skipTelegram: true,
             });
         }
 

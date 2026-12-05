@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
 import { buildInitialEmailPreferences } from "@/lib/email/preferences";
 import { sanitizeNextPath } from "@/lib/security/redirect";
+import { notifyAdminsOfNewUser } from "@/lib/admin/admin-notification.server";
 
 export async function GET(request: Request) {
     const { searchParams, origin } = new URL(request.url);
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
                             ? authUser.user_metadata.marketing_opt_in
                             : undefined;
 
+                    const isBrandNewUser = !existingUser;
                     await prisma.user.upsert({
                         where: { id: authUser.id },
                         update: {
@@ -87,6 +89,14 @@ export async function GET(request: Request) {
                                 : {}),
                         },
                     });
+                    if (isBrandNewUser) {
+                        await notifyAdminsOfNewUser({
+                            userId: authUser.id,
+                            email: canSetEmail ? authUser.email : null,
+                            name: metaName || null,
+                            source: "Magic Link",
+                        });
+                    }
                 } catch (upsertErr) {
                     console.error(
                         "Auth Callback User Upsert Error:",

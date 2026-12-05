@@ -1,16 +1,40 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { Save, ShieldAlert, Bell, MessageCircle, Loader2 } from "lucide-react";
+import {
+    Save,
+    ShieldAlert,
+    Bell,
+    MessageCircle,
+    Loader2,
+    ArrowRight,
+} from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Switch } from "@/components/ui/switch";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import {
+    ADMIN_NOTIFICATION_EVENTS,
+    DEFAULT_TELEGRAM_EVENTS,
+    mergeTelegramEvents,
+} from "@/lib/admin/admin-notification-events";
 import axios from "axios";
+
+const telegramEventsSchema = z.object({
+    new_user: z.boolean(),
+    new_trading_account: z.boolean(),
+    vip_request: z.boolean(),
+    license_request: z.boolean(),
+    loyalty_claim: z.boolean(),
+    contact_message: z.boolean(),
+    feedback: z.boolean(),
+    sync_failure: z.boolean(),
+});
 
 const settingsSchema = z
     .object({
@@ -24,6 +48,7 @@ const settingsSchema = z
         telegramEnabled: z.boolean(),
         telegramBotToken: z.string().optional(),
         telegramChatId: z.string().optional(),
+        telegramEvents: telegramEventsSchema,
     })
     .refine(
         (data) => {
@@ -63,6 +88,7 @@ export default function EASettingsPage() {
             telegramEnabled: false,
             telegramBotToken: "",
             telegramChatId: "",
+            telegramEvents: DEFAULT_TELEGRAM_EVENTS,
         },
         mode: "onChange",
     });
@@ -73,7 +99,10 @@ export default function EASettingsPage() {
         async function fetchSettings() {
             try {
                 const { data } = await axios.get("/api/admin/ea/settings");
-                reset(data);
+                reset({
+                    ...data,
+                    telegramEvents: mergeTelegramEvents(data?.telegramEvents),
+                });
             } catch (error) {
                 toast.error("Failed to load settings");
                 console.error(error);
@@ -265,24 +294,79 @@ export default function EASettingsPage() {
                         </div>
 
                         {isTelegramEnabled && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-gray-200 dark:border-white/10 animate-in slide-in-from-top-2">
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
-                                        Bot Token
-                                    </label>
-                                    <Input
-                                        {...register("telegramBotToken")}
-                                        aria-label="Telegram Bot Token"
-                                    />
+                            <div className="space-y-6 pt-4 border-t border-gray-200 dark:border-white/10 animate-in slide-in-from-top-2">
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                                            Bot Token
+                                        </label>
+                                        <Input
+                                            {...register("telegramBotToken")}
+                                            aria-label="Telegram Bot Token"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
+                                            Chat ID
+                                        </label>
+                                        <Input
+                                            {...register("telegramChatId")}
+                                            aria-label="Telegram Chat ID"
+                                        />
+                                    </div>
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-bold text-gray-700 dark:text-gray-300 mb-2">
-                                        Chat ID
-                                    </label>
-                                    <Input
-                                        {...register("telegramChatId")}
-                                        aria-label="Telegram Chat ID"
-                                    />
+
+                                <div className="pt-4 border-t border-gray-200 dark:border-white/10 space-y-3">
+                                    <div className="flex flex-wrap items-center justify-between gap-3">
+                                        <div>
+                                            <h3 className="font-bold text-gray-700 dark:text-white text-sm">
+                                                Subscribed Admin Events
+                                            </h3>
+                                            <p className="text-xs text-gray-500">
+                                                Choose which Admin alerts also relay to Telegram.
+                                            </p>
+                                        </div>
+                                        <Link
+                                            href="/admin/notification-lab"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-white/10 text-xs font-bold text-amber-600 dark:text-gold hover:bg-amber-500/10 transition-colors"
+                                        >
+                                            <span>Open Notification Lab</span>
+                                            <ArrowRight size={13} />
+                                        </Link>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        {ADMIN_NOTIFICATION_EVENTS.map((ev) => (
+                                            <div
+                                                key={ev.key}
+                                                className="flex items-center justify-between gap-3 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] px-3.5 py-2.5"
+                                            >
+                                                <div className="min-w-0">
+                                                    <p className="text-xs font-bold text-gray-800 dark:text-white truncate">
+                                                        {ev.label}
+                                                    </p>
+                                                    <p className="text-[11px] text-gray-500 truncate">
+                                                        {ev.defaultPriority}
+                                                    </p>
+                                                </div>
+                                                <Controller
+                                                    control={control}
+                                                    name={`telegramEvents.${ev.key}`}
+                                                    render={({ field }) => (
+                                                        <Switch
+                                                            checked={Boolean(
+                                                                field.value
+                                                            )}
+                                                            onCheckedChange={
+                                                                field.onChange
+                                                            }
+                                                            aria-label={`Toggle Telegram alert for ${ev.label}`}
+                                                        />
+                                                    )}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
                         )}

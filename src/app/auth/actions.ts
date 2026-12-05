@@ -28,6 +28,7 @@ import { isOnboardingDone } from "@/lib/onboarding/onboarding.server";
 import { buildInitialEmailPreferences } from "@/lib/email/preferences";
 import { sanitizeNextPath } from "@/lib/security/redirect";
 import { verifyMfaSatisfied } from "@/lib/api-auth";
+import { notifyAdminsOfNewUser } from "@/lib/admin/admin-notification.server";
 
 function getAppBaseUrl(): string {
     return (
@@ -432,8 +433,9 @@ export async function signup(formData: FormData) {
         try {
             const existingUser = await prisma.user.findUnique({
                 where: { id: data.user.id },
-                select: { settings: true },
+                select: { id: true, settings: true },
             });
+            const isBrandNewUser = !existingUser;
             const existingSettings =
                 (existingUser?.settings as Record<string, unknown> | null) || {};
             const shouldWriteMarketingPref =
@@ -480,6 +482,15 @@ export async function signup(formData: FormData) {
                     },
                 }),
             ]);
+            if (isBrandNewUser) {
+                await notifyAdminsOfNewUser({
+                    userId: data.user.id,
+                    email: validated.data.email,
+                    name: fullName.trim(),
+                    country: normalizedCountry,
+                    source: "Email Signup",
+                });
+            }
         } catch {
             // Silently handle insert error
         }
@@ -661,8 +672,9 @@ export async function verifyOtpAction(formData: FormData) {
         try {
             const existingUser = await prisma.user.findUnique({
                 where: { id: data.user.id },
-                select: { settings: true },
+                select: { id: true, settings: true },
             });
+            const isBrandNewUser = !existingUser;
             const existingSettings =
                 (existingUser?.settings as Record<string, unknown> | null) || {};
             const shouldWriteMarketingPref =
@@ -716,6 +728,15 @@ export async function verifyOtpAction(formData: FormData) {
                     },
                 }),
             ]);
+            if (isBrandNewUser) {
+                await notifyAdminsOfNewUser({
+                    userId: data.user.id,
+                    email: data.user.email,
+                    name: fullName.trim(),
+                    country: normalizedCountry,
+                    source: "Email OTP",
+                });
+            }
         } catch {
             // Silently handle insert error
         }

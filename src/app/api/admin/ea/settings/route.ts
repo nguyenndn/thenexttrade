@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/api-auth";
+import {
+    DEFAULT_TELEGRAM_EVENTS,
+    mergeTelegramEvents,
+} from "@/lib/admin/admin-notification-events";
+import { invalidateAdminTelegramConfigCache } from "@/lib/admin/admin-telegram.server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +19,7 @@ const defaultSettings = {
     telegramEnabled: false,
     telegramBotToken: "",
     telegramChatId: "",
+    telegramEvents: DEFAULT_TELEGRAM_EVENTS,
 };
 
 // The Telegram bot token is a secret — never ship the raw value to the
@@ -38,6 +44,7 @@ export async function GET() {
             ...defaultSettings,
             ...(setting.value as Record<string, any>),
         };
+        merged.telegramEvents = mergeTelegramEvents(merged.telegramEvents);
         if (merged.telegramBotToken) {
             merged.telegramBotToken = MASKED_TOKEN;
         }
@@ -75,6 +82,7 @@ export async function PUT(request: Request) {
                 cleanData[key] = body[key];
             }
         }
+        cleanData.telegramEvents = mergeTelegramEvents(cleanData.telegramEvents);
 
         // If the client sent back the masked placeholder, keep the real token.
         if (
@@ -92,11 +100,15 @@ export async function PUT(request: Request) {
                 value: cleanData,
             },
         });
+        invalidateAdminTelegramConfigCache();
 
         const sanitizedResponse = {
             ...defaultSettings,
             ...(updated.value as Record<string, unknown>),
         };
+        sanitizedResponse.telegramEvents = mergeTelegramEvents(
+            sanitizedResponse.telegramEvents
+        );
         if (sanitizedResponse.telegramBotToken) {
             sanitizedResponse.telegramBotToken = MASKED_TOKEN;
         }

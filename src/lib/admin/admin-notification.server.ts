@@ -1,11 +1,30 @@
+import { after } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { NotificationType, NotificationPriority } from "@prisma/client";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
+import {
+    type AdminTelegramPayload,
+    sendAdminTelegramNotification,
+} from "./admin-telegram.server";
 
 const NOTIFICATION_MAX_ATTEMPTS = 3;
 
 function sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function scheduleTelegramDispatch(payload: AdminTelegramPayload): void {
+    const dispatch = () => {
+        void sendAdminTelegramNotification(payload).catch((err) => {
+            console.error("[AdminTelegram] Async dispatch error:", err);
+        });
+    };
+
+    try {
+        after(dispatch);
+    } catch {
+        dispatch();
+    }
 }
 
 async function persistAdminNotifications(
@@ -72,6 +91,71 @@ async function persistAdminNotifications(
     return false;
 }
 
+interface NotifyNewUserParams {
+    userId: string;
+    email?: string | null;
+    name?: string | null;
+    country?: string | null;
+    source?: string | null;
+}
+
+/**
+ * Sends in-app notification + Telegram alert whenever a new user completes registration.
+ */
+export async function notifyAdminsOfNewUser(params: NotifyNewUserParams) {
+    try {
+        const traderIdentifier =
+            params.name?.trim() || params.email?.trim() || "New Trader";
+        const emailLabel = params.email?.trim() || "No email";
+        const methodLabel = params.source?.trim() || "Email OTP";
+        const title = `New User Registered: ${traderIdentifier}`;
+        const countryStr = params.country ? ` · ${params.country}` : "";
+        const message = `${traderIdentifier} (${emailLabel}) registered via ${methodLabel}${countryStr}.`;
+        const link = `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}`;
+        const telegramDedupeKey = `admin-new-user-${params.userId}`;
+
+        scheduleTelegramDispatch({
+            eventKey: "new_user",
+            dedupeKey: telegramDedupeKey,
+            priority: "NORMAL",
+            title,
+            message,
+            link,
+            fields: [
+                { label: "Trader", value: traderIdentifier },
+                { label: "Email", value: emailLabel },
+                { label: "Method", value: methodLabel },
+                ...(params.country
+                    ? [{ label: "Country", value: params.country }]
+                    : []),
+            ],
+        });
+
+        const admins = await prisma.profile.findMany({
+            where: { role: "ADMIN" },
+            select: { userId: true },
+        });
+        if (!admins.length) return;
+
+        const notificationsData = admins.map((admin) => ({
+            userId: admin.userId,
+            type: NotificationType.ANNOUNCEMENT,
+            title,
+            message,
+            link,
+            priority: NotificationPriority.NORMAL,
+            dedupeKey: `admin-new-user-${params.userId}-${admin.userId}`,
+        }));
+
+        await persistAdminNotifications(
+            notificationsData,
+            "notifyAdminsOfNewUser"
+        );
+    } catch (error) {
+        console.error("[notifyAdminsOfNewUser error]:", error);
+    }
+}
+
 interface NotifyVipRequestParams {
     vipRequestId: string;
     userId: string;
@@ -83,11 +167,38 @@ interface NotifyVipRequestParams {
 }
 
 /**
- * Sends in-app high-priority notification to all ADMIN users whenever
- * a trader submits a new VIP request.
+ * Sends in-app high-priority notification + Telegram alert to all ADMIN users
+ * whenever a trader submits a new VIP request.
  */
 export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
     try {
+        const traderIdentifier =
+            params.userName || params.userEmail || "A trader";
+        const title = `New VIP Request: ${params.broker} (${params.accountNumber})`;
+        const balanceStr = params.balance ? ` • Balance: $${params.balance}` : "";
+        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}.`;
+        const link = `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=vip-broker`;
+
+        scheduleTelegramDispatch({
+            eventKey: "vip_request",
+            dedupeKey: `admin-vip-req-${params.vipRequestId}`,
+            priority: "HIGH",
+            title,
+            message,
+            link,
+            fields: [
+                { label: "Trader", value: traderIdentifier },
+                ...(params.userEmail
+                    ? [{ label: "Email", value: params.userEmail }]
+                    : []),
+                { label: "Broker", value: params.broker },
+                { label: "Account", value: `#${params.accountNumber}` },
+                ...(params.balance
+                    ? [{ label: "Balance", value: `$${params.balance}` }]
+                    : []),
+            ],
+        });
+
         const admins = await prisma.profile.findMany({
             where: { role: "ADMIN" },
             select: { userId: true },
@@ -95,18 +206,12 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
 
         if (!admins.length) return;
 
-        const traderIdentifier =
-            params.userName || params.userEmail || "A trader";
-        const title = `New VIP Request: ${params.broker} (${params.accountNumber})`;
-        const balanceStr = params.balance ? ` • Balance: $${params.balance}` : "";
-        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}.`;
-
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
             type: NotificationType.ANNOUNCEMENT,
             title,
             message,
-            link: `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=vip-broker`,
+            link,
             priority: NotificationPriority.HIGH,
             dedupeKey: `admin-vip-req-${params.vipRequestId}-${admin.userId}`,
         }));
@@ -117,7 +222,6 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
         );
     } catch (error) {
         console.error("[notifyAdminsOfVipRequest error]:", error);
-        // Non-blocking: we log and allow parent action to succeed
     }
 }
 
@@ -132,26 +236,41 @@ interface NotifyLicenseRequestParams {
 }
 
 /**
- * Sends in-app high-priority notification to all ADMIN users whenever a
- * trader submits (or re-opens) an EA license request. Persisting the event
- * means the admin notification center no longer has to synthesize it on
- * every read, and read state can be tracked per event.
+ * Sends in-app high-priority notification + Telegram alert whenever a
+ * trader submits (or re-opens) an EA license request.
  */
 export async function notifyAdminsOfLicenseRequest(
     params: NotifyLicenseRequestParams
 ) {
     try {
+        const traderIdentifier =
+            params.userName || params.userEmail || "A trader";
+        const title = `New License Request: ${params.broker} (${params.accountNumber})`;
+        const message = `${traderIdentifier} requested an EA license for ${params.broker} account ${params.accountNumber}.`;
+
+        scheduleTelegramDispatch({
+            eventKey: "license_request",
+            dedupeKey: `admin-license-req-${params.licenseId}-${params.submittedAtMs ?? "init"}`,
+            priority: "HIGH",
+            title,
+            message,
+            link: NOTIFICATION_ROUTES.EA_PENDING_ADMIN,
+            fields: [
+                { label: "Trader", value: traderIdentifier },
+                ...(params.userEmail
+                    ? [{ label: "Email", value: params.userEmail }]
+                    : []),
+                { label: "Broker", value: params.broker },
+                { label: "Account", value: `#${params.accountNumber}` },
+            ],
+        });
+
         const admins = await prisma.profile.findMany({
             where: { role: "ADMIN" },
             select: { userId: true },
         });
 
         if (!admins.length) return;
-
-        const traderIdentifier =
-            params.userName || params.userEmail || "A trader";
-        const title = `New License Request: ${params.broker} (${params.accountNumber})`;
-        const message = `${traderIdentifier} requested an EA license for ${params.broker} account ${params.accountNumber}.`;
 
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
@@ -169,7 +288,6 @@ export async function notifyAdminsOfLicenseRequest(
         );
     } catch (error) {
         console.error("[notifyAdminsOfLicenseRequest error]:", error);
-        // Non-blocking: notification delivery must not roll back the request.
     }
 }
 
@@ -179,25 +297,19 @@ interface NotifyNewAccountParams {
     broker?: string | null;
     accountNumber?: string | null;
     server?: string | null;
+    accountType?: string | null;
     userEmail?: string | null;
     userName?: string | null;
     link?: string | null;
+    skipTelegram?: boolean;
 }
 
 /**
- * Sends in-app notification to all ADMIN users whenever a trader connects
- * a new trading account (Free, Partner Pro or API flow), so the admin hub
- * always reflects new account activity even when no VIP request is created.
+ * Sends in-app notification + Telegram alert whenever a trader connects
+ * a new trading account (Free, Partner Pro or API flow).
  */
 export async function notifyAdminsOfNewAccount(params: NotifyNewAccountParams) {
     try {
-        const admins = await prisma.profile.findMany({
-            where: { role: "ADMIN" },
-            select: { userId: true },
-        });
-
-        if (!admins.length) return;
-
         const traderIdentifier =
             params.userName || params.userEmail || "A trader";
         const brokerLabel = params.broker || "Unknown broker";
@@ -212,6 +324,40 @@ export async function notifyAdminsOfNewAccount(params: NotifyNewAccountParams) {
         const targetLink =
             params.link ||
             `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=accounts`;
+
+        if (!params.skipTelegram) {
+            scheduleTelegramDispatch({
+                eventKey: "new_trading_account",
+                dedupeKey: `admin-new-account-${params.accountId}`,
+                priority: "NORMAL",
+                title,
+                message,
+                link: targetLink,
+                fields: [
+                    { label: "Trader", value: traderIdentifier },
+                    ...(params.userEmail
+                        ? [{ label: "Email", value: params.userEmail }]
+                        : []),
+                    { label: "Broker", value: brokerLabel },
+                    ...(params.accountNumber
+                        ? [{ label: "Account", value: `#${params.accountNumber}` }]
+                        : []),
+                    ...(params.server
+                        ? [{ label: "Server", value: params.server }]
+                        : []),
+                    ...(params.accountType
+                        ? [{ label: "Type", value: params.accountType }]
+                        : []),
+                ],
+            });
+        }
+
+        const admins = await prisma.profile.findMany({
+            where: { role: "ADMIN" },
+            select: { userId: true },
+        });
+
+        if (!admins.length) return;
 
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
@@ -229,7 +375,6 @@ export async function notifyAdminsOfNewAccount(params: NotifyNewAccountParams) {
         );
     } catch (error) {
         console.error("[notifyAdminsOfNewAccount error]:", error);
-        // Non-blocking: we log and allow parent action to succeed
     }
 }
 
@@ -243,11 +388,33 @@ interface NotifySyncFailureParams {
 }
 
 /**
- * Sends in-app urgent notification to all ADMIN users when
+ * Sends in-app urgent notification + Telegram alert when
  * MT5 sync fails after 5 handshake attempts.
  */
 export async function notifyAdminsOfSyncFailure(params: NotifySyncFailureParams) {
     try {
+        const title = `Cloud Sync 5x Timeout: ${params.broker} #${params.accountNumber}`;
+        const serverStr = params.server ? ` (${params.server})` : "";
+        const message = `Account #${params.accountNumber}${serverStr} on ${params.broker} failed 5 connection attempts. Reason: ${params.errorMessage}`;
+        const link = `/admin/cloud-sync-logs?q=${encodeURIComponent(params.accountNumber)}`;
+
+        scheduleTelegramDispatch({
+            eventKey: "sync_failure",
+            dedupeKey: `admin-sync-fail-${params.jobId}`,
+            priority: "URGENT",
+            title,
+            message,
+            link,
+            fields: [
+                { label: "Broker", value: params.broker },
+                { label: "Account", value: `#${params.accountNumber}` },
+                ...(params.server
+                    ? [{ label: "Server", value: params.server }]
+                    : []),
+                { label: "Error", value: params.errorMessage.slice(0, 200) },
+            ],
+        });
+
         const admins = await prisma.profile.findMany({
             where: { role: "ADMIN" },
             select: { userId: true },
@@ -255,16 +422,12 @@ export async function notifyAdminsOfSyncFailure(params: NotifySyncFailureParams)
 
         if (!admins.length) return;
 
-        const title = `Cloud Sync 5x Timeout: ${params.broker} #${params.accountNumber}`;
-        const serverStr = params.server ? ` (${params.server})` : "";
-        const message = `Account #${params.accountNumber}${serverStr} on ${params.broker} failed 5 connection attempts. Reason: ${params.errorMessage}`;
-
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
             type: NotificationType.ANNOUNCEMENT,
             title,
             message,
-            link: `/admin/cloud-sync-logs?q=${encodeURIComponent(params.accountNumber)}`,
+            link,
             priority: NotificationPriority.URGENT,
             dedupeKey: `admin-sync-fail-${params.jobId}-${admin.userId}`,
         }));
@@ -292,20 +455,13 @@ interface NotifyLoyaltyClaimParams {
 }
 
 /**
- * Sends in-app high-priority notification to all ADMIN users when a trader
+ * Sends in-app high-priority notification + Telegram alert when a trader
  * submits a Loyalty Milestone reward claim.
  */
 export async function notifyAdminsOfLoyaltyClaim(
     params: NotifyLoyaltyClaimParams
 ) {
     try {
-        const admins = await prisma.profile.findMany({
-            where: { role: "ADMIN" },
-            select: { userId: true },
-        });
-
-        if (!admins.length) return;
-
         const traderIdentifier =
             params.userName || params.userEmail || "A trader";
         const accountSuffix = params.accountNumber
@@ -313,6 +469,38 @@ export async function notifyAdminsOfLoyaltyClaim(
             : "";
         const title = `New Loyalty Claim: Level ${params.level} (${params.tierName})`;
         const message = `${traderIdentifier} requested ${params.rewardTitle}${accountSuffix} for USDT dispatch review.`;
+
+        scheduleTelegramDispatch({
+            eventKey: "loyalty_claim",
+            dedupeKey: `admin-loyalty-claim-${params.claimId}`,
+            priority: "HIGH",
+            title,
+            message,
+            link: "/admin/loyalty",
+            fields: [
+                { label: "Trader", value: traderIdentifier },
+                {
+                    label: "Tier",
+                    value: `Level ${params.level} (${params.tierName})`,
+                },
+                { label: "Reward", value: params.rewardTitle },
+                ...(params.accountNumber
+                    ? [
+                          {
+                              label: "Account",
+                              value: `${params.broker || "MT5"} #${params.accountNumber}`,
+                          },
+                      ]
+                    : []),
+            ],
+        });
+
+        const admins = await prisma.profile.findMany({
+            where: { role: "ADMIN" },
+            select: { userId: true },
+        });
+
+        if (!admins.length) return;
 
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
@@ -341,22 +529,36 @@ interface NotifyContactMessageParams {
 }
 
 /**
- * Sends in-app notification to all ADMIN users when a visitor or trader
+ * Sends in-app notification + Telegram alert when a visitor or trader
  * submits a Contact Message.
  */
 export async function notifyAdminsOfContactMessage(
     params: NotifyContactMessageParams
 ) {
     try {
+        const title = `New Contact Inquiry: ${params.subject.slice(0, 60)}`;
+        const message = `${params.senderName} (${params.senderEmail}) sent a message via the Contact form.`;
+
+        scheduleTelegramDispatch({
+            eventKey: "contact_message",
+            dedupeKey: `admin-contact-msg-${params.messageId}`,
+            priority: "NORMAL",
+            title,
+            message,
+            link: "/admin/messages",
+            fields: [
+                { label: "Sender", value: params.senderName },
+                { label: "Email", value: params.senderEmail },
+                { label: "Subject", value: params.subject },
+            ],
+        });
+
         const admins = await prisma.profile.findMany({
             where: { role: "ADMIN" },
             select: { userId: true },
         });
 
         if (!admins.length) return;
-
-        const title = `New Contact Inquiry: ${params.subject.slice(0, 60)}`;
-        const message = `${params.senderName} (${params.senderEmail}) sent a message via the Contact form.`;
 
         const notificationsData = admins.map((admin) => ({
             userId: admin.userId,
@@ -374,6 +576,76 @@ export async function notifyAdminsOfContactMessage(
         );
     } catch (error) {
         console.error("[notifyAdminsOfContactMessage error]:", error);
+    }
+}
+
+interface NotifyFeedbackParams {
+    feedbackId: string;
+    userId: string;
+    type: "BUG" | "FEATURE";
+    message: string;
+    userEmail?: string | null;
+    userName?: string | null;
+}
+
+/**
+ * Sends in-app notification + Telegram alert when a trader submits Feedback / Bug Report.
+ */
+export async function notifyAdminsOfFeedback(params: NotifyFeedbackParams) {
+    try {
+        const label = params.type === "BUG" ? "Bug Report" : "Feature Request";
+        const preview =
+            params.message.length > 80
+                ? `${params.message.slice(0, 80)}…`
+                : params.message;
+        const traderIdentifier =
+            params.userName || params.userEmail || "A trader";
+        const title = `New Feedback: ${label}`;
+        const priority =
+            params.type === "BUG"
+                ? NotificationPriority.HIGH
+                : NotificationPriority.NORMAL;
+
+        scheduleTelegramDispatch({
+            eventKey: "feedback",
+            dedupeKey: `admin-feedback-${params.feedbackId}`,
+            priority: params.type === "BUG" ? "HIGH" : "NORMAL",
+            title,
+            message: `${traderIdentifier}: ${preview}`,
+            link: NOTIFICATION_ROUTES.FEEDBACK_ADMIN,
+            fields: [
+                { label: "Type", value: label },
+                { label: "Trader", value: traderIdentifier },
+                ...(params.userEmail
+                    ? [{ label: "Email", value: params.userEmail }]
+                    : []),
+                { label: "Message", value: params.message.slice(0, 240) },
+            ],
+        });
+
+        const admins = await prisma.profile.findMany({
+            where: { role: "ADMIN" },
+            select: { userId: true },
+        });
+
+        if (!admins.length) return;
+
+        const notificationsData = admins.map((admin) => ({
+            userId: admin.userId,
+            type: NotificationType.FEEDBACK_RECEIVED,
+            title,
+            message: preview,
+            priority,
+            link: NOTIFICATION_ROUTES.FEEDBACK_ADMIN,
+            dedupeKey: `admin-feedback-${params.feedbackId}-${admin.userId}`,
+        }));
+
+        await persistAdminNotifications(
+            notificationsData,
+            "notifyAdminsOfFeedback"
+        );
+    } catch (error) {
+        console.error("[notifyAdminsOfFeedback error]:", error);
     }
 }
 
@@ -429,5 +701,3 @@ export async function notifyAdminsOfCompetitionJoin(
         console.error("[notifyAdminsOfCompetitionJoin error]:", error);
     }
 }
-
-
