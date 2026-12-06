@@ -43,7 +43,7 @@ export default async function ToolsPage() {
             {/* Hero */}
             <div className="text-center mb-6 relative">
                 {/* H1 Title */}
-                <h1 className="text-4xl md:text-6xl font-black font-heading text-gray-800 dark:text-white mb-6 leading-tight tracking-tight">
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-black font-heading text-gray-800 dark:text-white mb-6 leading-[1.08] tracking-tight">
                     Professional{" "}
                     <span className="text-gold">Trading Tools</span>
                 </h1>

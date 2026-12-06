@@ -76,6 +76,9 @@ const TABS = [
     { id: "market-info", name: "Market Info", icon: Radio },
 ];
 
+const PRIMARY_TABS = TABS.slice(0, 2);
+const CATEGORY_TABS = TABS.slice(2);
+
 function ToolCard({ tool }: { tool: ToolData }) {
     const Mock = MOCKUP_MAP[tool.slug];
 
@@ -266,9 +269,72 @@ export function ToolsGrid() {
             </div>
 
             {/* Tabs list & content */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-                {/* TabsList sits outside the search block */}
-                <div className="mb-10 overflow-x-auto scrollbar-hide flex sm:justify-center">
+            <Tabs value={activeTab} onValueChange={setActiveTab} tabsId="tools-grid">
+                {/* Mobile (< sm): 2-tier navigation (segmented view switch + 2x2 category chips) */}
+                <div className="sm:hidden mb-8 flex flex-col items-center gap-2.5">
+                    <div
+                        role="tablist"
+                        aria-label="Tool view modes"
+                        className="grid grid-cols-2 w-full gap-1 p-1 rounded-lg bg-gray-100 dark:bg-[#151925] border border-gray-200 dark:border-white/10"
+                    >
+                        {PRIMARY_TABS.map((tab) => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <Button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={
+                                        isActive
+                                            ? "h-8 w-full justify-center px-3.5 rounded text-xs font-bold gap-1.5 bg-gold text-white shadow-sm hover:bg-gold hover:text-white"
+                                            : "h-8 w-full justify-center px-3.5 rounded text-xs font-bold gap-1.5 text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-white hover:bg-transparent"
+                                    }
+                                >
+                                    <Icon size={14} className="shrink-0" />
+                                    <span>{tab.name}</span>
+                                </Button>
+                            );
+                        })}
+                    </div>
+
+                    <div
+                        role="tablist"
+                        aria-label="Tool categories"
+                        className="grid grid-cols-2 gap-2 w-full"
+                    >
+                        {CATEGORY_TABS.map((tab) => {
+                            const Icon = tab.icon;
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <Button
+                                    key={tab.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={
+                                        isActive
+                                            ? "h-9 w-full justify-center px-2.5 rounded-lg text-xs font-bold gap-1.5 whitespace-nowrap border-gold bg-gold/10 text-amber-700 dark:text-gold dark:bg-gold/15 hover:bg-gold/15 hover:text-amber-700 dark:hover:text-gold hover:border-gold shadow-xs"
+                                            : "h-9 w-full justify-center px-2.5 rounded-lg text-xs font-bold gap-1.5 whitespace-nowrap bg-white dark:bg-[#1E2028] border-gray-200 dark:border-white/10 text-gray-600 dark:text-gray-300 hover:border-gray-300 dark:hover:border-white/20 shadow-xs"
+                                    }
+                                >
+                                    <Icon size={14} className="shrink-0" />
+                                    <span className="truncate">{tab.name}</span>
+                                </Button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Desktop & Tablet (>= sm): single-row animated TabsList */}
+                <div className="hidden sm:flex sm:justify-center mb-10 overflow-x-auto scrollbar-hide">
                     <TabsList className="bg-gray-100 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-xl p-1.5 gap-1 shrink-0">
                         {TABS.map((tab) => {
                             const Icon = tab.icon;

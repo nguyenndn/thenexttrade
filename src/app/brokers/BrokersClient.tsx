@@ -80,7 +80,7 @@ export default function BrokersClient() {
         <>
             {/* Hero */}
             <div className="text-center mb-6 sm:mb-8">
-                <h1 className="text-4xl md:text-5xl font-black text-gray-800 dark:text-white mb-3 leading-tight tracking-tight">
+                <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-gray-800 dark:text-white mb-3 leading-[1.08] tracking-tight">
                     Verified{" "}
                     <span className="text-gold">Broker Partners</span>
                 </h1>
@@ -95,7 +95,7 @@ export default function BrokersClient() {
                 onValueChange={setActiveTab}
                 tabsId="brokers-page"
             >
-                <div className="mb-8 overflow-x-auto scrollbar-hide flex sm:justify-center">
+                <div className="mb-8 overflow-x-auto scrollbar-hide flex justify-center">
                     <TabsList className="bg-gray-100 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-xl p-1.5 gap-1 shrink-0">
                         {CATEGORIES.map((cat) => {
                             const Icon = cat.icon;

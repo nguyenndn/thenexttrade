@@ -221,7 +221,7 @@ export default async function CommunityPage() {
                             {/* Left Column: Brand Story & High Impact Headline */}
                             <div className="lg:col-span-6 text-left space-y-6 md:space-y-8">
                                 {/* Headline */}
-                                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black tracking-tight text-gray-900 dark:text-white leading-[1.08]">
+                                <h1 className="text-2xl sm:text-4xl md:text-5xl font-black tracking-tight text-gray-900 dark:text-white leading-[1.08]">
                                     Free Daily Gold Signals{" "}
                                     <span className="block text-gold">
                                         &amp; Market Analysis
