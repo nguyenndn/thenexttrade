@@ -15,7 +15,7 @@ const comparisonRows = [
     },
     {
         traditional: "Messy charts, scattered Discord notes & lost screenshots",
-        tnt: "5 SMC/ICT playbooks + auditable rule checklists & A+ setup compliance rates",
+        tnt: "28 SMC, ICT & Price Action playbooks + auditable rule checklists & A+ setup compliance rates",
     },
     {
         traditional: "Can’t pinpoint which bad habit is draining your account",

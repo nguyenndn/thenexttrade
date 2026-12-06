@@ -25,6 +25,7 @@ import {
     PenLine,
     RefreshCw,
     ChevronDown,
+    Share2,
     type LucideIcon,
 } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -44,8 +45,89 @@ import {
 import Link from "next/link";
 import type { GenerateReportResult } from "./report-generate-types";
 import type { getReports } from "@/actions/reports";
+import { SharePeriodModal } from "./SharePeriodModal";
+import type { PeriodReceiptData, ReceiptPeriodKind } from "./PeriodReceiptCard";
 
 type ReviewReportItem = Awaited<ReturnType<typeof getReports>>["reports"][number];
+
+interface BreakdownEntry {
+    name?: string;
+    symbol?: string;
+    winRate?: number;
+    pnl?: number;
+}
+
+function extractBestSetup(raw: unknown): string | null {
+    if (!Array.isArray(raw) || raw.length === 0) return null;
+    const rows = raw
+        .filter((item): item is BreakdownEntry => typeof item === "object" && item !== null)
+        .sort((a, b) => (b.pnl ?? 0) - (a.pnl ?? 0));
+    const top = rows[0];
+    const label = top?.name || top?.symbol;
+    if (!label) return null;
+    return typeof top.winRate === "number" ? `${label} (${Math.round(top.winRate)}% WR)` : label;
+}
+
+function mapReviewReportToReceipt(report: ReviewReportItem, periodType: ReceiptPeriodKind): PeriodReceiptData {
+    const totalTrades = report.totalTrades;
+    const expectancy = totalTrades > 0 ? report.netPnL / totalTrades : 0;
+    const absAvgLoss = Math.abs(report.avgLoss || 0);
+    const winProb = report.winRate / 100;
+    const expectancyR =
+        absAvgLoss > 0 && totalTrades > 0
+            ? Number(((winProb * (report.avgWin / absAvgLoss)) - (1 - winProb)).toFixed(2))
+            : null;
+    const bestSetup = extractBestSetup(report.byStrategy) ?? extractBestSetup(report.bySymbol);
+    const disciplineStatus =
+        typeof report.planCompliance === "number"
+            ? `${Math.round(report.planCompliance)}% Plan Compliance`
+            : typeof report.avgConfidence === "number"
+              ? `${report.avgConfidence.toFixed(1)}/5 Confidence`
+              : null;
+
+    return {
+        periodType,
+        periodLabel: report.periodLabel,
+        dateRangeLabel: `${format(new Date(report.periodStart), "MMM d")} – ${format(new Date(report.periodEnd), "MMM d, yyyy")}`,
+        netPnL: report.netPnL,
+        winRate: report.winRate,
+        profitFactor: report.profitFactor,
+        totalTrades,
+        winCount: report.winCount,
+        lossCount: report.lossCount,
+        expectancy,
+        expectancyR,
+        bestSetup,
+        disciplineStatus,
+    };
+}
+
+function mapPreviewToReceipt(preview: ReportPreviewData): PeriodReceiptData {
+    const { summary } = preview;
+    const totalTrades = summary.totalTrades;
+    const expectancy = totalTrades > 0 ? summary.netPnL / totalTrades : 0;
+    const absAvgLoss = Math.abs(summary.avgLoss || 0);
+    const winProb = summary.winRate / 100;
+    const expectancyR =
+        absAvgLoss > 0 && totalTrades > 0
+            ? Number(((winProb * (summary.avgWin / absAvgLoss)) - (1 - winProb)).toFixed(2))
+            : null;
+
+    return {
+        periodType: "month",
+        periodLabel: preview.period,
+        netPnL: summary.netPnL,
+        currency: preview.currency,
+        winRate: summary.winRate,
+        profitFactor: summary.profitFactor,
+        totalTrades,
+        winCount: summary.winCount,
+        lossCount: summary.lossCount,
+        expectancy,
+        expectancyR,
+        bestSetup: preview.byStrategy?.[0]?.name || preview.byPair?.[0]?.symbol || null,
+    };
+}
 
 interface ReportTypeOption {
     id: string;
@@ -157,6 +239,13 @@ export function ReportsDashboard({
     const [reviewTotal, setReviewTotal] = useState(0);
     const [reviewLoading, setReviewLoading] = useState(false);
     const [reviewLoaded, setReviewLoaded] = useState<string | null>(null);
+    const [latestWeeklyReport, setLatestWeeklyReport] = useState<ReviewReportItem | null>(null);
+    const [latestMonthlyReport, setLatestMonthlyReport] = useState<ReviewReportItem | null>(null);
+    const [loadedKinds, setLoadedKinds] = useState<{ weekly: boolean; monthly: boolean }>({
+        weekly: false,
+        monthly: false,
+    });
+    const [shareModalOpen, setShareModalOpen] = useState(false);
     const [lastGenerateResult, setLastGenerateResult] =
         useState<GenerateReportResult | null>(null);
 
@@ -214,6 +303,13 @@ export function ReportsDashboard({
                 setReviewReports(reports);
                 setReviewTotal(total);
                 setReviewLoaded(id);
+                if (reportKind === "WEEKLY") {
+                    setLatestWeeklyReport(reports[0] ?? null);
+                    setLoadedKinds((prev) => ({ ...prev, weekly: true }));
+                } else {
+                    setLatestMonthlyReport(reports[0] ?? null);
+                    setLoadedKinds((prev) => ({ ...prev, monthly: true }));
+                }
             } catch {
                 toast.error("Failed to load reports");
             } finally {
@@ -346,6 +442,46 @@ export function ReportsDashboard({
     const activeReport =
         REPORT_TYPES.find((r) => r.id === selectedType) ?? REPORT_TYPES[0];
     const ActiveReportIcon = activeReport.icon;
+
+    const activeReceiptFromView =
+        reviewReports[0] && isReviewType
+            ? mapReviewReportToReceipt(
+                  reviewReports[0],
+                  selectedType === "monthly-review" ? "month" : "week"
+              )
+            : null;
+    const weekReceiptData = latestWeeklyReport
+        ? mapReviewReportToReceipt(latestWeeklyReport, "week")
+        : selectedType === "weekly-review"
+          ? activeReceiptFromView
+          : null;
+    const monthReceiptData = latestMonthlyReport
+        ? mapReviewReportToReceipt(latestMonthlyReport, "month")
+        : selectedType === "monthly-review"
+          ? activeReceiptFromView
+          : previewData
+            ? mapPreviewToReceipt(previewData)
+            : null;
+    const hasShareableReceipt = Boolean(weekReceiptData || monthReceiptData);
+
+    const handleOpenShareModal = async () => {
+        setShareModalOpen(true);
+        const missingKind = !loadedKinds.monthly ? "MONTHLY" : !loadedKinds.weekly ? "WEEKLY" : null;
+        if (!missingKind) return;
+        try {
+            const { getReports: fetchReports } = await import("@/actions/reports");
+            const { reports } = await fetchReports(missingKind, 1, 1);
+            if (missingKind === "WEEKLY") {
+                setLatestWeeklyReport(reports[0] ?? null);
+                setLoadedKinds((prev) => ({ ...prev, weekly: true }));
+            } else {
+                setLatestMonthlyReport(reports[0] ?? null);
+                setLoadedKinds((prev) => ({ ...prev, monthly: true }));
+            }
+        } catch {
+            // Keep currently loaded slice available
+        }
+    };
 
     return (
         <div className="space-y-2 md:space-y-4 animate-in fade-in duration-500">
@@ -495,6 +631,17 @@ export function ReportsDashboard({
                             </p>
                         </div>
                         <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="smd"
+                                onClick={handleOpenShareModal}
+                                disabled={!hasShareableReceipt}
+                                className="shrink-0"
+                            >
+                                <Share2 size={15} />
+                                <span>Share Card</span>
+                            </Button>
                             <Button
                                 type="button"
                                 variant="outline"
@@ -779,10 +926,23 @@ export function ReportsDashboard({
 
                     {/* PDF Preview Area */}
                     {previewData && selectedType === "monthly" && (
-                        <ReportPreview
-                            data={previewData}
-                            onDownload={handleDownloadPDF}
-                        />
+                        <div className="space-y-3">
+                            <div className="flex justify-end">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="smd"
+                                    onClick={handleOpenShareModal}
+                                >
+                                    <Share2 size={15} />
+                                    <span>Share Card</span>
+                                </Button>
+                            </div>
+                            <ReportPreview
+                                data={previewData}
+                                onDownload={handleDownloadPDF}
+                            />
+                        </div>
                     )}
 
                     {/* CSV Preview Area */}
@@ -828,6 +988,18 @@ export function ReportsDashboard({
                         )}
                 </>
             )}
+
+            <SharePeriodModal
+                open={shareModalOpen}
+                onClose={() => setShareModalOpen(false)}
+                weekData={weekReceiptData}
+                monthData={monthReceiptData}
+                initialPeriod={
+                    selectedType === "monthly-review" || selectedType === "monthly"
+                        ? "month"
+                        : "week"
+                }
+            />
         </div>
     );
 }

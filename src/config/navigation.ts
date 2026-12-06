@@ -88,41 +88,52 @@ export const menuItems: PublicMenuItem[] = [
     },
 ];
 
+export type DashboardSidebarSection = "TRADING" | "GROWTH";
+
+export const USER_SIDEBAR_SECTION_SLUGS: Record<
+    DashboardSidebarSection,
+    string
+> = {
+    TRADING: "trading",
+    GROWTH: "growth",
+};
+
 export const dashboardMenuItems = [
-    // --- OPERATIONS ---
+    // --- TRADING ---
     {
         name: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
         requiresTradeData: false,
+        section: "TRADING" as DashboardSidebarSection,
     },
     {
         name: "Trading Accounts",
         href: "/dashboard/accounts",
         icon: Wallet,
         requiresTradeData: false,
+        section: "TRADING" as DashboardSidebarSection,
     },
-
-    // --- PLAYBOOK & EXECUTION ---
     {
         name: "Trading Journal",
         href: "/dashboard/journal",
         icon: FileText,
         requiresTradeData: true,
+        section: "TRADING" as DashboardSidebarSection,
     },
     {
         name: "Strategies",
         href: "/dashboard/strategies",
         icon: Route,
         requiresTradeData: false,
+        section: "TRADING" as DashboardSidebarSection,
     },
-
-    // --- PERFORMANCE ---
     {
         name: "Analytics Hub",
         href: "/dashboard/analytics",
         icon: BarChart3,
         requiresTradeData: true,
+        section: "TRADING" as DashboardSidebarSection,
     },
 
     // --- GROWTH ---
@@ -132,18 +143,21 @@ export const dashboardMenuItems = [
         icon: GraduationCap,
         requiresTradeData: false,
         featureFlag: "feature_academy",
+        section: "GROWTH" as DashboardSidebarSection,
     },
     {
         name: "Leaderboard",
         href: "/dashboard/leaderboard",
         icon: Trophy,
         requiresTradeData: false,
+        section: "GROWTH" as DashboardSidebarSection,
     },
     {
         name: "MT5 Systems & EAs",
         href: "/dashboard/trading-systems",
         icon: Bot,
         requiresTradeData: false,
+        section: "GROWTH" as DashboardSidebarSection,
     },
     {
         name: "Loyalty & Rewards",
@@ -151,6 +165,7 @@ export const dashboardMenuItems = [
         icon: Award,
         requiresTradeData: false,
         featureFlag: "feature_loyalty",
+        section: "GROWTH" as DashboardSidebarSection,
     },
 ];
 

@@ -10,6 +10,7 @@ import {
 } from "@/lib/animations";
 import { format } from "date-fns";
 import {
+    Ban,
     KeyRound,
     Clock,
     Image as ImageIcon,
@@ -58,8 +59,9 @@ interface UserVipProTabProps {
             fullName: string | null;
             country: string | null;
             screenshotUrl: string | null;
-            status: "PENDING" | "APPROVED" | "REJECTED";
+            status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
             registrationType?: string | null;
+            adminNote?: string | null;
             rejectReason: string | null;
             reviewedBy: string | null;
             reviewedAt: string | Date | null;
@@ -136,6 +138,9 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
 
     const pendingRequests = user.vipRequests.filter(
         (r) => r.status === "PENDING"
+    );
+    const cancelledRequests = user.vipRequests.filter(
+        (r) => r.status === "CANCELLED"
     );
 
     const handleApproveVip = async (requestId: string) => {
@@ -548,6 +553,58 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
                                     Reject
                                 </Button>
                             </div>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            {/* Cancelled VIP Request History Strip (user deleted the linked trading account) */}
+            {cancelledRequests.length > 0 && (
+                <div className="border-t border-gray-200 dark:border-white/10 bg-gray-50/70 dark:bg-white/[0.02] px-4 py-3 sm:px-5 space-y-2">
+                    {cancelledRequests.map((req) => (
+                        <div
+                            key={req.id}
+                            className="flex flex-wrap items-center justify-between gap-3 text-xs"
+                        >
+                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg font-bold bg-gray-200/80 text-gray-700 dark:bg-white/10 dark:text-gray-300">
+                                    <Ban size={12} /> Cancelled by User
+                                </span>
+                                <VipRegistrationTypeBadge
+                                    registrationType={req.registrationType}
+                                />
+                                <span className="font-bold text-gray-700 dark:text-gray-200">
+                                    {req.broker} #{req.accountNumber}
+                                </span>
+                                <span className="text-gray-500 tabular-nums">
+                                    · Balance: $
+                                    {parseFloat(req.balance).toLocaleString()}
+                                </span>
+                                {req.telegramId && (
+                                    <span className="text-gray-500">
+                                        · @{req.telegramId.replace("@", "")}
+                                    </span>
+                                )}
+                                <span className="text-gray-400 dark:text-gray-500">
+                                    ·{" "}
+                                    {req.adminNote ||
+                                        "Trading account deleted by user"}
+                                </span>
+                            </div>
+                            {req.screenshotUrl && (
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        setScreenshotModal(req.screenshotUrl)
+                                    }
+                                    className="h-7 px-2.5 text-xs rounded-lg"
+                                >
+                                    <ImageIcon size={12} className="mr-1" />
+                                    Proof
+                                </Button>
+                            )}
                         </div>
                     ))}
                 </div>

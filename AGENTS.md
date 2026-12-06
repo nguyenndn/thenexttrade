@@ -63,7 +63,7 @@
 | Button | raw `<button>` HTML | `<Button>` from `@/components/ui/Button` |
 | Dropdown | native `<select>` | `<DropdownMenu>` |
 | Icons | Emoji 🚀📈 | `lucide-react` |
-| Border radius | `rounded-md` / `rounded-sm` on cards; bubbly `rounded-xl` on buttons | Optical hierarchy: Cards/Panels = `rounded-xl` (12px+); Buttons/Inputs = `rounded-lg` (8px) |
+| Border radius | Bubbly `rounded-xl` (12px+) on buttons or `rounded-full` on compact tabs; altering public menu header radii | FXCup crisp hierarchy: Cards/Panels/Dashboard Header = `rounded-xl` (8px; `rounded-2xl` = 10px); Buttons/Inputs = `rounded-lg` / `rounded` (4px); Compact Tabs = `rounded-sm` (3px); Public menu header (`PublicHeader` / `HeaderActionGroup`) preserves 8px/12px/pill |
 | Cancel/Close | `variant="ghost"` | `variant="outline"` |
 | Accessibility | icon button with no label | `aria-label` |
 | Input Placeholders | `placeholder="e.g. 200"` | No placeholder (rely on clear Label & Helper Text) |

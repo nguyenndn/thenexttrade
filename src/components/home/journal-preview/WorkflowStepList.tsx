@@ -24,10 +24,10 @@ export function WorkflowStepList({
             <div
                 role="tablist"
                 aria-label="Trading workflow steps"
-                className="flex flex-col gap-3 mb-4 sm:mb-5 w-full"
+                className="flex flex-col gap-2.5 mb-4 sm:mb-5 w-full"
             >
                 {steps.map((step) => (
-                    <div key={step.id} className="flex sm:min-h-[104px]">
+                    <div key={step.id} className="flex sm:min-h-[86px]">
                         <WorkflowStepCard
                             step={step}
                             isActive={activeStep === step.id}

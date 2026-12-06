@@ -29,7 +29,7 @@ const essenceCards: EssenceCard[] = [
     {
         icon: BookOpenCheck,
         label: "Playbooks & Rulebook",
-        copy: "5 ready-made SMC, ICT & S&R playbooks with built-in execution checklists, A+ to C setup grading, and rule compliance rates.",
+        copy: "28 ready-made SMC, ICT & Price Action playbooks with TradingView schematics, built-in execution checklists, A+ to C setup grading, and rule compliance rates.",
         hoverAnim: "group-hover:rotate-6",
     },
     {

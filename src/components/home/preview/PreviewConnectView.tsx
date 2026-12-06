@@ -1,5 +1,7 @@
 import Image from "next/image";
-import { CheckCircle2, ShieldCheck, Zap } from "lucide-react";
+import { CheckCircle2, Globe, ShieldCheck, Zap } from "lucide-react";
+
+const SUPPORTED_MT5_BROKERS = ["Exness", "Vantage", "IC Markets", "XM", "VT Markets", "+1,000 MT5 Servers"] as const;
 
 export function PreviewConnectView() {
     return (
@@ -74,17 +76,11 @@ export function PreviewConnectView() {
                 <div className="space-y-1.5">
                     <div className="p-1.5 sm:p-2 rounded-lg bg-gray-50/80 dark:bg-white/[0.02] border border-gray-100 dark:border-white/10 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded-lg text-[8px] font-black uppercase bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
-                                BUY
-                            </span>
+                            <span className="px-1.5 py-0.5 rounded-lg text-[8px] font-black uppercase bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">BUY</span>
                             <div>
                                 <div className="flex items-center gap-1.5">
-                                    <span className="font-extrabold text-xs text-gray-900 dark:text-white">
-                                        XAUUSD
-                                    </span>
-                                    <span className="text-[9px] tabular-nums text-gray-400">
-                                        1.50 Lots
-                                    </span>
+                                    <span className="font-extrabold text-xs text-gray-900 dark:text-white">XAUUSD</span>
+                                    <span className="text-[9px] tabular-nums text-gray-400">1.50 Lots</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[9px] text-gray-500">
                                     <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-medium">
@@ -96,28 +92,18 @@ export function PreviewConnectView() {
                             </div>
                         </div>
                         <div className="text-right">
-                            <span className="text-xs sm:text-sm tabular-nums font-extrabold text-emerald-600 dark:text-emerald-400 block">
-                                +$420.50
-                            </span>
-                            <span className="text-[8px] tabular-nums text-gray-400">
-                                Just now
-                            </span>
+                            <span className="text-xs sm:text-sm tabular-nums font-extrabold text-emerald-600 dark:text-emerald-400 block">+$420.50</span>
+                            <span className="text-[8px] tabular-nums text-gray-400">Just now</span>
                         </div>
                     </div>
 
                     <div className="p-1.5 sm:p-2 rounded-lg bg-gray-50/80 dark:bg-white/[0.02] border border-gray-100 dark:border-white/10 flex items-center justify-between">
                         <div className="flex items-center gap-2">
-                            <span className="px-1.5 py-0.5 rounded-lg text-[8px] font-black uppercase bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400">
-                                SELL
-                            </span>
+                            <span className="px-1.5 py-0.5 rounded-lg text-[8px] font-black uppercase bg-red-100 dark:bg-red-500/20 text-red-700 dark:text-red-400">SELL</span>
                             <div>
                                 <div className="flex items-center gap-1.5">
-                                    <span className="font-extrabold text-xs text-gray-900 dark:text-white">
-                                        EURUSD
-                                    </span>
-                                    <span className="text-[9px] tabular-nums text-gray-400">
-                                        2.00 Lots
-                                    </span>
+                                    <span className="font-extrabold text-xs text-gray-900 dark:text-white">EURUSD</span>
+                                    <span className="text-[9px] tabular-nums text-gray-400">2.00 Lots</span>
                                 </div>
                                 <div className="flex items-center gap-1.5 text-[9px] text-gray-500">
                                     <span className="flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400 font-medium">
@@ -127,23 +113,33 @@ export function PreviewConnectView() {
                             </div>
                         </div>
                         <div className="text-right">
-                            <span className="text-xs sm:text-sm tabular-nums font-extrabold text-emerald-600 dark:text-emerald-400 block">
-                                +$180.00
-                            </span>
-                            <span className="text-[8px] tabular-nums text-gray-400">
-                                14m ago
-                            </span>
+                            <span className="text-xs sm:text-sm tabular-nums font-extrabold text-emerald-600 dark:text-emerald-400 block">+$180.00</span>
+                            <span className="text-[8px] tabular-nums text-gray-400">14m ago</span>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {/* Sync summary bar */}
-            <div className="px-2.5 py-1.5 rounded-xl bg-gold/[0.08] dark:bg-gold/[0.04] border border-gold/20 flex items-center justify-between text-[10px] shrink-0">
-                <span className="text-gray-600 dark:text-gray-300 font-medium">
-                    MT5 Chart / VPS Auto Heartbeat
-                </span>
-                <span className="tabular-nums font-bold text-gold">100% Real-time</span>
+            {/* Universal MT5 Broker Compatibility strip */}
+            <div className="px-2.5 py-2 rounded-xl bg-gold/[0.08] dark:bg-gold/[0.04] border border-gold/25 space-y-1.5 shrink-0">
+                <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <Globe size={11} className="text-amber-600 dark:text-gold shrink-0" />
+                        <span className="font-bold text-gray-800 dark:text-gray-100 truncate">Works with almost any MT5 broker</span>
+                        <span className="hidden sm:inline text-gray-500 dark:text-gray-400 font-medium whitespace-nowrap">· Demo, Live &amp; Raw/ECN</span>
+                    </div>
+                    <span className="tabular-nums font-bold text-amber-700 dark:text-gold shrink-0">100% Real-time</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1">
+                    {SUPPORTED_MT5_BROKERS.map((broker) => (
+                        <span
+                            key={broker}
+                            className="px-1.5 py-0.5 rounded-lg bg-white/80 dark:bg-[#151925] border border-gold/20 dark:border-white/10 text-[9px] font-bold text-gray-700 dark:text-gray-300 tabular-nums"
+                        >
+                            {broker}
+                        </span>
+                    ))}
+                </div>
             </div>
         </div>
     );

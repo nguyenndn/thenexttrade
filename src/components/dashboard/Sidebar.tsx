@@ -4,7 +4,11 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
 import { cn } from "@/lib/utils";
-import { dashboardMenuItems } from "@/config/navigation";
+import {
+    dashboardMenuItems,
+    USER_SIDEBAR_SECTION_SLUGS,
+    type DashboardSidebarSection,
+} from "@/config/navigation";
 import { ChevronDown, LogOut } from "lucide-react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { signout } from "@/app/auth/actions";
@@ -47,6 +51,7 @@ export interface SidebarItem {
     href: string;
     icon?: any;
     items?: SidebarItem[];
+    section?: DashboardSidebarSection;
 }
 
 interface SidebarProps {
@@ -225,20 +230,6 @@ const ADMIN_SECTION_NAMES: Record<string, string> = {
     System: "SYSTEM",
 };
 
-const USER_SECTION_NAMES: Record<string, string> = {
-    Dashboard: "OPERATIONS",
-    "Trading Journal": "PLAYBOOK & EXECUTION",
-    "Analytics Hub": "PERFORMANCE",
-    Academy: "GROWTH",
-};
-
-const USER_SECTION_SLUGS: Record<string, string> = {
-    OPERATIONS: "operations",
-    "PLAYBOOK & EXECUTION": "playbook",
-    PERFORMANCE: "performance",
-    GROWTH: "growth",
-};
-
 export function Sidebar({
     items = dashboardMenuItems,
     className,
@@ -329,7 +320,6 @@ export function Sidebar({
     const isAdmin = visibleItems[0]?.href === "/admin";
 
     const groupedItems = useMemo(() => {
-        const sectionNames = isAdmin ? ADMIN_SECTION_NAMES : USER_SECTION_NAMES;
         const groups: Array<{
             key: string;
             tourSlug: string | null;
@@ -339,13 +329,23 @@ export function Sidebar({
                 sectionLabel?: string;
             }>;
         }> = [];
+        let prevUserSection: DashboardSidebarSection | undefined;
 
         visibleItems.forEach((item: SidebarItem, index: number) => {
-            const sectionLabel = sectionNames[item.name];
+            const sectionLabel = isAdmin
+                ? ADMIN_SECTION_NAMES[item.name]
+                : item.section && item.section !== prevUserSection
+                  ? item.section
+                  : undefined;
+
+            if (!isAdmin && item.section) {
+                prevUserSection = item.section;
+            }
+
             if (sectionLabel || groups.length === 0) {
                 const slug =
-                    !isAdmin && sectionLabel
-                        ? USER_SECTION_SLUGS[sectionLabel] ?? null
+                    !isAdmin && item.section
+                        ? USER_SIDEBAR_SECTION_SLUGS[item.section]
                         : null;
                 groups.push({
                     key: sectionLabel || item.name,

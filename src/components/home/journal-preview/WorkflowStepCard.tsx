@@ -45,39 +45,25 @@ export function WorkflowStepCard({
 
             {/* Step Details */}
             <div className="flex-1 min-w-0">
-                <div className="mb-1 flex items-center justify-between gap-1.5 sm:gap-2">
-                    <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
-                        <span
-                            className={cn(
-                                "hidden xl:inline text-[10px] tabular-nums font-black uppercase tracking-wider shrink-0",
-                                isActive ? "text-gold" : "text-gray-400"
-                            )}
-                        >
-                            {step.number}
-                        </span>
-                        <h4
-                            className={cn(
-                                "text-[12.5px] min-[400px]:text-[13px] sm:text-sm lg:text-[13px] xl:text-sm font-black tracking-tight xl:tracking-normal leading-tight whitespace-nowrap truncate transition-colors",
-                                isActive
-                                    ? "text-gray-900 dark:text-white"
-                                    : "text-gray-700 dark:text-gray-300"
-                            )}
-                        >
-                            {step.title}
-                        </h4>
-                    </div>
-
-                    {/* Mini Pill */}
+                <div className="mb-1 flex items-center gap-1.5 sm:gap-2 min-w-0">
                     <span
                         className={cn(
-                            "shrink-0 whitespace-nowrap leading-none text-[8px] sm:text-[8.5px] xl:text-[9px] font-bold px-1.5 sm:px-2 py-0.5 rounded-md sm:rounded-full uppercase tracking-normal xl:tracking-wider border",
-                            isActive
-                                ? "bg-gold/15 border-gold/25 text-amber-700 dark:text-gold"
-                                : "bg-gray-100/90 dark:bg-white/5 border-gray-200/80 dark:border-white/10 text-gray-500 dark:text-gray-400"
+                            "hidden xl:inline text-[10px] tabular-nums font-black uppercase tracking-wider shrink-0",
+                            isActive ? "text-gold" : "text-gray-400"
                         )}
                     >
-                        {step.tag}
+                        {step.number}
                     </span>
+                    <h4
+                        className={cn(
+                            "text-[12.5px] min-[400px]:text-[13px] sm:text-sm lg:text-[13px] xl:text-sm font-black tracking-tight xl:tracking-normal leading-tight whitespace-nowrap truncate transition-colors",
+                            isActive
+                                ? "text-gray-900 dark:text-white"
+                                : "text-gray-700 dark:text-gray-300"
+                        )}
+                    >
+                        {step.title}
+                    </h4>
                 </div>
                 <p className="text-xs text-gray-600 dark:text-gray-400 leading-snug font-medium">
                     {step.description}

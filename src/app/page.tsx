@@ -6,9 +6,7 @@ import { SaaSHeroSection } from "@/components/home/SaaSHeroSection";
 import { HomeTrustMetrics } from "@/components/home/HomeTrustMetrics";
 import { DynamicFirefly } from "@/components/ui/DynamicFirefly";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { WebForexTools } from "@/components/home/WebForexTools";
 import { SpreadsheetComparisonSection } from "@/components/home/SpreadsheetComparisonSection";
-import { MT5TeaserCTA } from "@/components/home/MT5TeaserCTA";
 import { BrokerFundedMembershipSection } from "@/components/home/BrokerFundedMembershipSection";
 import { StartByGoalSection } from "@/components/home/StartByGoalSection";
 import { AboutUsSection } from "@/components/home/AboutUsSection";
@@ -23,7 +21,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
     title: "TheNextTrade — The Discipline OS for MT5 Traders",
     description:
-        "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Audit SMC/ICT playbooks, spot revenge sizing, enforce hard stop-loss rules, and use 17 free risk calculators.",
+        "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Clone 28 illustrated playbooks, spot revenge sizing, enforce hard stops, and use 17 free calculators.",
     alternates: {
         canonical: "/",
         types: {
@@ -34,7 +32,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "TheNextTrade — The Discipline OS for MT5 Traders",
         description:
-            "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Audit SMC/ICT playbooks, spot revenge sizing, enforce hard stop-loss rules, and use 17 free risk calculators.",
+            "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Clone 28 illustrated playbooks, spot revenge sizing, enforce hard stops, and use 17 free calculators.",
         url: "/",
         siteName: "TheNextTrade",
         images: [
@@ -53,7 +51,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "TheNextTrade — The Discipline OS for MT5 Traders",
         description:
-            "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Audit SMC/ICT playbooks, spot revenge sizing, enforce hard stop-loss rules, and use 17 free risk calculators.",
+            "Sync Demo & Live MT5 trades via EA or 1-click Cloud Sync. Clone 28 illustrated playbooks, spot revenge sizing, enforce hard stops, and use 17 free calculators.",
         images: ["/og-image.jpg?v=2"],
     },
 };
@@ -118,6 +116,7 @@ export default async function Home() {
                     },
                     featureList: [
                         "Zero-password MT5 trade sync via Trade Manager EA and Cloud Sync",
+                        "28 illustrated SMC, ICT & Price Action strategy playbooks with 1-click clone rule checklists",
                         "Behavioral Leak Radar for revenge sizing and moved stop-losses",
                         "17 free forex risk and position size calculators",
                         "10-trade discipline sprint coaching",
@@ -162,16 +161,6 @@ function HomeFeed({ isLoggedIn, quote }: HomeFeedProps) {
             {/* 5. The 4-Step Edge Protocol (Narrative Bridge to Fix Journal Leaks) */}
             <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
                 <StartByGoalSection isLoggedIn={isLoggedIn} />
-            </FadeIn>
-
-            {/* STEP 02 / 04 · Pre-Trade Risk Math (17 Web Forex Tools) */}
-            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
-                <WebForexTools />
-            </FadeIn>
-
-            {/* STEP 03 / 04 · Execution & Discipline (MT5 Trading Systems & EAs) */}
-            <FadeIn delay={0.1} direction="up" className="[content-visibility:auto] [contain-intrinsic-size:1px_520px]">
-                <MT5TeaserCTA />
             </FadeIn>
 
             {/* STEP 04 / 04 · Zero-Fee Capital Preservation (Broker-Funded Sponsorship) */}

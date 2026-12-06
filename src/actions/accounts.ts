@@ -639,12 +639,13 @@ export async function deleteTradingAccount(id: string) {
             return { error: "Account not found" };
         }
 
+        const cleanAcct = target.accountNumber?.trim();
         // Only remove the license rows that belong to this account's broker.
-        const licenseCandidates = target.accountNumber
+        const licenseCandidates = cleanAcct
             ? await prisma.eALicense.findMany({
                   where: {
                       userId: user.id,
-                      accountNumber: target.accountNumber.trim(),
+                      accountNumber: cleanAcct,
                   },
                   select: { id: true, broker: true, status: true },
               })
@@ -654,6 +655,42 @@ export async function deleteTradingAccount(id: string) {
             target.broker
         );
         const scopedLicenseIds = scopedLicenses.map((license) => license.id);
+
+        const pendingVipCandidates =
+            (await prisma.vipRequest.findMany({
+                where: {
+                    userId: user.id,
+                    status: "PENDING",
+                    OR: [
+                        { tradingAccountId: id },
+                        ...(cleanAcct ? [{ accountNumber: cleanAcct }] : []),
+                    ],
+                },
+                select: {
+                    id: true,
+                    tradingAccountId: true,
+                    broker: true,
+                },
+            })) ?? [];
+        const directLinkedPendingIds = new Set(
+            pendingVipCandidates
+                .filter((req) => req.tradingAccountId === id)
+                .map((req) => req.id)
+        );
+        const unlinkedAccountPendingMatches = filterAccountsByBroker(
+            pendingVipCandidates.filter(
+                (req) =>
+                    !directLinkedPendingIds.has(req.id) &&
+                    !req.tradingAccountId
+            ),
+            target.broker
+        );
+        const pendingVipIdsToCancel = Array.from(
+            new Set([
+                ...directLinkedPendingIds,
+                ...unlinkedAccountPendingMatches.map((req) => req.id),
+            ])
+        );
 
         const normalizedAttr = (target.ibAttribution || "").trim().toUpperCase();
         const entStatus = (target.proEntitlement?.status || "").trim().toUpperCase();
@@ -686,6 +723,22 @@ export async function deleteTradingAccount(id: string) {
             prisma.proEntitlement.deleteMany({
                 where: { tradingAccountId: id },
             }),
+            ...(pendingVipIdsToCancel.length > 0
+                ? [
+                      prisma.vipRequest.updateMany({
+                          where: {
+                              id: { in: pendingVipIdsToCancel },
+                              status: "PENDING",
+                          },
+                          data: {
+                              status: "CANCELLED",
+                              tradingAccountId: null,
+                              adminNote:
+                                  "Cancelled by user (trading account deleted)",
+                          },
+                      }),
+                  ]
+                : []),
             prisma.vipRequest.updateMany({
                 where: { tradingAccountId: id },
                 data: { tradingAccountId: null },
@@ -753,7 +806,6 @@ export async function deleteTradingAccount(id: string) {
             }),
         ]);
 
-        const cleanAcct = target.accountNumber?.trim();
         if (cleanAcct && (scopedLicenseIds.length > 0 || wasApprovedOrEntitled)) {
             let shouldRevokeSheet = false;
             if (wasApprovedOrEntitled && /^\d{4,20}$/.test(cleanAcct)) {
@@ -797,6 +849,10 @@ export async function deleteTradingAccount(id: string) {
         revalidatePath("/dashboard");
         revalidatePath("/dashboard/accounts");
         revalidatePath("/dashboard/trading-systems");
+        revalidatePath("/admin");
+        revalidatePath("/admin/ib");
+        revalidatePath("/admin/ib/pipeline");
+        revalidatePath(`/admin/users/${user.id}`);
         revalidatePath("/admin/trading-systems");
         revalidatePath("/admin/trading-systems/accounts");
         revalidateTag("dashboard-stats", "max");

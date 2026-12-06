@@ -1,6 +1,10 @@
+"use client";
+
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { PreviewConnectView } from "@/components/home/preview/PreviewConnectView";
+import { PreviewStrategyLibraryView } from "@/components/home/preview/PreviewStrategyLibraryView";
 import { PreviewAnalyzeView } from "@/components/home/preview/PreviewAnalyzeView";
 import { PreviewImproveView } from "@/components/home/preview/PreviewImproveView";
 import { type WorkflowStepItem } from "./journal-preview-steps";
@@ -17,7 +21,7 @@ export function WorkflowConsolePreview({
     onSelectStep,
 }: WorkflowConsolePreviewProps) {
     return (
-        <div className="lg:col-span-7 flex flex-col min-h-[408px]">
+        <div className="lg:col-span-7 flex flex-col min-h-[430px]">
             <div className="relative p-3.5 sm:p-4 rounded-xl border border-gold/25 dark:border-gold/15 bg-white/95 dark:bg-[#0D111C] shadow-[0_20px_50px_rgba(15,23,42,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-md overflow-hidden flex flex-1 flex-col justify-between">
                 {/* Subtle Ambient Decorative Glows */}
                 <div className="absolute -top-12 -left-12 w-48 h-48 bg-gold/15 dark:bg-gold/5 rounded-full blur-3xl pointer-events-none" />
@@ -35,42 +39,39 @@ export function WorkflowConsolePreview({
                     <div
                         role="tablist"
                         aria-label="Workflow preview view tabs"
-                        className="order-last sm:order-none w-full sm:w-auto flex items-center gap-1 bg-gray-100 dark:bg-[#151925] p-1 sm:p-0.5 rounded-lg border border-gray-200/70 dark:border-white/[0.06]"
+                        className="order-last sm:order-none w-full sm:w-auto flex flex-wrap sm:flex-nowrap items-center gap-1 bg-gray-100 dark:bg-[#151925] p-1 rounded-xl border border-gray-200 dark:border-white/10"
                     >
-                        {steps.map((step) => (
-                            <Button
-                                variant={activeStep === step.id ? "gold" : "ghost"}
-                                size="sm"
-                                key={step.id}
-                                type="button"
-                                role="tab"
-                                aria-selected={activeStep === step.id}
-                                aria-controls={`preview-panel-${step.id}`}
-                                aria-label={`Switch to step ${step.number}: ${step.tag}`}
-                                onClick={() => onSelectStep(step.id)}
-                                className={cn(
-                                    "grow basis-auto sm:grow-0 min-w-0 h-7 sm:h-auto gap-1 text-[9.5px] min-[400px]:text-[10px] font-bold tracking-tight sm:tracking-normal px-1.5 sm:px-2.5 py-1 rounded-md sm:rounded-lg transition-all duration-150 whitespace-nowrap",
-                                    activeStep === step.id
-                                        ? "bg-gold dark:bg-gold text-white dark:text-white hover:bg-amber-600 dark:hover:bg-amber-600 hover:text-white dark:hover:text-white shadow-sm"
-                                        : "bg-transparent text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-white/70 dark:hover:bg-white/[0.05]"
-                                )}
-                            >
-                                <span className="hidden xl:inline tabular-nums">
-                                    {step.number}
-                                </span>
-                                <span className="truncate">{step.tag}</span>
-                            </Button>
-                        ))}
-                    </div>
-
-                    {/* Static Sample Telemetry indicator */}
-                    <div
-                        title="Illustrative sample telemetry preview"
-                        className="flex items-center gap-1 px-2 py-0.5 rounded-md sm:rounded-lg bg-amber-500/10 border border-amber-500/20 text-[9px] sm:text-[10px] font-bold text-amber-600 dark:text-gold shrink-0"
-                    >
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                        <span className="hidden sm:inline">SAMPLE TELEMETRY</span>
-                        <span className="sm:hidden">SAMPLE</span>
+                        {steps.map((step) => {
+                            const isActive = activeStep === step.id;
+                            return (
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    key={step.id}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={isActive}
+                                    aria-controls={`preview-panel-${step.id}`}
+                                    aria-label={`Switch to ${step.tag}`}
+                                    onClick={() => onSelectStep(step.id)}
+                                    className={cn(
+                                        "relative z-10 grow basis-auto sm:grow-0 min-w-0 h-7 sm:h-auto text-[10px] sm:text-xs font-bold tracking-tight sm:tracking-normal px-2.5 sm:px-3 py-1.5 rounded-lg border border-transparent hover:bg-transparent transition-colors duration-200 whitespace-nowrap",
+                                        isActive
+                                            ? "!text-white"
+                                            : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:border-gray-200 dark:hover:border-white/10"
+                                    )}
+                                >
+                                    {isActive && (
+                                        <motion.div
+                                            layoutId="workflow-console-active-tab"
+                                            className="absolute inset-0 bg-gold shadow-md rounded-lg -z-10"
+                                            transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                                        />
+                                    )}
+                                    <span className="truncate">{step.tag}</span>
+                                </Button>
+                            );
+                        })}
                     </div>
                 </div>
 
@@ -80,9 +81,15 @@ export function WorkflowConsolePreview({
                     aria-label={steps[activeStep]?.tag}
                     className="relative z-10 w-full min-h-[280px] flex flex-1 flex-col"
                 >
-                    {activeStep === 0 && <PreviewConnectView />}
-                    {activeStep === 1 && <PreviewAnalyzeView />}
-                    {activeStep === 2 && <PreviewImproveView />}
+                    <div
+                        key={activeStep}
+                        className="flex-1 flex flex-col animate-in fade-in slide-in-from-bottom-2 duration-300"
+                    >
+                        {activeStep === 0 && <PreviewConnectView />}
+                        {activeStep === 1 && <PreviewStrategyLibraryView />}
+                        {activeStep === 2 && <PreviewAnalyzeView />}
+                        {activeStep === 3 && <PreviewImproveView />}
+                    </div>
                 </div>
 
                 {/* Cockpit Status Bar Footer */}

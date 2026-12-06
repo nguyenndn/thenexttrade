@@ -27,29 +27,11 @@ export const DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
         padding: 6,
     },
     {
-        id: "group-operations",
-        selector: '[data-tour="sidebar-group-operations"]',
-        title: "Dashboard and Trading Accounts",
+        id: "group-trading",
+        selector: '[data-tour="sidebar-group-trading"]',
+        title: "Trading Workspace",
         description:
-            "Dashboard is your daily command center — live equity, recent executions, and what to fix next. Trading Accounts connects your MT5 accounts via Cloud Sync or EA.",
-        placement: "right",
-        padding: 4,
-    },
-    {
-        id: "group-playbook",
-        selector: '[data-tour="sidebar-group-playbook"]',
-        title: "Playbook & Execution",
-        description:
-            "Every closed MT5 trade syncs automatically into Trading Journal. Tag setups in Strategies and enforce hard stop-loss and daily drawdown limits in Rules.",
-        placement: "right",
-        padding: 4,
-    },
-    {
-        id: "group-performance",
-        selector: '[data-tour="sidebar-group-performance"]',
-        title: "Performance & Behavioral Leak Radar",
-        description:
-            "Analytics Hub tracks session expectancy, symbol edge, tilt patterns, and generates weekly and monthly trading reviews from real execution telemetry.",
+            "Everything for daily execution lives under Trading — monitor live equity in Dashboard, connect MT5 accounts, review synced trades in Journal, refine Strategies, and audit edge in Analytics Hub.",
         placement: "right",
         padding: 4,
     },

@@ -1403,6 +1403,7 @@ enum VipRequestStatus {
   PENDING
   APPROVED
   REJECTED
+  CANCELLED
 }
 
 enum ProStatus {

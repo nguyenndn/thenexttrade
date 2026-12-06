@@ -8,6 +8,7 @@ import { parseLocalStartOfDay, parseLocalEndOfDay } from "@/lib/utils";
 import { getUserTradingDataState } from "@/lib/trading-data-state";
 import { getIntelligenceData, getScoreHistory } from "@/lib/smart-analytics";
 import { getWinLossBehavioralMirror } from "@/lib/analytics/win-loss-mirror.server";
+import { calculatePsychologyDiagnostic } from "@/lib/analytics/psychology-engine.server";
 import {
     IntelligenceDashboard,
     IntelligenceProSections,
@@ -162,8 +163,8 @@ async function IntelligenceDataLoader({
     dateFrom?: string;
     dateTo?: string;
 }) {
-    // Fetch current data, previous period data, score history, and win/loss mirror in parallel
-    const [data, previousData, scoreHistory, winLossMirror] = await Promise.all([
+    // Fetch current data, previous period data, score history, win/loss mirror, and psychology diagnostic in parallel
+    const [data, previousData, scoreHistory, winLossMirror, psychologyReport] = await Promise.all([
         getIntelligenceData(userId, accountId, startDate, endDate, timezone),
         prevStartDate && prevEndDate
             ? getIntelligenceData(
@@ -176,6 +177,7 @@ async function IntelligenceDataLoader({
             : Promise.resolve(null),
         getScoreHistory(userId, accountId, 12),
         getWinLossBehavioralMirror(userId, accountId, startDate, endDate, timezone),
+        calculatePsychologyDiagnostic(userId, accountId, timezone, startDate, endDate),
     ]);
 
     return (
@@ -185,6 +187,7 @@ async function IntelligenceDataLoader({
                 previousData={previousData}
                 scoreHistory={scoreHistory}
                 winLossMirror={winLossMirror}
+                psychologyReport={psychologyReport}
                 accountId={accountId}
                 timezone={timezone}
                 dateFrom={dateFrom}

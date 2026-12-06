@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import React from "react";
 import { renderToString } from "react-dom/server";
 import { SpreadsheetComparisonSection } from "./SpreadsheetComparisonSection";
+import { StartByGoalSection } from "./StartByGoalSection";
 import { TradeJournalPreviewSection } from "./TradeJournalPreviewSection";
 import { BrokerRankingsSection } from "./BrokerRankingsSection";
 import { HomeFAQSection } from "./HomeFAQSection";
@@ -32,7 +33,7 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(html).toContain("45 mins wasted copy-pasting MT5 tickets into Excel");
             expect(html).toContain("Clunky CSV/HTML file imports that break formatting");
             expect(html).toContain("Proprietary MT5 Cloud Sync — sync in 1 click from mobile or web (no VPS needed)");
-            expect(html).toContain("5 SMC/ICT playbooks + auditable rule checklists &amp; A+ setup compliance rates");
+            expect(html).toContain("28 SMC, ICT &amp; Price Action playbooks + auditable rule checklists &amp; A+ setup compliance rates");
 
             // Logged-out CTA
             expect(html).toContain("Start Free Journal");
@@ -47,7 +48,7 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
     });
 
     describe("2. TradeJournalPreviewSection", () => {
-        it.each([0, 1, 2])("mounts only the selected preview content for step %i", (activeStep) => {
+        it.each([0, 1, 2, 3])("mounts only the selected preview content for step %i", (activeStep) => {
             const html = renderToString(
                 <WorkflowConsolePreview
                     steps={WORKFLOW_STEPS}
@@ -57,12 +58,26 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             );
             const document = new DOMParser().parseFromString(html, "text/html");
             const panel = document.querySelector('[role="tabpanel"]');
-            const contentMarkers = ["Trade Manager EA", "Equity Curve", "High Priority Rule Fix"];
+            const contentMarkers = ["Trade Manager EA", "Strategy Templates (28)", "Equity Curve", "High Priority Rule Fix"];
 
             expect(document.querySelectorAll('[role="tabpanel"]')).toHaveLength(1);
             contentMarkers.forEach((marker, index) => {
                 expect(panel?.textContent?.includes(marker)).toBe(index === activeStep);
             });
+        });
+
+        it("renders Strategy Library schematics and 1-Click Clone preview on step 1", () => {
+            const html = renderToString(
+                <WorkflowConsolePreview
+                    steps={WORKFLOW_STEPS}
+                    activeStep={1}
+                    onSelectStep={() => {}}
+                />
+            );
+
+            expect(html).toContain("Strategy Templates (28)");
+            expect(html).toContain("1-Click Clone");
+            expect(html).toContain("<svg");
         });
 
         it("renders workflow steps and live MT5 EA stream preview", () => {
@@ -73,12 +88,13 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(loggedOutHtml).toContain("Zero manual journaling. Connect your MT5 account");
 
             // Workflow Step items
-            expect(loggedOutHtml).toContain("1. Dual MT5 Sync (EA &amp; Cloud)");
-            expect(loggedOutHtml).toContain("2. Audit Playbooks &amp; Leaks");
-            expect(loggedOutHtml).toContain("3. Execute The Fix");
+            expect(loggedOutHtml).toContain("1. Sync Your Trades");
+            expect(loggedOutHtml).toContain("2. Strategy Library");
+            expect(loggedOutHtml).toContain("3. Audit Playbooks &amp; Leaks");
+            expect(loggedOutHtml).toContain("4. Execute The Fix");
 
-            // Sample Telemetry transparency badge & 1-Click Sample Mode note
-            expect(loggedOutHtml).toContain("SAMPLE TELEMETRY");
+            // Footer sample mode note without top SAMPLE TELEMETRY header pill
+            expect(loggedOutHtml).not.toContain("SAMPLE TELEMETRY");
             expect(loggedOutHtml).toContain("Illustrative sample data");
             expect(loggedOutHtml).toContain("1-Click Sample Mode");
 
@@ -87,6 +103,8 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(loggedOutHtml).toContain("Vantage Live Server");
             expect(loggedOutHtml).toContain("XAUUSD");
             expect(loggedOutHtml).toContain("EURUSD");
+            expect(loggedOutHtml).toContain("Works with almost any MT5 broker");
+            expect(loggedOutHtml).toContain("+1,000 MT5 Servers");
             expect(loggedOutHtml).toContain("100% Real-time");
 
             // Logged-out CTA
@@ -102,19 +120,19 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(loggedInHtml).toContain('href="/dashboard"');
         });
 
-        it("enforces single-line mobile step titles, compact badges, and wrapped full-width console tablist", () => {
+        it("enforces single-line mobile step titles without mini badges and clean unnumbered console tabs", () => {
             const html = renderToString(<TradeJournalPreviewSection isLoggedIn={false} />);
             const doc = new DOMParser().parseFromString(html, "text/html");
 
             const stepTablist = doc.querySelector('[aria-label="Trading workflow steps"]');
             expect(stepTablist).not.toBeNull();
             const headings = stepTablist?.querySelectorAll("h4") ?? [];
-            expect(headings).toHaveLength(3);
+            expect(headings).toHaveLength(4);
             headings.forEach((h4) => {
                 expect(h4.className).toContain("whitespace-nowrap");
                 expect(h4.className).toContain("truncate");
-                const pill = h4.closest("button")?.querySelector("span.shrink-0.whitespace-nowrap");
-                expect(pill).not.toBeNull();
+                const pill = h4.closest("button")?.querySelector("span.rounded-full");
+                expect(pill).toBeNull();
             });
 
             const consoleTablist = doc.querySelector('[aria-label="Workflow preview view tabs"]');
@@ -124,11 +142,12 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(consoleTablist?.className).toContain("sm:w-auto");
 
             const consoleTabs = consoleTablist?.querySelectorAll('[role="tab"]') ?? [];
-            expect(consoleTabs).toHaveLength(3);
-            consoleTabs.forEach((tab) => {
+            expect(consoleTabs).toHaveLength(4);
+            consoleTabs.forEach((tab, index) => {
                 expect(tab.className).toContain("grow");
                 expect(tab.className).toContain("basis-auto");
                 expect(tab.className).toContain("whitespace-nowrap");
+                expect(tab.textContent?.trim()).toBe(WORKFLOW_STEPS[index]?.tag);
             });
         });
     });
@@ -196,6 +215,32 @@ describe("HomeSections SSR Suite (Modular Sections Verification)", () => {
             expect(html).toContain("Jump back into your journal");
             expect(html).toContain("Open My Journal");
             expect(html).toContain('href="/dashboard"');
+        });
+    });
+
+    describe("6. StartByGoalSection", () => {
+        it("renders all 4 independent ecosystem cards without small category eyebrow labels", () => {
+            const html = renderToString(<StartByGoalSection isLoggedIn={false} />);
+
+            expect(html).toContain("More than a journal.");
+            expect(html).toContain("real MT5 execution.");
+            expect(html).not.toContain("STEP 01");
+            expect(html).not.toContain("SELF-ASSESSMENT");
+
+            expect(html).toContain("Trading Style Audit");
+            expect(html).toContain("Risk &amp; Lot Calculators");
+            expect(html).toContain("MT5 Trading Systems");
+            expect(html).toContain("Partner Pro Access");
+
+            expect(html).toContain("Take 3-Min Audit");
+            expect(html).toContain('href="/trading-style"');
+            expect(html).toContain("Open 17 Calculators");
+            expect(html).toContain('href="/tools"');
+            expect(html).toContain("Explore MT5 EAs");
+            expect(html).toContain('href="/trading-systems"');
+            expect(html).toContain("See Partner Brokers");
+            expect(html).toContain('href="/brokers"');
+            expect(html).not.toContain("$0 Software Fee");
         });
     });
 });

@@ -1,3 +1,5 @@
+"use client";
+
 import { useState } from "react";
 import {
     TrendingUp,
@@ -5,6 +7,7 @@ import {
     Flame,
     Layers,
     GripHorizontal,
+    Share2,
 } from "lucide-react";
 import Link from "next/link";
 import { MetricHelp } from "@/components/metrics/MetricHelp";
@@ -20,6 +23,8 @@ import { Button } from "@/components/ui/Button";
 import { NumberTicker } from "@/components/ui/NumberTicker";
 import { getCurrencyTickerProps } from "@/lib/utils/cent-account";
 import { BrokerAdjustmentTooltip } from "@/components/journal/BrokerAdjustmentTooltip";
+import { SharePeriodModal } from "@/components/reports/SharePeriodModal";
+import type { PeriodReceiptData } from "@/components/reports/PeriodReceiptCard";
 
 export type HeroWidgetType =
     | "TOTAL_BALANCE"
@@ -83,6 +88,7 @@ export function DashboardHero({
     const isDark = theme === "dark";
 
     const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+    const [isShareOpen, setIsShareOpen] = useState(false);
 
     const handleDragStart = (e: React.DragEvent, index: number) => {
         if (!isEditable) return;
@@ -145,6 +151,46 @@ export function DashboardHero({
 
     const scoreColor =
         tradeScore !== null ? getScoreColor(tradeScore) : "transparent";
+
+    const rawFrom = typeof data.selectedDates?.from === "string" ? data.selectedDates.from : undefined;
+    const rawTo = typeof data.selectedDates?.to === "string" ? data.selectedDates.to : undefined;
+    const dateRangeLabel = rawFrom && rawTo ? `${rawFrom} – ${rawTo}` : undefined;
+    const absAvgLoss = Math.abs(avgLoss || 0);
+    const winProb = winRate / 100;
+    const expectancyR =
+        absAvgLoss > 0 && totalTrades > 0
+            ? Number(((winProb * (avgWin / absAvgLoss)) - (1 - winProb)).toFixed(2))
+            : null;
+    const baseBalance = totalBalance - periodPnL > 0 ? totalBalance - periodPnL : totalBalance;
+    const profitPercent =
+        baseBalance > 0 ? Number(((periodPnL / baseBalance) * 100).toFixed(2)) : null;
+    const topSymbol =
+        Array.isArray(data.symbolPerformance) && typeof data.symbolPerformance[0]?.name === "string"
+            ? String(data.symbolPerformance[0].name)
+            : null;
+    const disciplineStatus =
+        typeof tradeScore === "number"
+            ? `Trade Score ${Math.round(tradeScore)}/100`
+            : streak > 0
+              ? `${streak}d Active Streak`
+              : null;
+    const heroReceiptData: PeriodReceiptData = {
+        periodType: "month",
+        periodLabel: dateRangeLabel ? "Selected Period" : "Performance Summary",
+        dateRangeLabel,
+        netPnL: periodPnL,
+        profitPercent,
+        currency,
+        winRate,
+        profitFactor,
+        totalTrades,
+        winCount: data.dashboardData.winCount,
+        lossCount: data.dashboardData.lossCount,
+        expectancy,
+        expectancyR,
+        bestSetup: topSymbol,
+        disciplineStatus,
+    };
 
     const renderWidgetContent = (type: HeroWidgetType) => {
         switch (type) {
@@ -514,6 +560,21 @@ export function DashboardHero({
             id="onborda-hero"
             className="relative overflow-hidden rounded-xl bg-white dark:bg-[#151925] border border-dashboard dark:border-white/10 p-0 lg:px-6 lg:py-4 shadow-sm"
         >
+            <div className="flex items-center justify-between px-3 py-2 lg:px-0 lg:pt-0 lg:pb-3 border-b border-dashboard/70 dark:border-white/[0.08] lg:mb-3">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 tabular-nums">
+                    {dateRangeLabel ?? "Execution Snapshot"}
+                </span>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsShareOpen(true)}
+                    className="h-7 px-2.5 text-xs rounded-lg"
+                >
+                    <Share2 size={13} />
+                    <span>Share Card</span>
+                </Button>
+            </div>
 
             <div className="relative z-10 grid grid-cols-2 lg:grid-cols-4 gap-0 lg:gap-6 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t lg:[&>*:nth-child(n+3)]:border-t-0 lg:[&>*]:border-l lg:[&>*:first-child]:border-l-0 [&>*]:border-dashboard/70 dark:[&>*]:border-white/[0.08]">
                 {heroWidgets.map((type, idx) => {
@@ -614,6 +675,12 @@ export function DashboardHero({
                     );
                 })}
             </div>
+            <SharePeriodModal
+                open={isShareOpen}
+                onClose={() => setIsShareOpen(false)}
+                monthData={heroReceiptData}
+                initialPeriod="month"
+            />
         </div>
     );
 }

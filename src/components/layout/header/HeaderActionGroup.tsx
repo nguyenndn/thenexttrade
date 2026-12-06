@@ -54,7 +54,7 @@ export function HeaderActionGroup({
                 variant="ghost"
                 size="icon"
                 onClick={onToggleMobileMenu}
-                className="lg:hidden p-2 rounded-lg text-gray-700 dark:text-white hover:bg-amber-50 dark:hover:bg-amber-400/10 hover:text-amber-600 dark:hover:text-amber-300"
+                className="lg:hidden p-2 rounded-[8px] text-gray-700 dark:text-white hover:bg-amber-50 dark:hover:bg-amber-400/10 hover:text-amber-600 dark:hover:text-amber-300"
                 aria-label="Toggle menu"
                 aria-expanded={isMobileMenuOpen}
                 aria-controls="mobile-navigation"

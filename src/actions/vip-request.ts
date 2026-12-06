@@ -82,7 +82,7 @@ export async function getVipRequestStats(range: IbStatsFilter = "30d") {
           ? { createdAt: { lte: rangeEnd } }
           : {};
 
-    const [total, pending, approved, rejected] = await Promise.all([
+    const [total, pending, approved, rejected, cancelled] = await Promise.all([
         prisma.vipRequest.count({ where: rangeWhere }),
         prisma.vipRequest.count({ where: { status: "PENDING", ...rangeWhere } }),
         prisma.vipRequest.count({
@@ -91,9 +91,12 @@ export async function getVipRequestStats(range: IbStatsFilter = "30d") {
         prisma.vipRequest.count({
             where: { status: "REJECTED", ...rangeWhere },
         }),
+        prisma.vipRequest.count({
+            where: { status: "CANCELLED", ...rangeWhere },
+        }),
     ]);
 
-    return { total, pending, approved, rejected };
+    return { total, pending, approved, rejected, cancelled };
 }
 
 /**

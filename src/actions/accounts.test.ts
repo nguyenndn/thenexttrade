@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { getUserProAccess } from "@/lib/pro-access";
@@ -38,6 +39,7 @@ vi.mock("@/lib/prisma", () => ({
             deleteMany: vi.fn(),
         },
         vipRequest: {
+            findMany: vi.fn(),
             updateMany: vi.fn(),
         },
         ibLead: {
@@ -104,6 +106,7 @@ describe("Trading Accounts Actions", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         (getAuthUser as any).mockResolvedValue(mockUser);
+        (prisma.vipRequest.findMany as any).mockResolvedValue([]);
         mockSyncLicenseBackupOrQueue.mockResolvedValue({
             githubSynced: true,
             githubSkipped: false,
@@ -350,6 +353,91 @@ describe("Trading Accounts Actions", () => {
                     sheetOp: expect.anything(),
                 })
             );
+        });
+
+        it("marks matching PENDING VipRequest (by tradingAccountId or same-broker accountNumber) as CANCELLED while preserving historical rows and revalidating admin routes", async () => {
+            (prisma.tradingAccount.findUnique as any).mockResolvedValue({
+                id: "acc-pending",
+                accountNumber: "123123123123",
+                broker: "EXNESS",
+                ibAttribution: "UNVERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([]);
+            (prisma.vipRequest.findMany as any).mockResolvedValue([
+                {
+                    id: "vip-linked",
+                    tradingAccountId: "acc-pending",
+                    broker: "EXNESS",
+                },
+                {
+                    id: "vip-unlinked-same-broker",
+                    tradingAccountId: null,
+                    broker: "Exness",
+                },
+            ]);
+            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+            (prisma.journalEntry.count as any).mockResolvedValue(0);
+            (prisma.tradingAccount.delete as any).mockResolvedValue({
+                id: "acc-pending",
+            });
+
+            const result = await deleteTradingAccount("acc-pending");
+
+            expect(result.success).toBe(true);
+            expect(prisma.vipRequest.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: { in: ["vip-linked", "vip-unlinked-same-broker"] },
+                    status: "PENDING",
+                },
+                data: {
+                    status: "CANCELLED",
+                    tradingAccountId: null,
+                    adminNote: "Cancelled by user (trading account deleted)",
+                },
+            });
+            expect(prisma.vipRequest.updateMany).toHaveBeenCalledWith({
+                where: { tradingAccountId: "acc-pending" },
+                data: { tradingAccountId: null },
+            });
+            expect(revalidatePath).toHaveBeenCalledWith("/admin");
+            expect(revalidatePath).toHaveBeenCalledWith("/admin/ib");
+            expect(revalidatePath).toHaveBeenCalledWith("/admin/ib/pipeline");
+            expect(revalidatePath).toHaveBeenCalledWith(
+                `/admin/users/${mockUser.id}`
+            );
+        });
+
+        it("does NOT cancel an unlinked PENDING VipRequest from a different broker when accountNumber collides", async () => {
+            (prisma.tradingAccount.findUnique as any).mockResolvedValue({
+                id: "acc-exness",
+                accountNumber: "123123123123",
+                broker: "Exness",
+                ibAttribution: "UNVERIFIED",
+                proEntitlement: null,
+            });
+            (prisma.eALicense.findMany as any).mockResolvedValue([]);
+            (prisma.vipRequest.findMany as any).mockResolvedValue([
+                {
+                    id: "vip-vantage-other",
+                    tradingAccountId: null,
+                    broker: "Vantage",
+                },
+            ]);
+            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+            (prisma.journalEntry.count as any).mockResolvedValue(0);
+            (prisma.tradingAccount.delete as any).mockResolvedValue({
+                id: "acc-exness",
+            });
+
+            const result = await deleteTradingAccount("acc-exness");
+
+            expect(result.success).toBe(true);
+            expect(prisma.vipRequest.updateMany).toHaveBeenCalledTimes(1);
+            expect(prisma.vipRequest.updateMany).toHaveBeenCalledWith({
+                where: { tradingAccountId: "acc-exness" },
+                data: { tradingAccountId: null },
+            });
         });
     });
 

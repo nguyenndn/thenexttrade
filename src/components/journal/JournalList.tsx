@@ -21,6 +21,11 @@ import dynamic from "next/dynamic";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { EmptyStateCTAs } from "@/components/ui/EmptyStateCTAs";
 import { JournalTableFilters } from "@/components/journal/JournalTableFilters";
+import {
+    filterTradesByDrilldown,
+    getDrilldownFilterPills,
+    parseDrilldownFilters,
+} from "@/lib/journal/drilldown-filters";
 import { useSampleMode } from "@/components/providers/SampleModeProvider";
 import {
     SAMPLE_TRADES,
@@ -183,7 +188,18 @@ export default function JournalList({
         ? Array.from(new Set([...userTags, ...SAMPLE_TAGS]))
         : userTags;
     const [isLoading, _setIsLoading] = useState(false);
-    const displayedEntries = effectiveEntries;
+    const drilldownFilter = useMemo(
+        () => parseDrilldownFilters(searchParams),
+        [searchParams]
+    );
+    const drilldownPills = useMemo(
+        () => getDrilldownFilterPills(drilldownFilter),
+        [drilldownFilter]
+    );
+    const displayedEntries = useMemo(
+        () => filterTradesByDrilldown(effectiveEntries, drilldownFilter),
+        [effectiveEntries, drilldownFilter]
+    );
 
     // Column Visibility State
     const [visibleColumns, setVisibleColumns] = useState<Set<string>>(
@@ -297,7 +313,10 @@ export default function JournalList({
                 updates.status !== undefined ||
                 updates.strategy !== undefined ||
                 updates.review !== undefined ||
-                updates.tag !== undefined)
+                updates.tag !== undefined ||
+                updates.day !== undefined ||
+                updates.session !== undefined ||
+                updates.hour !== undefined)
         ) {
             params.set("page", "1");
         }
@@ -440,26 +459,24 @@ export default function JournalList({
     }, [strategies, entries, searchParams]);
     return (
         <>
-            {/* Compact Header: Description + Filters */}
+            {/* Compact Header: Title + Inline Filters */}
             <PageHeader
                 title="Journal"
                 description="Log trade setups, review execution telemetry, and audit plan compliance."
                 hideDescriptionOnMobile
-            />
+                stackUntil="xl"
+            >
+                <div id="onborda-journal-filters" className="w-full xl:w-auto">
+                    <DashboardFilter
+                        currentAccountId={accountId || undefined}
+                        equalWidth
+                        className="w-full xl:w-auto"
+                    />
+                </div>
+            </PageHeader>
 
             {/* Sample Mode Active Banner */}
             <SampleModeBanner />
-
-            <div
-                id="onborda-journal-filters"
-                className="flex flex-col lg:flex-row lg:items-center justify-end gap-1.5 md:gap-3 mb-0 md:mb-4"
-            >
-                <DashboardFilter
-                    currentAccountId={accountId || undefined}
-                    equalWidth
-                    className="order-first lg:order-none"
-                />
-            </div>
 
             {effectiveStats && (
                 <div id="onborda-journal-stats">
@@ -485,6 +502,7 @@ export default function JournalList({
                         toggleColumn={toggleColumn}
                         columnsConfig={columnsConfig}
                         onLogTrade={handleCreate}
+                        drilldownPills={drilldownPills}
                     />
 
                     {displayedEntries.length === 0 ? (
@@ -508,12 +526,12 @@ export default function JournalList({
                             </div>
 
                             <h3 className="text-xl font-bold text-gray-700 dark:text-white mb-2">
-                                {hasTradeData
+                                {hasTradeData || drilldownPills.length > 0
                                     ? "No Trades Found"
                                     : "Your Journal is Empty"}
                             </h3>
                             <p className="text-gray-600 dark:text-gray-300 px-6 max-w-sm mx-auto mb-2 font-medium">
-                                {hasTradeData
+                                {hasTradeData || drilldownPills.length > 0
                                     ? "You haven't recorded any trades matching the current filters."
                                     : "Log trades to verify setup execution, analyze risk-reward ratios, and isolate behavioral leaks."}
                             </p>

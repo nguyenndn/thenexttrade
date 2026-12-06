@@ -25,7 +25,7 @@ export function BrokerComparisonCards() {
                                 <XCircle size={12} strokeWidth={2.5} />
                             </div>
                             <span>
-                                <strong>$50 to $500/mo subscription or fee</strong> paid straight to their pocket
+                                <strong>$100 to $500/mo subscription or fee</strong> paid straight to their pocket
                             </span>
                         </div>
                         <div className="flex items-start gap-2.5 text-slate-700 dark:text-slate-300 text-xs sm:text-sm">

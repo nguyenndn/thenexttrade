@@ -129,7 +129,7 @@ export function DayTradeList({
                                     Net P&L
                                 </p>
                                 <h3
-                                    className={`text-xl sm:text-[2.25rem] font-bold font-mono tabular-nums leading-tight tracking-tight ${netPnl >= 0 ? "text-[#3B82F6]" : "text-red-500"}`}
+                                    className={`text-xl sm:text-[2.25rem] font-bold tabular-nums leading-tight tracking-tight ${netPnl >= 0 ? "text-[#3B82F6]" : "text-red-500"}`}
                                 >
                                     {formatDashboardCurrency(netPnl, currency, {
                                         signDisplay: "always",
@@ -151,7 +151,7 @@ export function DayTradeList({
                                             />
                                         )}
                                         <span
-                                            className={`text-xs sm:text-sm font-bold font-mono tabular-nums ${growth >= 0 ? "text-[#3B82F6]" : "text-red-500"}`}
+                                            className={`text-xs sm:text-sm font-bold tabular-nums ${growth >= 0 ? "text-[#3B82F6]" : "text-red-500"}`}
                                         >
                                             {growth >= 0 ? "+" : ""}
                                             {growth.toFixed(2)}%
@@ -169,7 +169,7 @@ export function DayTradeList({
                                 <p className="text-[10px] sm:text-[11px] text-gray-500 sm:text-gray-600 dark:text-gray-400 sm:dark:text-gray-300 mb-0.5 sm:mb-1 font-medium italic">
                                     Start Balance
                                 </p>
-                                <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-700 dark:text-white">
                                     {formatDashboardCurrency(startBalance || 0, currency)}
                                 </p>
                             </div>
@@ -177,7 +177,7 @@ export function DayTradeList({
                                 <p className="text-[10px] sm:text-[11px] text-gray-500 sm:text-gray-600 dark:text-gray-400 sm:dark:text-gray-300 mb-0.5 sm:mb-1 font-medium italic">
                                     End Balance
                                 </p>
-                                <p className="text-sm sm:text-base font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <p className="text-sm sm:text-base font-bold tabular-nums text-gray-700 dark:text-white">
                                     {formatDashboardCurrency(endBalance || 0, currency)}
                                 </p>
                             </div>
@@ -189,7 +189,7 @@ export function DayTradeList({
                                     Commission
                                 </span>
                                 <span
-                                    className={`font-bold font-mono tabular-nums ${
+                                    className={`font-bold tabular-nums ${
                                         (stats?.totalCommission ?? 0) < 0
                                             ? "text-red-500"
                                             : "text-gray-700 dark:text-white"
@@ -210,7 +210,7 @@ export function DayTradeList({
                                     Swap
                                 </span>
                                 <span
-                                    className={`font-bold font-mono tabular-nums ${
+                                    className={`font-bold tabular-nums ${
                                         (stats?.totalSwap ?? 0) > 0
                                             ? "text-[#3B82F6]"
                                             : (stats?.totalSwap ?? 0) < 0
@@ -242,7 +242,7 @@ export function DayTradeList({
                                     Commissions & Fees
                                 </span>
                                 <span
-                                    className={`font-bold font-mono tabular-nums ${
+                                    className={`font-bold tabular-nums ${
                                         (stats?.commissionsAndFees ?? 0) > 0
                                             ? "text-[#3B82F6]"
                                             : (stats?.commissionsAndFees ?? 0) < 0
@@ -277,25 +277,25 @@ export function DayTradeList({
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5 p-2.5 sm:p-3 rounded-xl bg-gray-50 dark:bg-white/[0.03] border border-dashboard text-[11px] sm:text-xs mb-3 sm:mb-5 text-gray-600 dark:text-gray-300">
                             <div className="flex items-center justify-between sm:justify-start gap-1">
                                 <span>Buys</span>
-                                <span className="font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-700 dark:text-white">
                                     {stats?.buys || 0}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between sm:justify-start gap-1">
                                 <span>Sells</span>
-                                <span className="font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-700 dark:text-white">
                                     {stats?.sells || 0}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between sm:justify-start gap-1">
                                 <span>Trades</span>
-                                <span className="font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-700 dark:text-white">
                                     {stats?.totalTrades || trades.length}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between sm:justify-start gap-1">
                                 <span>Lots</span>
-                                <span className="font-bold font-mono tabular-nums text-[#3B82F6] dark:text-[#60A5FA]">
+                                <span className="font-bold tabular-nums text-[#3B82F6] dark:text-[#60A5FA]">
                                     {totalLots.toLocaleString("en-US", {
                                         minimumFractionDigits: 2,
                                         maximumFractionDigits: 2,
@@ -309,7 +309,7 @@ export function DayTradeList({
                                 <span className="text-gray-600 dark:text-gray-300">
                                     Total Traded Lots
                                 </span>
-                                <span className="font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-700 dark:text-white">
                                     {totalLots.toLocaleString("en-US", {
                                         minimumFractionDigits: 2,
                                         maximumFractionDigits: 2,
@@ -321,7 +321,7 @@ export function DayTradeList({
                                 <span className="text-gray-600 dark:text-gray-300">
                                     Best Trade
                                 </span>
-                                <span className="font-bold font-mono tabular-nums text-[#3B82F6]">
+                                <span className="font-bold tabular-nums text-[#3B82F6]">
                                     {formatDashboardCurrency(stats?.bestTrade || 0, currency)}
                                 </span>
                             </div>
@@ -329,7 +329,7 @@ export function DayTradeList({
                                 <span className="text-gray-600 dark:text-gray-300">
                                     Worst Trade
                                 </span>
-                                <span className="font-bold font-mono tabular-nums text-red-500">
+                                <span className="font-bold tabular-nums text-red-500">
                                     {formatDashboardCurrency(stats?.worstTrade || 0, currency)}
                                 </span>
                             </div>
@@ -337,7 +337,7 @@ export function DayTradeList({
                                 <span className="text-gray-600 dark:text-gray-300">
                                     Avg Hold Time
                                 </span>
-                                <span className="font-bold font-mono tabular-nums text-gray-700 dark:text-white">
+                                <span className="font-bold tabular-nums text-gray-700 dark:text-white">
                                     {stats?.avgHoldTimeMinutes || 0} min
                                 </span>
                             </div>
@@ -350,7 +350,7 @@ export function DayTradeList({
                             <p className="text-[9px] sm:text-[10px] text-gray-500 sm:text-gray-600 dark:text-gray-400 sm:dark:text-gray-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wider truncate">
                                 Winrate
                             </p>
-                            <p className="font-bold font-mono tabular-nums text-gray-700 dark:text-white text-[13px] sm:text-base">
+                            <p className="font-bold tabular-nums text-gray-700 dark:text-white text-[13px] sm:text-base">
                                 {stats?.winrate
                                     ? stats.winrate.toFixed(2)
                                     : "0"}
@@ -361,7 +361,7 @@ export function DayTradeList({
                             <p className="text-[9px] sm:text-[10px] text-gray-500 sm:text-gray-600 dark:text-gray-400 sm:dark:text-gray-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wider truncate">
                                 Profit Factor
                             </p>
-                            <p className="font-bold font-mono tabular-nums text-[#3B82F6] text-[13px] sm:text-base">
+                            <p className="font-bold tabular-nums text-[#3B82F6] text-[13px] sm:text-base">
                                 {stats?.profitFactor
                                     ? stats.profitFactor.toFixed(2)
                                     : "0"}
@@ -371,7 +371,7 @@ export function DayTradeList({
                             <p className="text-[9px] sm:text-[10px] text-gray-500 sm:text-gray-600 dark:text-gray-400 sm:dark:text-gray-300 mb-1 sm:mb-1.5 font-bold uppercase tracking-wider truncate">
                                 Expectancy
                             </p>
-                            <p className="font-bold font-mono tabular-nums text-[#3B82F6] text-[13px] sm:text-base">
+                            <p className="font-bold tabular-nums text-[#3B82F6] text-[13px] sm:text-base">
                                 {stats?.expectancy
                                     ? stats.expectancy.toFixed(2)
                                     : "0"}

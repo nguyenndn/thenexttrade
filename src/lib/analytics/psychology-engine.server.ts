@@ -16,6 +16,57 @@ import {
 
 export type { PayoffExpectancyData, StreakCadenceData };
 
+export type PayoffExpectancyReport = PayoffExpectancyData & {
+    outlierAdjustedProfitFactor: number | null;
+    top3ProfitSharePct: number | null;
+};
+
+export function computeOutlierResilience(netPnls: number[]): {
+    outlierAdjustedProfitFactor: number | null;
+    top3ProfitSharePct: number | null;
+} {
+    if (netPnls.length < 15) {
+        return {
+            outlierAdjustedProfitFactor: null,
+            top3ProfitSharePct: null,
+        };
+    }
+
+    const winningPnls = netPnls.filter((p) => p > 0).sort((a, b) => b - a);
+    if (winningPnls.length < 4) {
+        return {
+            outlierAdjustedProfitFactor: null,
+            top3ProfitSharePct: null,
+        };
+    }
+
+    const totalGrossProfit = winningPnls.reduce((sum, p) => sum + p, 0);
+    const sumTop3Wins = winningPnls.slice(0, 3).reduce((sum, p) => sum + p, 0);
+    const remainingWinsGrossProfit = winningPnls
+        .slice(3)
+        .reduce((sum, p) => sum + p, 0);
+    const totalGrossLoss = netPnls
+        .filter((p) => p < 0)
+        .reduce((sum, p) => sum + Math.abs(p), 0);
+
+    const outlierAdjustedProfitFactor =
+        totalGrossLoss > 0
+            ? Math.round((remainingWinsGrossProfit / totalGrossLoss) * 100) / 100
+            : remainingWinsGrossProfit > 0
+              ? 99.9
+              : 0;
+
+    const top3ProfitSharePct =
+        totalGrossProfit > 0
+            ? Math.round((sumTop3Wins / totalGrossProfit) * 1000) / 10
+            : null;
+
+    return {
+        outlierAdjustedProfitFactor,
+        top3ProfitSharePct,
+    };
+}
+
 export type DispositionEffectData = {
     avgHoldTimeWinMinutes: number;
     avgHoldTimeLossMinutes: number;
@@ -61,7 +112,7 @@ export type PsychologyDiagnosticReport = {
     automatedAccount: boolean;
     validSlTradesCount: number;
     disposition: DispositionEffectData;
-    payoff: PayoffExpectancyData;
+    payoff: PayoffExpectancyReport;
     streakCadence: StreakCadenceData;
     tilt: TiltIndexData;
     heatmap: HeatmapCell[];
@@ -156,7 +207,11 @@ export async function calculatePsychologyDiagnostic(
                 insight:
                     "No closed trades recorded yet. Sync MT5 or log your first closed trades to measure holding behavior.",
             },
-            payoff: computePayoffExpectancy([]),
+            payoff: {
+                ...computePayoffExpectancy([]),
+                outlierAdjustedProfitFactor: null,
+                top3ProfitSharePct: null,
+            },
             streakCadence: computeStreakAndCadence([], timezone),
             tilt: {
                 tiltScore: 0,
@@ -472,7 +527,14 @@ export async function calculatePsychologyDiagnostic(
         exitDate: t.exitDate ? new Date(t.exitDate) : null,
     }));
 
-    const payoff = computePayoffExpectancy(diagnosticTradeInputs);
+    const basePayoff = computePayoffExpectancy(diagnosticTradeInputs);
+    const outlierResilience = computeOutlierResilience(
+        diagnosticTradeInputs.map((t) => t.netPnl)
+    );
+    const payoff: PayoffExpectancyReport = {
+        ...basePayoff,
+        ...outlierResilience,
+    };
     const streakCadence = computeStreakAndCadence(
         diagnosticTradeInputs,
         timezone

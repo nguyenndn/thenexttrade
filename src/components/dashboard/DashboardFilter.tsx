@@ -347,7 +347,14 @@ export function DashboardFilter({
                 className
             )}
         >
-            <div className="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto flex-1 md:flex-initial">
+            <div
+                className={cn(
+                    "flex items-center gap-1.5 sm:gap-2 w-full min-w-0",
+                    equalWidth
+                        ? "md:flex-1 xl:flex-initial xl:w-auto"
+                        : "md:w-auto flex-1 md:flex-initial"
+                )}
+            >
                 {!hideAdvancedFilters && (
                 <Popover open={isOpen} onOpenChange={handleOpenChange}>
                     <PopoverTrigger asChild>
@@ -578,18 +585,30 @@ export function DashboardFilter({
 
                 <AccountSelector
                     currentAccountId={currentAccountId}
-                    className="flex-1 md:flex-initial min-w-[150px]"
+                    className={cn(
+                        "flex-1 min-w-0",
+                        equalWidth
+                            ? "md:flex-1 xl:flex-initial xl:min-w-[150px] xl:max-w-[300px]"
+                            : "md:flex-initial min-w-[150px]"
+                    )}
                 />
             </div>
 
             {/* Date Picker block */}
             {!hideDateFilter && (
-                <div className="flex items-center gap-2 w-full md:w-auto flex-1 md:flex-initial">
+                <div
+                    className={cn(
+                        "flex items-center gap-2 w-full min-w-0",
+                        equalWidth
+                            ? "md:flex-1 xl:flex-initial xl:w-auto"
+                            : "md:w-auto flex-1 md:flex-initial"
+                    )}
+                >
                     <DateRangePicker
                         value={dateRange}
                         onChange={handleDateChange}
                         className={
-                            equalWidth ? "w-full md:flex-1" : "w-full md:w-auto"
+                            equalWidth ? "w-full md:flex-1 xl:w-auto" : "w-full md:w-auto"
                         }
                         maxDate={isSampleMode ? undefined : new Date()}
                     />

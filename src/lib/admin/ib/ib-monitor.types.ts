@@ -207,7 +207,16 @@ export interface IbPipelineItem {
     liveEquity: number | null;
     liveCurrency: string | null;
     requestedProductSlug: string | null;
-    vipStatus: "ACTIVE" | "GRACE" | "EXPIRED" | "REVOKED" | "NONE" | "PENDING";
+    vipStatus:
+        | "ACTIVE"
+        | "GRACE"
+        | "EXPIRED"
+        | "REVOKED"
+        | "NONE"
+        | "PENDING"
+        | "APPROVED"
+        | "REJECTED"
+        | "CANCELLED";
     lifecycleStage: LifecycleStage;
     accountHealth: string;
     lastHeartbeatAt: string | null;

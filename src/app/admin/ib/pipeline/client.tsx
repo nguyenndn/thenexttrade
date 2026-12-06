@@ -10,6 +10,7 @@ import {
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
+    Ban,
     Crown,
     Clock,
     CheckCircle2,
@@ -59,6 +60,7 @@ interface Props {
         pending: number;
         approved: number;
         rejected: number;
+        cancelled?: number;
     } | null;
     currentParams: Record<string, string | undefined>;
 }
@@ -388,7 +390,9 @@ export function VipPipelineClient({
                                             ? "Approved"
                                             : currentParams.status === "REJECTED"
                                                 ? "Rejected"
-                                                : "All Statuses"}
+                                                : currentParams.status === "CANCELLED"
+                                                    ? "Cancelled by User"
+                                                    : "All Statuses"}
                                     <ChevronDown size={14} className="opacity-60" />
                                 </Button>
                             </DropdownMenuTrigger>
@@ -404,6 +408,9 @@ export function VipPipelineClient({
                                 </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => updateFilterParams({ status: "REJECTED" })}>
                                     Rejected
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => updateFilterParams({ status: "CANCELLED" })}>
+                                    Cancelled by User
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -599,6 +606,12 @@ export function VipPipelineClient({
                                         {/* Actions */}
                                         <td className="py-3.5 px-4 text-right">
                                             <div className="flex items-center justify-end gap-2">
+                                                {req.vipStatus === "CANCELLED" && (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300 border border-gray-200 dark:border-white/10">
+                                                        <Ban size={11} />
+                                                        Cancelled by User
+                                                    </span>
+                                                )}
                                                 {req.vipStatus === "PENDING" && (
                                                     <>
                                                         <Button

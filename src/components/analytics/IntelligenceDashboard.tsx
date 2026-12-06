@@ -35,7 +35,9 @@ import { BehavioralRadarChart } from "./BehavioralRadarChart";
 import { AiCoachCard } from "./AiCoachCard";
 import { BiasProfileWidget } from "./BiasProfileWidget";
 import { WinLossBehavioralMirror } from "./WinLossBehavioralMirror";
+import { PlainEnglishLeakFeed } from "./PlainEnglishLeakFeed";
 import type { WinLossMirrorReport } from "@/lib/analytics/win-loss-mirror";
+import type { PsychologyDiagnosticReport } from "@/lib/analytics/psychology-engine.server";
 import { EmptyStateCTAs } from "@/components/ui/EmptyStateCTAs";
 
 // ============================================================================
@@ -760,6 +762,7 @@ export function IntelligenceDashboard({
     previousData,
     scoreHistory,
     winLossMirror,
+    psychologyReport,
     accountId,
     timezone,
     dateFrom,
@@ -771,6 +774,7 @@ export function IntelligenceDashboard({
     previousData?: IntelligenceData | null;
     scoreHistory?: ScoreHistoryPoint[];
     winLossMirror?: WinLossMirrorReport | null;
+    psychologyReport?: PsychologyDiagnosticReport | null;
     accountId?: string;
     timezone?: string;
     dateFrom?: string;
@@ -854,6 +858,13 @@ export function IntelligenceDashboard({
 
             {/* Unified Score & Risk Panel — full width, 3 columns */}
             <ScoreAndRiskPanel data={data} />
+
+            {/* Plain-English Behavioral Leak Feed */}
+            <PlainEnglishLeakFeed
+                data={data}
+                winLossMirror={winLossMirror}
+                psychology={psychologyReport}
+            />
 
             {/* Win vs Loss Real-World Behavioral Mirror & Profit Giveback */}
             <WinLossBehavioralMirror report={winLossMirror} />

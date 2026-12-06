@@ -10,7 +10,26 @@ interface PageHeaderProps {
     hideDescriptionOnMobile?: boolean;
     showOnMobile?: boolean;
     accentColor?: "gold" | "primary";
+    stackUntil?: "md" | "lg" | "xl";
 }
+
+const ROW_LAYOUT_CLASSES: Record<"md" | "lg" | "xl", string> = {
+    md: "flex-col md:flex-row md:items-center gap-2 md:gap-4",
+    lg: "flex-col lg:flex-row lg:items-center gap-2 md:gap-3 lg:gap-4",
+    xl: "flex-col xl:flex-row xl:items-center gap-2 md:gap-3 xl:gap-4",
+};
+
+const ACTION_WRAPPER_CLASSES: Record<"md" | "lg" | "xl", string> = {
+    md: "w-full md:w-auto justify-start md:justify-end",
+    lg: "w-full lg:w-auto justify-start lg:justify-end",
+    xl: "w-full xl:w-auto justify-start xl:justify-end",
+};
+
+const MOBILE_FULL_BUTTON_CLASSES: Record<"md" | "lg" | "xl", string> = {
+    md: "[&>*]:w-full [&>*]:md:w-auto",
+    lg: "[&>*]:w-full [&>*]:lg:w-auto",
+    xl: "[&>*]:w-full [&>*]:xl:w-auto",
+};
 
 export function PageHeader({
     title,
@@ -21,6 +40,7 @@ export function PageHeader({
     hideDescriptionOnMobile = false,
     showOnMobile = false,
     accentColor = "gold",
+    stackUntil = "md",
 }: PageHeaderProps) {
     const hideEntireWrapperOnMobile = !showOnMobile && !children;
 
@@ -31,7 +51,8 @@ export function PageHeader({
                 hideEntireWrapperOnMobile
                     ? "hidden md:flex md:flex-row md:items-center justify-between gap-4 mb-2 page-header-mobile-empty"
                     : cn(
-                          "flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-4",
+                          "flex justify-between",
+                          ROW_LAYOUT_CLASSES[stackUntil],
                           showOnMobile ? "mb-2" : "mb-0 md:mb-2"
                       ),
                 className
@@ -76,10 +97,9 @@ export function PageHeader({
             {children && (
                 <div
                     className={cn(
-                        "flex flex-wrap items-center justify-start md:justify-end gap-2 min-w-0 shrink-0",
-                        mobileFullWidthButton
-                            ? "w-full md:w-auto [&>*]:w-full [&>*]:md:w-auto"
-                            : "w-full md:w-auto"
+                        "flex flex-wrap items-center gap-2 min-w-0 shrink-0",
+                        ACTION_WRAPPER_CLASSES[stackUntil],
+                        mobileFullWidthButton && MOBILE_FULL_BUTTON_CLASSES[stackUntil]
                     )}
                 >
                     {children}

@@ -14,16 +14,12 @@ import { ThemeToggleSwitch } from "@/components/ui/ThemeToggleSwitch";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { VipStatusWidget } from "@/components/dashboard/VipStatusWidget";
 import { cn } from "@/lib/utils";
-import { dashboardMenuItems, adminMenuItems } from "@/config/navigation";
+import {
+    dashboardMenuItems,
+    adminMenuItems,
+    type DashboardSidebarSection,
+} from "@/config/navigation";
 import { signout } from "@/app/auth/actions";
-
-// Section label mapping - matches desktop Sidebar.tsx exactly
-const userSectionNames: Record<string, string> = {
-    Dashboard: "OPERATIONS",
-    "Trading Journal": "PLAYBOOK & EXECUTION",
-    "Analytics Hub": "PERFORMANCE",
-    Academy: "GROWTH",
-};
 
 const adminSectionNames: Record<string, string> = {
     Monitoring: "MONITORING",
@@ -220,7 +216,6 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
     }, [isOpen]);
 
     const isAdmin = navItems[0]?.href === "/admin";
-    const sectionNames = isAdmin ? adminSectionNames : userSectionNames;
 
     return (
         <AnimatePresence>
@@ -303,8 +298,17 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                                 });
                             }
                         });
+                        let prevUserSection: DashboardSidebarSection | undefined;
                         return navItems.map((item: any, index: number) => {
-                            const sectionLabel = sectionNames[item.name];
+                            const sectionLabel = isAdmin
+                                ? adminSectionNames[item.name]
+                                : item.section && item.section !== prevUserSection
+                                  ? item.section
+                                  : undefined;
+
+                            if (!isAdmin && item.section) {
+                                prevUserSection = item.section;
+                            }
 
                             return (
                                 <div key={item.name}>
