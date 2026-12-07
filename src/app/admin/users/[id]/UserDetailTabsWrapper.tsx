@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import {
+    BarChart3,
     ShieldCheck,
-    Sparkles,
     WalletCards,
 } from "lucide-react";
 import React from "react";
@@ -13,34 +13,30 @@ import React from "react";
 const VALID_MAIN_TABS = new Set([
     "overview",
     "accounts",
-    "coaching",
+    "trades",
 ]);
 
 export interface UserDetailTabsWrapperProps {
     overviewContent: React.ReactNode;
     // Core Trading & Plan Access
     accountsContent: React.ReactNode;
-    // Coaching & Analytics
-    coachingContent: React.ReactNode;
+    // Trades & Performance
+    tradesContent: React.ReactNode;
     counts?: {
         accounts?: number;
         unverifiedAccounts?: number;
-        plans?: number;
         vip?: number;
         pendingVip?: number;
         licenses?: number;
         pendingLicenses?: number;
-        ib?: number;
-        rules?: number;
-        growth?: number;
-        reports?: number;
+        trades?: number;
     };
 }
 
 export function UserDetailTabsWrapper({
     overviewContent,
     accountsContent,
-    coachingContent,
+    tradesContent,
     counts,
 }: UserDetailTabsWrapperProps) {
     const searchParams = useSearchParams();
@@ -49,7 +45,11 @@ export function UserDetailTabsWrapper({
 
     const rawTabFromUrl = searchParams.get("tab");
     const tabFromUrl =
-        rawTabFromUrl === "vip-broker" ? "accounts" : rawTabFromUrl;
+        rawTabFromUrl === "vip-broker"
+            ? "accounts"
+            : rawTabFromUrl === "coaching"
+              ? "trades"
+              : rawTabFromUrl;
 
     const resolvedMainTab =
         tabFromUrl && VALID_MAIN_TABS.has(tabFromUrl)
@@ -80,8 +80,7 @@ export function UserDetailTabsWrapper({
     const unverifiedAccountsCount = counts?.unverifiedAccounts || 0;
     const totalVerifyBadge =
         unverifiedAccountsCount + pendingLicensesCount + pendingVipCount;
-    const playbooksTotal = (counts?.plans || 0) + (counts?.rules || 0);
-    const coachingTotal = playbooksTotal + (counts?.reports || 0);
+    const tradesCount = counts?.trades ?? 0;
 
     return (
         <Tabs
@@ -110,11 +109,11 @@ export function UserDetailTabsWrapper({
                         )}
                     </TabsTrigger>
 
-                    <TabsTrigger value="coaching" className="shrink-0 gap-2 px-3.5 py-2 whitespace-nowrap">
-                        <Sparkles size={16} /> Coaching & Analytics
-                        {coachingTotal > 0 && (
-                            <span className="ml-1 rounded-lg bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-700 dark:bg-white/10 dark:text-gray-300 font-mono tabular-nums">
-                                {coachingTotal}
+                    <TabsTrigger value="trades" className="shrink-0 gap-2 px-3.5 py-2 whitespace-nowrap">
+                        <BarChart3 size={16} /> Trades & Performance
+                        {tradesCount > 0 && (
+                            <span className="ml-1 rounded-sm bg-gray-200 px-1.5 py-0.5 text-[10px] font-bold text-gray-700 dark:bg-white/10 dark:text-gray-300 tabular-nums">
+                                {tradesCount.toLocaleString("en-US")}
                             </span>
                         )}
                     </TabsTrigger>
@@ -127,8 +126,8 @@ export function UserDetailTabsWrapper({
             {/* TAB 2: ACCOUNTS & PLAN */}
             <TabsContent value="accounts">{accountsContent}</TabsContent>
 
-            {/* TAB 3: COACHING & ANALYTICS */}
-            <TabsContent value="coaching">{coachingContent}</TabsContent>
+            {/* TAB 3: TRADES & PERFORMANCE */}
+            <TabsContent value="trades">{tradesContent}</TabsContent>
         </Tabs>
     );
 }

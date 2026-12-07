@@ -100,14 +100,6 @@ interface UserOverviewTabProps {
                 accountNumber: string | null;
             } | null;
         }>;
-        journalEntries: Array<{
-            id: string;
-            createdAt: Date | string;
-            symbol: string;
-            type: string;
-            pnl: number | null;
-            account: { name: string } | null;
-        }>;
         progress: Array<{
             id: string;
             completedAt: Date | null;

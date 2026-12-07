@@ -22,7 +22,7 @@ import { getCountryName, normalizeCountryCode } from "@/lib/country-utils";
 import { UserVipProTab } from "./UserVipProTab";
 import { UserOverviewTab } from "./UserOverviewTab";
 import { UserDetailTabsWrapper } from "./UserDetailTabsWrapper";
-import { UserCoachingAnalyticsTab } from "./UserCoachingAnalyticsTab";
+import { UserTradesPerformanceTab } from "./trades-performance/UserTradesPerformanceTab";
 import {
     computeCapitalBreakdown,
     isDemoTradingAccount,
@@ -33,6 +33,9 @@ import { UserNarrativeSummary } from "@/components/admin/users/UserNarrativeSumm
 import { classifyUser } from "@/lib/admin/behavior/classify.server";
 import { computeTraderSignals } from "@/lib/coach/signal-engine.server";
 import { BehaviorClassification } from "@/lib/admin/behavior/types";
+import { getUserActivitySummaryForClassify } from "@/lib/admin/users/user-performance.server";
+import type { AdminAccountOption } from "@/lib/admin/users/user-performance.types";
+import { getCurrencyInfo, isCentAccount } from "@/lib/utils/cent-account";
 
 export const dynamic = "force-dynamic";
 
@@ -167,61 +170,6 @@ export default async function UserDetailPage({
                     },
                 },
             },
-            journalEntries: {
-                take: 100,
-                orderBy: { entryDate: "desc" },
-                select: {
-                    id: true,
-                    symbol: true,
-                    type: true,
-                    entryPrice: true,
-                    exitPrice: true,
-                    stopLoss: true,
-                    takeProfit: true,
-                    lotSize: true,
-                    pnl: true,
-                    commission: true,
-                    swap: true,
-                    status: true,
-                    entryDate: true,
-                    exitDate: true,
-                    notes: true,
-                    images: true,
-                    result: true,
-                    strategy: true,
-                    confidenceLevel: true,
-                    emotionBefore: true,
-                    emotionAfter: true,
-                    notesPsychology: true,
-                    mistakes: true,
-                    createdAt: true,
-                    account: {
-                        select: {
-                            id: true,
-                            name: true,
-                            broker: true,
-                        },
-                    },
-                    tradePlan: {
-                        select: {
-                            id: true,
-                            setupName: true,
-                            status: true,
-                        },
-                    },
-                    ruleChecks: {
-                        select: {
-                            id: true,
-                            status: true,
-                            tradingRule: {
-                                select: {
-                                    title: true,
-                                },
-                            },
-                        },
-                    },
-                },
-            },
             progress: {
                 take: 5,
                 orderBy: { completedAt: "desc" },
@@ -285,90 +233,6 @@ export default async function UserDetailPage({
                     },
                 },
             },
-            ibLeads: {
-                orderBy: { clickedAt: "desc" },
-            },
-            ibActivitySnapshots: {
-                orderBy: { periodEnd: "desc" },
-            },
-            tradingReports: {
-                orderBy: { periodEnd: "desc" },
-            },
-            tradePlans: {
-                take: 100,
-                orderBy: { plannedAt: "desc" },
-                include: {
-                    account: { select: { id: true, name: true, broker: true } },
-                    journalEntry: {
-                        select: {
-                            id: true,
-                            entryPrice: true,
-                            exitPrice: true,
-                            lotSize: true,
-                            pnl: true,
-                            commission: true,
-                            swap: true,
-                            status: true,
-                            result: true,
-                            entryDate: true,
-                            exitDate: true,
-                        },
-                    },
-                },
-            },
-            strategies: {
-                orderBy: { createdAt: "desc" },
-                include: {
-                    _count: { select: { tradingRules: true } },
-                },
-            },
-            tradingRules: {
-                orderBy: { sortOrder: "asc" },
-                include: {
-                    strategy: { select: { id: true, name: true } },
-                    account: { select: { id: true, name: true, broker: true } },
-                    _count: { select: { checks: true } },
-                },
-            },
-            traderGoals: {
-                orderBy: { startsAt: "desc" },
-                include: {
-                    account: { select: { id: true, name: true, broker: true } },
-                },
-            },
-            ruleChecks: {
-                take: 50,
-                orderBy: { checkedAt: "desc" },
-                include: {
-                    tradingRule: {
-                        select: {
-                            id: true,
-                            title: true,
-                            severity: true,
-                            category: true,
-                        },
-                    },
-                    journalEntry: {
-                        select: {
-                            id: true,
-                            symbol: true,
-                            type: true,
-                            pnl: true,
-                            commission: true,
-                            swap: true,
-                            entryDate: true,
-                        },
-                    },
-                },
-            },
-            tradingDayNotes: {
-                take: 50,
-                orderBy: { date: "desc" },
-            },
-            insightSnapshots: {
-                take: 30,
-                orderBy: { createdAt: "desc" },
-            },
             _count: {
                 select: {
                     progress: true,
@@ -382,14 +246,6 @@ export default async function UserDetailPage({
                     sessions: true,
                     vipRequests: true,
                     proEntitlements: true,
-                    ibLeads: true,
-                    ibActivitySnapshots: true,
-                    tradingReports: true,
-                    tradePlans: true,
-                    strategies: true,
-                    tradingRules: true,
-                    traderGoals: true,
-                    tradingDayNotes: true,
                 },
             },
         },
@@ -424,10 +280,30 @@ export default async function UserDetailPage({
         ? Date.now() - latestRealAccountSignal.getTime() <= 24 * 60 * 60 * 1000
         : false;
 
+    const initialAccounts: AdminAccountOption[] = user.tradingAccounts.map(
+        (acc) => {
+            const currencyInfo = getCurrencyInfo(acc.currency, acc.server);
+            return {
+                id: acc.id,
+                name: acc.name || acc.accountNumber || "Unnamed Account",
+                broker: acc.broker,
+                accountNumber: acc.accountNumber,
+                isDemo: isDemoTradingAccount(acc),
+                isCent: isCentAccount(acc) || currencyInfo.isCent,
+                currency: currencyInfo.code,
+                balance: acc.balance,
+                equity: acc.equity,
+            };
+        }
+    );
+
     // Safe executive narrative summary calculation (Doc #4)
     let narrativeClassification: BehaviorClassification | null = null;
     try {
-        const signals = await computeTraderSignals(user.id, { persist: false });
+        const [signals, computedActivity] = await Promise.all([
+            computeTraderSignals(user.id, { persist: false }),
+            getUserActivitySummaryForClassify(user.id),
+        ]);
         narrativeClassification = classifyUser({
             user: {
                 id: user.id,
@@ -436,8 +312,8 @@ export default async function UserDetailPage({
                 createdAt: user.createdAt,
             },
             tradingAccounts: user.tradingAccounts,
-            journalEntries: user.journalEntries,
             totalJournalCount: user._count.journalEntries,
+            computedActivity,
             activeSignals: signals.map((s) => ({
                 signalType: s.signalType,
                 severity: s.severity,
@@ -700,16 +576,10 @@ export default async function UserDetailPage({
                                 />
                             </div>
                         }
-                        coachingContent={
-                            <UserCoachingAnalyticsTab
-                                plans={serializedUser.tradePlans || []}
-                                strategies={serializedUser.strategies || []}
-                                rules={serializedUser.tradingRules || []}
-                                goals={serializedUser.traderGoals || []}
-                                ruleChecks={serializedUser.ruleChecks || []}
-                                reports={serializedUser.tradingReports || []}
-                                dayNotes={serializedUser.tradingDayNotes || []}
-                                insights={serializedUser.insightSnapshots || []}
+                        tradesContent={
+                            <UserTradesPerformanceTab
+                                userId={user.id}
+                                initialAccounts={initialAccounts}
                             />
                         }
                         counts={{
@@ -718,7 +588,6 @@ export default async function UserDetailPage({
                                 (acc: { ibAttribution?: string | null }) =>
                                     acc.ibAttribution !== "CONFIRMED"
                             ).length,
-                            plans: (user._count.tradePlans || 0) + (user._count.strategies || 0),
                             vip:
                                 user._count.vipRequests +
                                 (serializedUser.proEntitlements || []).filter(
@@ -733,9 +602,7 @@ export default async function UserDetailPage({
                             pendingLicenses: (serializedUser.EALicenses || []).filter(
                                 (lic: { status?: string }) => lic.status === "PENDING"
                             ).length,
-                            ib: user._count.ibLeads,
-                            rules: (user._count.tradingRules || 0) + (user._count.traderGoals || 0),
-                            reports: (user._count.tradingReports || 0) + (user._count.tradingDayNotes || 0),
+                            trades: user._count.journalEntries,
                         }}
                     />
                 </div>

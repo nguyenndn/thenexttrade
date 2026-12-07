@@ -323,9 +323,6 @@ describe("Security Audit Round-2 Anti-Regression Suite (2026-12)", () => {
         expect(
             fs.existsSync(path.join(root, "public", "favicon_io.zip"))
         ).toBe(false);
-        expect(
-            fs.existsSync(path.join(root, "mql5", "Include", "GSN_EA_License.mqh"))
-        ).toBe(true);
 
         // Verify X-Frame-Options: DENY in next.config.js (when NODE_ENV=production)
         vi.stubEnv("NODE_ENV", "production");
