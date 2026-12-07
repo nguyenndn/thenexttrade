@@ -8,7 +8,7 @@ import {
 
 export interface EaTelemetryInput {
     userId: string;
-    tradingAccountId: string;
+    tradingAccountId?: string | null;
     accountNumber: string;
     eventType: "HEARTBEAT" | "SYNC";
     productSlug?: string | null;
@@ -22,9 +22,11 @@ export interface EaTelemetryInput {
     platform?: string | null;
     accountType?: string | null;
     syncSource?: string | null;
+    skipCapitalSnapshot?: boolean;
 }
 
-const HEARTBEAT_EVENT_DEDUP_MS = 15 * 60 * 1000; // 15 minutes
+const HEARTBEAT_EVENT_DEDUP_MS = 12 * 60 * 1000; // 12 minutes (tolerates 15-min EA timer jitter)
+const HEARTBEAT_CAPITAL_SNAPSHOT_DEDUP_MS = 60 * 60 * 1000; // 60 minutes (max 24 snapshots/day on 15-min heartbeat)
 
 /**
  * Normalizes productSlug / eaName / eaVersion into a canonical product slug
@@ -120,6 +122,7 @@ export async function recordEaProductTelemetry(
     input: EaTelemetryInput
 ): Promise<void> {
     const now = new Date();
+    const normalizedTradingAccountId = input.tradingAccountId ?? null;
     let storedIdentity: {
         broker: string | null;
         server: string | null;
@@ -127,20 +130,22 @@ export async function recordEaProductTelemetry(
         status: string | null;
     } | null = null;
 
-    try {
-        if (typeof prisma?.tradingAccount?.findUnique === "function") {
-            storedIdentity = await prisma.tradingAccount.findUnique({
-                where: { id: input.tradingAccountId },
-                select: {
-                    broker: true,
-                    server: true,
-                    accountType: true,
-                    status: true,
-                },
-            });
+    if (normalizedTradingAccountId) {
+        try {
+            if (typeof prisma?.tradingAccount?.findUnique === "function") {
+                storedIdentity = await prisma.tradingAccount.findUnique({
+                    where: { id: normalizedTradingAccountId },
+                    select: {
+                        broker: true,
+                        server: true,
+                        accountType: true,
+                        status: true,
+                    },
+                });
+            }
+        } catch (err) {
+            console.error("Failed to load trading account for telemetry:", err);
         }
-    } catch (err) {
-        console.error("Failed to load trading account for telemetry:", err);
     }
 
     const trustedIdentity = storedIdentity ?? {
@@ -156,26 +161,62 @@ export async function recordEaProductTelemetry(
     });
 
     // 1. Capture capital snapshot if balance is provided and valid.
-    // Demo/contest/evaluation/trial and inactive accounts must never pollute
-    // capital snapshots, even though their telemetry is still recorded.
+    // Demo/contest/evaluation/trial, unlinked, skipCapitalSnapshot (keyless verify),
+    // and inactive accounts must never pollute capital snapshots.
     if (
+        normalizedTradingAccountId &&
+        !input.skipCapitalSnapshot &&
         input.balance !== undefined &&
         Number.isFinite(input.balance) &&
-        (!storedIdentity || isLiveTradingAccount(storedIdentity)) &&
+        storedIdentity !== null &&
+        isLiveTradingAccount(storedIdentity) &&
         !payloadIsNonLive &&
         typeof prisma?.tradingAccountCapitalSnapshot?.create === "function"
     ) {
-        await captureCapitalSnapshot({
-            tradingAccountId: input.tradingAccountId,
-            balance: input.balance,
-            equity:
-                input.equity !== undefined && Number.isFinite(input.equity)
-                    ? input.equity
-                    : null,
-            currency: input.currency || "USD",
-            source:
-                input.eventType === "HEARTBEAT" ? "EA_HEARTBEAT" : "EA_SYNC",
-        });
+        let shouldCaptureSnapshot = true;
+
+        if (
+            input.eventType === "HEARTBEAT" &&
+            typeof prisma?.tradingAccountCapitalSnapshot?.findFirst === "function"
+        ) {
+            try {
+                const recentSnapshot =
+                    await prisma.tradingAccountCapitalSnapshot.findFirst({
+                        where: {
+                            tradingAccountId: normalizedTradingAccountId,
+                            capturedAt: {
+                                gte: new Date(
+                                    now.getTime() -
+                                        HEARTBEAT_CAPITAL_SNAPSHOT_DEDUP_MS
+                                ),
+                            },
+                        },
+                        select: { id: true },
+                    });
+                if (recentSnapshot) {
+                    shouldCaptureSnapshot = false;
+                }
+            } catch (err) {
+                console.error(
+                    "Failed to check recent capital snapshot for dedup:",
+                    err
+                );
+            }
+        }
+
+        if (shouldCaptureSnapshot) {
+            await captureCapitalSnapshot({
+                tradingAccountId: normalizedTradingAccountId,
+                balance: input.balance,
+                equity:
+                    input.equity !== undefined && Number.isFinite(input.equity)
+                        ? input.equity
+                        : null,
+                currency: input.currency || "USD",
+                source:
+                    input.eventType === "HEARTBEAT" ? "EA_HEARTBEAT" : "EA_SYNC",
+            });
+        }
     }
 
     // 2. Resolve EAProduct
@@ -246,9 +287,11 @@ export async function recordEaProductTelemetry(
                 })) || [];
 
             if (Array.isArray(existingAccesses) && existingAccesses.length > 0) {
-                const matchedAccountAccess = existingAccesses.find(
-                    (a) => a.tradingAccountId === input.tradingAccountId
-                );
+                const matchedAccountAccess = normalizedTradingAccountId
+                    ? existingAccesses.find(
+                          (a) => a.tradingAccountId === normalizedTradingAccountId
+                      )
+                    : undefined;
                 const fallbackAccess =
                     matchedAccountAccess ||
                     (existingAccesses.length === 1 ? existingAccesses[0] : null);
@@ -266,15 +309,16 @@ export async function recordEaProductTelemetry(
             return;
         }
 
-        const accountScopeKey = `${input.userId}:${product.id}:ACCOUNT:${input.tradingAccountId}`;
         const userScopeKey = `${input.userId}:${product.id}:USER`;
 
         // 3. Telemetry may update existing access, but must never create or
         // reactivate EAProductAccess. Grants belong to trusted approval flows.
         if (
+            normalizedTradingAccountId &&
             typeof prisma?.eAProductAccess?.findFirst === "function" &&
             typeof prisma?.eAProductAccess?.update === "function"
         ) {
+            const accountScopeKey = `${input.userId}:${product.id}:ACCOUNT:${normalizedTradingAccountId}`;
             const existingAccess = await prisma.eAProductAccess.findFirst({
                 where: {
                     scopeKey: accountScopeKey,
@@ -330,9 +374,17 @@ export async function recordEaProductTelemetry(
                     where: {
                         userId: input.userId,
                         productId: product.id,
-                        tradingAccountId: input.tradingAccountId,
+                        tradingAccountId: normalizedTradingAccountId,
                         eventType: "HEARTBEAT",
                         occurredAt: { gte: recentThreshold },
+                        ...(!normalizedTradingAccountId && input.accountNumber
+                            ? {
+                                  metadata: {
+                                      path: ["accountNumber"],
+                                      equals: input.accountNumber,
+                                  },
+                              }
+                            : {}),
                     },
                     select: { id: true },
                 });
@@ -346,7 +398,7 @@ export async function recordEaProductTelemetry(
                     data: {
                         userId: input.userId,
                         productId: product.id,
-                        tradingAccountId: input.tradingAccountId,
+                        tradingAccountId: normalizedTradingAccountId,
                         eventType: input.eventType,
                         occurredAt: now,
                         productVersion: input.eaVersion
@@ -361,9 +413,15 @@ export async function recordEaProductTelemetry(
                             accountNumber: input.accountNumber,
                             productSlug: product.slug,
                             eaName: input.eaName || product.name,
-                            balance: input.balance ?? null,
-                            equity: input.equity ?? null,
-                            currency: input.currency ?? null,
+                            balance: input.skipCapitalSnapshot
+                                ? null
+                                : (input.balance ?? null),
+                            equity: input.skipCapitalSnapshot
+                                ? null
+                                : (input.equity ?? null),
+                            currency: input.skipCapitalSnapshot
+                                ? null
+                                : (input.currency ?? null),
                             broker: trustedIdentity.broker,
                             server: trustedIdentity.server,
                             platform: input.platform ?? null,

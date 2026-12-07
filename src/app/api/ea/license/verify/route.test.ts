@@ -1,11 +1,50 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { POST } from "./route";
 import { prisma } from "@/lib/prisma";
+import { recordEaProductTelemetry } from "@/lib/ea/telemetry.server";
+import {
+    computeEaTelemetrySignature,
+    EA_TELEMETRY_SIGNATURE_HEADER,
+    EA_TELEMETRY_TIMESTAMP_HEADER,
+} from "@/lib/ea/telemetry-hmac.server";
 import {
     parseAccountsCsv,
     serializeAccountsCsv,
 } from "@/lib/ea/github-license-sync.server";
+
+const TEST_HMAC_SECRET = "test-ea-telemetry-hmac-secret-32bytes";
+
+function buildSignedVerifyRequest(params: {
+    body: Record<string, unknown>;
+    ip: string;
+    secret?: string;
+    timestampSec?: number;
+    signatureOverride?: string;
+}) {
+    const rawBody = JSON.stringify(params.body);
+    const ts = String(
+        params.timestampSec ?? Math.floor(Date.now() / 1000)
+    );
+    const sig =
+        params.signatureOverride ??
+        computeEaTelemetrySignature(
+            params.secret ?? TEST_HMAC_SECRET,
+            ts,
+            rawBody
+        );
+
+    return new NextRequest("http://localhost:3500/api/ea/license/verify", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "x-real-ip": params.ip,
+            [EA_TELEMETRY_TIMESTAMP_HEADER]: ts,
+            [EA_TELEMETRY_SIGNATURE_HEADER]: sig,
+        },
+        body: rawBody,
+    });
+}
 
 vi.mock("@/lib/prisma", () => ({
     prisma: {
@@ -31,12 +70,18 @@ vi.mock("@/lib/ea/telemetry.server", () => ({
 describe("POST /api/ea/license/verify & GitHub CSV Backup", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", "");
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET_PREVIOUS", "");
         vi.mocked(prisma.eALicense.findMany).mockResolvedValue([]);
         vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue(null);
         vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValue(null);
         vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([]);
         vi.mocked(prisma.tradingAccount.update).mockResolvedValue({} as never);
         vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+    });
+
+    afterEach(() => {
+        vi.unstubAllEnvs();
     });
 
     it("rejects with ACCOUNT_MISMATCH (REVOKED) when License Key of Account A is used on Real Account B", async () => {
@@ -948,5 +993,822 @@ describe("POST /api/ea/license/verify & GitHub CSV Backup", () => {
         expect(map.size).toBe(2);
         expect(map.get("EXNESS::1059283")?.broker).toBe("Exness");
         expect(map.get("VANTAGE::1059283")?.broker).toBe("Vantage");
+    });
+
+    it("records presence-only telemetry on keyless approvedEaLicense with matching TradingAccount (never writes balance/equity/currency/status)", async () => {
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-pres-1",
+                userId: "user-pres-1",
+                accountNumber: "9100001",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-pres-1",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-real-ip": "10.0.2.1",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100001",
+                broker: "Exness Technologies Ltd",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                productSlug: "goldscalperninja",
+                eaName: "GoldScalperNinja",
+                eaVersion: "v2.5.12345678901234567890",
+                platform: "MT5",
+                balance: 999999,
+                equity: 999999,
+                currency: "USD",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        const updateCall = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0];
+        expect(updateCall.where).toEqual({ id: "ta-pres-1" });
+        expect(updateCall.data.lastHeartbeat).toBeInstanceOf(Date);
+        expect(updateCall.data.eaVersion).toBe("v2.5.123456789012345");
+        expect(updateCall.data.eaVersion).toHaveLength(20);
+        expect(updateCall.data).not.toHaveProperty("balance");
+        expect(updateCall.data).not.toHaveProperty("equity");
+        expect(updateCall.data).not.toHaveProperty("currency");
+        expect(updateCall.data).not.toHaveProperty("status");
+        expect(updateCall.data).not.toHaveProperty("broker");
+        expect(updateCall.data).not.toHaveProperty("server");
+        expect(updateCall.data).not.toHaveProperty("accountType");
+
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-pres-1",
+                tradingAccountId: "ta-pres-1",
+                accountNumber: "9100001",
+                eventType: "HEARTBEAT",
+                productSlug: "goldscalperninja",
+                eaName: "GoldScalperNinja",
+                eaVersion: "v2.5.12345678901234567890",
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+        const telemetryArg = vi.mocked(recordEaProductTelemetry).mock.calls[0][0];
+        expect(telemetryArg.balance).toBeUndefined();
+        expect(telemetryArg.equity).toBeUndefined();
+        expect(telemetryArg.currency).toBeUndefined();
+    });
+
+    it("records user-scoped telemetry with tradingAccountId: null on keyless approvedEaLicense when no TradingAccount matches", async () => {
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-pres-2",
+                userId: "user-pres-2",
+                accountNumber: "9100002",
+                broker: "Vantage",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([]);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-real-ip": "10.0.2.2",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100002",
+                broker: "Vantage",
+                server: "VantageInternational-Live",
+                accountTradeMode: 2,
+                productSlug: "snr-system",
+                eaVersion: "1.2.0",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+        expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-pres-2",
+                tradingAccountId: null,
+                accountNumber: "9100002",
+                eventType: "HEARTBEAT",
+                productSlug: "snr-system",
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+    });
+
+    it("records presence-only telemetry on keyless verifiedTradingAccount (no balance/equity/status writes)", async () => {
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-verified-pres",
+                userId: "user-verified-1",
+                broker: "Exness",
+                server: "Exness-MT5Real8",
+                accountType: "REAL",
+                platform: "MT5",
+                ibAttribution: "VERIFIED",
+                proEntitlement: null,
+            } as never,
+        ]);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-real-ip": "10.0.2.3",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100003",
+                broker: "Exness",
+                server: "Exness-MT5Real8",
+                accountTradeMode: 2,
+                productSlug: "trade-manager",
+                eaVersion: "3.1.0",
+                balance: 50000,
+                equity: 51000,
+                currency: "USD",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        const updateCall = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0];
+        expect(updateCall.where).toEqual({ id: "ta-verified-pres" });
+        expect(updateCall.data).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "3.1.0",
+        });
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-verified-1",
+                tradingAccountId: "ta-verified-pres",
+                productSlug: "trade-manager",
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+    });
+
+    it("skips TradingAccount update when a keyless Demo payload targets a stored REAL account, but still records telemetry", async () => {
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-pres-real",
+                userId: "user-pres-real",
+                accountNumber: "9100004",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-pres-real",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "x-real-ip": "10.0.2.4",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100004",
+                broker: "Exness",
+                server: "Exness-MT5Trial",
+                accountTradeMode: 0, // Demo payload targeting REAL account
+                productSlug: "shadow-matrix",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+        expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-pres-real",
+                tradingAccountId: "ta-pres-real",
+                productSlug: "shadow-matrix",
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+    });
+
+    it("records presence-only telemetry on User.syncApiKey without writing balance/equity/status", async () => {
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({
+            id: "user-sync-key-1",
+        } as never);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-sync-key-1",
+                broker: "Exness",
+                server: "Exness-MT5Real10",
+                accountType: "REAL",
+                platform: "MT5",
+                ibAttribution: "VERIFIED",
+                proEntitlement: null,
+            } as never,
+        ]);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-Sync-Key": "TNT-USER-SYNC-9999",
+                "x-real-ip": "10.0.2.5",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100005",
+                broker: "Exness",
+                server: "Exness-MT5Real10",
+                accountTradeMode: 2,
+                productSlug: "trade-manager",
+                eaVersion: "3.0.1",
+                balance: 88888,
+                equity: 88888,
+                currency: "USD",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+        expect(prisma.tradingAccount.update).toHaveBeenCalledWith({
+            where: { id: "ta-sync-key-1" },
+            data: {
+                lastHeartbeat: expect.any(Date),
+                eaVersion: "3.0.1",
+            },
+        });
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-sync-key-1",
+                tradingAccountId: "ta-sync-key-1",
+                productSlug: "trade-manager",
+                syncSource: "EA_LICENSE_VERIFY",
+                skipCapitalSnapshot: true,
+            })
+        );
+    });
+
+    it("does not downgrade stored Cent (USC) currency to USD on legacy TradingAccount.apiKey verify", async () => {
+        vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue({
+            id: "ta-cent-legacy",
+            userId: "user-cent-1",
+            accountNumber: "9100006",
+            broker: "Exness",
+            server: "Exness-MT5RealCent1",
+            currency: "USC",
+            accountType: "REAL",
+            platform: "MT5",
+            ibAttribution: "VERIFIED",
+            proEntitlement: null,
+        } as never);
+
+        const req = new NextRequest("http://localhost:3500/api/ea/license/verify", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-License-Key": "TNT-CENT-LEG-0006",
+                "x-real-ip": "10.0.2.6",
+            },
+            body: JSON.stringify({
+                accountNumber: "9100006",
+                broker: "Exness",
+                server: "Exness-MT5RealCent1",
+                accountTradeMode: 2,
+                balance: 150000,
+                equity: 150000,
+                currency: "USD",
+                productSlug: "goldscalperninja",
+            }),
+        });
+
+        const res = await POST(req);
+        expect(res.status).toBe(200);
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        const updateData = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data;
+        expect(updateData.currency).toBe("USC");
+    });
+
+    it("writes signed balance/equity/currency and promotes PENDING status on valid HMAC keyless approvedEaLicense", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-1",
+                userId: "user-hmac-1",
+                accountNumber: "9200001",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-1",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: null,
+                status: "PENDING",
+                lastSync: null,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.1",
+            body: {
+                accountNumber: "9200001",
+                broker: "Exness Technologies Ltd",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                productSlug: "goldscalperninja",
+                eaName: "GoldScalperNinja",
+                eaVersion: "v3.2.0",
+                platform: "MT5",
+                balance: 12500.5,
+                equity: 12750.25,
+                currency: "usd",
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.valid).toBe(true);
+        expect(json.code).toBe("LICENSE_VALID");
+        expect(json.telemetrySigned).toBe(true);
+
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        const updateCall = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0];
+        expect(updateCall.where).toEqual({ id: "ta-hmac-1" });
+        expect(updateCall.data).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "v3.2.0",
+            balance: 12500.5,
+            equity: 12750.25,
+            currency: "USD",
+            status: "CONNECTED",
+        });
+
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-hmac-1",
+                tradingAccountId: "ta-hmac-1",
+                accountNumber: "9200001",
+                balance: 12500.5,
+                equity: 12750.25,
+                currency: "USD",
+                syncSource: "EA_LICENSE_VERIFY_HMAC",
+                skipCapitalSnapshot: false,
+            })
+        );
+    });
+
+    it("keeps presence-only writes when valid HMAC targets an account with fresh Cloud Sync (<24h)", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-2",
+                userId: "user-hmac-2",
+                accountNumber: "9200002",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-2",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: "USD",
+                status: "PENDING",
+                lastSync: oneHourAgo,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.2",
+            body: {
+                accountNumber: "9200002",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                productSlug: "goldscalperninja",
+                eaVersion: "v3.2.1",
+                balance: 50000,
+                equity: 51000,
+                currency: "EUR",
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.valid).toBe(true);
+        expect(json.telemetrySigned).toBe(true);
+
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        const updateData = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data;
+        expect(updateData).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "v3.2.1",
+        });
+
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-hmac-2",
+                tradingAccountId: "ta-hmac-2",
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+        const telemetryArg = vi.mocked(recordEaProductTelemetry).mock.calls[0][0];
+        expect(telemetryArg.balance).toBeUndefined();
+        expect(telemetryArg.equity).toBeUndefined();
+        expect(telemetryArg.currency).toBeUndefined();
+    });
+
+    it("falls back to presence-only with 200 LICENSE_VALID and telemetrySigned: false on invalid or expired HMAC", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-3",
+                userId: "user-hmac-3",
+                accountNumber: "9200003",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-3",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: "USD",
+                status: "PENDING",
+                lastSync: null,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        // Case 1: Tampered signature
+        const tamperedReq = buildSignedVerifyRequest({
+            ip: "10.0.3.3",
+            body: {
+                accountNumber: "9200003",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                eaVersion: "v3.2.2",
+                balance: 99999,
+                equity: 99999,
+                currency: "EUR",
+            },
+            signatureOverride: "0".repeat(64),
+        });
+
+        const tamperedRes = await POST(tamperedReq);
+        const tamperedJson = await tamperedRes.json();
+
+        expect(tamperedRes.status).toBe(200);
+        expect(tamperedJson.valid).toBe(true);
+        expect(tamperedJson.code).toBe("LICENSE_VALID");
+        expect(tamperedJson.telemetrySigned).toBe(false);
+        expect(
+            vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data
+        ).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "v3.2.2",
+        });
+        expect(recordEaProductTelemetry).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+
+        // Case 2: Expired timestamp (>5 min old)
+        const expiredReq = buildSignedVerifyRequest({
+            ip: "10.0.3.3",
+            timestampSec: Math.floor(Date.now() / 1000) - 600,
+            body: {
+                accountNumber: "9200003",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                eaVersion: "v3.2.2",
+                balance: 88888,
+                equity: 88888,
+                currency: "EUR",
+            },
+        });
+
+        const expiredRes = await POST(expiredReq);
+        const expiredJson = await expiredRes.json();
+
+        expect(expiredRes.status).toBe(200);
+        expect(expiredJson.valid).toBe(true);
+        expect(expiredJson.code).toBe("LICENSE_VALID");
+        expect(expiredJson.telemetrySigned).toBe(false);
+        expect(
+            vi.mocked(prisma.tradingAccount.update).mock.calls[1][0].data
+        ).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "v3.2.2",
+        });
+        expect(recordEaProductTelemetry).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                skipCapitalSnapshot: true,
+            })
+        );
+    });
+
+    it("does not downgrade stored Cent (USC) currency to USD on valid HMAC keyless verify", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-4",
+                userId: "user-hmac-4",
+                accountNumber: "9200004",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-4",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: "USC",
+                status: "CONNECTED",
+                lastSync: null,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.4",
+            body: {
+                accountNumber: "9200004",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                eaVersion: "v3.2.3",
+                balance: 250000,
+                equity: 252000,
+                currency: "USD",
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.telemetrySigned).toBe(true);
+
+        const updateData = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data;
+        expect(updateData.balance).toBe(250000);
+        expect(updateData.equity).toBe(252000);
+        expect(updateData).not.toHaveProperty("currency");
+        expect(updateData).not.toHaveProperty("status");
+
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                currency: "USC",
+                balance: 250000,
+                equity: 252000,
+                syncSource: "EA_LICENSE_VERIFY_HMAC",
+                skipCapitalSnapshot: false,
+            })
+        );
+    });
+
+    it("ignores out-of-range balance/equity on valid HMAC while still updating presence", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-5",
+                userId: "user-hmac-5",
+                accountNumber: "9200005",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-5",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: "USD",
+                status: "CONNECTED",
+                lastSync: null,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.5",
+            body: {
+                accountNumber: "9200005",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                eaVersion: "v3.2.4",
+                balance: -50,
+                equity: 999_999_999,
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.telemetrySigned).toBe(true);
+
+        const updateData = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data;
+        expect(updateData).toEqual({
+            lastHeartbeat: expect.any(Date),
+            eaVersion: "v3.2.4",
+        });
+        expect(updateData).not.toHaveProperty("balance");
+        expect(updateData).not.toHaveProperty("equity");
+
+        const telemetryArg = vi.mocked(recordEaProductTelemetry).mock.calls[0][0];
+        expect(telemetryArg.balance).toBeUndefined();
+        expect(telemetryArg.equity).toBeUndefined();
+        expect(telemetryArg.skipCapitalSnapshot).toBe(false);
+    });
+
+    it("does not promote SUSPENDED account status to CONNECTED on valid HMAC verify", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        vi.mocked(prisma.eALicense.findMany).mockResolvedValue([
+            {
+                id: "lic-hmac-6",
+                userId: "user-hmac-6",
+                accountNumber: "9200006",
+                broker: "Exness",
+                status: "APPROVED",
+                startDate: new Date("2026-01-01T00:00:00Z"),
+                expiryDate: null,
+            } as never,
+        ]);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-6",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                currency: "USD",
+                status: "SUSPENDED",
+                lastSync: null,
+                accountType: "REAL",
+                platform: "MT5",
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.6",
+            body: {
+                accountNumber: "9200006",
+                broker: "Exness",
+                server: "Exness-MT5Real14",
+                accountTradeMode: 2,
+                eaVersion: "v3.2.5",
+                balance: 4200,
+                equity: 4180,
+                currency: "USD",
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.telemetrySigned).toBe(true);
+
+        const updateData = vi.mocked(prisma.tradingAccount.update).mock.calls[0][0].data;
+        expect(updateData.balance).toBe(4200);
+        expect(updateData.equity).toBe(4180);
+        expect(updateData).not.toHaveProperty("status");
+    });
+
+    it("writes signed balance/equity/currency and captures snapshot on valid HMAC keyless verifiedTradingAccount", async () => {
+        vi.stubEnv("EA_TELEMETRY_HMAC_SECRET", TEST_HMAC_SECRET);
+        const staleSync = new Date(Date.now() - 48 * 60 * 60 * 1000);
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                id: "ta-hmac-7",
+                userId: "user-hmac-7",
+                broker: "Vantage",
+                server: "VantageInternational-Live",
+                currency: null,
+                status: "DISCONNECTED",
+                lastSync: staleSync,
+                accountType: "REAL",
+                platform: "MT5",
+                ibAttribution: "VERIFIED",
+                proEntitlement: null,
+            } as never,
+        ]);
+
+        const req = buildSignedVerifyRequest({
+            ip: "10.0.3.7",
+            body: {
+                accountNumber: "9200007",
+                broker: "Vantage International",
+                server: "VantageInternational-Live",
+                accountTradeMode: 2,
+                productSlug: "trade-manager",
+                eaVersion: "v3.3.0",
+                balance: 18500,
+                equity: 18920.75,
+                currency: "EUR",
+            },
+        });
+
+        const res = await POST(req);
+        const json = await res.json();
+
+        expect(res.status).toBe(200);
+        expect(json.valid).toBe(true);
+        expect(json.code).toBe("LICENSE_VALID");
+        expect(json.telemetrySigned).toBe(true);
+
+        expect(prisma.tradingAccount.update).toHaveBeenCalledTimes(1);
+        expect(
+            vi.mocked(prisma.tradingAccount.update).mock.calls[0][0]
+        ).toEqual({
+            where: { id: "ta-hmac-7" },
+            data: {
+                lastHeartbeat: expect.any(Date),
+                eaVersion: "v3.3.0",
+                balance: 18500,
+                equity: 18920.75,
+                currency: "EUR",
+                status: "CONNECTED",
+            },
+        });
+
+        expect(recordEaProductTelemetry).toHaveBeenCalledWith(
+            expect.objectContaining({
+                userId: "user-hmac-7",
+                tradingAccountId: "ta-hmac-7",
+                accountNumber: "9200007",
+                balance: 18500,
+                equity: 18920.75,
+                currency: "EUR",
+                syncSource: "EA_LICENSE_VERIFY_HMAC",
+                skipCapitalSnapshot: false,
+            })
+        );
     });
 });
