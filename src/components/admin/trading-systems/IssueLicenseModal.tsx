@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import {
     Loader2,
-    KeyRound,
+    ShieldCheck,
     ChevronDown,
     Calendar as CalendarIcon,
 } from "lucide-react";
@@ -73,7 +73,7 @@ export function IssueLicenseModal({
             });
             if (result.success) {
                 toast.success(
-                    `License granted for #${data.accountNumber}. Key: ${result.licenseKey}`
+                    `Account #${data.accountNumber} (${data.broker}) approved for EA access.`
                 );
                 if (result.sheetSynced) {
                     toast.success("Google Sheet GoldScalperNinja_EA updated.");
@@ -116,13 +116,13 @@ export function IssueLicenseModal({
             <DialogContent className="bg-white dark:bg-[#1E2028] rounded-2xl border border-gray-200 dark:border-white/10 max-w-md">
                 <DialogHeader>
                     <DialogTitle className="text-lg font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                        <KeyRound size={18} className="text-emerald-500" />
-                        Grant EA License Key
+                        <ShieldCheck size={18} className="text-emerald-500" />
+                        Approve MT5 Account
                     </DialogTitle>
                     <DialogDescription>
-                        Directly approve an IB trading account, generate its
-                        unified License Key (unlocks all 3 EAs), and update the
-                        GitHub backup when it is configured.
+                        Directly approve an MT5 account for EA access (unlocks
+                        all EAs) and sync it to GitHub backup (accounts.csv) and
+                        Google Sheet.
                     </DialogDescription>
                 </DialogHeader>
 
@@ -193,8 +193,8 @@ export function IssueLicenseModal({
                             error={errors.accountNumber?.message}
                         />
                         <p className="text-xs text-gray-500 dark:text-gray-400">
-                            Digits only. The License Key will lock strictly 1-to-1
-                            with this account number.
+                            Digits only. EAs authorize automatically against this
+                            MT5 account number and broker.
                         </p>
                     </div>
 
@@ -284,7 +284,7 @@ export function IssueLicenseModal({
                             {isSubmitting && (
                                 <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
                             )}
-                            Grant & Sync License
+                            Approve &amp; Sync Account
                         </Button>
                     </DialogFooter>
                 </form>

@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Bot, Building2, KeyRound } from "lucide-react";
+import { Bot, Building2, ShieldCheck } from "lucide-react";
+import { toast } from "sonner";
 import { AccountStatus } from "@prisma/client";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { ProductList } from "./ProductList";
 import { AccountsTable } from "./AccountsTable";
-import { BackfillLicensesBanner } from "./BackfillLicensesBanner";
 import type { AdminProductItem } from "./AdminProductCard";
 import type { EALicenseWithUser } from "@/types/ea-license";
 import { EABrokersTabsClient } from "@/app/admin/trading-systems/brokers/EABrokersTabsClient";
 import type { CommissionRateItem } from "@/app/admin/trading-systems/brokers/CommissionRatesTab";
+import { updateAdminEAProduct } from "@/lib/admin/trading-systems/admin-ea-api.client";
 import {
     EADashboardStatsStrip,
     type EADashboardSummaryStats,
@@ -34,7 +35,6 @@ interface EADashboardClientProps {
     products: AdminProductItem[];
     licenses: EALicenseWithUser[];
     brokerOptions: { name: string; slug: string }[];
-    repairNeeded: number;
     brokers: EABrokerItem[];
     commissionRates: CommissionRateItem[];
     initialTab?: "products" | "licenses" | "brokers";
@@ -55,7 +55,6 @@ export function EADashboardClient({
     products,
     licenses,
     brokerOptions,
-    repairNeeded,
     brokers,
     commissionRates,
     initialTab = "products",
@@ -69,6 +68,87 @@ export function EADashboardClient({
     const [licenseStatusFilter, setLicenseStatusFilter] = useState<
         AccountStatus | "ALL"
     >(initialStatus);
+    const [statusOverrides, setStatusOverrides] = useState<
+        Record<string, boolean>
+    >({});
+    const [togglingIds, setTogglingIds] = useState<Record<string, boolean>>(
+        {}
+    );
+
+    useEffect(() => {
+        setStatusOverrides({});
+    }, [products]);
+
+    const displayProducts = useMemo(() => {
+        if (Object.keys(statusOverrides).length === 0) return products;
+        return products.map((product) =>
+            product.id in statusOverrides
+                ? { ...product, isActive: statusOverrides[product.id] }
+                : product
+        );
+    }, [products, statusOverrides]);
+
+    const displayStats = useMemo(
+        () => ({
+            ...stats,
+            activeProductsCount: displayProducts.filter((p) => p.isActive)
+                .length,
+        }),
+        [stats, displayProducts]
+    );
+
+    const handleToggleProductStatus = async (
+        product: AdminProductItem,
+        nextActive: boolean
+    ) => {
+        if (togglingIds[product.id]) return;
+
+        const previousActive =
+            product.id in statusOverrides
+                ? statusOverrides[product.id]
+                : product.isActive;
+
+        setTogglingIds((prev) => ({ ...prev, [product.id]: true }));
+        setStatusOverrides((prev) => ({ ...prev, [product.id]: nextActive }));
+
+        try {
+            const result = await updateAdminEAProduct(product.id, {
+                isActive: nextActive,
+            });
+            if (result.success) {
+                toast.success(
+                    nextActive
+                        ? `${product.name} is now ON and visible publicly`
+                        : `${product.name} is now OFF and hidden from users`
+                );
+                router.refresh();
+            } else {
+                setStatusOverrides((prev) => ({
+                    ...prev,
+                    [product.id]: previousActive,
+                }));
+                toast.error(
+                    result.error || "Failed to update system visibility"
+                );
+            }
+        } catch (error: unknown) {
+            setStatusOverrides((prev) => ({
+                ...prev,
+                [product.id]: previousActive,
+            }));
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Failed to update system visibility"
+            );
+        } finally {
+            setTogglingIds((prev) => {
+                const next = { ...prev };
+                delete next[product.id];
+                return next;
+            });
+        }
+    };
 
     useEffect(() => {
         const tabParam = searchParams.get("tab");
@@ -100,7 +180,7 @@ export function EADashboardClient({
     return (
         <div className="space-y-5">
             <EADashboardStatsStrip
-                stats={stats}
+                stats={displayStats}
                 activeTab={activeTab}
                 onSelectProducts={() => updateTab("products")}
                 onSelectLicenses={(status) => updateTab("licenses", status)}
@@ -130,7 +210,7 @@ export function EADashboardClient({
                             />
                             <span>Systems Catalog</span>
                             <span className={countBadgeClass(activeTab === "products")}>
-                                {products.length}
+                                {displayProducts.length}
                             </span>
                         </TabsTrigger>
                         <TabsTrigger
@@ -139,7 +219,7 @@ export function EADashboardClient({
                             activeIndicatorClassName="!bg-gradient-to-r from-gold to-amber-600 shadow-md shadow-amber-500/20 border-0"
                             activeTextClassName="!text-white"
                         >
-                            <KeyRound
+                            <ShieldCheck
                                 size={15}
                                 className={
                                     activeTab === "licenses"
@@ -147,7 +227,7 @@ export function EADashboardClient({
                                         : "text-gray-400 dark:text-gray-500"
                                 }
                             />
-                            <span>Licenses &amp; Accounts</span>
+                            <span>Approved Accounts</span>
                             <span className={countBadgeClass(activeTab === "licenses")}>
                                 {licenses.length}
                             </span>
@@ -180,10 +260,13 @@ export function EADashboardClient({
                 </div>
 
                 <TabsContent value="products" className="mt-0 outline-hidden">
-                    <ProductList products={products} />
+                    <ProductList
+                        products={displayProducts}
+                        onToggleStatus={handleToggleProductStatus}
+                        togglingIds={togglingIds}
+                    />
                 </TabsContent>
                 <TabsContent value="licenses" className="mt-0 space-y-4 outline-hidden">
-                    <BackfillLicensesBanner repairNeeded={repairNeeded} />
                     <AccountsTable
                         licenses={licenses}
                         brokers={brokerOptions}

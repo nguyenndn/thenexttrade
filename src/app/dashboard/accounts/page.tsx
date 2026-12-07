@@ -11,6 +11,7 @@ import { getAuthUser } from "@/lib/auth-cache";
 import { AccountListClient } from "@/components/trading-accounts/AccountListClient";
 import { getTradingAccounts } from "@/actions/accounts";
 import { prisma } from "@/lib/prisma";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 export default async function TradingAccountsPage({
     searchParams,
@@ -30,21 +31,38 @@ export default async function TradingAccountsPage({
             ? parseInt(resolvedParams.limit) || 12
             : 12;
 
-    const [{ accounts, meta }, profile, dbUser] = await Promise.all([
-        getTradingAccounts(page, limit),
-        prisma.profile.findUnique({
-            where: { userId: user.id },
-            select: {
-                mainTradingAccountId: true,
-                telegramId: true,
-                country: true,
-            },
-        }),
-        prisma.user.findUnique({
-            where: { id: user.id },
-            select: { settings: true },
-        }),
-    ]);
+    const [{ accounts, meta }, profile, dbUser, allUserAccounts] =
+        await Promise.all([
+            getTradingAccounts(page, limit),
+            prisma.profile.findUnique({
+                where: { userId: user.id },
+                select: {
+                    mainTradingAccountId: true,
+                    telegramId: true,
+                    country: true,
+                },
+            }),
+            prisma.user.findUnique({
+                where: { id: user.id },
+                select: { settings: true },
+            }),
+            prisma.tradingAccount.findMany({
+                where: { userId: user.id },
+                select: {
+                    accountType: true,
+                    server: true,
+                    broker: true,
+                },
+            }),
+        ]);
+
+    const totalAccountsCount = allUserAccounts.length;
+    const demoAccountsCount =
+        allUserAccounts.filter(isDemoTradingAccount).length;
+    const liveAccountsCount = Math.max(
+        0,
+        totalAccountsCount - demoAccountsCount
+    );
 
     const settings = (dbUser?.settings as Record<string, unknown>) || {};
     const onboarding = (settings.onboarding as Record<string, unknown>) || {};
@@ -81,6 +99,11 @@ export default async function TradingAccountsPage({
             userCountry={profile?.country || undefined}
             mainAccountId={mainAccountId}
             preferredSyncMethod={preferredSyncMethod}
+            accountQuota={{
+                total: totalAccountsCount,
+                demo: demoAccountsCount,
+                live: liveAccountsCount,
+            }}
         />
     );
 }

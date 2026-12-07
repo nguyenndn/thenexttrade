@@ -11,7 +11,7 @@ import {
     Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { htmlToPlainText } from "@/lib/sanitize";
+import { Switch } from "@/components/ui/switch";
 import { EAProduct } from "@/types/ea-license";
 import type { ProductFarmStats } from "@/lib/admin/trading-systems/ea-farm-stats.server";
 import type { ProductActiveUser } from "./ProductUsersModal";
@@ -30,6 +30,8 @@ interface AdminProductCardProps {
     product: AdminProductItem;
     onViewUsers: (product: AdminProductItem) => void;
     onDelete: (productId: string) => void;
+    onToggleStatus: (product: AdminProductItem, nextActive: boolean) => void;
+    isToggling?: boolean;
 }
 
 function getTypeBadgeLabel(type: EAProduct["type"]): string {
@@ -56,6 +58,8 @@ export function AdminProductCard({
     product,
     onViewUsers,
     onDelete,
+    onToggleStatus,
+    isToggling = false,
 }: AdminProductCardProps) {
     const farmStats = product.farmStats;
     const confirmedBalance = farmStats?.confirmedFarmBalanceUSD ?? 0;
@@ -72,7 +76,13 @@ export function AdminProductCard({
     const detailHref = `/admin/trading-systems/${product.slug || product.id}`;
 
     return (
-        <div className="group relative bg-white dark:bg-[#14161E] rounded-xl overflow-hidden border border-gray-200 dark:border-white/[0.08] hover:border-amber-500/40 hover:shadow-xl transition-all duration-300 shadow-sm flex flex-col justify-between">
+        <div
+            className={`group relative bg-white dark:bg-[#14161E] rounded-xl overflow-hidden border hover:border-amber-500/40 hover:shadow-xl transition-all duration-300 shadow-sm flex flex-col justify-between ${
+                product.isActive
+                    ? "border-gray-200 dark:border-white/[0.08]"
+                    : "opacity-85 border-gray-200/80 dark:border-white/[0.05]"
+            }`}
+        >
             {/* Top Media Preview */}
             <Link
                 href={detailHref}
@@ -97,7 +107,7 @@ export function AdminProductCard({
                             product.isActive ? "text-emerald-400" : "text-gray-300"
                         }
                     >
-                        {product.isActive ? "Active" : "Disabled"}
+                        {product.isActive ? "Active" : "Off"}
                     </span>
                 </div>
 
@@ -105,10 +115,16 @@ export function AdminProductCard({
                     <img
                         src={product.thumbnail}
                         alt={product.name}
-                        className="w-full h-full object-contain bg-[#0E1118] group-hover:scale-[1.02] transition-transform duration-500"
+                        className={`w-full h-full object-contain bg-[#0E1118] group-hover:scale-[1.02] transition-all duration-500 ${
+                            product.isActive ? "" : "opacity-60 grayscale-[35%]"
+                        }`}
                     />
                 ) : (
-                    <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0c0f17] via-[#10131c] to-[#151922] p-6 gap-2">
+                    <div
+                        className={`w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#0c0f17] via-[#10131c] to-[#151922] p-6 gap-2 transition-opacity ${
+                            product.isActive ? "" : "opacity-60 grayscale-[35%]"
+                        }`}
+                    >
                         <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center">
                             <Bot
                                 size={24}
@@ -124,19 +140,41 @@ export function AdminProductCard({
             </Link>
 
             {/* Card Body */}
-            <div className="p-4 sm:p-5 flex flex-col flex-1 justify-between bg-white dark:bg-[#151925]">
+            <div className="p-3.5 sm:p-4 flex flex-col flex-1 justify-between bg-white dark:bg-[#151925]">
                 <div>
-                    <Link
-                        href={detailHref}
-                        className="block"
-                    >
-                        <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white hover:text-amber-500 dark:hover:text-amber-400 transition-colors line-clamp-1">
-                            {product.name}
-                        </h3>
-                    </Link>
+                    <div className="flex items-center justify-between gap-3">
+                        <Link
+                            href={detailHref}
+                            className="block min-w-0 flex-1"
+                        >
+                            <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white hover:text-amber-500 dark:hover:text-amber-400 transition-colors line-clamp-1">
+                                {product.name}
+                            </h3>
+                        </Link>
+                        <div className="shrink-0 flex items-center gap-2">
+                            <span
+                                className={`text-[11px] font-semibold ${
+                                    product.isActive
+                                        ? "text-emerald-600 dark:text-emerald-400"
+                                        : "text-gray-500 dark:text-gray-400"
+                                }`}
+                            >
+                                {product.isActive ? "On" : "Off"}
+                            </span>
+                            <Switch
+                                checked={product.isActive}
+                                disabled={isToggling}
+                                onCheckedChange={(checked) =>
+                                    onToggleStatus(product, checked)
+                                }
+                                aria-label={`Toggle ${product.name} visibility`}
+                                className="data-[state=checked]:bg-emerald-500"
+                            />
+                        </div>
+                    </div>
 
                     {/* Metadata Row */}
-                    <div className="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums tracking-wide mt-0.5 mb-2 flex items-center gap-1.5 flex-wrap">
+                    <div className="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums tracking-wide mt-0.5 mb-3 flex items-center gap-1.5 flex-wrap">
                         <span>v{product.version}</span>
                         <span>•</span>
                         <span>{product.platform}</span>
@@ -150,12 +188,6 @@ export function AdminProductCard({
                         </span>
                     </div>
 
-                    {/* Description */}
-                    <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed line-clamp-2 mb-3 min-h-[2.5rem]">
-                        {htmlToPlainText(product.description) ||
-                            "No product description provided yet."}
-                    </p>
-
                     {/* 2x2 Admin Telemetry Matrix */}
                     <div
                         role="button"
@@ -167,30 +199,30 @@ export function AdminProductCard({
                                 onViewUsers(product);
                             }
                         }}
-                        className="w-full text-left rounded-xl border border-gray-200 dark:border-white/[0.1] bg-gray-50/80 dark:bg-white/[0.03] hover:border-emerald-500/40 transition-colors grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/[0.08] mb-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        className="w-full text-left rounded-lg border border-gray-200 dark:border-white/[0.1] bg-gray-50/80 dark:bg-white/[0.03] hover:border-emerald-500/40 transition-colors grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/[0.08] mb-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title="Click to inspect users & EA Farm telemetry"
                     >
-                        <div className="p-3.5">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                        <div className="px-3 py-2 min-w-0">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
                                 Downloads
                             </span>
-                            <span className="text-[15px] font-bold tabular-nums text-gray-900 dark:text-white flex items-center gap-1.5 mt-1">
+                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white flex items-center gap-1.5 mt-1 truncate">
                                 <Download
-                                    size={15}
+                                    size={13}
                                     className="text-amber-500 shrink-0"
                                     aria-hidden="true"
                                 />
-                                {totalDownloads}
+                                <span className="truncate">{totalDownloads}</span>
                             </span>
                         </div>
 
-                        <div className="p-3.5 !border-t-0 min-w-0">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                        <div className="px-3 py-2 !border-t-0 min-w-0">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
                                 Licensees
                             </span>
-                            <span className="text-xs sm:text-[13px] font-bold tabular-nums text-gray-900 dark:text-white flex items-center gap-1.5 mt-1 truncate">
+                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white flex items-center gap-1.5 mt-1 truncate">
                                 <ShieldCheck
-                                    size={15}
+                                    size={13}
                                     className="text-emerald-500 shrink-0"
                                     aria-hidden="true"
                                 />
@@ -202,17 +234,19 @@ export function AdminProductCard({
                             </span>
                         </div>
 
-                        <div className="p-3.5">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                        <div className="px-3 py-2 !border-l-0 min-w-0">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
                                 Farm Capital
                             </span>
-                            <span className="text-[15px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mt-1">
-                                ${formatUsd(confirmedBalance)}
+                            <span className="text-[13px] font-bold tabular-nums leading-tight text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mt-1 truncate">
+                                <span className="truncate">
+                                    ${formatUsd(confirmedBalance)}
+                                </span>
                                 {onlineCount > 0 && (
-                                    <span className="inline-flex items-center gap-1 text-xs">
-                                        <span className="relative flex h-2 w-2">
+                                    <span className="inline-flex items-center gap-1 text-[11px] shrink-0">
+                                        <span className="relative flex h-1.5 w-1.5">
                                             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
                                         </span>
                                         {onlineCount}
                                     </span>
@@ -220,11 +254,11 @@ export function AdminProductCard({
                             </span>
                         </div>
 
-                        <div className="p-3.5">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 block">
+                        <div className="px-3 py-2 min-w-0">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
                                 User Pool
                             </span>
-                            <span className="text-[15px] font-bold tabular-nums text-gray-900 dark:text-white block mt-1">
+                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white block mt-1 truncate">
                                 ${formatUsd(poolBalance)}
                             </span>
                         </div>

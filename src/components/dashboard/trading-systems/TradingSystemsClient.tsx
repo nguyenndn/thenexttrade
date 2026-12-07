@@ -11,13 +11,13 @@ import {
     type AccountLicenseItem,
     type SelectableTradingAccount,
 } from "./LicenseAccountsPanel";
-import type { VipRequest } from "@prisma/client";
+import type { EALicense, EAProduct, VipRequest } from "@prisma/client";
 
 interface TradingSystemsClientProps {
-    licenses: any[];
+    licenses: EALicense[];
     accountLicenses?: AccountLicenseItem[];
     userTradingAccounts?: SelectableTradingAccount[];
-    products: any[];
+    products: EAProduct[];
     hasApprovedLicense: boolean;
     hasAccount?: boolean;
     hasDownloaded: boolean;
@@ -49,10 +49,10 @@ export function TradingSystemsClient({
             {/* Header */}
             <PageHeader
                 title="MT5 Systems & EAs"
-                description="Verified execution algorithms, indicators, and account license controls."
+                description="Verified execution algorithms, indicators, and MT5 account authorization."
             />
 
-            {/* Per-Account EA License Keys Panel */}
+            {/* Authorized MT5 Accounts Panel */}
             <LicenseAccountsPanel
                 items={accountLicenses}
                 userTradingAccounts={userTradingAccounts}

@@ -51,7 +51,7 @@ export function ReleaseAnnouncementModal({
             "Auto High-Impact News Spread Protector\nMulti-Timeframe Order Block Confluence\nSmart Trailing Stop v2\nOptimized MQL5 execution latency under 2ms"
     );
     const [licenseNote, setLicenseNote] = useState(
-        "Your existing lifetime license key remains valid. Simply replace the old .ex5 file on your MT5 terminal and restart the chart."
+        "Your approved MT5 account remains authorized automatically. Simply replace the old .ex5 file on your MT5 terminal and restart the chart."
     );
     const [targetAudience, setTargetAudience] = useState<
         "ACTIVE_HOLDERS" | "PRO_TRADERS" | "ALL_USERS"

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { updateEAProductSchema } from "@/lib/validations/ea-license";
 import { ErrorCode } from "@/lib/errors/ea-license";
 import { checkAdminApiAccess } from "@/lib/admin/trading-systems/check-admin-api.server";
+import { getCanonicalSystemPageSlug } from "@/config/trading-systems-data";
 
 export async function PATCH(
     request: NextRequest,
@@ -90,10 +91,22 @@ export async function PATCH(
         revalidatePath("/trading-systems");
         revalidatePath(`/trading-systems/${product.slug}`);
         revalidatePath(`/trading-systems/${updatedProduct.slug}`);
+        revalidatePath(
+            `/trading-systems/${getCanonicalSystemPageSlug(product.slug)}`
+        );
+        revalidatePath(
+            `/trading-systems/${getCanonicalSystemPageSlug(updatedProduct.slug)}`
+        );
+        revalidatePath("/sitemap.xml");
+        revalidatePath("/llms-full.txt");
 
         return NextResponse.json({
             success: true,
-            data: { id: updatedProduct.id, slug: updatedProduct.slug },
+            data: {
+                id: updatedProduct.id,
+                slug: updatedProduct.slug,
+                isActive: updatedProduct.isActive,
+            },
         });
     } catch (error) {
         console.error("[Admin EA API] PATCH product failed:", error);

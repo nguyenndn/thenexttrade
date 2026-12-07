@@ -2,15 +2,16 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl } from "@/lib/url";
 import { ALL_TOOLS } from "@/config/tools-data";
-import { TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
+import { getActivePublicTradingSystems } from "@/lib/ea/public-systems.server";
 import { isAcademyEnabled } from "@/app/admin/academy/actions";
 
 export const revalidate = 3600;
 
 export async function GET() {
     const baseUrl = getBaseUrl();
-    const [academyEnabled, latestArticles] = await Promise.all([
+    const [academyEnabled, activeSystems, latestArticles] = await Promise.all([
         isAcademyEnabled(),
+        getActivePublicTradingSystems(),
         prisma.article
             .findMany({
                 where: { status: "PUBLISHED" },
@@ -32,7 +33,7 @@ export async function GET() {
             `- **${tool.title}** (${baseUrl}/tools/${tool.slug}): ${tool.description}`
     ).join("\n");
 
-    const systemsMarkdown = TRADING_SYSTEMS_DATA.map(
+    const systemsMarkdown = activeSystems.map(
         (sys) =>
             `- **${sys.title}** (${baseUrl}/trading-systems/${sys.slug}): ${sys.description}`
     ).join("\n");

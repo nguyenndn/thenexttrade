@@ -3,16 +3,11 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-    Key,
     Plus,
-    Copy,
-    Check,
-    Eye,
-    EyeOff,
     Clock,
     CheckCircle2,
     XCircle,
-    Shield,
+    ShieldCheck,
     Trash2,
     Wallet,
     ArrowRight,
@@ -35,7 +30,6 @@ import {
     removeAccount,
     updateTradingAccountLoginNumber,
 } from "@/app/dashboard/trading-systems/actions";
-import { maskSyncApiKey } from "@/lib/utils/api-key";
 import { getGsnEaWebRequestServers } from "@/lib/sync/sync-urls";
 import { Mt5WebRequestUrlList } from "@/components/trading-accounts/Mt5WebRequestUrlList";
 
@@ -47,8 +41,6 @@ export interface AccountLicenseItem {
     broker: string;
     status: "APPROVED" | "PENDING" | "REJECTED" | "EXPIRED" | "SUSPENDED";
     isDemo?: boolean;
-    licenseKey: string | null;
-    maskedLicenseKey?: string | null;
     rejectReason?: string | null;
 }
 
@@ -79,6 +71,51 @@ interface LicenseAccountsPanelProps {
     productNames?: string[];
 }
 
+function getStatusMeta(status: AccountLicenseItem["status"]) {
+    switch (status) {
+        case "APPROVED":
+            return {
+                label: "Approved — Active on MT5",
+                shortLabel: "Approved",
+                badgeClass:
+                    "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+                helper: "",
+            };
+        case "PENDING":
+            return {
+                label: "Pending Admin Review",
+                shortLabel: "Pending Review",
+                badgeClass:
+                    "bg-gold/10 text-amber-600 dark:text-gold border-gold/20",
+                helper: "Awaiting Admin verification. All EAs unlock automatically once approved.",
+            };
+        case "REJECTED":
+            return {
+                label: "Rejected",
+                shortLabel: "Rejected",
+                badgeClass:
+                    "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+                helper: "Authorization request was rejected. Re-submit an eligible account.",
+            };
+        case "SUSPENDED":
+            return {
+                label: "Suspended",
+                shortLabel: "Suspended",
+                badgeClass:
+                    "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+                helper: "Account authorization is currently suspended.",
+            };
+        case "EXPIRED":
+            return {
+                label: "Expired",
+                shortLabel: "Expired",
+                badgeClass:
+                    "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20",
+                helper: "Account authorization has expired. Re-submit to renew.",
+            };
+    }
+}
+
 export function LicenseAccountsPanel({
     items,
     userTradingAccounts = [],
@@ -94,16 +131,11 @@ export function LicenseAccountsPanel({
             setShowAddForm(true);
         }
     }, [items.length]);
+
     const [showWebRequestGuide, setShowWebRequestGuide] = useState(false);
     const [selectedAccountIds, setSelectedAccountIds] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
     const [busyId, setBusyId] = useState<string | null>(null);
-    const [copiedId, setCopiedId] = useState<string | null>(null);
-    const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
-    const [revealedKeys, setRevealedKeys] = useState<Record<string, string>>(
-        {}
-    );
-    const [loadingKeyId, setLoadingKeyId] = useState<string | null>(null);
     const [editingAccountId, setEditingAccountId] = useState<string | null>(
         null
     );
@@ -112,7 +144,7 @@ export function LicenseAccountsPanel({
         null
     );
 
-    // Accounts that can be selected to request a license
+    // Accounts that can be selected to request EA authorization
     const eligibleAccounts = userTradingAccounts.filter(
         (acc) =>
             Boolean(acc.accountNumber && acc.accountNumber.trim()) &&
@@ -137,79 +169,11 @@ export function LicenseAccountsPanel({
         }
     };
 
-    const resolveFullLicenseKey = async (
-        item: AccountLicenseItem
-    ): Promise<string | null> => {
-        if (revealedKeys[item.id]) {
-            return revealedKeys[item.id];
-        }
-        if (item.licenseKey) {
-            setRevealedKeys((prev) => ({ ...prev, [item.id]: item.licenseKey! }));
-            return item.licenseKey;
-        }
-        if (!item.tradingAccountId) {
-            return null;
-        }
-        setLoadingKeyId(item.id);
-        try {
-            const res = await fetch(
-                `/api/trading-accounts/${encodeURIComponent(item.tradingAccountId)}/reveal-key`,
-                { cache: "no-store" }
-            );
-            if (!res.ok) {
-                return null;
-            }
-            const data = (await res.json()) as { apiKey?: string };
-            if (!data.apiKey) {
-                return null;
-            }
-            setRevealedKeys((prev) => ({ ...prev, [item.id]: data.apiKey! }));
-            return data.apiKey;
-        } catch {
-            return null;
-        } finally {
-            setLoadingKeyId(null);
-        }
-    };
-
-    const handleCopy = async (id: string, key: string) => {
-        try {
-            await navigator.clipboard.writeText(key);
-            setCopiedId(id);
-            toast.success("License Key copied to clipboard");
-            setTimeout(() => setCopiedId(null), 2000);
-        } catch {
-            toast.error("Failed to copy License Key");
-        }
-    };
-
-    const handleToggleRevealLicenseKey = async (item: AccountLicenseItem) => {
-        if (revealedIds[item.id]) {
-            setRevealedIds((prev) => ({ ...prev, [item.id]: false }));
-            return;
-        }
-        const fullKey = await resolveFullLicenseKey(item);
-        if (!fullKey) {
-            toast.error("Failed to reveal License Key");
-            return;
-        }
-        setRevealedIds((prev) => ({ ...prev, [item.id]: true }));
-    };
-
-    const handleCopyLicenseItem = async (item: AccountLicenseItem) => {
-        const fullKey = await resolveFullLicenseKey(item);
-        if (!fullKey) {
-            toast.error("Failed to fetch License Key");
-            return;
-        }
-        await handleCopy(item.id, fullKey);
-    };
-
     const handleSubmitSelected = async (e: React.FormEvent) => {
         e.preventDefault();
         if (selectedAccountIds.length === 0) {
             toast.error(
-                "Please select at least one trading account to request a license."
+                "Please select at least one trading account to submit for EA authorization."
             );
             return;
         }
@@ -219,9 +183,21 @@ export function LicenseAccountsPanel({
             if (res.error) {
                 toast.error(res.error);
             } else {
-                toast.success(
-                    `Submitted ${res.submittedCount} trading account(s) for IB license verification.`
-                );
+                const autoApproved = res.autoApprovedCount ?? 0;
+                const submitted = res.submittedCount ?? 0;
+                if (autoApproved > 0 && autoApproved === submitted) {
+                    toast.success(
+                        `${autoApproved} verified Demo account(s) approved instantly for EA access!`
+                    );
+                } else if (autoApproved > 0) {
+                    toast.success(
+                        `${autoApproved} Demo account(s) approved instantly; ${submitted - autoApproved} account(s) submitted for Admin review.`
+                    );
+                } else {
+                    toast.success(
+                        `Submitted ${submitted} trading account(s) for Admin approval.`
+                    );
+                }
                 setSelectedAccountIds([]);
                 setShowAddForm(false);
             }
@@ -248,11 +224,13 @@ export function LicenseAccountsPanel({
                 toast.error(res.error);
             } else {
                 toast.success(
-                    `Account #${item.accountNumber} removed from EA Licenses.`
+                    item.status === "PENDING"
+                        ? `Cancelled authorization request for Account #${item.accountNumber}.`
+                        : `Account #${item.accountNumber} removed from authorized MT5 accounts.`
                 );
             }
         } catch {
-            toast.error("Failed to remove account license.");
+            toast.error("Failed to remove account authorization.");
         } finally {
             setBusyId(null);
         }
@@ -273,7 +251,7 @@ export function LicenseAccountsPanel({
                 toast.error(res.error);
             } else {
                 toast.success(
-                    `Saved MT5 Account #${res.accountNumber}. You can now request a license.`
+                    `Saved MT5 Account #${res.accountNumber}. You can now submit it for EA authorization.`
                 );
                 setEditingAccountId(null);
                 setAccountNumberInput("");
@@ -295,21 +273,24 @@ export function LicenseAccountsPanel({
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <div className="flex items-center sm:items-start gap-2.5 sm:gap-3 min-w-0">
                     <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center text-amber-600 dark:text-gold shrink-0">
-                        <Key size={16} className="sm:w-[18px] sm:h-[18px]" />
+                        <ShieldCheck
+                            size={16}
+                            className="sm:w-[18px] sm:h-[18px]"
+                        />
                     </div>
                     <div className="min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-sm sm:text-base font-bold text-gray-900 dark:text-white truncate">
-                                EA License Keys
+                                Authorized MT5 Accounts
                             </h3>
-                            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-lg text-[10px] font-bold uppercase tracking-wider bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 tabular-nums">
+                            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 tabular-nums">
                                 {productCount > 0
-                                    ? `1 Account License = Unlocks All ${productCount} MT5 Systems`
-                                    : "1 Account License = Unlocks All MT5 Systems"}
+                                    ? `1 Approved Account = All ${productCount} MT5 Systems`
+                                    : "1 Approved Account = All MT5 Systems"}
                             </span>
                         </div>
                         <p className="text-[11px] sm:text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-                            Submit your MT5 account for Admin approval to unlock your unified EA License Key.
+                            Submit your MT5 account for Admin approval to unlock all MT5 systems.
                         </p>
                     </div>
                 </div>
@@ -318,14 +299,25 @@ export function LicenseAccountsPanel({
                         <Link
                             href="/dashboard/accounts?action=add&intent=unlock-pro"
                             className={cn(
-                                buttonVariants({ variant: "outline", size: "sm" }),
+                                buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                }),
                                 "flex-1 sm:flex-none justify-center rounded-lg h-8 px-2.5 sm:px-3 text-xs font-bold text-amber-600 dark:text-gold border-gold/30 hover:bg-gold/10 inline-flex items-center gap-1"
                             )}
                         >
-                            <Crown size={13} className="text-amber-500 shrink-0" />
+                            <Crown
+                                size={13}
+                                className="text-amber-500 shrink-0"
+                            />
                             <span className="sm:hidden">Unlock Pro</span>
-                            <span className="hidden sm:inline">Unlock Partner Pro Free</span>
-                            <ArrowRight size={12} className="hidden sm:inline" />
+                            <span className="hidden sm:inline">
+                                Unlock Partner Pro Free
+                            </span>
+                            <ArrowRight
+                                size={12}
+                                className="hidden sm:inline"
+                            />
                         </Link>
                     ) : vipLink ? (
                         <a
@@ -334,12 +326,17 @@ export function LicenseAccountsPanel({
                             rel="noopener noreferrer"
                             aria-label="VIP Telegram"
                             className={cn(
-                                buttonVariants({ variant: "outline", size: "sm" }),
+                                buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                }),
                                 "rounded-lg h-8 w-8 px-0 sm:w-auto sm:px-3 text-xs font-bold text-amber-600 dark:text-gold border-gold/30 hover:bg-gold/10 inline-flex items-center justify-center gap-1.5"
                             )}
                         >
                             <Send size={13} />
-                            <span className="hidden sm:inline">VIP Telegram</span>
+                            <span className="hidden sm:inline">
+                                VIP Telegram
+                            </span>
                         </a>
                     ) : null}
                     <Button
@@ -368,7 +365,9 @@ export function LicenseAccountsPanel({
                         >
                             <Plus size={14} />
                             <span className="sm:hidden">Register</span>
-                            <span className="hidden sm:inline">Register Trading Account</span>
+                            <span className="hidden sm:inline">
+                                Register Trading Account
+                            </span>
                         </Button>
                     )}
                 </div>
@@ -396,7 +395,7 @@ export function LicenseAccountsPanel({
                             In MetaTrader 5, open{" "}
                             <span className="font-bold">Tools → Options</span>{" "}
                             (or press{" "}
-                            <kbd className="px-1.5 py-0.5 rounded-lg bg-white dark:bg-[#151925] border border-gray-200 dark:border-white/10 font-mono text-[11px]">
+                            <kbd className="px-1.5 py-0.5 rounded-sm bg-white dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-[11px] font-semibold">
                                 Ctrl + O
                             </kbd>
                             ).
@@ -415,7 +414,7 @@ export function LicenseAccountsPanel({
                             <span className="font-bold">Main Server</span>{" "}
                             (official domain) and{" "}
                             <span className="font-bold">Backup Servers</span>{" "}
-                            below so primary licensing, live telemetry, and
+                            below so account authorization, live telemetry, and
                             high-availability failover work without
                             interruption:
                         </li>
@@ -424,11 +423,13 @@ export function LicenseAccountsPanel({
 
                     <div className="pt-2.5 border-t border-gold/20 space-y-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-gold border border-amber-500/25">
+                            <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-gold border border-amber-500/25">
                                 GoldScalperNinja EA Only
                             </span>
                             <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                                Add these 2 URLs exclusively when running GoldScalperNinja EA (not required for other EAs):
+                                Add these 2 URLs exclusively when running
+                                GoldScalperNinja EA (not required for other
+                                EAs):
                             </p>
                         </div>
                         <Mt5WebRequestUrlList
@@ -451,14 +452,13 @@ export function LicenseAccountsPanel({
                                     No Trading Accounts Found
                                 </h4>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                                    You have not added any MT5 trading
-                                    accounts yet. Please add your trading
-                                    account in{" "}
+                                    You have not added any MT5 trading accounts
+                                    yet. Please add your trading account in{" "}
                                     <span className="font-semibold text-gray-700 dark:text-gray-200">
                                         Trading Accounts
                                     </span>{" "}
-                                    first, then return here to request your EA
-                                    License Key.
+                                    first, then return here to submit your MT5
+                                    account number for EA approval.
                                 </p>
                             </div>
                             <div className="flex items-center justify-center gap-2 pt-1 flex-wrap">
@@ -474,7 +474,10 @@ export function LicenseAccountsPanel({
                                 <Link
                                     href="/dashboard/accounts"
                                     className={cn(
-                                        buttonVariants({ variant: "gold", size: "sm" }),
+                                        buttonVariants({
+                                            variant: "gold",
+                                            size: "sm",
+                                        }),
                                         "rounded-lg font-bold !text-white inline-flex items-center gap-1.5"
                                     )}
                                 >
@@ -491,8 +494,8 @@ export function LicenseAccountsPanel({
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                                 <div>
                                     <h4 className="text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
-                                        Select Trading Accounts to Request IB
-                                        License
+                                        Select MT5 Accounts to Submit for
+                                        Approval
                                     </h4>
                                     <p className="text-xs text-gray-500 dark:text-gray-400">
                                         Select one or multiple accounts below.
@@ -513,7 +516,7 @@ export function LicenseAccountsPanel({
                                         variant="outline"
                                         size="sm"
                                         onClick={handleSelectAllEligible}
-                                        className="rounded-lg h-8 text-xs font-bold font-mono tabular-nums shrink-0"
+                                        className="rounded-lg h-8 text-xs font-bold tabular-nums shrink-0"
                                     >
                                         {selectedAccountIds.length ===
                                         eligibleAccounts.length
@@ -525,7 +528,8 @@ export function LicenseAccountsPanel({
 
                             {eligibleAccounts.length === 0 && (
                                 <p className="text-xs font-medium text-amber-700 dark:text-amber-300 bg-gold/10 border border-gold/25 rounded-lg px-3 py-2">
-                                    All listed trading accounts already have an active or pending license request.
+                                    All listed trading accounts already have an
+                                    active or pending authorization request.
                                 </p>
                             )}
 
@@ -591,23 +595,25 @@ export function LicenseAccountsPanel({
                                                             {acc.name ||
                                                                 acc.broker}
                                                         </span>
-                                                        <span className="font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-gold">
+                                                        <span className="tabular-nums text-xs font-bold text-amber-600 dark:text-gold">
                                                             {acc.accountNumber
                                                                 ? `#${acc.accountNumber}`
                                                                 : "No Login ID"}
                                                         </span>
                                                         <span
                                                             className={cn(
-                                                                "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border tabular-nums",
+                                                                "px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider border tabular-nums",
                                                                 acc.isDemo
                                                                     ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
                                                                     : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
                                                             )}
                                                         >
-                                                            {acc.isDemo ? "DEMO" : "REAL"}
+                                                            {acc.isDemo
+                                                                ? "DEMO"
+                                                                : "REAL"}
                                                         </span>
                                                     </div>
-                                                    <p className="text-[11px] font-mono tabular-nums text-gray-500 dark:text-gray-400 truncate">
+                                                    <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 truncate">
                                                         {acc.broker || "Broker"}{" "}
                                                         • {acc.platform} •{" "}
                                                         {acc.currency}{" "}
@@ -641,7 +647,7 @@ export function LicenseAccountsPanel({
                                                                     )
                                                                 }
                                                                 aria-label="MT5 Account Login Number"
-                                                                className="w-28 h-7 px-2 rounded-lg text-xs font-mono tabular-nums bg-white dark:bg-[#151925] border border-gold/40 text-gray-900 dark:text-white focus:outline-none"
+                                                                className="w-28 h-7 px-2 rounded-lg text-xs tabular-nums bg-white dark:bg-[#151925] border border-gold/40 text-gray-900 dark:text-white focus:outline-none"
                                                             />
                                                             <Button
                                                                 type="button"
@@ -669,7 +675,7 @@ export function LicenseAccountsPanel({
                                                             type="button"
                                                             variant="outline"
                                                             size="sm"
-                                                            title="Click to enter your MT5 Account Login ID so you can request a license"
+                                                            title="Click to enter your MT5 Account Login ID so you can submit for approval"
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
                                                                 setEditingAccountId(
@@ -689,16 +695,16 @@ export function LicenseAccountsPanel({
                                                     )
                                                 ) : acc.licenseStatus ===
                                                   "APPROVED" ? (
-                                                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                                        Licensed
+                                                    <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                                        Approved
                                                     </span>
                                                 ) : acc.licenseStatus ===
                                                   "PENDING" ? (
-                                                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20">
+                                                    <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20">
                                                         Pending
                                                     </span>
                                                 ) : (
-                                                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">
+                                                    <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300">
                                                         {acc.licenseStatus ===
                                                         "UNREGISTERED"
                                                             ? "Available"
@@ -715,7 +721,10 @@ export function LicenseAccountsPanel({
                                 <Link
                                     href="/dashboard/accounts"
                                     className={cn(
-                                        buttonVariants({ variant: "outline", size: "sm" }),
+                                        buttonVariants({
+                                            variant: "outline",
+                                            size: "sm",
+                                        }),
                                         "rounded-lg text-xs inline-flex items-center justify-center gap-1.5"
                                     )}
                                 >
@@ -728,9 +737,7 @@ export function LicenseAccountsPanel({
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        onClick={() =>
-                                            setShowAddForm(false)
-                                        }
+                                        onClick={() => setShowAddForm(false)}
                                         className="rounded-lg"
                                     >
                                         Cancel
@@ -748,8 +755,8 @@ export function LicenseAccountsPanel({
                                         {submitting
                                             ? "Submitting..."
                                             : selectedAccountIds.length > 0
-                                              ? `Request License (${selectedAccountIds.length} Selected)`
-                                              : "Request Account License"}
+                                              ? `Submit for Approval (${selectedAccountIds.length})`
+                                              : "Submit for Approval"}
                                     </Button>
                                 </div>
                             </div>
@@ -760,40 +767,24 @@ export function LicenseAccountsPanel({
 
             {items.length > 0 && (
                 <>
-                    {/* Mobile Compact 2-Row Account License Cards (< md) */}
+                    {/* Mobile Compact Account Authorization Cards (< md) */}
                     <div className="md:hidden space-y-2">
                         {items.map((item) => {
-                            const isRevealed = Boolean(revealedIds[item.id]);
-                            const hasKeyAvailable =
-                                item.status === "APPROVED" &&
-                                Boolean(
-                                    item.maskedLicenseKey ||
-                                        item.licenseKey ||
-                                        item.tradingAccountId
-                                );
-                            const displayedKey =
-                                isRevealed &&
-                                (revealedKeys[item.id] || item.licenseKey)
-                                    ? revealedKeys[item.id] || item.licenseKey
-                                    : item.maskedLicenseKey ||
-                                      (item.licenseKey
-                                          ? maskSyncApiKey(item.licenseKey)
-                                          : "TNT-••••-••••-••••");
-
+                            const meta = getStatusMeta(item.status);
                             return (
                                 <div
                                     key={`mobile-${item.id}`}
-                                    className="p-2.5 rounded-xl bg-gray-50/70 dark:bg-[#151925]/80 border border-dashboard dark:border-white/[0.08] space-y-2"
+                                    className="p-2.5 rounded-xl bg-gray-50/70 dark:bg-[#151925]/80 border border-dashboard dark:border-white/[0.08] space-y-1.5"
                                 >
-                                    {/* Row 1: #Account + Broker + Status + Delete */}
+                                    {/* Row 1: #Account + Type + Broker + Action */}
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                            <span className="font-mono tabular-nums text-xs font-extrabold text-gray-900 dark:text-white shrink-0">
+                                            <span className="tabular-nums text-xs font-extrabold text-gray-900 dark:text-white shrink-0">
                                                 #{item.accountNumber}
                                             </span>
                                             <span
                                                 className={cn(
-                                                    "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border shrink-0 tabular-nums",
+                                                    "px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider border shrink-0 tabular-nums",
                                                     item.isDemo
                                                         ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
                                                         : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
@@ -801,125 +792,67 @@ export function LicenseAccountsPanel({
                                             >
                                                 {item.isDemo ? "DEMO" : "REAL"}
                                             </span>
-                                            <span className="px-1.5 py-0.5 rounded-md bg-white dark:bg-white/[0.06] border border-dashboard dark:border-white/10 text-[10px] font-bold text-gray-600 dark:text-gray-300 truncate">
+                                            <span className="px-1.5 py-0.5 rounded-sm bg-white dark:bg-white/[0.06] border border-dashboard dark:border-white/10 text-[10px] font-bold text-gray-600 dark:text-gray-300 truncate">
                                                 {item.broker}
                                             </span>
                                         </div>
 
-                                        <div className="flex items-center gap-1.5 shrink-0">
-                                            {item.status === "APPROVED" ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                                                    <CheckCircle2 size={10} />
-                                                    IB Verified
-                                                </span>
-                                            ) : item.status === "PENDING" ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20">
-                                                    <Clock size={10} />
-                                                    Pending
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                                    <XCircle size={10} />
-                                                    {item.status}
-                                                </span>
-                                            )}
-
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon"
-                                                aria-label={`Remove account #${item.accountNumber}`}
-                                                disabled={busyId === item.id}
-                                                onClick={() =>
-                                                    handleRemoveOrCancel(item)
-                                                }
-                                                className="h-6 w-6 p-0 rounded-md text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10"
-                                            >
-                                                <Trash2 size={13} />
-                                            </Button>
-                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={
+                                                item.status === "PENDING"
+                                                    ? `Cancel request for account #${item.accountNumber}`
+                                                    : `Remove account #${item.accountNumber}`
+                                            }
+                                            disabled={busyId === item.id}
+                                            onClick={() =>
+                                                handleRemoveOrCancel(item)
+                                            }
+                                            className="h-6 px-2 rounded-lg text-[10px] text-gray-500 hover:text-rose-600 dark:text-gray-300 dark:hover:text-rose-400 hover:bg-rose-500/10 border-dashboard dark:border-white/10 shrink-0"
+                                        >
+                                            <Trash2 size={11} />
+                                            <span>
+                                                {item.status === "PENDING"
+                                                    ? "Cancel"
+                                                    : "Remove"}
+                                            </span>
+                                        </Button>
                                     </div>
 
-                                    {/* Row 2: Integrated Single-Line Key Bar or Status Info */}
-                                    {hasKeyAvailable ? (
-                                        <div className="flex items-center justify-between gap-1.5 pl-2.5 pr-1 py-1 rounded-lg bg-white dark:bg-[#1E2028] border border-dashboard dark:border-white/10">
-                                            <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                                                <Shield
-                                                    size={12}
-                                                    className="text-amber-500 shrink-0"
-                                                />
-                                                <span
-                                                    className={cn(
-                                                        "font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-gold",
-                                                        isRevealed
-                                                            ? "break-all"
-                                                            : "truncate"
-                                                    )}
-                                                >
-                                                    {displayedKey}
-                                                </span>
-                                            </div>
-                                            <div className="flex items-center gap-1 shrink-0">
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon"
-                                                    disabled={
-                                                        loadingKeyId === item.id
-                                                    }
-                                                    aria-label={
-                                                        isRevealed
-                                                            ? "Hide license key"
-                                                            : "Show license key"
-                                                    }
-                                                    onClick={() =>
-                                                        handleToggleRevealLicenseKey(
-                                                            item
-                                                        )
-                                                    }
-                                                    className="h-7 w-7 p-0 rounded-lg text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-white hover:bg-gray-100 dark:hover:bg-white/10"
-                                                >
-                                                    {isRevealed ? (
-                                                        <EyeOff size={13} />
-                                                    ) : (
-                                                        <Eye size={13} />
-                                                    )}
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    variant="gold"
-                                                    size="sm"
-                                                    disabled={
-                                                        loadingKeyId === item.id
-                                                    }
-                                                    onClick={() =>
-                                                        handleCopyLicenseItem(
-                                                            item
-                                                        )
-                                                    }
-                                                    className="h-7 px-2.5 rounded-lg text-[11px] font-bold gap-1"
-                                                >
-                                                    {copiedId === item.id ? (
-                                                        <>
-                                                            <Check size={12} />
-                                                            <span>Copied</span>
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            <Copy size={12} />
-                                                            <span>Copy</span>
-                                                        </>
-                                                    )}
-                                                </Button>
-                                            </div>
-                                        </div>
-                                    ) : (
+                                    {/* Row 2: Status Badge + Helper */}
+                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span
+                                            className={cn(
+                                                "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold border",
+                                                meta.badgeClass
+                                            )}
+                                        >
+                                            {item.status === "APPROVED" ? (
+                                                <CheckCircle2 size={10} />
+                                            ) : item.status === "PENDING" ? (
+                                                <Clock size={10} />
+                                            ) : (
+                                                <XCircle size={10} />
+                                            )}
+                                            {meta.label}
+                                        </span>
+                                        {item.status === "APPROVED" && (
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 tabular-nums">
+                                                <Bot size={10} />
+                                                {productCount > 0
+                                                    ? `All ${productCount} Systems`
+                                                    : "All MT5 Systems"}
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {(item.rejectReason || meta.helper) && (
                                         <p className="text-[11px] text-gray-500 dark:text-gray-400 leading-snug">
                                             {item.rejectReason
                                                 ? `Reason: ${item.rejectReason}`
-                                                : item.status === "PENDING"
-                                                  ? "License Key unlocks once IB attribution is verified."
-                                                  : "License Key unavailable."}
+                                                : meta.helper}
                                         </p>
                                     )}
                                 </div>
@@ -927,194 +860,107 @@ export function LicenseAccountsPanel({
                         })}
                     </div>
 
-                    {/* Desktop Account License List (>= md) */}
+                    {/* Desktop Account Authorization List (>= md) */}
                     <div className="hidden md:block divide-y divide-gray-100 dark:divide-white/[0.06] border border-dashboard dark:border-white/[0.08] rounded-xl overflow-hidden">
-                    {items.map((item) => {
-                        const isRevealed = Boolean(revealedIds[item.id]);
-                        return (
-                            <div
-                                key={item.id}
-                                className="p-3.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-[#1E2028]"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <div className="px-2.5 py-1 rounded-lg bg-gray-100 dark:bg-white/5 border border-dashboard dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-300">
-                                        {item.broker}
-                                    </div>
-                                    <div>
-                                        <div className="flex items-center gap-2 flex-wrap">
-                                            <span className="font-mono tabular-nums text-sm font-bold text-gray-900 dark:text-white">
-                                                #{item.accountNumber}
-                                            </span>
-                                            <span
-                                                className={cn(
-                                                    "px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border tabular-nums",
-                                                    item.isDemo
-                                                        ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
-                                                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
-                                                )}
-                                            >
-                                                {item.isDemo ? "DEMO" : "REAL"}
-                                            </span>
-                                            {item.status === "APPROVED" ? (
-                                                <>
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                        {items.map((item) => {
+                            const meta = getStatusMeta(item.status);
+                            return (
+                                <div
+                                    key={item.id}
+                                    className="p-3.5 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-white dark:bg-[#1E2028]"
+                                >
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="px-2.5 py-1 rounded-sm bg-gray-100 dark:bg-white/5 border border-dashboard dark:border-white/10 text-xs font-bold text-gray-700 dark:text-gray-300 shrink-0">
+                                            {item.broker}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className="tabular-nums text-sm font-bold text-gray-900 dark:text-white">
+                                                    #{item.accountNumber}
+                                                </span>
+                                                <span
+                                                    className={cn(
+                                                        "px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider border tabular-nums",
+                                                        item.isDemo
+                                                            ? "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20"
+                                                            : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20"
+                                                    )}
+                                                >
+                                                    {item.isDemo
+                                                        ? "DEMO"
+                                                        : "REAL"}
+                                                </span>
+                                                <span
+                                                    className={cn(
+                                                        "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold border",
+                                                        meta.badgeClass
+                                                    )}
+                                                >
+                                                    {item.status ===
+                                                    "APPROVED" ? (
                                                         <CheckCircle2
                                                             size={11}
                                                         />
-                                                        IB Verified • Lifetime
-                                                    </span>
-                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 tabular-nums">
+                                                    ) : item.status ===
+                                                      "PENDING" ? (
+                                                        <Clock size={11} />
+                                                    ) : (
+                                                        <XCircle size={11} />
+                                                    )}
+                                                    {meta.label}
+                                                </span>
+                                                {item.status === "APPROVED" && (
+                                                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20 tabular-nums">
                                                         <Bot size={11} />
                                                         {productCount > 0
                                                             ? `All ${productCount} Systems Unlocked`
                                                             : "All MT5 Systems Unlocked"}
                                                     </span>
-                                                </>
-                                            ) : item.status === "PENDING" ? (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-gold/10 text-amber-600 dark:text-gold border border-gold/20">
-                                                    <Clock size={11} />
-                                                    Pending IB Verification
-                                                </span>
-                                            ) : (
-                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
-                                                    <XCircle size={11} />
-                                                    {item.status}
-                                                </span>
-                                            )}
+                                                )}
+                                            </div>
+                                            {item.rejectReason ? (
+                                                <p className="text-xs text-rose-500 mt-0.5">
+                                                    Reason: {item.rejectReason}
+                                                </p>
+                                            ) : meta.helper ? (
+                                                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                                                    {meta.helper}
+                                                </p>
+                                            ) : null}
                                         </div>
-                                        {item.rejectReason && (
-                                            <p className="text-xs text-rose-500 mt-0.5">
-                                                Reason: {item.rejectReason}
-                                            </p>
-                                        )}
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={
+                                                item.status === "PENDING"
+                                                    ? `Cancel request for account #${item.accountNumber}`
+                                                    : `Remove account #${item.accountNumber}`
+                                            }
+                                            disabled={busyId === item.id}
+                                            onClick={() =>
+                                                handleRemoveOrCancel(item)
+                                            }
+                                            className={cn(
+                                                "rounded-lg h-8 px-3 text-xs",
+                                                item.status !== "PENDING" &&
+                                                    "text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border-rose-500/20"
+                                            )}
+                                        >
+                                            <Trash2 size={13} />
+                                            <span>
+                                                {item.status === "PENDING"
+                                                    ? "Cancel"
+                                                    : "Remove"}
+                                            </span>
+                                        </Button>
                                     </div>
                                 </div>
-
-                                <div className="flex items-center gap-2 flex-wrap min-w-0">
-                                    {item.status === "APPROVED" &&
-                                    Boolean(
-                                        item.maskedLicenseKey ||
-                                            item.licenseKey ||
-                                            item.tradingAccountId
-                                    ) ? (
-                                        <>
-                                            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-dashboard dark:border-white/10 font-mono tabular-nums text-xs font-bold text-amber-600 dark:text-gold min-w-0">
-                                                <Shield
-                                                    size={12}
-                                                    className="shrink-0"
-                                                />
-                                                <span className="break-all">
-                                                    {isRevealed &&
-                                                    (revealedKeys[item.id] ||
-                                                        item.licenseKey)
-                                                        ? revealedKeys[
-                                                              item.id
-                                                          ] || item.licenseKey
-                                                        : item.maskedLicenseKey ||
-                                                          (item.licenseKey
-                                                              ? maskSyncApiKey(
-                                                                    item.licenseKey
-                                                                )
-                                                              : "TNT-••••-••••-••••")}
-                                                </span>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={
-                                                    loadingKeyId === item.id
-                                                }
-                                                aria-label={
-                                                    isRevealed
-                                                        ? "Hide license key"
-                                                        : "Show license key"
-                                                }
-                                                onClick={() =>
-                                                    handleToggleRevealLicenseKey(
-                                                        item
-                                                    )
-                                                }
-                                                className="rounded-lg h-8 w-8 p-0"
-                                            >
-                                                {isRevealed ? (
-                                                    <EyeOff size={14} />
-                                                ) : (
-                                                    <Eye size={14} />
-                                                )}
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="gold"
-                                                size="sm"
-                                                disabled={
-                                                    loadingKeyId === item.id
-                                                }
-                                                onClick={() =>
-                                                    handleCopyLicenseItem(item)
-                                                }
-                                                className="rounded-lg h-8 text-xs font-bold"
-                                            >
-                                                {copiedId === item.id ? (
-                                                    <>
-                                                        <Check size={13} />
-                                                        <span>Copied</span>
-                                                    </>
-                                                ) : (
-                                                    <>
-                                                        <Copy size={13} />
-                                                        <span>
-                                                            Copy License Key
-                                                        </span>
-                                                    </>
-                                                )}
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Remove account #${item.accountNumber}`}
-                                                disabled={busyId === item.id}
-                                                onClick={() =>
-                                                    handleRemoveOrCancel(item)
-                                                }
-                                                className="rounded-lg h-8 px-2 sm:px-3 text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border-rose-500/20"
-                                            >
-                                                <Trash2 size={13} />
-                                                <span className="hidden sm:inline">Remove</span>
-                                            </Button>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="text-xs text-gray-500 dark:text-gray-400">
-                                                {item.status === "PENDING"
-                                                    ? "License Key unlocks once IB attribution is verified"
-                                                    : "License Key unavailable"}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                aria-label={`Remove account #${item.accountNumber}`}
-                                                disabled={busyId === item.id}
-                                                onClick={() =>
-                                                    handleRemoveOrCancel(item)
-                                                }
-                                                className="rounded-lg h-8 text-xs"
-                                            >
-                                                <Trash2 size={13} />
-                                                <span>
-                                                    {item.status === "PENDING"
-                                                        ? "Cancel"
-                                                        : "Remove"}
-                                                </span>
-                                            </Button>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        );
-                    })}
+                            );
+                        })}
                     </div>
                 </>
             )}

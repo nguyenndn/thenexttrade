@@ -21,6 +21,12 @@ export type GsnSheetOperation =
           type: "revoke";
           accountNumber: string;
           note?: string;
+      }
+    | {
+          type: "delete";
+          accountNumber: string;
+          broker?: string;
+          note?: string;
       };
 
 export interface GsnSheetSyncResult {
@@ -30,6 +36,7 @@ export interface GsnSheetSyncResult {
     mode?: string;
     row?: number;
     section?: GsnSheetAccountType;
+    deleted?: boolean;
     error?: string;
 }
 
@@ -39,6 +46,8 @@ interface GasWebhookResponse {
     message?: string;
     action?: string;
     mode?: string;
+    found?: boolean;
+    deleted?: boolean;
     row?: number;
     section?: GsnSheetAccountType;
     inserted?: number;
@@ -154,6 +163,7 @@ const NON_RETRYABLE_CODES = new Set([
     "EMPTY_BODY",
     "SHEET_NOT_FOUND",
     "UNSUPPORTED_ACTION",
+    "UNSAFE_DELETE_TARGET",
 ]);
 
 async function postToGsnSheetWebhook(
@@ -230,6 +240,15 @@ function buildOperationBody(op: GsnSheetOperation): Record<string, unknown> {
         };
     }
 
+    if (op.type === "delete") {
+        return {
+            action: "delete",
+            accountNumber,
+            broker: sanitizeSheetCell(op.broker || ""),
+            note: sanitizeSheetCell(op.note || "Deleted via TheNextTrade"),
+        };
+    }
+
     return {
         action: "upsert",
         accountNumber,
@@ -258,6 +277,13 @@ export async function executeGsnSheetOperation(
     try {
         const res = await postToGsnSheetWebhook(buildOperationBody(op));
         if (!res.ok) {
+            if (op.type === "delete" && res.code === "UNSUPPORTED_ACTION") {
+                return executeGsnSheetOperation({
+                    type: "revoke",
+                    accountNumber: op.accountNumber,
+                    note: op.note || "Deleted via TheNextTrade",
+                });
+            }
             return {
                 success: false,
                 synced: false,
@@ -270,6 +296,7 @@ export async function executeGsnSheetOperation(
             mode: res.mode,
             row: res.row,
             section: res.section,
+            ...(res.deleted !== undefined ? { deleted: res.deleted } : {}),
         };
     } catch (error) {
         return {

@@ -16,10 +16,8 @@ import {
 import { FAQAccordion } from "@/components/tools/FAQAccordion";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getAuthUser } from "@/lib/auth-cache";
-import {
-    TRADING_SYSTEMS_DATA,
-    type SystemData,
-} from "@/config/trading-systems-data";
+import type { SystemData } from "@/config/trading-systems-data";
+import { getActivePublicTradingSystems } from "@/lib/ea/public-systems.server";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 export const metadata: Metadata = {
@@ -45,7 +43,7 @@ export const metadata: Metadata = {
     },
 };
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const TYPE_LABELS: Record<SystemData["type"], string> = {
     AUTO_TRADE: "Expert Advisor",
@@ -61,8 +59,10 @@ const PLATFORM_LABELS: Record<SystemData["platform"], string> = {
 
 const MAX_CARD_BULLETS = 4;
 
-function getPublicTradingSystems(): TradingSystemCardData[] {
-    return TRADING_SYSTEMS_DATA.map((system) => ({
+function mapPublicTradingSystems(
+    systems: SystemData[]
+): TradingSystemCardData[] {
+    return systems.map((system) => ({
         id: system.slug,
         name: system.title,
         typeLabel: TYPE_LABELS[system.type],
@@ -79,7 +79,7 @@ function getPublicTradingSystems(): TradingSystemCardData[] {
 const SETUP_OPERATION_FAQS = [
     {
         question: "Do I need coding skills or complex configuration to use these EAs?",
-        answer: "No coding is required. Copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest license URLs, and attach the EA to an XAUUSD chart. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
+        answer: "No coding is required. Submit your MT5 account number for approval in your dashboard, copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest URLs, and attach the EA to an XAUUSD chart — no license key required. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
     },
     {
         question: "What is the recommended minimum account balance?",
@@ -106,7 +106,7 @@ const SETUP_OPERATION_FAQS = [
 const LICENSING_RISK_FAQS = [
     {
         question: "How does the 100% free ($0) partner unlock model work?",
-        answer: "You can unlock full access to all our MT5 Expert Advisors and Trade Manager by opening or linking an account with one of our verified broker partners (Exness, Vantage, VT Markets, or Ultima Markets). Once your partner account with a minimum deposit of $200 USD is verified, license keys and download links are automatically activated in your dashboard with zero subscription fees.",
+        answer: "You can unlock full access to all our MT5 Expert Advisors and Trade Manager by opening or linking an account with one of our verified broker partners (Exness, Vantage, VT Markets, or Ultima Markets). Once your partner account with a minimum deposit of $200 USD is verified, your MT5 account number is authorized automatically (no license key required) and download links unlock in your dashboard with zero subscription fees. Only Trade Manager EA uses your single personal Sync Key if you want to sync trades to the Web Journal.",
     },
     {
         question: "Is my trading capital safe? Does TheNextTrade hold my funds?",
@@ -131,7 +131,10 @@ const LICENSING_RISK_FAQS = [
 ];
 
 export default async function TradingSystemsIndexPage() {
-    const user = await getAuthUser();
+    const [user, activeSystems] = await Promise.all([
+        getAuthUser(),
+        getActivePublicTradingSystems(),
+    ]);
     const isLoggedIn = !!user;
 
     const primaryCtaUrl = isLoggedIn
@@ -139,7 +142,7 @@ export default async function TradingSystemsIndexPage() {
         : "/auth/signup?next=/dashboard/trading-systems&source=trading_systems";
 
     const allTradingFaqs = [...SETUP_OPERATION_FAQS, ...LICENSING_RISK_FAQS];
-    const tradingSystems = getPublicTradingSystems();
+    const tradingSystems = mapPublicTradingSystems(activeSystems);
 
     return (
         <TradingSystemsPageShell maxWidth="max-w-7xl" user={user}>

@@ -46,5 +46,7 @@ describe("EA detail documentation", () => {
         expect(goldAliasGuide).toContain("Copy https://script.googleusercontent.com");
         expect(snrGuide).toContain("Copy https://thenexttrade.app");
         expect(snrGuide).not.toContain("Copy https://script.google.com");
+        expect(snrGuide).toContain("no license key required");
+        expect(snrGuide).not.toContain("paste your License Key");
     });
 });

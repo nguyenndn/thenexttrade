@@ -125,17 +125,17 @@ export async function POST(request: NextRequest) {
         // Legacy per-account key for backward compatibility (hidden from UI)
         const legacyApiKey = generateApiKey();
 
-        // Enforce account connection quota: Free tier is limited to 2 accounts
+        // Enforce account connection quota: Free tier is limited to 3 accounts
         const existingCount = await prisma.tradingAccount.count({
             where: { userId: user.id },
         });
 
-        if (existingCount >= 2) {
+        if (existingCount >= 3) {
             const proAccess = await getUserProAccess(user.id);
             if (!proAccess.isPro) {
                 return NextResponse.json(
                     {
-                        error: "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                        error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
                     },
                     { status: 403 }
                 );

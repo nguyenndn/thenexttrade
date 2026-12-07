@@ -37,6 +37,10 @@ export function buildCandidateProductSlugs(rawSlug: string): string[] {
         return ["goldscalperninja", "goldscalperninja-ea", "gsn-ea"];
     }
 
+    if (normalized === "trademanager" || normalized === "gsntrademanager") {
+        return ["trade-manager", "gsn-trade-manager"];
+    }
+
     if (
         normalized === "gsnphoenixgrid" ||
         normalized === "gsnshadowmatrix" ||

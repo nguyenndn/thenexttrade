@@ -124,7 +124,7 @@ npx vitest run
 | 6.5 | **A11y Labels:** Icon buttons có `aria-label` | 🟡 High | ✅ |
 | 6.6 | **Cancel Variant:** Cancel/Close dùng `variant="outline"` | 🟡 High | ✅ |
 | 6.7 | **Border Standards:** Light `border-gray-200`, Dark `dark:border-white/10` | 🟠 Medium | ✅ |
-| 6.8 | **Border Radius:** Minimum `rounded-lg` | 🟠 Medium | ✅ |
+| 6.8 | **Border Radius:** Cards `rounded-xl` (10px) / `rounded-2xl` (12px), Buttons/Inputs `rounded-lg`/`rounded` (6px), Compact Tabs `rounded-sm` (4px), Public Header preserves 8px/12px/pill | 🟠 Medium | ✅ |
 | 6.9 | **Primary Actions:** `bg-primary hover:bg-[#00C888]` | 🟠 Medium | ✅ |
 
 #### 7. UX, Performance, Security & SEO

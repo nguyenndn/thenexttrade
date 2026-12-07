@@ -28,6 +28,15 @@ import {
     isCentCurrencyOrServer,
     isTradingAccountIdentityLocked,
 } from "@/lib/trading-account-lock.server";
+import { getUserProAccess } from "@/lib/pro-access";
+import { generateApiKey, generateSyncApiKey } from "@/lib/utils/api-key";
+import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
+import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
+import {
+    autoApproveVerifiedDemoAccount,
+    checkDemoAccountEligibility,
+} from "@/lib/ea/demo-auto-approve.server";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 const brokerSearchRateLimiter = rateLimit({
     interval: 60_000,
@@ -38,6 +47,75 @@ const passwordRevealRateLimiter = rateLimit({
     interval: 60_000,
     uniqueTokenPerInterval: 500,
 });
+
+const addAndVerifyRateLimiter = rateLimit({
+    interval: 10 * 60 * 1000,
+    uniqueTokenPerInterval: 500,
+});
+
+export interface AddAndVerifyTradingAccountInput {
+    name: string;
+    platform?: string;
+    broker?: string;
+    server: string;
+    accountNumber: string;
+    investorPassword: string;
+    color?: string;
+}
+
+export type AddAndVerifyTradingAccountResult =
+    | {
+          success: true;
+          account: {
+              id: string;
+              name: string;
+              accountNumber: string | null;
+              server: string | null;
+              broker: string | null;
+              accountType: string | null;
+          };
+          verifiedAccountType: "DEMO" | "REAL";
+          demoAutoApproved: boolean;
+          demoApprovalNote?: string;
+          syncedTradesCount?: number;
+      }
+    | {
+          success: false;
+          error: string;
+          code?:
+              | "AUTH_FAILED"
+              | "DEMO_COOLDOWN"
+              | "DEMO_LIMIT_REACHED"
+              | "QUOTA_EXCEEDED"
+              | "DUPLICATE_ACCOUNT"
+              | "RATE_LIMIT"
+              | "SYNC_FAILED";
+          retryAfterMinutes?: number;
+      };
+
+export interface VerifyPartnerProCredentialsInput {
+    accountNumber: string;
+    server: string;
+    investorPassword: string;
+    broker?: string;
+}
+
+export type VerifyPartnerProCredentialsResult =
+    | {
+          success: true;
+          verifiedAccountType: "REAL";
+          resolvedServer: string;
+          detectedBroker: string | null;
+      }
+    | {
+          success: false;
+          error: string;
+          code?:
+              | "AUTH_FAILED"
+              | "DEMO_NOT_ALLOWED"
+              | "RATE_LIMIT"
+              | "SYNC_FAILED";
+      };
 
 const MAX_DB_ERROR_MESSAGE_LEN = 480;
 const MAX_DB_STATUS_MESSAGE_LEN = 290;
@@ -300,6 +378,8 @@ interface ApkCloudSyncJobParams {
     syncOpenTrades: boolean;
     existingCurrency?: string | null;
     existingBroker?: string | null;
+    shouldAutoApproveDemo?: boolean;
+    jobKind?: "sync" | "verify";
 }
 
 const MAX_SYNC_WORKERS = Math.max(
@@ -429,7 +509,10 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         syncOpenTrades,
         existingCurrency,
         existingBroker,
+        shouldAutoApproveDemo = true,
+        jobKind = "sync",
     } = params;
+    const isVerifyOnly = jobKind === "verify";
 
     try {
         await prisma.mt5ImportJob.update({
@@ -437,7 +520,9 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             data: {
                 status: "PROCESSING",
                 progressPercent: 25,
-                message: "Connecting & loading trade history...",
+                message: isVerifyOnly
+                    ? "Connecting & verifying MT5 account..."
+                    : "Connecting & loading trade history...",
             },
         });
 
@@ -445,13 +530,15 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
 
         // Cold account (no cached `.dat` base): the first sync legitimately needs a larger budget.
         let isFirstSync = false;
-        try {
-            isFirstSync = !(await cloudSync.hasWarmTradeCache({
-                serverName,
-                login: accountNumber,
-            }));
-        } catch {
-            isFirstSync = false;
+        if (!isVerifyOnly) {
+            try {
+                isFirstSync = !(await cloudSync.hasWarmTradeCache({
+                    serverName,
+                    login: accountNumber,
+                }));
+            } catch {
+                isFirstSync = false;
+            }
         }
 
         if (isFirstSync) {
@@ -466,17 +553,18 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
                 .catch(() => {});
         }
 
-        // Step 1 & Step 2: Login + Load Trade History in [fromDate, toDate] aligned to live MT5 Broker Server Clock
+        // Step 1 & Step 2: Login + Verify Account (or Load Trade History in [fromDate, toDate]) aligned to live MT5 Broker Server Clock
         const runSyncAttempt = () =>
             cloudSync.step2GetHistoryAndSync({
                 serverName,
                 login: accountNumber,
                 password,
-                period,
+                period: isVerifyOnly ? null : period,
                 from: fromDate.toISOString(),
                 to: toDate.toISOString(),
-                limit: 500000,
+                limit: isVerifyOnly ? 1 : 500000,
                 autoPush: false,
+                verifyOnly: isVerifyOnly,
             });
 
         let syncResult = await runSyncAttempt();
@@ -531,9 +619,6 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             };
         }
 
-        const rawTrades: RawEATrade[] = Array.isArray(syncResult.syncEnvelope?.trades)
-            ? syncResult.syncEnvelope.trades
-            : [];
         const currency = String(
             syncResult.syncEnvelope?.currency || existingCurrency || "USD"
         );
@@ -547,6 +632,71 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         const accountTradeMode = syncResult.syncEnvelope?.accountTradeMode;
         const accountTradeModeSource =
             syncResult.syncEnvelope?.accountTradeModeSource;
+        const wasCentAccount = isCentCurrencyOrServer(
+            existingCurrency,
+            serverName
+        );
+        const detectedBroker = detectBroker(server, broker);
+        const resolvedAccountType = resolveCloudSyncAccountType({
+            accountTradeMode,
+            accountTradeModeSource,
+            server,
+            broker: detectedBroker || broker,
+        });
+
+        let received = 0;
+        let inserted = 0;
+        let closed = 0;
+        let skipped = 0;
+        let summaryMessage = "MT5 account verified!";
+
+        if (isVerifyOnly) {
+            const resolvedCurrency = normalizeCurrencyCode(
+                currency,
+                server,
+                []
+            );
+            const finalCurrency =
+                wasCentAccount && !isCentCurrencyOrServer(resolvedCurrency, server)
+                    ? existingCurrency || resolvedCurrency
+                    : resolvedCurrency;
+
+            await prisma.$transaction([
+                prisma.tradingAccount.update({
+                    where: { id: accountId },
+                    data: {
+                        status: "CONNECTED",
+                        syncSource: "CLOUD_WORKER",
+                        lastHeartbeat: new Date(),
+                        lastSync: new Date(),
+                        currency: finalCurrency,
+                        server,
+                        ...(detectedBroker || broker
+                            ? { broker: detectedBroker || broker }
+                            : {}),
+                        ...(leverage ? { leverage: String(leverage) } : {}),
+                        accountType: resolvedAccountType,
+                        ...(Number.isFinite(balance) ? { balance } : {}),
+                        ...(Number.isFinite(equity) ? { equity } : {}),
+                    },
+                }),
+                prisma.mt5ImportJob.update({
+                    where: { id: jobId },
+                    data: {
+                        status: "COMPLETED",
+                        progressPercent: 100,
+                        dealsReceived: 0,
+                        rangeFrom: fromDate,
+                        rangeTo: toDate,
+                        message: "MT5 account verified!",
+                        completedAt: new Date(),
+                    },
+                }),
+            ]);
+        } else {
+        const rawTrades: RawEATrade[] = Array.isArray(syncResult.syncEnvelope?.trades)
+            ? syncResult.syncEnvelope.trades
+            : [];
 
         const parsedTrades: EATrade[] = [];
         for (const rawTrade of rawTrades) {
@@ -574,10 +724,6 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             : uniqueTrades.filter((t) => t.closeTime !== null);
 
         const tickets = eligibleTrades.map((t) => t.ticket);
-        const wasCentAccount = isCentCurrencyOrServer(
-            existingCurrency,
-            serverName
-        );
         const resolvedCurrency = normalizeCurrencyCode(
             currency,
             server,
@@ -656,17 +802,8 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             );
         });
 
-        const detectedBroker = detectBroker(server, broker);
-        const resolvedAccountType = resolveCloudSyncAccountType({
-            accountTradeMode,
-            accountTradeModeSource,
-            server,
-            broker: detectedBroker || broker,
-        });
-        const received = eligibleTrades.length;
+        received = eligibleTrades.length;
 
-        let inserted = 0;
-        let closed = 0;
         const totalMutations = newTrades.length + closingTrades.length;
 
         // Chunked batch inserts (2,000 rows per batch — immune to Prisma's 5s interactive transaction timeout)
@@ -782,8 +919,8 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             syncSource: "CLOUD_WORKER",
         });
 
-        const skipped = Math.max(0, received - inserted - closed);
-        const summaryMessage = `Synced ${received} trades (${inserted} new, ${closed} updated, ${skipped} already synced).`;
+        skipped = Math.max(0, received - inserted - closed);
+        summaryMessage = `Synced ${received} trades (${inserted} new, ${closed} updated, ${skipped} already synced).`;
         const exactTotalTrades = await prisma.journalEntry.count({
             where: { accountId },
         });
@@ -840,12 +977,64 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
                 },
             }),
         ]);
+        }
+
+        let autoApprovedDemo = false;
+        if (resolvedAccountType === "DEMO" && shouldAutoApproveDemo) {
+            try {
+                const dbUser = await prisma.user.findUnique({
+                    where: { id: userId },
+                    select: { name: true, email: true },
+                });
+                const demoApproval = await autoApproveVerifiedDemoAccount({
+                    userId,
+                    userName: dbUser?.name,
+                    userEmail: dbUser?.email,
+                    tradingAccountId: accountId,
+                    accountNumber,
+                    broker: detectedBroker || broker || "MT5 Demo",
+                    server,
+                });
+                autoApprovedDemo = Boolean(demoApproval.success);
+                if (demoApproval.success && !demoApproval.alreadyApproved) {
+                    await prisma.mt5ImportJob
+                        .update({
+                            where: { id: jobId },
+                            data: {
+                                message:
+                                    "Demo account verified & EA access approved!",
+                            },
+                        })
+                        .catch(() => {});
+                } else if (!demoApproval.success && demoApproval.error) {
+                    await prisma.mt5ImportJob
+                        .update({
+                            where: { id: jobId },
+                            data: {
+                                message: `Account synced. ${demoApproval.error}`.slice(
+                                    0,
+                                    MAX_DB_STATUS_MESSAGE_LEN
+                                ),
+                            },
+                        })
+                        .catch(() => {});
+                }
+            } catch (demoApproveErr) {
+                console.warn(
+                    `[CloudSync] Non-fatal Demo auto-approve failed for job ${jobId}:`,
+                    demoApproveErr
+                );
+            }
+        }
 
         try {
             revalidatePath("/dashboard/accounts");
             revalidatePath("/dashboard");
             revalidatePath("/dashboard/journal");
             revalidatePath("/dashboard/analytics");
+            if (autoApprovedDemo) {
+                revalidatePath("/dashboard/trading-systems");
+            }
         } catch {
             // Ignore if executed outside Next.js request/after context
         }
@@ -887,7 +1076,8 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
 export async function triggerCloudSync(
     accountId: string,
     period: string | number = "30",
-    customRange?: { from?: string | null; to?: string | null }
+    customRange?: { from?: string | null; to?: string | null },
+    options?: { jobKind?: "sync" | "verify" }
 ) {
     const user = await getAuthUser();
     if (!user) {
@@ -1008,19 +1198,22 @@ export async function triggerCloudSync(
         );
     }
 
-    const jobId = `job_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const isVerifyJob = options?.jobKind === "verify";
+    const jobId = `${isVerifyJob ? "verify" : "job"}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     const job = await prisma.mt5ImportJob.create({
         data: {
             id: jobId,
             userId: user.id,
             accountId: account.id,
-            mode: isAll ? "FULL_HISTORY" : "INCREMENTAL",
+            mode: isVerifyJob ? "VERIFY_ONLY" : isAll ? "FULL_HISTORY" : "INCREMENTAL",
             rangeFrom: fromDate,
             rangeTo: toDate,
             status: "PENDING",
             progressPercent: 10,
-            message: "Queued for MT5 Cloud Sync...",
+            message: isVerifyJob
+                ? "Queued for MT5 verification..."
+                : "Queued for MT5 Cloud Sync...",
         },
     });
 
@@ -1039,12 +1232,16 @@ export async function triggerCloudSync(
         syncOpenTrades: account.syncOpenTrades !== false,
         existingCurrency: account.currency,
         existingBroker: account.broker,
+        shouldAutoApproveDemo: isVerifyJob || !account.lastSync,
+        jobKind: isVerifyJob ? "verify" : "sync",
     });
 
     const initialMsg =
         queuePosition > 0
-            ? `Queued for sync (#${queuePosition} in queue)...`
-            : "Starting MT5 Cloud Sync...";
+            ? `Queued for ${isVerifyJob ? "verification" : "sync"} (#${queuePosition} in queue)...`
+            : isVerifyJob
+              ? "Starting MT5 verification..."
+              : "Starting MT5 Cloud Sync...";
 
     if (queuePosition > 0) {
         await prisma.mt5ImportJob
@@ -1370,4 +1567,840 @@ export async function searchMt5BrokersAndServers(
             servers: [],
         };
     }
+}
+
+export async function addAndVerifyTradingAccount(
+    input: AddAndVerifyTradingAccountInput
+): Promise<AddAndVerifyTradingAccountResult> {
+    const user = await getAuthUser();
+    if (!user) {
+        return { success: false, error: "Unauthorized" };
+    }
+    if (user.isImpersonated) {
+        return {
+            success: false,
+            error: "Action not permitted during impersonation.",
+        };
+    }
+
+    try {
+        await addAndVerifyRateLimiter.check(5, `mt5_add_verify:${user.id}`);
+    } catch {
+        return {
+            success: false,
+            code: "RATE_LIMIT",
+            error: "Too many account verification attempts. Please wait a few minutes before trying again.",
+        };
+    }
+
+    const name = String(input.name || "").trim();
+    const accountNumber = String(input.accountNumber || "").trim();
+    const server = String(input.server || "").trim();
+    const investorPassword = String(input.investorPassword || "").trim();
+    const platform = String(input.platform || "MT5").trim() || "MT5";
+    const inputBroker = String(input.broker || "").trim();
+    const color =
+        String(input.color || "hsl(var(--primary))").trim() ||
+        "hsl(var(--primary))";
+
+    if (!name || name.length > 50) {
+        return {
+            success: false,
+            error: "Account name is required (1-50 characters).",
+        };
+    }
+    if (!accountNumber || accountNumber.length > 20) {
+        return {
+            success: false,
+            error: "A valid MT5 account number is required.",
+        };
+    }
+    if (!server || server.length > 100) {
+        return {
+            success: false,
+            error: "Broker server name is required.",
+        };
+    }
+    if (!investorPassword) {
+        return {
+            success: false,
+            error: "Investor Password is required to verify your MT5 account.",
+        };
+    }
+
+    // Enforce Free tier quota (up to 3 connected accounts unless Partner Pro)
+    const existingCount = await prisma.tradingAccount.count({
+        where: { userId: user.id },
+    });
+    if (existingCount >= 3) {
+        const proAccess = await getUserProAccess(user.id);
+        if (!proAccess.isPro) {
+            return {
+                success: false,
+                code: "QUOTA_EXCEEDED",
+                error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+            };
+        }
+    }
+
+    // Reject duplicate account numbers within the same user
+    const existingDuplicate = await prisma.tradingAccount.findFirst({
+        where: {
+            userId: user.id,
+            accountNumber,
+        },
+        select: { id: true },
+    });
+    if (existingDuplicate) {
+        return {
+            success: false,
+            code: "DUPLICATE_ACCOUNT",
+            error: `An account with number ${accountNumber} already exists.`,
+        };
+    }
+
+    // Fast pre-check when server/broker already indicates a Demo account so users
+    // hit max-3 / 30-min cooldown immediately without waiting for MT5 login.
+    if (
+        isDemoTradingAccount({
+            server,
+            broker: inputBroker || undefined,
+        })
+    ) {
+        const earlyEligibility = await checkDemoAccountEligibility(user.id);
+        if (!earlyEligibility.allowed) {
+            return {
+                success: false,
+                code: earlyEligibility.code,
+                error: earlyEligibility.error,
+                ...(earlyEligibility.retryAfterMinutes !== undefined
+                    ? { retryAfterMinutes: earlyEligibility.retryAfterMinutes }
+                    : {}),
+            };
+        }
+    }
+
+    const now = new Date();
+    const endOfTodayUtc = new Date(
+        Date.UTC(
+            now.getUTCFullYear(),
+            now.getUTCMonth(),
+            now.getUTCDate(),
+            23,
+            59,
+            59,
+            999
+        )
+    );
+    const fromDate = new Date(
+        Date.UTC(
+            now.getUTCFullYear(),
+            now.getUTCMonth(),
+            now.getUTCDate() - 30,
+            0,
+            0,
+            0,
+            0
+        )
+    );
+
+    // Step 1: Verify MT5 credentials directly against broker server before persisting anything
+    let syncResult: {
+        success?: boolean;
+        errorCode?: string;
+        error?: unknown;
+        syncEnvelope?: {
+            trades?: RawEATrade[];
+            adjustments?: RawBrokerAdjustment[];
+            currency?: string;
+            server?: string;
+            broker?: string;
+            balance?: number;
+            equity?: number;
+            leverage?: string | number;
+            accountTradeMode?: string | number | null;
+            accountTradeModeSource?: string | null;
+        };
+        adjustments?: RawBrokerAdjustment[];
+        deals?: Record<string, unknown>[];
+    } | null = null;
+
+    try {
+        const cloudSync = getApkCloudSyncService();
+        let isFirstSync = false;
+        try {
+            isFirstSync = !(await cloudSync.hasWarmTradeCache({
+                serverName: server,
+                login: accountNumber,
+            }));
+        } catch {
+            isFirstSync = false;
+        }
+
+        const runAttempt = () =>
+            cloudSync.step2GetHistoryAndSync({
+                serverName: server,
+                login: accountNumber,
+                password: investorPassword,
+                period: "30",
+                from: fromDate.toISOString(),
+                to: endOfTodayUtc.toISOString(),
+                limit: 500000,
+                autoPush: false,
+            });
+
+        syncResult = await runAttempt();
+
+        if (
+            !isFirstSync &&
+            !syncResult?.success &&
+            isRetryableCloudSyncFailure(syncResult?.errorCode)
+        ) {
+            await new Promise((resolve) =>
+                setTimeout(resolve, CLOUD_SYNC_RETRY_DELAY_MS)
+            );
+            syncResult = await runAttempt();
+        }
+    } catch (err: unknown) {
+        console.error("[CloudSync] addAndVerifyTradingAccount verify error:", err);
+        return {
+            success: false,
+            code: "SYNC_FAILED",
+            error: sanitizeCloudSyncError(
+                err,
+                "Failed to authenticate with the MT5 broker server. Please try again."
+            ),
+        };
+    }
+
+    if (!syncResult || !syncResult.success) {
+        const failureCode = String(
+            syncResult?.errorCode || "AUTH_OR_SYNC_FAILED"
+        );
+        return {
+            success: false,
+            code: failureCode === "AUTH_FAILED" ? "AUTH_FAILED" : "SYNC_FAILED",
+            error: describeCloudSyncFailure(
+                failureCode,
+                syncResult?.error,
+                server
+            ),
+        };
+    }
+
+    // Step 2: Classify broker-verified account type (DEMO vs REAL)
+    const envelope = syncResult.syncEnvelope || {};
+    const resolvedServer = String(envelope.server || server).trim() || server;
+    const envelopeBroker = String(envelope.broker || "").trim();
+    const matchedPopular = POPULAR_MT5_SERVERS.find(
+        (s) => s.name.toLowerCase() === resolvedServer.toLowerCase()
+    );
+    const detectedBroker =
+        detectBroker(resolvedServer, envelopeBroker) ||
+        envelopeBroker ||
+        inputBroker ||
+        matchedPopular?.broker ||
+        null;
+
+    const verifiedAccountType = resolveCloudSyncAccountType({
+        accountTradeMode: envelope.accountTradeMode,
+        accountTradeModeSource: envelope.accountTradeModeSource,
+        server: resolvedServer,
+        broker: detectedBroker || inputBroker || undefined,
+    });
+
+    // Step 3: Enforce Demo max-3 quota & 30-min durable cooldown BEFORE persisting any DB record
+    if (verifiedAccountType === "DEMO") {
+        const eligibility = await checkDemoAccountEligibility(user.id);
+        if (!eligibility.allowed) {
+            return {
+                success: false,
+                code: eligibility.code,
+                error: eligibility.error,
+                ...(eligibility.retryAfterMinutes !== undefined
+                    ? { retryAfterMinutes: eligibility.retryAfterMinutes }
+                    : {}),
+            };
+        }
+
+        const effectiveDemoBroker = detectedBroker || "MT5 Demo";
+        const otherUserLicense = await prisma.eALicense.findFirst({
+            where: {
+                broker: { equals: effectiveDemoBroker, mode: "insensitive" },
+                accountNumber,
+                userId: { not: user.id },
+            },
+            select: { id: true },
+        });
+        if (otherUserLicense) {
+            return {
+                success: false,
+                code: "DUPLICATE_ACCOUNT",
+                error: `Account #${accountNumber} (${effectiveDemoBroker}) is already registered by another user.`,
+            };
+        }
+    }
+
+    // Step 4: Parse trades & normalize currency/balance before persistence
+    const rawTrades: RawEATrade[] = Array.isArray(envelope.trades)
+        ? envelope.trades
+        : [];
+    const parsedTrades: EATrade[] = [];
+    for (const rawTrade of rawTrades) {
+        try {
+            parsedTrades.push(parseEATrade(rawTrade, platform, 0));
+        } catch {
+            // Skip malformed trade entry
+        }
+    }
+    const dedupedByTicket = new Map<string, EATrade>();
+    for (const trade of parsedTrades) {
+        const prev = dedupedByTicket.get(trade.ticket);
+        if (!prev || trade.closeTime !== null || prev.closeTime === null) {
+            dedupedByTicket.set(trade.ticket, trade);
+        }
+    }
+    const eligibleTrades = Array.from(dedupedByTicket.values()).filter(
+        (t) => t.closeTime !== null
+    );
+
+    const rawCurrency = String(envelope.currency || "USD");
+    const resolvedCurrency = normalizeCurrencyCode(
+        rawCurrency,
+        resolvedServer,
+        eligibleTrades.map((t) => t.symbol)
+    );
+    const isCent = isCentAccount({
+        currency: resolvedCurrency,
+        server: resolvedServer,
+    });
+    const balance = Number(envelope.balance ?? 0);
+    const equity = Number(envelope.equity ?? balance);
+    const leverage = envelope.leverage ? String(envelope.leverage) : null;
+    const syncTime = new Date();
+
+    let createdAccount: {
+        id: string;
+        name: string;
+        accountNumber: string | null;
+        server: string | null;
+        broker: string | null;
+        accountType: string | null;
+    };
+
+    try {
+        // Auto-generate user-level syncApiKey if missing
+        const existingUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { syncApiKey: true },
+        });
+        if (!existingUser?.syncApiKey) {
+            await prisma.user.update({
+                where: { id: user.id },
+                data: {
+                    syncApiKey: generateSyncApiKey(),
+                    syncApiKeyCreatedAt: syncTime,
+                },
+            });
+        }
+
+        const encryptedPassword = encryptPassword(investorPassword);
+        const legacyApiKey = generateApiKey();
+
+        createdAccount = await prisma.tradingAccount.create({
+            data: {
+                userId: user.id,
+                name,
+                broker: detectedBroker,
+                server: resolvedServer,
+                accountNumber,
+                balance: Number.isFinite(balance) ? balance : 0,
+                equity: Number.isFinite(equity)
+                    ? equity
+                    : Number.isFinite(balance)
+                      ? balance
+                      : 0,
+                currency: resolvedCurrency,
+                leverage,
+                platform,
+                isDefault: false,
+                apiKey: legacyApiKey,
+                color,
+                syncSource: "CLOUD_WORKER",
+                status: "CONNECTED",
+                lastSync: syncTime,
+                lastHeartbeat: syncTime,
+                accountType: verifiedAccountType,
+                credential: {
+                    create: {
+                        encryptedPassword,
+                        keyVersion: "v1",
+                    },
+                },
+            },
+            select: {
+                id: true,
+                name: true,
+                accountNumber: true,
+                server: true,
+                broker: true,
+                accountType: true,
+            },
+        });
+    } catch (err: unknown) {
+        console.error(
+            "[CloudSync] addAndVerifyTradingAccount create error:",
+            err
+        );
+        return {
+            success: false,
+            code: "SYNC_FAILED",
+            error: toPublicErrorMessage(
+                err,
+                "Failed to save verified trading account."
+            ),
+        };
+    }
+
+    // Step 5: Ingest trades & broker adjustments for the newly verified account
+    let syncedTradesCount = 0;
+    try {
+        for (
+            let offset = 0;
+            offset < eligibleTrades.length;
+            offset += DB_CREATE_BATCH_SIZE
+        ) {
+            const batchTrades = eligibleTrades.slice(
+                offset,
+                offset + DB_CREATE_BATCH_SIZE
+            );
+            const insertData = batchTrades.map((trade) => ({
+                userId: user.id,
+                accountId: createdAccount.id,
+                symbol: trade.symbol,
+                type: trade.type,
+                entryDate: trade.openTime,
+                entryPrice: trade.openPrice,
+                exitDate: trade.closeTime,
+                exitPrice: trade.closePrice,
+                stopLoss: trade.stopLoss || null,
+                takeProfit: trade.takeProfit || null,
+                lotSize: normalizeLotSize(
+                    trade.volume,
+                    isCent || isCentSymbol(trade.symbol)
+                ),
+                pnl: trade.profit,
+                commission: trade.commission,
+                swap: trade.swap,
+                status: "CLOSED" as const,
+                result: classifyTradeResult({
+                    pnl:
+                        (trade.profit || 0) +
+                        (trade.commission || 0) +
+                        (trade.swap || 0),
+                }),
+                externalTicket: trade.ticket,
+                syncSource: "EA_SYNC",
+                syncedAt: syncTime,
+            }));
+
+            const res = await prisma.journalEntry.createMany({
+                data: insertData,
+                skipDuplicates: true,
+            });
+            syncedTradesCount += res.count;
+        }
+
+        const rawAdjustments: RawBrokerAdjustment[] = Array.isArray(
+            envelope.adjustments
+        )
+            ? envelope.adjustments
+            : Array.isArray(syncResult.adjustments)
+              ? syncResult.adjustments
+              : extractBrokerAdjustmentsFromDeals(
+                    Array.isArray(syncResult.deals) ? syncResult.deals : []
+                );
+        await syncAccountAdjustments({
+            userId: user.id,
+            accountId: createdAccount.id,
+            adjustments: rawAdjustments,
+            syncSource: "CLOUD_WORKER",
+        });
+
+        await prisma.$transaction([
+            prisma.syncHistory.create({
+                data: {
+                    tradingAccountId: createdAccount.id,
+                    tradesReceived: eligibleTrades.length,
+                    tradesImported: syncedTradesCount,
+                    tradesSkipped: Math.max(
+                        0,
+                        eligibleTrades.length - syncedTradesCount
+                    ),
+                    eaVersion: null,
+                    clientTime: syncTime,
+                },
+            }),
+            prisma.tradingAccount.update({
+                where: { id: createdAccount.id },
+                data: {
+                    totalTrades: syncedTradesCount,
+                },
+            }),
+        ]);
+    } catch (ingestErr) {
+        console.error(
+            "[CloudSync] addAndVerifyTradingAccount trade ingest non-fatal error:",
+            ingestErr
+        );
+    }
+
+    // Step 6: Instant Demo Auto-Approval (Approach A) — Real accounts still require Admin IB approval
+    let demoAutoApproved = false;
+    let demoApprovalNote: string | undefined;
+
+    if (verifiedAccountType === "DEMO") {
+        const approvalRes = await autoApproveVerifiedDemoAccount({
+            userId: user.id,
+            userName: user.name,
+            userEmail: user.email,
+            tradingAccountId: createdAccount.id,
+            accountNumber,
+            broker: detectedBroker || "MT5 Demo",
+            server: resolvedServer,
+        });
+
+        if (approvalRes.success) {
+            demoAutoApproved = true;
+            demoApprovalNote = approvalRes.note;
+        } else if (
+            approvalRes.code === "DEMO_COOLDOWN" ||
+            approvalRes.code === "DEMO_LIMIT_REACHED"
+        ) {
+            // Race-condition guard: roll back the just-created account so cooldown/limit cannot be bypassed
+            await prisma
+                .$transaction([
+                    prisma.journalEntry.deleteMany({
+                        where: { accountId: createdAccount.id },
+                    }),
+                    prisma.tradingAccount.delete({
+                        where: { id: createdAccount.id },
+                    }),
+                ])
+                .catch(() => {});
+            return {
+                success: false,
+                code: approvalRes.code,
+                error: approvalRes.error,
+                ...(approvalRes.retryAfterMinutes !== undefined
+                    ? { retryAfterMinutes: approvalRes.retryAfterMinutes }
+                    : {}),
+            };
+        } else {
+            demoApprovalNote = approvalRes.error;
+        }
+    }
+
+    await notifyAdminsOfNewAccount({
+        accountId: createdAccount.id,
+        userId: user.id,
+        broker: detectedBroker,
+        accountNumber,
+        server: resolvedServer,
+        userEmail: user.email,
+        userName: user.name,
+    }).catch(() => {});
+
+    try {
+        revalidatePath("/dashboard/accounts");
+        revalidatePath("/dashboard");
+        revalidatePath("/dashboard/journal");
+        revalidatePath("/dashboard/analytics");
+        if (demoAutoApproved) {
+            revalidatePath("/dashboard/trading-systems");
+        }
+    } catch {
+        // Safe no-op outside Next.js request context
+    }
+
+    return {
+        success: true,
+        account: createdAccount,
+        verifiedAccountType,
+        demoAutoApproved,
+        ...(demoApprovalNote ? { demoApprovalNote } : {}),
+        syncedTradesCount,
+    };
+}
+
+export async function verifyPartnerProMt5Credentials(
+    input: VerifyPartnerProCredentialsInput
+): Promise<VerifyPartnerProCredentialsResult> {
+    const user = await getAuthUser();
+    if (!user) {
+        return { success: false, error: "Unauthorized" };
+    }
+    if (user.isImpersonated) {
+        return {
+            success: false,
+            error: "Action not permitted during impersonation.",
+        };
+    }
+
+    try {
+        await addAndVerifyRateLimiter.check(5, `mt5_add_verify:${user.id}`);
+    } catch {
+        return {
+            success: false,
+            code: "RATE_LIMIT",
+            error: "Too many account verification attempts. Please wait a few minutes before trying again.",
+        };
+    }
+
+    const accountNumber = String(input.accountNumber || "").trim();
+    const server = String(input.server || "").trim();
+    const investorPassword = String(input.investorPassword || "").trim();
+    const inputBroker = String(input.broker || "").trim();
+
+    if (!accountNumber || accountNumber.length > 20) {
+        return {
+            success: false,
+            error: "A valid MT5 account number is required.",
+        };
+    }
+    if (!server || server.length > 100) {
+        return {
+            success: false,
+            error: "Broker server name is required.",
+        };
+    }
+    if (!investorPassword) {
+        return {
+            success: false,
+            error: "INVESTOR PASSWORD ( Password also accept ) is required.",
+        };
+    }
+
+    if (isDemoTradingAccount({ server })) {
+        return {
+            success: false,
+            code: "DEMO_NOT_ALLOWED",
+            error: "Demo accounts are not eligible for Partner Pro. Please use Free Account to verify your Demo account for instant EA approval.",
+        };
+    }
+
+    const now = new Date();
+    const endOfTodayUtc = new Date(
+        Date.UTC(
+            now.getUTCFullYear(),
+            now.getUTCMonth(),
+            now.getUTCDate(),
+            23,
+            59,
+            59,
+            999
+        )
+    );
+    const fromDate = new Date(
+        Date.UTC(
+            now.getUTCFullYear(),
+            now.getUTCMonth(),
+            now.getUTCDate() - 7,
+            0,
+            0,
+            0,
+            0
+        )
+    );
+
+    let syncResult: {
+        success?: boolean;
+        errorCode?: string;
+        error?: unknown;
+        syncEnvelope?: {
+            server?: string;
+            broker?: string;
+            accountTradeMode?: string | number | null;
+            accountTradeModeSource?: string | null;
+        };
+    } | null = null;
+
+    try {
+        const cloudSync = getApkCloudSyncService();
+        let isFirstSync = false;
+        try {
+            isFirstSync = !(await cloudSync.hasWarmTradeCache({
+                serverName: server,
+                login: accountNumber,
+            }));
+        } catch {
+            isFirstSync = false;
+        }
+
+        const runAttempt = () =>
+            cloudSync.step2GetHistoryAndSync({
+                serverName: server,
+                login: accountNumber,
+                password: investorPassword,
+                period: "7",
+                from: fromDate.toISOString(),
+                to: endOfTodayUtc.toISOString(),
+                limit: 500000,
+                autoPush: false,
+            });
+
+        syncResult = await runAttempt();
+
+        if (
+            !isFirstSync &&
+            !syncResult?.success &&
+            isRetryableCloudSyncFailure(syncResult?.errorCode)
+        ) {
+            await new Promise((resolve) =>
+                setTimeout(resolve, CLOUD_SYNC_RETRY_DELAY_MS)
+            );
+            syncResult = await runAttempt();
+        }
+    } catch (err: unknown) {
+        console.error("[CloudSync] verifyPartnerProMt5Credentials error:", err);
+        return {
+            success: false,
+            code: "SYNC_FAILED",
+            error: sanitizeCloudSyncError(
+                err,
+                "Failed to authenticate with the MT5 broker server. Please try again."
+            ),
+        };
+    }
+
+    if (!syncResult || !syncResult.success) {
+        const failureCode = String(
+            syncResult?.errorCode || "AUTH_OR_SYNC_FAILED"
+        );
+        return {
+            success: false,
+            code: failureCode === "AUTH_FAILED" ? "AUTH_FAILED" : "SYNC_FAILED",
+            error: describeCloudSyncFailure(
+                failureCode,
+                syncResult?.error,
+                server
+            ),
+        };
+    }
+
+    const envelope = syncResult.syncEnvelope || {};
+    const resolvedServer = String(envelope.server || server).trim() || server;
+    const envelopeBroker = String(envelope.broker || "").trim();
+    const matchedPopular = POPULAR_MT5_SERVERS.find(
+        (s) => s.name.toLowerCase() === resolvedServer.toLowerCase()
+    );
+    const detectedBroker =
+        detectBroker(resolvedServer, envelopeBroker) ||
+        envelopeBroker ||
+        inputBroker ||
+        matchedPopular?.broker ||
+        null;
+
+    const verifiedAccountType = resolveCloudSyncAccountType({
+        accountTradeMode: envelope.accountTradeMode,
+        accountTradeModeSource: envelope.accountTradeModeSource,
+        server: resolvedServer,
+        broker: detectedBroker || inputBroker || undefined,
+    });
+
+    if (verifiedAccountType === "DEMO") {
+        return {
+            success: false,
+            code: "DEMO_NOT_ALLOWED",
+            error: "This MT5 login is a Demo account. Partner Pro requires a Live (Real) account under our IB. Please use Free Account to verify your Demo account for instant EA approval.",
+        };
+    }
+
+    return {
+        success: true,
+        verifiedAccountType: "REAL",
+        resolvedServer,
+        detectedBroker,
+    };
+}
+
+export interface VerifyTradingAccountResult {
+    success: boolean;
+    jobId?: string;
+    status?: string;
+    queuePosition?: number;
+    message?: string;
+    error?: string;
+    code?: string;
+    needsCredentials?: boolean;
+    retryAfterMinutes?: number;
+}
+
+/**
+ * Queues a non-blocking MT5 verification + 7-day sync job for an existing
+ * TradingAccount. When the background worker finishes, verified Demo accounts
+ * are automatically approved for EA access (subject to 3-Demo cap & 30m cooldown).
+ */
+export async function verifyTradingAccount(
+    accountId: string
+): Promise<VerifyTradingAccountResult> {
+    const user = await getAuthUser();
+    if (!user) {
+        return { success: false, error: "Unauthorized" };
+    }
+    if (user.isImpersonated) {
+        return {
+            success: false,
+            error: "Action not permitted during impersonation.",
+        };
+    }
+
+    try {
+        await addAndVerifyRateLimiter.check(10, `mt5_verify:${user.id}`);
+    } catch {
+        return {
+            success: false,
+            code: "RATE_LIMIT",
+            error: "Too many verification attempts. Please wait a few minutes before trying again.",
+        };
+    }
+
+    const account = await prisma.tradingAccount.findFirst({
+        where: { id: accountId, userId: user.id },
+        include: { credential: true },
+    });
+
+    if (!account) {
+        return { success: false, error: "Account not found." };
+    }
+
+    const cleanAcct = account.accountNumber?.trim() || "";
+    const cleanServer = account.server?.trim() || "";
+    const resolvedPassword = resolveSavedPassword(account.credential);
+
+    if (!cleanAcct || !cleanServer || !account.credential || !resolvedPassword) {
+        return {
+            success: false,
+            needsCredentials: true,
+            error: "Please save your MT5 account number, server, and Investor Password before verifying.",
+        };
+    }
+
+    if (isDemoTradingAccount(account)) {
+        const eligibility = await checkDemoAccountEligibility(user.id, {
+            excludeTradingAccountId: account.id,
+        });
+        if (!eligibility.allowed) {
+            return {
+                success: false,
+                code: eligibility.code,
+                error: eligibility.error,
+                ...(eligibility.retryAfterMinutes !== undefined
+                    ? { retryAfterMinutes: eligibility.retryAfterMinutes }
+                    : {}),
+            };
+        }
+    }
+
+    return triggerCloudSync(account.id, "7", undefined, { jobKind: "verify" });
 }

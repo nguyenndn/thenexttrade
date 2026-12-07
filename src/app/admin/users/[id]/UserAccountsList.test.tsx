@@ -198,4 +198,132 @@ describe("UserAccountsList", () => {
         expect(screen.getByText("Direct Link")).toBeTruthy();
         expect(screen.getByText("IB Transfer")).toBeTruthy();
     });
+
+    it("shows Demo: Verified and hides PRO / Approve IB / IB: Unknown for verified Demo accounts even when user has global Pro", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-demo-verified",
+                        name: "Manual Trade",
+                        broker: "StarTrader",
+                        accountNumber: "1610076507",
+                        accountType: "DEMO",
+                        server: "STARTRADERFinancial-Demo",
+                        ibAttribution: "UNKNOWN",
+                    }),
+                ]}
+                proEntitlements={[
+                    {
+                        id: "global-pro-1",
+                        tradingAccountId: null,
+                        accountNumber: null,
+                        status: "ACTIVE",
+                        source: "IB_VERIFIED",
+                    },
+                ]}
+                eaLicenses={[
+                    {
+                        id: "lic-demo-1",
+                        broker: "StarTrader",
+                        accountNumber: "1610076507",
+                        status: "APPROVED",
+                        approvedBy: "SYSTEM_DEMO_AUTO",
+                    },
+                ]}
+            />
+        );
+
+        expect(screen.getByText("Demo")).toBeTruthy();
+        expect(screen.getByText("Free")).toBeTruthy();
+        expect(screen.getByText("Demo: Verified")).toBeTruthy();
+        expect(screen.queryByText("PRO")).toBeNull();
+        expect(screen.queryByText("IB: Unknown")).toBeNull();
+        expect(screen.queryByRole("button", { name: /Approve IB/i })).toBeNull();
+    });
+
+    it("shows Demo: Unverified and hides Approve IB / IB: Unknown for unverified Demo accounts", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-demo-unverified",
+                        name: "Unverified Demo",
+                        broker: "UltimaMarkets",
+                        accountNumber: "924399",
+                        accountType: "PERSONAL",
+                        server: "UltimaMarkets-Demo",
+                        lastSync: null,
+                        ibAttribution: "UNKNOWN",
+                    }),
+                ]}
+                eaLicenses={[]}
+            />
+        );
+
+        expect(screen.getByText("Demo")).toBeTruthy();
+        expect(screen.getByText("Free")).toBeTruthy();
+        expect(screen.getByText("Demo: Unverified")).toBeTruthy();
+        expect(screen.queryByText("IB: Unknown")).toBeNull();
+        expect(screen.queryByRole("button", { name: /Approve IB/i })).toBeNull();
+    });
+
+    it("keeps Demo: Verified for synced MT5 Demo account even when EA license was removed", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-demo-removed-lic",
+                        name: "ULTIMAMARKETS BOT",
+                        broker: "UltimaMarkets",
+                        accountNumber: "924399",
+                        accountType: "DEMO",
+                        server: "UltimaMarkets-Demo",
+                        lastSync: "2026-12-07T08:44:19.455Z",
+                        ibAttribution: "UNVERIFIED",
+                    }),
+                ]}
+                eaLicenses={[]}
+            />
+        );
+
+        expect(screen.getByText("Demo: Verified")).toBeTruthy();
+        expect(screen.getByTitle("Verified MT5 Demo (no active EA license)")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /Approve IB/i })).toBeNull();
+    });
+
+    it("shows Demo: Suspended when verified MT5 Demo account has a SUSPENDED EA license", () => {
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-demo-suspended",
+                        name: "Suspended Demo",
+                        broker: "UltimaMarkets",
+                        accountNumber: "924399",
+                        accountType: "DEMO",
+                        server: "UltimaMarkets-Demo",
+                        lastSync: "2026-12-07T08:44:19.455Z",
+                        ibAttribution: "UNVERIFIED",
+                    }),
+                ]}
+                eaLicenses={[
+                    {
+                        id: "lic-demo-susp",
+                        broker: "UltimaMarkets",
+                        accountNumber: "924399",
+                        status: "SUSPENDED",
+                        approvedBy: "SYSTEM_DEMO_AUTO",
+                    },
+                ]}
+            />
+        );
+
+        expect(screen.getByText("Demo: Suspended")).toBeTruthy();
+        expect(screen.queryByText("Demo: Verified")).toBeNull();
+    });
 });

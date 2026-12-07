@@ -25,7 +25,8 @@ import {
 import { toast } from "sonner";
 import { PremiumInput } from "@/components/ui/PremiumInput";
 import { CountrySelect } from "@/components/ui/CountrySelect";
-import { Button } from "@/components/ui/Button";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -62,6 +63,7 @@ const ACCOUNT_COLORS = [
 ];
 import { createTradingAccount } from "@/actions/accounts";
 import { saveCloudSyncCredentials } from "@/actions/cloud-sync";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import {
     createPartnerProAccount,
     upgradeToPartnerPro,
@@ -97,6 +99,25 @@ interface AddAccountModalProps {
     userName?: string;
     userTelegramId?: string;
     userCountry?: string;
+}
+
+interface CreatedAccountState {
+    id?: string;
+    name?: string;
+    platform?: string;
+    apiKey?: string | null;
+    accountNumber?: string | null;
+    server?: string | null;
+    broker?: string | null;
+    accountType?: string | null;
+    hasCloudSync?: boolean;
+    verifiedAccountType?: "DEMO" | "REAL";
+    demoAutoApproved?: boolean;
+    demoApprovalNote?: string;
+    syncedTradesCount?: number;
+    isNewAccount?: boolean;
+    skipSyncSetup?: boolean;
+    alreadyToasted?: boolean;
 }
 
 type Step =
@@ -168,6 +189,7 @@ export function AddAccountModal({
             setFullName(userName);
             setCountry(userCountry);
             setProServer(sourceAccount?.server ?? "");
+            setProInvestorPassword("");
             setError(null);
         }
     }, [isOpen, initialMode, userName, sourceAccount]);
@@ -199,7 +221,8 @@ export function AddAccountModal({
     const [color, setColor] = useState("hsl(var(--primary))");
     const [colorPickerOpen, setColorPickerOpen] = useState(false);
     const [investorPassword, setInvestorPassword] = useState("");
-    const [createdAccount, setCreatedAccount] = useState<any>(null);
+    const [createdAccount, setCreatedAccount] =
+        useState<CreatedAccountState | null>(null);
     const [copied, setCopied] = useState(false);
 
     // --- Partner Pro State ---
@@ -214,6 +237,7 @@ export function AddAccountModal({
     const [fullName, setFullName] = useState(userName);
     const [country, setCountry] = useState(userCountry);
     const [proServer, setProServer] = useState("");
+    const [proInvestorPassword, setProInvestorPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [turnstileToken, setTurnstileToken] = useState("");
     const [turnstileResetKey, setTurnstileResetKey] = useState(0);
@@ -263,21 +287,36 @@ export function AddAccountModal({
 
     // --- Free Account Actions ---
     async function handleCreateFree() {
+        setError(null);
+
         if (!name.trim()) {
-            toast.error("Please enter an account name");
+            const errMsg = "Please enter an account name";
+            setError(errMsg);
+            toast.error(errMsg);
+            return;
+        }
+        if (!freeAccountNumber.trim()) {
+            const errMsg =
+                "MT5 Account Number is required to verify and enable Cloud Sync";
+            setError(errMsg);
+            toast.error(errMsg);
+            return;
+        }
+        if (!freeServer.trim()) {
+            const errMsg =
+                "Broker Server is required to verify and enable Cloud Sync";
+            setError(errMsg);
+            toast.error(errMsg);
             return;
         }
 
         const trimmedPass = investorPassword.trim();
-        if (trimmedPass) {
-            if (!freeAccountNumber.trim()) {
-                toast.error("MT5 Account Number is required for Cloud Sync");
-                return;
-            }
-            if (!freeServer.trim()) {
-                toast.error("Broker Server is required for Cloud Sync");
-                return;
-            }
+        if (!trimmedPass) {
+            const errMsg =
+                "INVESTOR PASSWORD ( Password also accept ) is required.";
+            setError(errMsg);
+            toast.error(errMsg);
+            return;
         }
 
         startTransition(async () => {
@@ -286,47 +325,58 @@ export function AddAccountModal({
                     platform,
                     name: name.trim(),
                     broker: freeBroker || undefined,
-                    server: freeServer || undefined,
-                    accountNumber: freeAccountNumber || undefined,
+                    server: freeServer.trim(),
+                    accountNumber: freeAccountNumber.trim(),
                     color,
                     balance: 0,
                     currency: "USD",
                 });
 
-                if (result.error) throw new Error(result.error);
-
-                if (result.account) {
-                    let hasCloudSync = false;
-                    if (trimmedPass) {
-                        const credResult = await saveCloudSyncCredentials(
-                            result.account.id,
-                            trimmedPass,
-                            freeServer.trim() || undefined
-                        );
-
-                        if (credResult.success) {
-                            hasCloudSync = true;
-                            toast.success("Account created & Investor password saved!");
-                        } else {
-                            toast.warning(
-                                credResult.error ||
-                                    "Account created, but Cloud Sync setup failed. You can configure it later in Settings."
-                            );
-                        }
-                    } else {
-                        toast.success("Account created successfully!");
-                    }
-
-                    setCreatedAccount({
-                        ...result.account,
-                        hasCloudSync,
-                        accountNumber: freeAccountNumber,
-                        server: freeServer,
-                    });
-                    setStep("free-setup");
+                if (result.error || !result.account) {
+                    const errMsg =
+                        result.error || "Failed to add trading account";
+                    setError(errMsg);
+                    toast.error(errMsg);
+                    return;
                 }
-            } catch (error: any) {
-                toast.error(error.message || "Failed to create account");
+
+                const credResult = await saveCloudSyncCredentials(
+                    result.account.id,
+                    trimmedPass,
+                    freeServer.trim(),
+                    freeBroker || undefined
+                );
+
+                if (credResult.success) {
+                    toast.success(
+                        "Account added! Click Verify in the Status column to verify your MT5 account."
+                    );
+                } else {
+                    toast.warning(
+                        credResult.error ||
+                            "Account added, but saving Cloud Sync credentials failed. You can update them in Account Settings."
+                    );
+                }
+
+                const nextAccount: CreatedAccountState = {
+                    ...result.account,
+                    platform,
+                    hasCloudSync: Boolean(credResult.success),
+                    alreadyToasted: true,
+                    accountNumber:
+                        result.account.accountNumber ||
+                        freeAccountNumber.trim(),
+                    server: result.account.server || freeServer.trim(),
+                };
+                handleClose();
+                onSuccess(nextAccount);
+            } catch (err: unknown) {
+                const errMsg =
+                    err instanceof Error
+                        ? err.message
+                        : "Failed to add trading account";
+                setError(errMsg);
+                toast.error(errMsg);
             }
         });
     }
@@ -343,39 +393,81 @@ export function AddAccountModal({
         if (!selectedBroker) return;
         setError(null);
 
-        const formData = new FormData();
-        formData.set("broker", selectedBroker);
-        formData.set("accountNumber", accountNumber);
-        formData.set("balance", balance);
-        formData.set("email", userEmail);
-        formData.set("telegramId", telegramId);
-        if (fullName) formData.set("fullName", fullName);
-        if (country) formData.set("country", country);
-        if (proServer) formData.set("server", proServer);
-        formData.set(
-            "registrationType",
-            accountStatus === "new"
-                ? "NEW_ACCOUNT"
-                : accountStatus === "existing"
-                  ? "IB_TRANSFER"
-                  : "UNKNOWN"
-        );
-        formData.set("cf-turnstile-response", turnstileToken);
+        const trimmedServer = proServer.trim();
+        const trimmedProPass = proInvestorPassword.trim();
+        if (!trimmedServer) {
+            setError("Please select your MT5 broker server.");
+            return;
+        }
+        if (isDemoTradingAccount({ server: trimmedServer })) {
+            setError(
+                "Demo accounts are not eligible for Partner Pro. Please use Free Account to verify your Demo account for instant EA approval."
+            );
+            return;
+        }
+        if (!trimmedProPass) {
+            setError("INVESTOR PASSWORD ( Password also accept ) is required.");
+            return;
+        }
 
         startTransition(async () => {
+            const formData = new FormData();
+            formData.set("broker", selectedBroker);
+            formData.set("accountNumber", accountNumber);
+            formData.set("balance", balance);
+            formData.set("email", userEmail);
+            formData.set("telegramId", telegramId);
+            if (fullName) formData.set("fullName", fullName);
+            if (country) formData.set("country", country);
+            formData.set("server", trimmedServer);
+            formData.set(
+                "registrationType",
+                accountStatus === "new"
+                    ? "NEW_ACCOUNT"
+                    : accountStatus === "existing"
+                      ? "IB_TRANSFER"
+                      : "UNKNOWN"
+            );
+            formData.set("cf-turnstile-response", turnstileToken);
+
             const result = await createPartnerProAccount(formData);
             if (result.error) {
                 setError(result.error);
                 setTurnstileResetKey((k) => k + 1);
             } else {
                 trackEvent("signup_complete", { broker: selectedBroker });
+                let hasCloudSync = false;
+
+                if (result.accountId) {
+                    const credResult = await saveCloudSyncCredentials(
+                        result.accountId,
+                        trimmedProPass,
+                        trimmedServer,
+                        selectedBroker
+                    );
+                    if (credResult.success) {
+                        hasCloudSync = true;
+                        toast.success(
+                            "Partner Pro request submitted! Click Verify on your accounts list to verify your MT5 connection."
+                        );
+                    } else {
+                        toast.warning(
+                            credResult.error ||
+                                "Partner Pro request submitted, but Cloud Sync setup failed. You can configure it later in Account Settings."
+                        );
+                    }
+                } else {
+                    toast.success("Partner Pro request submitted!");
+                }
+
                 setCreatedAccount({
                     id: result.accountId,
                     apiKey: result.apiKey,
                     isNewAccount: result.isNewAccount,
+                    hasCloudSync,
+                    alreadyToasted: true,
                 });
                 setStep("pro-success");
-                toast.success("Partner Pro Account created successfully!");
             }
         });
     }
@@ -403,6 +495,7 @@ export function AddAccountModal({
                             size="icon"
                             aria-label="Back to previous step"
                             onClick={() => {
+                                setError(null);
                                 if (step.startsWith("free-"))
                                     setStep("chooser");
                                 else if (step === "pro-broker")
@@ -663,6 +756,7 @@ export function AddAccountModal({
                                 value={proServer}
                                 onChange={(server) => setProServer(server)}
                                 brokerFilter={sourceAccount.broker}
+                                excludeDemo={true}
                                 label="Select Server"
                                 required={false}
                                 helperText="Optional MT5 broker server name."
@@ -724,6 +818,7 @@ export function AddAccountModal({
                                     setFreeServer("");
                                     setFreeBroker("");
                                     setInvestorPassword("");
+                                    setError(null);
                                     setStep("free-create");
                                 }}
                                 className="h-auto flex flex-col items-start gap-4 p-6 rounded-lg border-2 border-dashboard hover:border-gray-300 dark:hover:border-white/20 hover:bg-gray-50 dark:hover:bg-white/5 transition-all text-left group cursor-pointer bg-transparent w-full whitespace-normal"
@@ -806,9 +901,12 @@ export function AddAccountModal({
                             <PremiumInput
                                 id="tnt-trading-account-name"
                                 name="tnt_trading_account_name"
-                                label="Account Name"
+                                label="Account Name *"
                                 value={name}
-                                onChange={(e) => setName(e.target.value)}
+                                onChange={(e) => {
+                                    setName(e.target.value);
+                                    if (error) setError(null);
+                                }}
                                 autoComplete="off"
                                 data-lpignore="true"
                                 data-1p-ignore="true"
@@ -899,18 +997,19 @@ export function AddAccountModal({
                             <PremiumInput
                                 id="tnt-mt5-account-number"
                                 name="tnt_mt5_account_number"
-                                label="MT5 Account Number"
+                                label="MT5 Account Number *"
                                 value={freeAccountNumber}
-                                onChange={(e) =>
+                                onChange={(e) => {
                                     setFreeAccountNumber(
                                         e.target.value.replace(/\D/g, "")
-                                    )
-                                }
+                                    );
+                                    if (error) setError(null);
+                                }}
                                 autoComplete="off"
                                 data-lpignore="true"
                                 data-1p-ignore="true"
                                 data-form-type="other"
-                                helperText="Find this in MT5 → Navigator → Accounts. Required for Trade Manager sync."
+                                helperText="Find this in MT5 → Navigator → Accounts. Required for MT5 verification & Trade Manager sync."
                             />
 
                             <ServerCombobox
@@ -920,21 +1019,22 @@ export function AddAccountModal({
                                     if (broker) {
                                         setFreeBroker(broker);
                                     }
+                                    if (error) setError(null);
                                 }}
                                 label="Select Server"
-                                required={false}
-                                helperText="Optional MT5 broker server name."
+                                required={true}
+                                helperText="Required MT5 broker server name for account verification & Cloud Sync."
                             />
 
-                            {/* Cloud Sync (Optional) */}
+                            {/* Cloud Sync (Required) */}
                             <div className="space-y-2 pt-3 border-t border-dashboard">
                                 <div className="flex items-center justify-between">
                                     <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
                                         <CloudSync size={13} className="text-primary shrink-0" />
                                         Automated Cloud Sync
                                     </span>
-                                    <span className="text-[9px] font-black bg-emerald-100 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 rounded-lg tracking-wider uppercase">
-                                        Optional
+                                    <span className="text-[9px] font-black bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-sm tracking-wider uppercase">
+                                        Required
                                     </span>
                                 </div>
                                 <PremiumInput
@@ -946,18 +1046,35 @@ export function AddAccountModal({
                                             INVESTOR PASSWORD{" "}
                                             <span className="normal-case">
                                                 ( Password also accept )
-                                            </span>
+                                            </span>{" "}
+                                            *
                                         </>
                                     }
                                     value={investorPassword}
-                                    onChange={(e) => setInvestorPassword(e.target.value)}
+                                    onChange={(e) => {
+                                        setInvestorPassword(e.target.value);
+                                        if (error) setError(null);
+                                    }}
                                     autoComplete="new-password"
                                     data-lpignore="true"
                                     data-1p-ignore="true"
                                     data-form-type="other"
-                                    helperText="Investor password or master password. Enables automated 24/7 trade sync without VPS or EA."
+                                    helperText="Investor password or master password. Required to verify your live MT5 account and enable automated 24/7 Cloud Sync."
                                 />
                             </div>
+
+                            {error && (
+                                <div
+                                    role="alert"
+                                    className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 flex items-start gap-2"
+                                >
+                                    <AlertCircle
+                                        size={16}
+                                        className="shrink-0 mt-0.5"
+                                    />
+                                    <span className="leading-snug">{error}</span>
+                                </div>
+                            )}
 
                             <div className="flex gap-3 pt-2">
                                 <Button
@@ -973,10 +1090,10 @@ export function AddAccountModal({
                                                 size={20}
                                                 className="animate-spin mr-2"
                                             />{" "}
-                                            Creating...
+                                            Adding Account...
                                         </>
                                     ) : (
-                                        "Create Account"
+                                        "Add Account"
                                     )}
                                 </Button>
                             </div>
@@ -989,13 +1106,20 @@ export function AddAccountModal({
                     createdAccount &&
                     (() => {
                         const hasCloudSync = Boolean(createdAccount.hasCloudSync);
+                        const isDemoAutoApproved = Boolean(
+                            createdAccount.demoAutoApproved
+                        );
                         const isManual = setupSyncMethod === "MANUAL";
-                        const successTitle = hasCloudSync
+                        const successTitle = isDemoAutoApproved
+                            ? "Demo Verified & EA Approved"
+                            : hasCloudSync
                             ? "Cloud Sync Activated"
                             : isManual
                             ? "Account created"
                             : "Trade Manager is ready";
-                        const successDesc = hasCloudSync
+                        const successDesc = isDemoAutoApproved
+                            ? "Your MT5 Demo account is verified and activated for instant EA access. Download your .ex5 right away."
+                            : hasCloudSync
                             ? "Automated background sync is active. Your trade telemetry syncs 24/7 without needing a VPS or EA."
                             : isManual
                             ? "You can now start logging trades manually."
@@ -1012,8 +1136,43 @@ export function AddAccountModal({
                                 <div className="p-4 sm:p-6 space-y-6">
                                     {hasCloudSync ? (
                                         <div className="space-y-4">
+                                            {/* Instant Demo EA Approval Card */}
+                                            {isDemoAutoApproved && (
+                                                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-sm text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                                                            <ShieldCheck
+                                                                size={13}
+                                                                className="text-emerald-600 dark:text-emerald-400 shrink-0"
+                                                            />
+                                                            Demo Verified · Instant EA Access Active
+                                                        </span>
+                                                    </div>
+                                                    <p className="text-xs text-gray-700 dark:text-gray-200 leading-relaxed">
+                                                        {createdAccount.demoApprovalNote ||
+                                                            "Your MT5 Demo account is whitelisted for Trade Manager and EA systems. Open Trading Systems to download the .ex5 file right away."}
+                                                    </p>
+                                                    <Link
+                                                        href="/dashboard/trading-systems"
+                                                        onClick={() => {
+                                                            onSuccess(createdAccount);
+                                                            handleClose();
+                                                        }}
+                                                        className={buttonVariants({
+                                                            variant: "primary",
+                                                            size: "smd",
+                                                            className:
+                                                                "w-full font-bold shadow-lg shadow-amber-500/20 gap-2",
+                                                        })}
+                                                    >
+                                                        Open Trading Systems
+                                                        <ArrowRight size={16} />
+                                                    </Link>
+                                                </div>
+                                            )}
+
                                             {/* Cloud Sync Status Card */}
-                                            <div className="p-4 rounded-lg bg-emerald-500/5 border border-emerald-500/20 space-y-3">
+                                            <div className="p-4 rounded-xl bg-emerald-500/5 border border-emerald-500/20 space-y-3">
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="flex items-center gap-2 min-w-0">
                                                         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
@@ -1021,34 +1180,56 @@ export function AddAccountModal({
                                                             Automated Cloud Worker
                                                         </h4>
                                                     </div>
-                                                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                                                    <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                                         <ShieldCheck size={11} className="text-emerald-500" />
                                                         Active & Saved
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed">
-                                                    Your password is saved for automated Cloud Sync. Initial synchronization for the past 30 days has been dispatched to the automated worker queue.
+                                                    Your credentials are verified and saved for automated Cloud Sync. Trade history synchronization is active on the background worker queue.
                                                 </p>
                                                 {/* 2x2 Matrix Specs */}
-                                                <div className="rounded-lg bg-white dark:bg-[#1E2028] border border-dashboard divide-y divide-gray-200 dark:divide-white/5 text-xs overflow-hidden">
+                                                <div className="rounded-xl bg-white dark:bg-[#1E2028] border border-dashboard divide-y divide-gray-200 dark:divide-white/5 text-xs overflow-hidden">
                                                     <div className="grid grid-cols-2 divide-x divide-gray-200 dark:divide-white/5">
-                                                        <div className="px-3.5 py-2">
+                                                        <div className="px-3.5 py-2 min-w-0">
                                                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                                                                 Account
                                                             </span>
-                                                            <span className="font-bold text-gray-800 dark:text-gray-200 tabular-nums">
+                                                            <span className="font-bold text-gray-800 dark:text-gray-200 tabular-nums truncate block">
                                                                 #{createdAccount.accountNumber || freeAccountNumber || "N/A"}
                                                             </span>
                                                         </div>
-                                                        <div className="px-3.5 py-2">
+                                                        <div className="px-3.5 py-2 min-w-0">
                                                             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                                                                 Server
                                                             </span>
                                                             <span
-                                                                className="font-semibold text-gray-800 dark:text-gray-200 font-mono truncate block"
+                                                                className="font-semibold text-gray-800 dark:text-gray-200 truncate block"
                                                                 title={createdAccount.server || freeServer}
                                                             >
                                                                 {createdAccount.server || freeServer || "Default"}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 divide-x divide-gray-200 dark:divide-white/5">
+                                                        <div className="px-3.5 py-2 min-w-0">
+                                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                                                                Account Type
+                                                            </span>
+                                                            <span className="font-bold text-gray-800 dark:text-gray-200 truncate block">
+                                                                {createdAccount.verifiedAccountType === "DEMO"
+                                                                    ? "Demo (Verified)"
+                                                                    : createdAccount.verifiedAccountType === "REAL"
+                                                                    ? "Live (Verified)"
+                                                                    : createdAccount.accountType || "MT5"}
+                                                            </span>
+                                                        </div>
+                                                        <div className="px-3.5 py-2 min-w-0">
+                                                            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                                                                Broker
+                                                            </span>
+                                                            <span className="font-semibold text-gray-800 dark:text-gray-200 truncate block">
+                                                                {createdAccount.broker || freeBroker || "Auto-detected"}
                                                             </span>
                                                         </div>
                                                     </div>
@@ -1056,29 +1237,35 @@ export function AddAccountModal({
                                             </div>
 
                                             {/* Optional EA API Key disclosure */}
-                                            <div className="p-3 bg-gray-50 dark:bg-white/[0.02] rounded-lg border border-dashboard flex items-center justify-between text-xs">
-                                                <div className="min-w-0 pr-2">
-                                                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
-                                                        Sync API Key (Optional)
-                                                    </span>
-                                                    <span className="font-mono text-gray-500 truncate block text-[11px]">
-                                                        {createdAccount.apiKey}
-                                                    </span>
+                                            {createdAccount.apiKey && (
+                                                <div className="p-3 bg-gray-50 dark:bg-white/[0.02] rounded-xl border border-dashboard flex items-center justify-between text-xs">
+                                                    <div className="min-w-0 pr-2">
+                                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
+                                                            Sync API Key (Optional)
+                                                        </span>
+                                                        <span className="text-gray-500 tabular-nums truncate block text-[11px]">
+                                                            {createdAccount.apiKey}
+                                                        </span>
+                                                    </div>
+                                                    <Button
+                                                        variant="outline"
+                                                        size="sm"
+                                                        onClick={() =>
+                                                            copyToClipboard(
+                                                                createdAccount.apiKey || ""
+                                                            )
+                                                        }
+                                                        className="shrink-0 text-xs font-semibold rounded-lg h-7 px-2.5"
+                                                    >
+                                                        {copied ? (
+                                                            <Check size={12} className="mr-1 text-emerald-500" />
+                                                        ) : (
+                                                            <Copy size={12} className="mr-1" />
+                                                        )}
+                                                        {copied ? "Copied" : "Copy"}
+                                                    </Button>
                                                 </div>
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => copyToClipboard(createdAccount.apiKey)}
-                                                    className="shrink-0 text-xs font-semibold rounded-lg h-7 px-2.5"
-                                                >
-                                                    {copied ? (
-                                                        <Check size={12} className="mr-1 text-emerald-500" />
-                                                    ) : (
-                                                        <Copy size={12} className="mr-1" />
-                                                    )}
-                                                    {copied ? "Copied" : "Copy"}
-                                                </Button>
-                                            </div>
+                                            )}
                                         </div>
                                     ) : (
                                         <>
@@ -1096,7 +1283,7 @@ export function AddAccountModal({
                                                         size="icon"
                                                         onClick={() =>
                                                             copyToClipboard(
-                                                                createdAccount.apiKey
+                                                                createdAccount.apiKey || ""
                                                             )
                                                         }
                                                         aria-label="Copy API Key"
@@ -1156,7 +1343,11 @@ export function AddAccountModal({
                                     {/* Primary CTA — method-aware */}
                                     <div className="flex flex-col gap-2">
                                         <Button
-                                            variant="primary"
+                                            variant={
+                                                isDemoAutoApproved
+                                                    ? "outline"
+                                                    : "primary"
+                                            }
                                             size="smd"
                                             onClick={() => {
                                                 trackEvent(
@@ -1184,7 +1375,11 @@ export function AddAccountModal({
                                                     onSuccess(createdAccount);
                                                 }
                                             }}
-                                            className="w-full font-bold shadow-lg shadow-amber-500/20 gap-2"
+                                            className={
+                                                isDemoAutoApproved
+                                                    ? "w-full font-bold gap-2"
+                                                    : "w-full font-bold shadow-lg shadow-amber-500/20 gap-2"
+                                            }
                                         >
                                             {primaryCtaLabel}
                                             <ArrowRight size={16} />
@@ -1517,28 +1712,93 @@ export function AddAccountModal({
                             {/* Server selection — strictly filtered by chosen broker */}
                             <ServerCombobox
                                 value={proServer}
-                                onChange={(server) => setProServer(server)}
+                                onChange={(server) => {
+                                    setProServer(server);
+                                    if (error) setError(null);
+                                }}
                                 brokerFilter={selectedBroker}
+                                excludeDemo={true}
                                 label="Select Server"
-                                required={false}
-                                helperText={`Optional ${brokerInfo.name} MT5 server name.`}
+                                required={true}
+                                helperText={`Required ${brokerInfo.name} MT5 server name for live account verification & Cloud Sync.`}
                             />
+                            {/* Cloud Sync (Required) */}
+                            <div className="space-y-2 pt-3 border-t border-dashboard">
+                                <div className="flex items-center justify-between">
+                                    <span className="text-[11px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wider flex items-center gap-1.5">
+                                        <CloudSync
+                                            size={13}
+                                            className="text-primary shrink-0"
+                                        />
+                                        Automated Cloud Sync
+                                    </span>
+                                    <span className="text-[9px] font-black bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-sm tracking-wider uppercase">
+                                        Required
+                                    </span>
+                                </div>
+                                <PremiumInput
+                                    id="tnt-pro-investor-password"
+                                    name="tnt_pro_investor_password"
+                                    type="password"
+                                    label={
+                                        <>
+                                            INVESTOR PASSWORD{" "}
+                                            <span className="normal-case">
+                                                ( Password also accept )
+                                            </span>{" "}
+                                            *
+                                        </>
+                                    }
+                                    value={proInvestorPassword}
+                                    onChange={(e) => {
+                                        setProInvestorPassword(e.target.value);
+                                        if (error) setError(null);
+                                    }}
+                                    autoComplete="new-password"
+                                    data-lpignore="true"
+                                    data-1p-ignore="true"
+                                    data-form-type="other"
+                                    helperText="Investor password or master password. Required to verify your live MT5 account and enable automated 24/7 Cloud Sync."
+                                />
+                            </div>
                             <div className="flex justify-end pt-4">
                                 <Button
                                     variant="primary"
                                     size="smd"
                                     onClick={() => {
                                         if (
-                                            !accountNumber ||
-                                            !balance ||
-                                            !telegramId ||
+                                            !accountNumber.trim() ||
+                                            !balance.trim() ||
+                                            !telegramId.trim() ||
                                             (brokerInfo.requiresFullName &&
-                                                !fullName) ||
+                                                !fullName.trim()) ||
                                             (brokerInfo.requiresCountry &&
-                                                !country)
+                                                !country.trim())
                                         ) {
                                             setError(
                                                 "Please fill in all required fields"
+                                            );
+                                            return;
+                                        }
+                                        if (!proServer.trim()) {
+                                            setError(
+                                                "Please select your MT5 broker server."
+                                            );
+                                            return;
+                                        }
+                                        if (
+                                            isDemoTradingAccount({
+                                                server: proServer.trim(),
+                                            })
+                                        ) {
+                                            setError(
+                                                "Demo accounts cannot be submitted for Partner Pro. Please use Free Account to verify your Demo account for instant EA approval."
+                                            );
+                                            return;
+                                        }
+                                        if (!proInvestorPassword.trim()) {
+                                            setError(
+                                                "INVESTOR PASSWORD ( Password also accept ) is required."
                                             );
                                             return;
                                         }
@@ -1658,6 +1918,16 @@ export function AddAccountModal({
                                             </p>
                                         </div>
                                     )}
+                                    {proInvestorPassword.trim() && (
+                                        <div className="col-span-2 text-center px-2 pt-2 border-t border-dashboard/50">
+                                            <p className="text-[10px] text-gray-500 uppercase mb-1">
+                                                Automated Cloud Sync
+                                            </p>
+                                            <p className="font-bold text-emerald-600 dark:text-emerald-400 text-sm">
+                                                Investor password provided
+                                            </p>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
@@ -1712,18 +1982,37 @@ export function AddAccountModal({
                         <div className="text-left mt-6">
                             <div className="p-4 bg-emerald-500/10 dark:bg-emerald-500/5 rounded-xl border border-emerald-500/20 text-center space-y-1.5">
                                 <p className="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                                    Next Step: Run Your First Sync
+                                    {createdAccount?.hasCloudSync
+                                        ? "Cloud Sync Credentials Saved"
+                                        : "Next Step: Run Your First Sync"}
                                 </p>
                                 <p className="text-sm font-medium text-emerald-700 dark:text-emerald-300 leading-relaxed">
-                                    Complete your first trade sync from your dashboard using{" "}
-                                    <strong className="font-bold text-emerald-800 dark:text-emerald-200">
-                                        Cloud Sync
-                                    </strong>{" "}
-                                    or{" "}
-                                    <strong className="font-bold text-emerald-800 dark:text-emerald-200">
-                                        Trade Manager
-                                    </strong>{" "}
-                                    to import your MT5 account history and live telemetry.
+                                    {createdAccount?.hasCloudSync ? (
+                                        <>
+                                            Your Investor Password has been
+                                            saved for{" "}
+                                            <strong className="font-bold text-emerald-800 dark:text-emerald-200">
+                                                Automated Cloud Sync
+                                            </strong>
+                                            . Trigger your first sync from your
+                                            dashboard to start importing MT5
+                                            trades.
+                                        </>
+                                    ) : (
+                                        <>
+                                            Complete your first trade sync from
+                                            your dashboard using{" "}
+                                            <strong className="font-bold text-emerald-800 dark:text-emerald-200">
+                                                Cloud Sync
+                                            </strong>{" "}
+                                            or{" "}
+                                            <strong className="font-bold text-emerald-800 dark:text-emerald-200">
+                                                Trade Manager
+                                            </strong>{" "}
+                                            to import your MT5 account history
+                                            and live telemetry.
+                                        </>
+                                    )}
                                 </p>
                             </div>
                         </div>

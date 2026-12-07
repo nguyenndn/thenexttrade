@@ -29,6 +29,7 @@ import { AccountTable } from "./AccountTable";
 import { AddAccountModal } from "./AddAccountModal";
 import { formatSyncErrorMessage } from "@/lib/sync/sync-source";
 import { isAccountIncludedInTotalBalance } from "@/lib/trading-account-status";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
 import { AccountSettingsModal } from "./AccountSettingsModal";
 import { RegenerateKeyModal } from "./RegenerateKeyModal";
@@ -81,6 +82,8 @@ interface TradingAccount {
     useForLeaderboard?: boolean;
     eligibility?: any;
     eaAccess?: string;
+    eaLicenseStatus?: string | null;
+    isDemoAutoApproved?: boolean;
     proStatus?: string;
     proSource?: string | null;
     proExpiresAt?: string | null;
@@ -118,6 +121,11 @@ interface AccountListClientProps {
     userCountry?: string;
     mainAccountId?: string | null;
     preferredSyncMethod?: SyncMethod;
+    accountQuota?: {
+        total: number;
+        demo: number;
+        live: number;
+    };
 }
 
 type SyncMethod = "EA_SYNC" | "MANUAL";
@@ -140,6 +148,7 @@ export function AccountListClient({
     userCountry,
     mainAccountId: initialMainId,
     preferredSyncMethod,
+    accountQuota,
 }: AccountListClientProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -149,10 +158,15 @@ export function AccountListClient({
         initialMainId ?? null
     );
 
-    const MAX_FREE_ACCOUNTS = 2;
+    const MAX_FREE_ACCOUNTS = 3;
+    const MAX_DEMO_ACCOUNTS = 3;
     const isPro = proAccess.isPro;
-    const isFreeLimitReached =
-        !isPro && initialAccounts.length >= MAX_FREE_ACCOUNTS;
+    const totalConnected =
+        accountQuota?.total ?? meta?.total ?? initialAccounts.length;
+    const demoConnected =
+        accountQuota?.demo ?? initialAccounts.filter(isDemoTradingAccount).length;
+    const isFreeLimitReached = !isPro && totalConnected >= MAX_FREE_ACCOUNTS;
+    const isDemoLimitReached = demoConnected >= MAX_DEMO_ACCOUNTS;
 
     type ModalState =
         | { type: "NONE" }
@@ -177,20 +191,25 @@ export function AccountListClient({
     >(preferredSyncMethod);
     const [wasInSyncSetup, setWasInSyncSetup] = useState(false);
 
-    // Track accounts actively syncing in background: accountId -> { jobId?: string; startedAt: number }
+    // Track accounts actively syncing or verifying in background: accountId -> { jobId?: string; startedAt: number; kind?: "sync" | "verify" }
     const [activeSyncingAccounts, setActiveSyncingAccounts] = useState<
-        Record<string, { jobId?: string; startedAt: number }>
+        Record<string, { jobId?: string; startedAt: number; kind?: "sync" | "verify" }>
     >(() => {
-        const initial: Record<string, { jobId?: string; startedAt: number }> = {};
+        const initial: Record<
+            string,
+            { jobId?: string; startedAt: number; kind?: "sync" | "verify" }
+        > = {};
         const now = Date.now();
         for (const acc of initialAccounts) {
             if (acc.latestJob && (acc.latestJob.status === "PENDING" || acc.latestJob.status === "PROCESSING")) {
                 const jobAge = now - new Date(acc.latestJob.createdAt).getTime();
                 const maxAge = acc.latestJob.status === "PENDING" ? 60000 : 600000;
                 if (jobAge < maxAge) {
+                    const jobId = typeof acc.latestJob.id === "string" ? acc.latestJob.id : undefined;
                     initial[acc.id] = {
-                        jobId: acc.latestJob.id,
+                        jobId,
                         startedAt: new Date(acc.latestJob.createdAt).getTime(),
+                        kind: jobId?.startsWith("verify_") ? "verify" : "sync",
                     };
                 }
             }
@@ -198,10 +217,18 @@ export function AccountListClient({
         return initial;
     });
 
-    const handleSyncStarted = (accountId: string, jobId?: string) => {
+    const handleSyncStarted = (
+        accountId: string,
+        jobId?: string,
+        kind?: "sync" | "verify"
+    ) => {
         setActiveSyncingAccounts((prev) => ({
             ...prev,
-            [accountId]: { jobId, startedAt: Date.now() },
+            [accountId]: {
+                jobId,
+                startedAt: Date.now(),
+                kind: kind ?? (jobId?.startsWith("verify_") ? "verify" : "sync"),
+            },
         }));
     };
 
@@ -295,23 +322,36 @@ export function AccountListClient({
                             });
 
                             if (!alreadyHandled) {
+                                const isVerifyResult =
+                                    syncInfo.kind === "verify" ||
+                                    res.latestJob.id.startsWith("verify_");
                                 if (res.latestJob.status === "COMPLETED") {
                                     toast.success(
-                                        `Cloud Sync Completed: ${accLabel} synced successfully!`,
+                                        isVerifyResult
+                                            ? `Verification Completed: ${accLabel}`
+                                            : `Cloud Sync Completed: ${accLabel} synced successfully!`,
                                         {
                                             description:
                                                 res.latestJob.message ||
-                                                `Imported ${res.latestJob.dealsReceived || 0} deals.`,
+                                                (isVerifyResult
+                                                    ? "MT5 account verified."
+                                                    : `Imported ${res.latestJob.dealsReceived || 0} deals.`),
                                         }
                                     );
                                     shouldRefreshPage = true;
                                 } else {
-                                    toast.error(`Cloud Sync Failed: ${accLabel}`, {
-                                        description: formatSyncErrorMessage(
-                                            res.latestJob
-                                        ),
-                                        duration: 8000,
-                                    });
+                                    toast.error(
+                                        isVerifyResult
+                                            ? `Verification Failed: ${accLabel}`
+                                            : `Cloud Sync Failed: ${accLabel}`,
+                                        {
+                                            description: formatSyncErrorMessage(
+                                                res.latestJob
+                                            ),
+                                            duration: 8000,
+                                        }
+                                    );
+                                    shouldRefreshPage = true;
                                 }
                             }
                         }
@@ -415,7 +455,7 @@ export function AccountListClient({
             handledParamsRef.current = paramsKey;
             if (isAddAction && !isProIntent && isFreeLimitReached) {
                 toast.info(
-                    "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts."
+                    `Free tier is limited to ${MAX_FREE_ACCOUNTS} connected accounts. Upgrade to Partner Pro for unlimited accounts.`
                 );
                 setActiveModal({ type: "FREE_VS_PRO" });
                 const newParams = new URLSearchParams(searchParams.toString());
@@ -493,7 +533,6 @@ export function AccountListClient({
                 ),
             0
         );
-    const totalConnected = initialAccounts.length;
 
     const formatCurrency = (val: number | null | undefined) => {
         if (val === null || val === undefined) return "$0.00";
@@ -520,7 +559,7 @@ export function AccountListClient({
                         onClick={() => {
                             if (isFreeLimitReached) {
                                 toast.info(
-                                    "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts."
+                                    `Free tier is limited to ${MAX_FREE_ACCOUNTS} connected accounts. Upgrade to Partner Pro for unlimited accounts.`
                                 );
                                 setActiveModal({ type: "FREE_VS_PRO" });
                                 return;
@@ -664,7 +703,7 @@ export function AccountListClient({
                         onClick={() => {
                             if (isFreeLimitReached) {
                                 toast.info(
-                                    "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts."
+                                    `Free tier is limited to ${MAX_FREE_ACCOUNTS} connected accounts. Upgrade to Partner Pro for unlimited accounts.`
                                 );
                                 setActiveModal({ type: "FREE_VS_PRO" });
                                 return;
@@ -751,7 +790,7 @@ export function AccountListClient({
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-3 ml-auto sm:ml-0">
+                        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto sm:ml-0">
                             {isPro ? (
                                 <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 text-xs shadow-sm">
                                     <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
@@ -760,7 +799,7 @@ export function AccountListClient({
                                     </span>
                                     <span className="text-gray-300 dark:text-white/20">·</span>
                                     <span className="font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-[10px]">
-                                        Unlimited Pro
+                                        Unlimited Live
                                     </span>
                                 </div>
                             ) : isFreeLimitReached ? (
@@ -795,6 +834,35 @@ export function AccountListClient({
                                     </span>
                                 </div>
                             )}
+                            <div
+                                title="Up to 3 active Demo accounts (30-minute cooldown between additions)"
+                                className={
+                                    isDemoLimitReached
+                                        ? "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 dark:border-amber-500/30 text-xs shadow-sm"
+                                        : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashboard/80 bg-gray-50/80 dark:bg-white/[0.03] dark:border-white/10 text-xs shadow-sm"
+                                }
+                            >
+                                <span
+                                    className={
+                                        isDemoLimitReached
+                                            ? "text-amber-700 dark:text-amber-300 font-semibold text-[11px]"
+                                            : "text-gray-500 dark:text-gray-400 font-medium text-[11px]"
+                                    }
+                                >
+                                    Demo
+                                </span>
+                                <span className="font-bold text-gray-900 dark:text-white tabular-nums">
+                                    {demoConnected}/{MAX_DEMO_ACCOUNTS}
+                                </span>
+                                {isDemoLimitReached && (
+                                    <>
+                                        <span className="text-amber-300 dark:text-amber-500/40">·</span>
+                                        <span className="text-amber-700 dark:text-amber-300 font-bold text-[11px]">
+                                            Max
+                                        </span>
+                                    </>
+                                )}
+                            </div>
                         </div>
                     </div>
 
@@ -911,13 +979,18 @@ export function AccountListClient({
                     // misleading there.
                     const isProUpgrade =
                         !!_account && _account.isNewAccount === false;
+                    const alreadyToasted = Boolean(_account?.alreadyToasted);
 
                     if (wasInSyncSetup) {
                         setWasInSyncSetup(false);
                         setActiveModal({ type: "SYNC_SETUP" });
-                        toast.success(
-                            "Account added successfully! Returning to Sync Wizard..."
-                        );
+                        if (!alreadyToasted) {
+                            toast.success(
+                                "Account added successfully! Returning to Sync Wizard..."
+                            );
+                        }
+                    } else if (alreadyToasted) {
+                        setActiveModal({ type: "NONE" });
                     } else if (isFreeAccount && hasCloudSync) {
                         // User activated Cloud Sync during account creation - no EA wizard needed
                         setActiveModal({ type: "NONE" });
@@ -998,7 +1071,7 @@ export function AccountListClient({
                 onOpenAddAccount={(method) => {
                     if (isFreeLimitReached) {
                         toast.info(
-                            "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts."
+                            `Free tier is limited to ${MAX_FREE_ACCOUNTS} connected accounts. Upgrade to Partner Pro for unlimited accounts.`
                         );
                         setActiveModal({ type: "FREE_VS_PRO" });
                         return;
@@ -1054,8 +1127,13 @@ export function AccountListClient({
                                 {[
                                     {
                                         name: "Connected MT5 accounts",
-                                        free: "Up to 2 accounts",
-                                        pro: "Unlimited",
+                                        free: "Up to 3 accounts",
+                                        pro: "Unlimited Live",
+                                    },
+                                    {
+                                        name: "Demo EA accounts",
+                                        free: "Up to 3 (30m cooldown)",
+                                        pro: "Up to 3 (30m cooldown)",
                                     },
                                     {
                                         name: "Account tracking",
@@ -1117,7 +1195,8 @@ export function AccountListClient({
                                         </td>
                                         <td className="w-1/4 px-3 py-2.5 text-xs sm:px-6 sm:py-4 sm:text-sm sm:whitespace-nowrap">
                                             <div className="flex items-center gap-1.5 sm:gap-2 sm:whitespace-nowrap">
-                                                {row.free === "Up to 2 accounts" && (
+                                                {(row.free === "Up to 3 accounts" ||
+                                                    row.free === "Up to 3 (30m cooldown)") && (
                                                     <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
                                                 )}
                                                 {row.free === "Included" && (
@@ -1138,7 +1217,9 @@ export function AccountListClient({
                                                                 "Locked"
                                                                 ? "text-gray-500 font-medium"
                                                                 : row.free ===
-                                                                    "Up to 2 accounts"
+                                                                    "Up to 3 accounts" ||
+                                                                    row.free ===
+                                                                    "Up to 3 (30m cooldown)"
                                                                     ? "text-gray-900 dark:text-gray-200 font-semibold"
                                                                     : "text-amber-700 dark:text-amber-400 font-medium"
                                                     }
@@ -1152,16 +1233,21 @@ export function AccountListClient({
                                                 {row.pro === "Included" && (
                                                     <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-500 shrink-0" />
                                                 )}
+                                                {row.pro === "Up to 3 (30m cooldown)" && (
+                                                    <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-400 shrink-0" />
+                                                )}
                                                 {(row.pro === "Verified" ||
-                                                    row.pro === "Unlimited") && (
+                                                    row.pro === "Unlimited Live") && (
                                                         <Crown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-500 shrink-0" />
                                                     )}
                                                 <span
                                                     className={
                                                         row.pro === "Verified" ||
-                                                            row.pro === "Unlimited"
+                                                            row.pro === "Unlimited Live"
                                                             ? "text-amber-600 dark:text-amber-400 font-bold"
-                                                            : "text-emerald-700 dark:text-emerald-400 font-medium"
+                                                            : row.pro === "Up to 3 (30m cooldown)"
+                                                                ? "text-gray-900 dark:text-gray-200 font-semibold"
+                                                                : "text-emerald-700 dark:text-emerald-400 font-medium"
                                                     }
                                                 >
                                                     {row.pro}

@@ -193,7 +193,7 @@ describe("Admin EA Product Upload & Update API Routes", () => {
         expect(res.status).toBe(200);
         expect(body).toEqual({
             success: true,
-            data: { id: "prod-snr", slug: "gsn-snr-system" },
+            data: { id: "prod-snr", slug: "gsn-snr-system", isActive: true },
         });
         expect(mockProductUpdate).toHaveBeenCalledTimes(1);
     });

@@ -42,7 +42,7 @@ import {
 } from "../email-lab/sample-data";
 
 describe("Email Templates & Builder Service", () => {
-    it("renders EA Lifetime License email with key and MT5 account", () => {
+    it("renders EA Account Approval email with approved MT5 account and no per-account license key", () => {
         const data = getSampleEALicenseData();
         const html = buildEALicenseEmailHtml(data);
 
@@ -50,10 +50,12 @@ describe("Email Templates & Builder Service", () => {
         expect(html).toContain("logo_thenexttrade_brain.png");
         expect(html).toContain('TheNext<span style="color:#F59E0B;">Trade</span>');
         expect(html).not.toContain(">THENEXTTRADE<");
-        expect(html).toContain(data.licenseKey);
         expect(html).toContain(data.mt5Account);
         expect(html).toContain(data.downloadUrl);
-        expect(html).toContain("Lifetime License Key");
+        expect(html).toContain("Approved MT5 Account");
+        expect(html).toContain("no license key");
+        expect(html).toContain("Sync Key");
+        expect(html).not.toContain("Lifetime License Key");
         expect(html).toContain("#F59E0B");
         expect(html).toContain("#D97706");
         expect(html).toContain("#FFFBEB");

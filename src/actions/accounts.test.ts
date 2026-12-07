@@ -116,12 +116,12 @@ describe("Trading Accounts Actions", () => {
     });
 
     describe("createTradingAccount Quota Limits", () => {
-        it("blocks creating a 3rd Free account when user already has 2 accounts and is not Pro", async () => {
-            (prisma.tradingAccount.count as any).mockResolvedValue(2);
+        it("blocks creating a 4th Free account when user already has 3 accounts and is not Pro", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(3);
             (getUserProAccess as any).mockResolvedValue({ isPro: false });
 
             const result = await createTradingAccount({
-                name: "Third Account",
+                name: "Fourth Account",
                 broker: "IC Markets",
                 server: "ICMarketsSC-Demo",
                 accountNumber: "999888",
@@ -129,19 +129,19 @@ describe("Trading Accounts Actions", () => {
                 currency: "USD",
             });
 
-            expect(result.error).toContain("Free tier is limited to 2 connected accounts");
+            expect(result.error).toContain("Free tier is limited to 3 connected accounts");
             expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
         });
 
-        it("allows creating an account when user has less than 2 accounts", async () => {
-            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+        it("allows creating an account when user has less than 3 accounts", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(2);
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
             (prisma.user.findUnique as any).mockResolvedValue({ syncApiKey: "EXISTING-SYNC-KEY" });
 
             const createdAccount = {
-                id: "acc-2",
+                id: "acc-3",
                 userId: mockUser.id,
-                name: "Second Account",
+                name: "Third Account",
                 broker: "IC Markets",
                 balance: 500,
                 createdAt: new Date(),
@@ -149,7 +149,7 @@ describe("Trading Accounts Actions", () => {
             (prisma.tradingAccount.create as any).mockResolvedValue(createdAccount);
 
             const result = await createTradingAccount({
-                name: "Second Account",
+                name: "Third Account",
                 broker: "IC Markets",
                 server: "ICMarketsSC-Demo",
                 accountNumber: "999889",
@@ -161,23 +161,23 @@ describe("Trading Accounts Actions", () => {
             expect(prisma.tradingAccount.create).toHaveBeenCalled();
             expect(notifyAdminsOfNewAccount).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    accountId: "acc-2",
+                    accountId: "acc-3",
                     userId: mockUser.id,
                     accountNumber: "999889",
                 })
             );
         });
 
-        it("allows creating a 3rd account if user has Pro access", async () => {
-            (prisma.tradingAccount.count as any).mockResolvedValue(2);
+        it("allows creating a 4th Live account if user has Pro access", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(3);
             (getUserProAccess as any).mockResolvedValue({ isPro: true });
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
             (prisma.user.findUnique as any).mockResolvedValue({ syncApiKey: "EXISTING-SYNC-KEY" });
 
             const createdAccount = {
-                id: "acc-3",
+                id: "acc-4",
                 userId: mockUser.id,
-                name: "Third Account (Pro)",
+                name: "Fourth Account (Pro)",
                 broker: "IC Markets",
                 balance: 1000,
                 createdAt: new Date(),
@@ -185,9 +185,9 @@ describe("Trading Accounts Actions", () => {
             (prisma.tradingAccount.create as any).mockResolvedValue(createdAccount);
 
             const result = await createTradingAccount({
-                name: "Third Account (Pro)",
+                name: "Fourth Account (Pro)",
                 broker: "IC Markets",
-                server: "ICMarketsSC-Demo",
+                server: "ICMarketsSC-Live",
                 accountNumber: "999890",
                 balance: 1000,
                 currency: "USD",
@@ -195,6 +195,25 @@ describe("Trading Accounts Actions", () => {
 
             expect(result.success).toBe(true);
             expect(prisma.tradingAccount.create).toHaveBeenCalled();
+        });
+
+        it("blocks creating a 4th Demo account even when user has Pro access", async () => {
+            (prisma.tradingAccount.count as any)
+                .mockResolvedValueOnce(3)
+                .mockResolvedValueOnce(3);
+            (getUserProAccess as any).mockResolvedValue({ isPro: true });
+
+            const result = await createTradingAccount({
+                name: "Fourth Demo Account",
+                broker: "IC Markets",
+                server: "ICMarketsSC-Demo",
+                accountNumber: "999891",
+                balance: 1000,
+                currency: "USD",
+            });
+
+            expect(result.error).toContain("3 active Demo accounts");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
         });
 
         it("rejects creating an account when user is not authenticated", async () => {
@@ -300,7 +319,7 @@ describe("Trading Accounts Actions", () => {
             );
         });
 
-        it("revokes Google Sheet when deleting a trading account with an APPROVED EALicense", async () => {
+        it("deletes Google Sheet row when deleting a trading account with an APPROVED EALicense", async () => {
             (prisma.tradingAccount.findUnique as any).mockResolvedValue({
                 id: "acc-approved",
                 accountNumber: "600001145",
@@ -323,15 +342,16 @@ describe("Trading Accounts Actions", () => {
                     removedAccountNumber: "600001145",
                     removedBroker: "Vantage",
                     sheetOp: {
-                        type: "revoke",
+                        type: "delete",
                         accountNumber: "600001145",
+                        broker: "Vantage",
                         note: "Trading account deleted by user",
                     },
                 })
             );
         });
 
-        it("does NOT send Google Sheet revoke when deleting an unverified account without approved license", async () => {
+        it("sends Google Sheet delete when deleting an account with a matching EALicense and no remaining approved licenses", async () => {
             (prisma.tradingAccount.findUnique as any).mockResolvedValue({
                 id: "acc-free",
                 accountNumber: "253151099",
@@ -342,6 +362,7 @@ describe("Trading Accounts Actions", () => {
             (prisma.eALicense.findMany as any).mockResolvedValue([
                 { id: "lic-pending", broker: "EXNESS", status: "PENDING" },
             ]);
+            (prisma.eALicense.count as any).mockResolvedValue(0);
             (prisma.tradingAccount.count as any).mockResolvedValue(1);
             (prisma.journalEntry.count as any).mockResolvedValue(0);
             (prisma.tradingAccount.delete as any).mockResolvedValue({ id: "acc-free" });
@@ -349,8 +370,15 @@ describe("Trading Accounts Actions", () => {
             const result = await deleteTradingAccount("acc-free");
             expect(result.success).toBe(true);
             expect(mockSyncLicenseBackupOrQueue).toHaveBeenCalledWith(
-                expect.not.objectContaining({
-                    sheetOp: expect.anything(),
+                expect.objectContaining({
+                    removedAccountNumber: "253151099",
+                    removedBroker: "Exness",
+                    sheetOp: {
+                        type: "delete",
+                        accountNumber: "253151099",
+                        broker: "Exness",
+                        note: "Trading account deleted by user",
+                    },
                 })
             );
         });

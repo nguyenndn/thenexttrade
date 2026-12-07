@@ -59,7 +59,7 @@ Hóa thân thành **Senior Full-Stack Engineer** của dự án. Nhận bản th
 | **Button Component** | `<button>` HTML | `<Button>` from `@/components/ui/Button` |
 | **Dropdown** | `<select>` native | `<DropdownMenu>` component |
 | **Icons** | Emoji 🚀📈 | `lucide-react` icons |
-| **Border Radius** | `rounded-md`, `rounded-sm` | `rounded-xl` minimum |
+| **Border Radius** | Bubbly `rounded-xl` (10px+) on buttons; `rounded-full` on compact tabs; altering `PublicHeader`/`HeaderActionGroup` | Cards/Panels = `rounded-xl` (10px) / `rounded-2xl` (12px); Buttons/Inputs = `rounded-lg`/`rounded-md`/`rounded` (6px); Compact Tabs/Small Badges = `rounded-sm` (4px); Public Header preserves 8px/12px/pill |
 | **Accessibility** | Icon button without label | `aria-label="Close modal"` |
 | **Cancel Button** | `variant="ghost"` | Cancel/Close dùng `variant="outline"` |
 

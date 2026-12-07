@@ -40,7 +40,7 @@ Rà soát theo checklist:
 | **Emoji Icons** | 🔴 Critical | Có emoji thay icon không? → Ép đổi `lucide-react` |
 | **A11y Labels** | 🟡 High | Icon-only buttons có `aria-label` chưa? |
 | **Cancel Variant** | 🟡 High | Nút Hủy/Đóng có lỡ dùng `variant="ghost"` không? |
-| **Border Radius** | 🟠 Medium | Có `rounded-md`, `rounded-sm` vi phạm minimum `rounded-lg` không? |
+| **Border Radius** | 🟠 Medium | Đúng scale 10px/12px Cards (`rounded-xl`/`rounded-2xl`), 6px Buttons/Inputs (`rounded-lg`/`rounded-md`/`rounded`), 4px Compact Tabs/Badges (`rounded-sm`), giữ nguyên `PublicHeader`/`HeaderActionGroup` (8px/12px/pill)? |
 | **Border Colors** | 🟠 Medium | Light: `border-gray-200`, Dark: `dark:border-white/10` đúng chưa? |
 | **Tailwind Conflicts** | 🟠 Medium | Có class Tailwind thừa thãi, ghi đè nhau không? |
 | **Primary Color** | 🟢 Low | Có dùng màu chung chung `bg-blue-500` thay `bg-primary` không? |

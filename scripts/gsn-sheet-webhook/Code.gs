@@ -6,7 +6,8 @@
  *   - check:      inspect row state for a numeric MT5 accountNumber
  *   - upsert:     insert DEMO above "REAL ACCOUNT" or REAL at bottom, or update in-place
  *   - revoke:     set STATUS (Column B) to FALSE and append timestamped reason to NOTE (Column E)
- *   - batch_sync: apply an array of upsert/revoke items under one ScriptLock
+ *   - delete:     safely delete the exact matching account row (never headers/dividers)
+ *   - batch_sync: apply an array of upsert/revoke/delete items under one ScriptLock
  */
 
 const SPREADSHEET_ID = "1w2goVO7K8V5IfUSkqdtmXRobcNrMxkmjD5JXJmeyI54";
@@ -79,11 +80,14 @@ function doPost(e) {
     if (action === "revoke") {
       return jsonResponse(handleRevoke(sheet, accountNumber, payload));
     }
+    if (action === "delete") {
+      return jsonResponse(handleDelete(sheet, accountNumber, payload));
+    }
 
     return jsonResponse({
       ok: false,
       code: "UNSUPPORTED_ACTION",
-      message: "Supported actions: upsert, revoke, check, batch_sync"
+      message: "Supported actions: upsert, revoke, delete, check, batch_sync"
     });
   } catch (err) {
     return jsonResponse({
@@ -104,6 +108,7 @@ function handleBatchSync(sheet, items) {
   let inserted = 0;
   let updated = 0;
   let revoked = 0;
+  let deleted = 0;
   let notFound = 0;
   let skipped = 0;
 
@@ -134,6 +139,11 @@ function handleBatchSync(sheet, items) {
       if (res.ok && res.found) revoked++;
       else if (res.ok) notFound++;
       else skipped++;
+    } else if (itemAction === "delete") {
+      const res = handleDelete(sheet, accountNumber, item);
+      if (res.ok && res.deleted) deleted++;
+      else if (res.ok) notFound++;
+      else skipped++;
     } else {
       skipped++;
     }
@@ -145,6 +155,7 @@ function handleBatchSync(sheet, items) {
     inserted: inserted,
     updated: updated,
     revoked: revoked,
+    deleted: deleted,
     notFound: notFound,
     skipped: skipped
   };
@@ -329,6 +340,59 @@ function handleRevoke(sheet, accountNumber, payload) {
     accountNumber: accountNumber,
     status: false,
     note: nextNote
+  };
+}
+
+function handleDelete(sheet, accountNumber, payload) {
+  const dividerRow = findRealDividerRow(sheet);
+  const existingRow = findAccountRow(sheet, accountNumber);
+
+  if (existingRow === -1) {
+    return {
+      ok: true,
+      action: "delete",
+      found: false,
+      deleted: false,
+      accountNumber: accountNumber
+    };
+  }
+
+  if (existingRow < 2 || existingRow === dividerRow) {
+    return {
+      ok: false,
+      code: "UNSAFE_DELETE_TARGET",
+      message: "Refused to delete protected row " + existingRow + ".",
+      accountNumber: accountNumber
+    };
+  }
+
+  const rowValues = sheet.getRange(existingRow, 1, 1, 5).getValues()[0];
+  const verifiedAccount = normalizeAccountNumber(rowValues[0]);
+  const noteText = String(rowValues[4] || "").trim().toUpperCase();
+  if (
+    verifiedAccount !== accountNumber ||
+    noteText === REAL_DIVIDER_TEXT ||
+    noteText === DEMO_SUBHEADER_TEXT
+  ) {
+    return {
+      ok: false,
+      code: "UNSAFE_DELETE_TARGET",
+      message: "Refused to delete row " + existingRow + ": account or section guard failed.",
+      accountNumber: accountNumber
+    };
+  }
+
+  const section = existingRow < dividerRow ? "DEMO" : "REAL";
+  sheet.deleteRow(existingRow);
+
+  return {
+    ok: true,
+    action: "delete",
+    found: true,
+    deleted: true,
+    row: existingRow,
+    section: section,
+    accountNumber: accountNumber
   };
 }
 

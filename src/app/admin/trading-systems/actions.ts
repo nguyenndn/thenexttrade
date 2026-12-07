@@ -11,6 +11,7 @@ import {
 } from "@/lib/validations/ea-license";
 import { ErrorCode } from "@/lib/errors/ea-license";
 import { CreateEAProductInput, UpdateEAProductInput } from "@/types/ea-license";
+import { getCanonicalSystemPageSlug } from "@/config/trading-systems-data";
 
 async function checkAdmin() {
     const supabase = await createClient();
@@ -194,7 +195,13 @@ export async function toggleProductStatus(productId: string) {
         revalidatePath("/dashboard/trading-systems");
         revalidatePath(`/dashboard/trading-systems/${product.slug}`);
         revalidatePath("/trading-systems");
-        return { success: true };
+        revalidatePath(`/trading-systems/${product.slug}`);
+        revalidatePath(
+            `/trading-systems/${getCanonicalSystemPageSlug(product.slug)}`
+        );
+        revalidatePath("/sitemap.xml");
+        revalidatePath("/llms-full.txt");
+        return { success: true, isActive: newStatus };
     } catch (error) {
         console.error("toggleProductStatus error:", error);
         return { success: false, error: ErrorCode.INTERNAL_ERROR };

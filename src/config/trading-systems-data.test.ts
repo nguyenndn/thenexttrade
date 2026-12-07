@@ -64,4 +64,25 @@ describe("trading system documentation lookup", () => {
         expect(JSON.stringify(snr)).not.toContain("DELETE PENDING");
         expect(JSON.stringify(snr)).not.toContain("profit calendar");
     });
+
+    it("uses account-number-only EA authorization copy while keeping Trade Manager Sync Key instructions", () => {
+        for (const slug of ["goldscalperninja", "shadow-matrix", "snr-system"]) {
+            const sys = getSystemBySlug(slug)!;
+            const setupAndFaqText = [
+                ...sys.setupSteps.map((s) => `${s.title} ${s.desc}`),
+                ...sys.faqs.map((f) => `${f.question} ${f.answer}`),
+            ].join(" ");
+            expect(setupAndFaqText).not.toMatch(/paste your License Key|License Key is entered/i);
+            expect(setupAndFaqText).toMatch(/no license key required|no license key is required/i);
+        }
+
+        const tm = getSystemBySlug("trade-manager")!;
+        const tmText = [
+            tm.longDescription,
+            ...tm.setupSteps.map((s) => `${s.title} ${s.desc}`),
+            ...tm.faqs.map((f) => `${f.question} ${f.answer}`),
+        ].join(" ");
+        expect(tmText).toContain("Sync Key");
+        expect(tmText).toMatch(/no license key required/i);
+    });
 });

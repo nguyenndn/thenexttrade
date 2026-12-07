@@ -10,7 +10,7 @@ Design direction: premium, calm, operational, and fast to scan. Dashboard pages 
 | --- | --- |
 | **Language** | English-only in all user-facing and admin UI copy |
 | **Buttons & Dropdowns** | Always use `<Button>` from `@/components/ui/Button` and `<DropdownMenu>` (never raw `<button>` or `<select>`) |
-| **Optical Border Radius** | Cards/Panels = `rounded-xl` (12px+); Buttons/Inputs = `rounded-lg` (8px) |
+| **Optical Border Radius** | Cards/Panels/Dashboard Header = `rounded-xl` (10px; `rounded-2xl` = 12px); Buttons/Inputs = `rounded-lg` / `rounded-md` / `rounded` (`--radius: 0.375rem` = 6px); Compact Tabs / Small Badges = `rounded-sm` (4px); Public menu header (`PublicHeader` / `HeaderActionGroup`) preserves 8px/12px/pill |
 | **Cancel / Close Button** | Always use `variant="outline"` (never `variant="ghost"`) |
 | **Icons** | `lucide-react` icons only (never emojis in operational UI) |
 | **Input Placeholders** | No generic example placeholders (`e.g. 200`, `Enter...`); rely on clear Labels & Helper Text |
@@ -44,7 +44,7 @@ Baseline:
 - White/light surface in light mode.
 - Dark surface only in dark mode.
 - Restrained border and shadow.
-- Radius around 8-12px unless an existing component already defines it.
+- Radius 10px (`rounded-xl`) for standard cards/panels and 12px (`rounded-2xl`) for modals/showcase cards unless an existing component (such as `PublicHeader` / `HeaderActionGroup`, which preserves 8px/12px/pill) defines otherwise.
 - Avoid cards inside cards unless the inner card is a repeated item.
 
 ## Buttons And Chips

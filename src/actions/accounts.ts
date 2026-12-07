@@ -11,7 +11,11 @@ import { getUserProAccess } from "@/lib/pro-access";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
-import { filterAccountsByBroker } from "@/lib/trading-account-identity";
+import {
+    filterAccountsByBroker,
+    normalizeBrokerKey,
+} from "@/lib/trading-account-identity";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { isTradingAccountKeyApproved } from "@/lib/trading-account-license.server";
 import {
     isCentCurrencyOrServer,
@@ -39,7 +43,7 @@ export async function getTradingAccounts(page = 1, limit = 12) {
     const safeLimit = Number.isInteger(limit) && limit > 0 ? limit : 12;
     const skip = (safePage - 1) * safeLimit;
 
-    const [accounts, total, globalEntitlement] = await Promise.all([
+    const [accounts, total, globalEntitlement, eaLicenses] = await Promise.all([
         prisma.tradingAccount.findMany({
             where: { userId: user.id },
             // Default account first so "accounts[0]" (used to auto-set the
@@ -130,25 +134,40 @@ export async function getTradingAccounts(page = 1, limit = 12) {
             },
             select: { status: true, source: true, expiresAt: true },
         }),
+        prisma.eALicense?.findMany
+            ? prisma.eALicense.findMany({
+                  where: { userId: user.id },
+                  select: {
+                      accountNumber: true,
+                      broker: true,
+                      status: true,
+                      approvedBy: true,
+                      expiryDate: true,
+                  },
+              })
+            : Promise.resolve([]),
     ]);
 
     // Fetch eligibility for all accounts
     const eligibilityMap = await getAccountsProEligibility(user.id);
+    const now = new Date();
 
     // Enrich with connection + Pro/EA/VIP status + eligibility
     const accountsWithStatus = accounts.map((acc) => {
         const vipStatus = acc.vipRequests?.[0]?.status || null;
+        const isDemoAcc = isDemoTradingAccount(acc);
         const hasDirectEntitlement = Boolean(
             acc.proEntitlement &&
                 (acc.proEntitlement.status === "ACTIVE" ||
                     acc.proEntitlement.status === "GRACE")
         );
-        // Do not let a user-level/global grant mask an unapproved account-specific
-        // Partner Pro request as active Pro while it is still pending Admin review.
-        const effectiveEntitlement =
-            vipStatus === "PENDING" && !hasDirectEntitlement
-                ? acc.proEntitlement
-                : acc.proEntitlement || globalEntitlement;
+        // Do not let a user-level/global grant mark Demo accounts as Pro or
+        // mask an unapproved account-specific Partner Pro request as active Pro.
+        const effectiveEntitlement = isDemoAcc
+            ? null
+            : vipStatus === "PENDING" && !hasDirectEntitlement
+              ? acc.proEntitlement
+              : acc.proEntitlement || globalEntitlement;
         // Treat expired GRACE as EXPIRED here instead of reading the raw status,
         // so the account list doesn't keep reporting "GRACE / Pro / EA INCLUDED"
         // after the grace window passes (mirrors getAccountProAccess auto-expire).
@@ -164,6 +183,37 @@ export async function getTradingAccounts(page = 1, limit = 12) {
         const eaAccess: "INCLUDED" | "NOT_INCLUDED" = isPro
             ? "INCLUDED"
             : "NOT_INCLUDED";
+        const cleanAcctNum = acc.accountNumber?.trim() || "";
+        const accBrokerKey = normalizeBrokerKey(acc.broker);
+        const acctLicenseCandidates = cleanAcctNum
+            ? eaLicenses.filter(
+                  (lic) => lic.accountNumber.trim() === cleanAcctNum
+              )
+            : [];
+        const matchedLicense =
+            acctLicenseCandidates.find(
+                (lic) =>
+                    accBrokerKey &&
+                    normalizeBrokerKey(lic.broker) === accBrokerKey
+            ) ||
+            (acctLicenseCandidates.length === 1
+                ? acctLicenseCandidates[0]
+                : undefined);
+        const isLicenseExpired = Boolean(
+            matchedLicense &&
+                matchedLicense.status === "APPROVED" &&
+                matchedLicense.expiryDate &&
+                new Date(matchedLicense.expiryDate).getTime() < now.getTime()
+        );
+        const eaLicenseStatus = matchedLicense
+            ? isLicenseExpired
+                ? "EXPIRED"
+                : matchedLicense.status
+            : null;
+        const isDemoAutoApproved = Boolean(
+            eaLicenseStatus === "APPROVED" &&
+                matchedLicense?.approvedBy === "SYSTEM_DEMO_AUTO"
+        );
         const eligibility = eligibilityMap[acc.id] || null;
         const effectiveTotalTrades = Math.max(
             acc.totalTrades || 0,
@@ -247,6 +297,8 @@ export async function getTradingAccounts(page = 1, limit = 12) {
             proExpiresAt,
             vipStatus,
             eaAccess,
+            eaLicenseStatus,
+            isDemoAutoApproved,
             eligibility,
             // Remove raw relations from serialized output
             credential: undefined,
@@ -290,16 +342,38 @@ export async function createTradingAccount(
     } = validation.data;
 
     try {
-        // Enforce account connection quota: Free tier is limited to 2 accounts
+        // Enforce account connection quota: Free tier is limited to 3 accounts
         const existingCount = await prisma.tradingAccount.count({
             where: { userId: user.id },
         });
 
-        if (existingCount >= 2) {
+        if (existingCount >= 3) {
             const proAccess = await getUserProAccess(user.id);
             if (!proAccess.isPro) {
                 return {
-                    error: "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                    error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                };
+            }
+        }
+
+        // Enforce active Demo account cap (max 3 per user, regardless of Free/Pro tier)
+        if (isDemoTradingAccount({ server, broker })) {
+            const demoCount = await prisma.tradingAccount.count({
+                where: {
+                    userId: user.id,
+                    OR: [
+                        { accountType: { equals: "DEMO", mode: "insensitive" } },
+                        { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                        { server: { contains: "demo", mode: "insensitive" } },
+                        { server: { contains: "trial", mode: "insensitive" } },
+                        { server: { contains: "contest", mode: "insensitive" } },
+                        { server: { contains: "evaluation", mode: "insensitive" } },
+                    ],
+                },
+            });
+            if (demoCount >= 3) {
+                return {
+                    error: "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.",
                 };
             }
         }
@@ -807,8 +881,8 @@ export async function deleteTradingAccount(id: string) {
         ]);
 
         if (cleanAcct && (scopedLicenseIds.length > 0 || wasApprovedOrEntitled)) {
-            let shouldRevokeSheet = false;
-            if (wasApprovedOrEntitled && /^\d{4,20}$/.test(cleanAcct)) {
+            let shouldDeleteSheetRow = false;
+            if (/^\d{4,20}$/.test(cleanAcct)) {
                 const remainingApprovedCount = await prisma.eALicense.count({
                     where: {
                         userId: user.id,
@@ -816,7 +890,7 @@ export async function deleteTradingAccount(id: string) {
                         status: "APPROVED",
                     },
                 });
-                shouldRevokeSheet = remainingApprovedCount === 0;
+                shouldDeleteSheetRow = remainingApprovedCount === 0;
             }
             const { syncLicenseBackupOrQueue } = await import(
                 "@/lib/ea/license-github-sync-outbox.server"
@@ -825,11 +899,12 @@ export async function deleteTradingAccount(id: string) {
                 eventKey: `license-sync:delete-trading-account:${id}:${Date.now()}`,
                 removedAccountNumber: cleanAcct,
                 ...(target.broker ? { removedBroker: target.broker } : {}),
-                ...(shouldRevokeSheet
+                ...(shouldDeleteSheetRow
                     ? {
                           sheetOp: {
-                              type: "revoke",
+                              type: "delete",
                               accountNumber: cleanAcct,
+                              ...(target.broker ? { broker: target.broker } : {}),
                               note: "Trading account deleted by user",
                           },
                       }

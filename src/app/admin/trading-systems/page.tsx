@@ -15,7 +15,7 @@ import type { CommissionRateItem } from "./brokers/CommissionRatesTab";
 export const metadata: Metadata = {
     title: "Trading Systems | Admin",
     description:
-        "Manage MT5 Expert Advisors, account license keys, and partner broker configurations.",
+        "Manage MT5 Expert Advisors, approved MT5 accounts, and partner broker configurations.",
 };
 
 export const dynamic = "force-dynamic";
@@ -215,7 +215,7 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
         };
     });
 
-    // Enrich licenses with TradingAccount keys & live telemetry
+    // Enrich licenses with TradingAccount live telemetry
     const accountNumbers = rawLicenses
         .map((l) => l.accountNumber.trim())
         .filter(Boolean);
@@ -229,7 +229,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                       userId: true,
                       accountNumber: true,
                       broker: true,
-                      apiKey: true,
                       balance: true,
                       equity: true,
                       currency: true,
@@ -252,7 +251,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
         const ta = taByLogin.get(key);
         return {
             ...lic,
-            licenseKey: ta?.apiKey || null,
             tradingAccountId: ta?.id || null,
             balance: ta?.balance ?? null,
             equity: ta?.equity ?? null,
@@ -306,7 +304,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                 image: vta.user.image,
                 createdAt: vta.user.createdAt,
             },
-            licenseKey: vta.apiKey || null,
             tradingAccountId: vta.id,
             balance: vta.balance ?? null,
             equity: vta.equity ?? null,
@@ -315,12 +312,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
             accountType: vta.accountType || null,
         });
     }
-
-    const repairNeeded = enrichedLicenses.filter(
-        (lic) =>
-            lic.status === AccountStatus.APPROVED &&
-            (!lic.tradingAccountId || !lic.licenseKey)
-    ).length;
 
     const activeBrokers = brokers.filter((b) => b.isActive);
     const brokerOptions =
@@ -375,7 +366,7 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
         <div className="space-y-5 pb-10">
             <AdminPageHeader
                 title="Trading Systems"
-                description="Manage MT5 Expert Advisors, per-account license keys, and partner broker configurations."
+                description="Manage MT5 Expert Advisors, approved MT5 accounts, and partner broker configurations."
             >
                 <Link href="/admin/trading-systems/settings">
                     <Button variant="outline" className="gap-1.5">
@@ -399,7 +390,6 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                 products={serializedProducts}
                 licenses={serializedLicenses}
                 brokerOptions={brokerOptions}
-                repairNeeded={repairNeeded}
                 brokers={serializedBrokers}
                 commissionRates={serializedRates}
                 initialTab={resolvedInitialTab}

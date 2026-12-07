@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { approveAccount } from "@/app/admin/trading-systems/accounts/actions";
 import { useRouter } from "next/navigation";
 import { Calendar, ChevronDown, Info } from "lucide-react";
+import type { EALicenseWithUser } from "@/types/ea-license";
 import {
     DropdownMenu,
     DropdownMenuTrigger,
@@ -23,7 +24,7 @@ import {
 interface ApproveLicenseModalProps {
     isOpen: boolean;
     onClose: () => void;
-    license: any;
+    license: EALicenseWithUser | null;
     adminId: string;
 }
 
@@ -88,11 +89,11 @@ export function ApproveLicenseModal({
             } else {
                 toast.error(res.error || "Failed to approve");
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
             toast.error(
                 error instanceof Error
                     ? error.message
-                    : error?.message || "Something went wrong"
+                    : "Something went wrong"
             );
         } finally {
             setIsLoading(false);
@@ -132,12 +133,12 @@ export function ApproveLicenseModal({
                     <div className="p-4 bg-blue-50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/20 rounded-lg flex gap-3 text-sm text-blue-700 dark:text-blue-300">
                         <Info className="shrink-0 mt-0.5" size={18} />
                         <div>
-                            <p className="font-bold">Automatic backup</p>
+                            <p className="font-bold">Automatic sync</p>
                             <p>
-                                Approval issues the per-account License Key and
-                                writes the account to the GitHub license backup
-                                (accounts.csv) automatically. If the backup
-                                cannot be updated, the retry is queued.
+                                Approval authorizes this MT5 account for EA
+                                usage and syncs it to the GitHub backup
+                                (accounts.csv) and Google Sheet automatically.
+                                If a sync target fails, the retry is queued.
                             </p>
                         </div>
                     </div>

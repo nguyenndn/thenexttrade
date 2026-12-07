@@ -5,10 +5,8 @@ import { prisma } from "@/lib/prisma";
 import { AccountStatus } from "@prisma/client";
 import { TradingSystemsClient } from "@/components/dashboard/trading-systems/TradingSystemsClient";
 import { getMyVipRequest, getVipLink } from "@/actions/vip-request";
-import { ensureTradingAccountLicenseKey } from "@/lib/ea/github-license-sync.server";
 import { redactEaProductPaths } from "@/lib/ea/user-license-access.server";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
-import { maskSyncApiKey } from "@/lib/utils/api-key";
 import type {
     AccountLicenseItem,
     SelectableTradingAccount,
@@ -63,7 +61,6 @@ export default async function TradingSystemsPage() {
                 accountType: true,
                 balance: true,
                 currency: true,
-                apiKey: true,
                 ibAttribution: true,
                 proEntitlement: {
                     select: {
@@ -123,24 +120,7 @@ export default async function TradingSystemsPage() {
         const matchedAcc =
             accountByNumber.get(key) ||
             (!brokerNorm ? accountByNumberFallback.get(acctNum) : undefined);
-        let maskedLicenseKey: string | null = null;
-        let resolvedTradingAccountId: string | null = matchedAcc?.id ?? null;
-
-        if (isApproved) {
-            if (matchedAcc?.apiKey) {
-                maskedLicenseKey = maskSyncApiKey(matchedAcc.apiKey);
-                resolvedTradingAccountId = matchedAcc.id;
-            } else {
-                const ensured = await ensureTradingAccountLicenseKey({
-                    userId: user.id,
-                    broker: lic.broker,
-                    accountNumber: acctNum,
-                    isApproved: true,
-                });
-                maskedLicenseKey = maskSyncApiKey(ensured.licenseKey);
-                resolvedTradingAccountId = ensured.tradingAccountId;
-            }
-        }
+        const resolvedTradingAccountId: string | null = matchedAcc?.id ?? null;
 
         const resolvedStatus: AccountLicenseItem["status"] = isExpiredApproved
             ? "EXPIRED"
@@ -158,8 +138,6 @@ export default async function TradingSystemsPage() {
             isDemo: matchedAcc
                 ? isDemoTradingAccount(matchedAcc)
                 : isDemoTradingAccount({ broker: lic.broker }),
-            licenseKey: null,
-            maskedLicenseKey,
             rejectReason: lic.rejectReason,
         };
 
@@ -195,7 +173,7 @@ export default async function TradingSystemsPage() {
             acc.ibAttribution === "CONFIRMED" ||
             hasActivePro;
 
-        if (isIbApproved && acc.apiKey) {
+        if (isIbApproved) {
             const licenseItem: AccountLicenseItem = {
                 id: acc.id,
                 licenseId: null,
@@ -204,8 +182,6 @@ export default async function TradingSystemsPage() {
                 broker: acc.broker || "Partner Broker",
                 status: "APPROVED",
                 isDemo: isDemoTradingAccount(acc),
-                licenseKey: null,
-                maskedLicenseKey: maskSyncApiKey(acc.apiKey),
             };
             accountLicensesMap.set(key, licenseItem);
             if (!licenseFallbackByAcctNum.has(acctNum)) {

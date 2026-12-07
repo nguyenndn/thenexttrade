@@ -295,7 +295,7 @@ describe("approveAccount - Adversarial Challenge & Verification", () => {
         expect(mockSendEmail).toHaveBeenCalledTimes(1);
         expect(mockSendEmail).toHaveBeenCalledWith({
             to: "charlie@goldtrader.io",
-            subject: "Your GoldScalperNinja Pro MT5 Lifetime License Key 🔑",
+            subject: "Your GoldScalperNinja Pro MT5 Account Is Approved",
             html: "<html>Sample License Email</html>",
         });
     });

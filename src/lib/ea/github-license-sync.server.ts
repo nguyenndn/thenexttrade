@@ -144,8 +144,8 @@ export async function grantAllEasForTradingAccount(
 
 /**
  * Ensures that a corresponding TradingAccount exists for the given (userId, broker, accountNumber)
- * and has a unique per-account License Key (`TradingAccount.apiKey` in TNT-XXXX-XXXX-XXXX format).
- * When `isApproved` is true, also unlocks all active EAs for that trading account.
+ * and maintains backward-compatible `TradingAccount.apiKey` storage for legacy callers.
+ * When `isApproved` is true, also confirms IB attribution and unlocks all active EAs for that trading account.
  */
 export async function ensureTradingAccountLicenseKey(
     params: {

@@ -23,6 +23,22 @@ const verifyKeyLimiter = rateLimit({
     uniqueTokenPerInterval: 500,
 });
 
+const SYSTEM_DEMO_APPROVED_BY = "SYSTEM_DEMO_AUTO";
+
+function demoOnlyLicenseResponse(accountNumber: string) {
+    return NextResponse.json(
+        {
+            success: false,
+            valid: false,
+            state: "REVOKED",
+            code: "DEMO_ONLY_LICENSE",
+            accountNumber,
+            message: `Account #${accountNumber} is authorized for Demo only. Live accounts require IB approval on Trading Systems.`,
+        },
+        { status: 403 }
+    );
+}
+
 function getRequestClientIp(request: NextRequest): string {
     return getClientIpFromHeaders(request.headers);
 }
@@ -55,13 +71,13 @@ async function handleVerifyLicense(
     const normalizedKey = normalizeSyncApiKey(rawKey);
     const clientIp = getRequestClientIp(request);
 
-    // Enforce IP + licenseKey rate limits BEFORE running any Prisma DB queries
+    // Enforce IP + optional key rate limits BEFORE running any Prisma DB queries
     try {
         await verifyIpLimiter.check(
-            normalizedKey ? 60 : 15,
+            normalizedKey ? 60 : 45,
             normalizedKey
                 ? `ea-verify-ip:${clientIp}`
-                : `ea-verify-legacy:${clientIp}`
+                : `ea-verify-account:${clientIp}`
         );
         if (normalizedKey) {
             await verifyKeyLimiter.check(60, `ea-verify-key:${normalizedKey}`);
@@ -174,7 +190,7 @@ async function handleVerifyLicense(
         !hasRejectedOrSuspendedLicense;
     let resolvedAccountType: "DEMO" | "REAL" = isDemo ? "DEMO" : "REAL";
 
-    // 2. If a License Key was provided, resolve the key owner & enforce 1-Account-1-License
+    // 2. Legacy compatibility: if a key was provided (per-account TradingAccount.apiKey or User.syncApiKey), validate it
     if (normalizedKey) {
         const accountByKey = await prisma.tradingAccount.findUnique({
             where: { apiKey: normalizedKey },
@@ -232,7 +248,7 @@ async function handleVerifyLicense(
             );
 
             // STRICT 1-TO-1 ACCOUNT BINDING FOR BOTH DEMO AND REAL ACCOUNTS:
-            // A License Key issued for Account A cannot be used on Account B
+            // A legacy per-account key issued for Account A cannot be used on Account B
             if (
                 accountByKey.accountNumber &&
                 accountByKey.accountNumber.trim() !== rawAccount
@@ -244,7 +260,7 @@ async function handleVerifyLicense(
                         state: "REVOKED",
                         code: "ACCOUNT_MISMATCH",
                         actualAccount: rawAccount,
-                        message: `This License Key belongs to a different trading account and cannot be used on #${rawAccount}. Please register account #${rawAccount} on Trading Systems to receive its own License Key.`,
+                        message: `This key belongs to a different trading account and cannot be used on #${rawAccount}. Please register and approve MT5 account #${rawAccount} on Trading Systems (no per-account license key is required).`,
                     },
                     { status: 403 }
                 );
@@ -252,6 +268,12 @@ async function handleVerifyLicense(
 
             // Check if explicitly revoked/rejected in EALicense
             if (revokedAccountLicense && !approvedAccountLicense) {
+                const revokedReason =
+                    revokedAccountLicense.status === AccountStatus.APPROVED &&
+                    revokedAccountLicense.expiryDate &&
+                    revokedAccountLicense.expiryDate < now
+                        ? "expired"
+                        : revokedAccountLicense.status.toLowerCase();
                 return NextResponse.json(
                     {
                         success: false,
@@ -259,7 +281,7 @@ async function handleVerifyLicense(
                         state: "REVOKED",
                         code: "LICENSE_REVOKED",
                         accountNumber: rawAccount,
-                        message: `License for account #${rawAccount} is ${revokedAccountLicense.status.toLowerCase()}.`,
+                        message: `License for account #${rawAccount} is ${revokedReason}.`,
                     },
                     { status: 403 }
                 );
@@ -290,6 +312,14 @@ async function handleVerifyLicense(
                     },
                     { status: 403 }
                 );
+            }
+
+            if (
+                approvedAccountLicense?.approvedBy ===
+                    SYSTEM_DEMO_APPROVED_BY &&
+                !payloadIsDemo
+            ) {
+                return demoOnlyLicenseResponse(rawAccount);
             }
 
             const storedIsNonLive = isDemoTradingAccount(accountByKey);
@@ -385,6 +415,8 @@ async function handleVerifyLicense(
                 select: {
                     id: true,
                     broker: true,
+                    server: true,
+                    accountType: true,
                     platform: true,
                     ibAttribution: true,
                     proEntitlement: {
@@ -456,10 +488,19 @@ async function handleVerifyLicense(
                         state: "REVOKED",
                         code: "ACCOUNT_NOT_LICENSED_UNDER_IB",
                         accountNumber: rawAccount,
-                        message: `Account #${rawAccount} is not licensed under our IB network. Each trading account requires its own IB verification and License Key.`,
+                        message: `Account #${rawAccount} is not approved under our IB network. Please submit MT5 account #${rawAccount} for approval on Trading Systems.`,
                     },
                     { status: 403 }
                 );
+            }
+
+            const isDemoOnlyUserApproval =
+                userApprovedLicense?.approvedBy === SYSTEM_DEMO_APPROVED_BY ||
+                (!userApprovedLicense &&
+                    Boolean(matchingAccount) &&
+                    isDemoTradingAccount(matchingAccount));
+            if (isDemoOnlyUserApproval && !payloadIsDemo) {
+                return demoOnlyLicenseResponse(rawAccount);
             }
 
             return NextResponse.json({
@@ -483,14 +524,21 @@ async function handleVerifyLicense(
                 code: "INVALID_LICENSE_KEY",
                 accountNumber: rawAccount,
                 message:
-                    "Invalid License Key. Please copy the exact License Key for your MT5 account from Trading Systems.",
+                    "Invalid key provided. Remove the key (EAs authorize automatically by approved MT5 account number) or verify your Sync Key on Trading Systems.",
             },
             { status: 403 }
         );
     }
 
-    // 3. No License Key provided (Legacy account-number-only validation — requires Admin approval for both Demo and Real)
+    // 3. Primary authorization path (MT5 accountNumber + broker — requires Admin approval for both Demo and Real)
     if (approvedEaLicense) {
+        if (
+            approvedEaLicense.approvedBy === SYSTEM_DEMO_APPROVED_BY &&
+            !payloadIsDemo
+        ) {
+            return demoOnlyLicenseResponse(rawAccount);
+        }
+
         return NextResponse.json({
             success: true,
             valid: true,
@@ -500,10 +548,33 @@ async function handleVerifyLicense(
             expiryDate: approvedEaLicense.expiryDate
                 ? approvedEaLicense.expiryDate.toISOString().slice(0, 10)
                 : "2099-12-31",
+            message: isDemo
+                ? `Demo account #${rawAccount} authorized.`
+                : `Account #${rawAccount} authorized.`,
         });
     }
 
-    // Check if account is IB-verified in TradingAccount / ProEntitlement
+    if (explicitlyRevokedLicense) {
+        const revokedReason =
+            explicitlyRevokedLicense.status === AccountStatus.APPROVED &&
+            explicitlyRevokedLicense.expiryDate &&
+            explicitlyRevokedLicense.expiryDate < now
+                ? "expired"
+                : explicitlyRevokedLicense.status.toLowerCase();
+        return NextResponse.json(
+            {
+                success: false,
+                valid: false,
+                state: "REVOKED",
+                code: "LICENSE_REVOKED",
+                accountNumber: rawAccount,
+                message: `Access for account #${rawAccount} is ${revokedReason}.`,
+            },
+            { status: 403 }
+        );
+    }
+
+    // Check if account is IB-verified in TradingAccount or has an active ProEntitlement
     const verifiedCandidates = await prisma.tradingAccount.findMany({
         where: {
             accountNumber: rawAccount,
@@ -513,6 +584,10 @@ async function handleVerifyLicense(
                     proEntitlement: {
                         is: {
                             status: { in: ["ACTIVE", "GRACE"] },
+                            OR: [
+                                { expiresAt: null },
+                                { expiresAt: { gte: now } },
+                            ],
                         },
                     },
                 },
@@ -522,16 +597,37 @@ async function handleVerifyLicense(
             id: true,
             userId: true,
             broker: true,
+            server: true,
+            accountType: true,
             platform: true,
+            ibAttribution: true,
+            proEntitlement: {
+                select: {
+                    status: true,
+                    expiresAt: true,
+                },
+            },
         },
         take: 25,
     });
+    const activeCandidates = verifiedCandidates.filter((candidate) => {
+        const hasIbApproval =
+            candidate.ibAttribution === "VERIFIED" ||
+            candidate.ibAttribution === "CONFIRMED";
+        const hasActivePro =
+            Boolean(candidate.proEntitlement) &&
+            (candidate.proEntitlement?.status === "ACTIVE" ||
+                candidate.proEntitlement?.status === "GRACE") &&
+            (!candidate.proEntitlement?.expiresAt ||
+                candidate.proEntitlement.expiresAt >= now);
+        return hasIbApproval || hasActivePro;
+    });
     const verifiedScoped = requestedBrokerKey
-        ? verifiedCandidates.filter(
+        ? activeCandidates.filter(
               (candidate) =>
                   normalizeBrokerKey(candidate.broker) === requestedBrokerKey
           )
-        : verifiedCandidates;
+        : activeCandidates;
 
     if (verifiedScoped.length > 1) {
         return NextResponse.json(
@@ -549,19 +645,35 @@ async function handleVerifyLicense(
 
     const verifiedTradingAccount =
         verifiedScoped[0] ||
-        (verifiedCandidates.length === 1 &&
-        !normalizeBrokerKey(verifiedCandidates[0].broker)
-            ? verifiedCandidates[0]
+        (activeCandidates.length === 1 &&
+        !normalizeBrokerKey(activeCandidates[0].broker)
+            ? activeCandidates[0]
             : null);
 
-    if (verifiedTradingAccount && !explicitlyRevokedLicense) {
+    if (verifiedTradingAccount) {
+        if (isDemoTradingAccount(verifiedTradingAccount) && !payloadIsDemo) {
+            return demoOnlyLicenseResponse(rawAccount);
+        }
+
+        const isIbVerified =
+            verifiedTradingAccount.ibAttribution === "VERIFIED" ||
+            verifiedTradingAccount.ibAttribution === "CONFIRMED";
+        const expiryYmd =
+            !isIbVerified && verifiedTradingAccount.proEntitlement?.expiresAt
+                ? verifiedTradingAccount.proEntitlement.expiresAt
+                      .toISOString()
+                      .slice(0, 10)
+                : "2099-12-31";
         return NextResponse.json({
             success: true,
             valid: true,
             state: "VALID",
             code: "LICENSE_VALID",
             accountNumber: rawAccount,
-            expiryDate: "2099-12-31",
+            expiryDate: expiryYmd,
+            message: isDemo
+                ? `Demo account #${rawAccount} authorized.`
+                : `Account #${rawAccount} authorized.`,
         });
     }
 
@@ -572,7 +684,7 @@ async function handleVerifyLicense(
             state: "REVOKED",
             code: "ACCOUNT_NOT_AUTHORIZED",
             accountNumber: rawAccount,
-            message: `Account #${rawAccount} is not authorized. Please register your trading account under our IB on Trading Systems.`,
+            message: `Account #${rawAccount} is not authorized. Please register and approve your MT5 account on Trading Systems.`,
         },
         { status: 403 }
     );

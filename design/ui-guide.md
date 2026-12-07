@@ -243,7 +243,7 @@ Hệ thống sử dụng bán kính bo góc lớn nhằm tạo cảm giác "thâ
 *(Đối với các quy chuẩn chuẩn hóa riêng cho trang Admin, xem **Mục 13**).*
 
 Mọi thành phần nhập liệu (Inputs, Textarea, SelectTrigger, Combobox) phải tuân thủ nghiêm ngặt chuẩn token Breek Premium:
-- **Bo góc (Border Radius):** Bắt buộc `rounded-lg` (8px). **TUYỆT ĐỐI CẤM** dùng `rounded-xl` trên inputs/selects/textareas gây hiệu ứng phồng tròn ("bubbly") làm tranh chấp thị giác với khung thẻ Card.
+- **Bo góc (Border Radius):** Bắt buộc `rounded-lg` / `rounded-md` / `rounded` (`--radius: 0.375rem` = 6px). **TUYỆT ĐỐI CẤM** dùng `rounded-xl` (10px+) trên inputs/selects/textareas gây hiệu ứng phồng tròn ("bubbly") làm tranh chấp thị giác với khung thẻ Card.
 - **Màu nền (Surface Token):**
   - Chế độ sáng: `bg-gray-50` (hoặc `bg-white` khi nằm trên nền xám).
   - Chế độ tối: `dark:bg-[#151925]` (nằm lọt lòng bên trong thẻ Card `dark:bg-[#1E2028]` hoặc Modal `dark:bg-[#11141d]`).
@@ -581,19 +581,21 @@ Con trỏ mặc định là `default` (mũi tên) cho toàn bộ ứng dụng. Q
 
 ## 10. Tiêu Chuẩn Bán Kính Bo Góc Quang Học (Optical Border Radius Hierarchy)
 
-Tuân thủ nghiêm ngặt **hệ phân cấp bo góc quang học (Optical Hierarchy)** để tránh hiện tượng các nút bấm và ô nhập bị phồng tròn quá mức ("bubbly buttons/inputs") tranh chấp thị giác với các khung thẻ container:
+Tuân thủ nghiêm ngặt **hệ phân cấp bo góc quang học (FXCup Crisp Hierarchy)** định nghĩa trong `tailwind.config.ts` và `globals.css` (`--radius: 0.375rem` = `6px`) để tránh hiện tượng các nút bấm và ô nhập bị phồng tròn quá mức ("bubbly buttons/inputs") tranh chấp thị giác với các khung thẻ container:
 
-| Phân Cấp Quang Học | Class | Thành Phần Áp Dụng |
-|:---|:---|:---|
-| **Modals & Dialogs** | `rounded-2xl` | Cửa sổ nổi, hộp thoại modal (`DialogContent`), sheet panel popups |
-| **Cards & Panels** | `rounded-xl` | Thẻ tính năng, panels, khối container chính (`rounded-2xl` cho hero showcase / marketing card đặc biệt) |
-| **Dropdown Menus & Popovers** | `rounded-xl` | Bảng chọn menu (`DropdownMenuContent`), popover swatch màu, tooltip lớn |
-| **Buttons, Inputs, Textareas, SelectTriggers** | `rounded-lg` | Tất cả nút bấm (`Button`), ô nhập (`Input`), vùng văn bản (`textarea`), hộp chọn (`SelectTrigger`), combobox trigger (chuẩn 8px optical standard) |
-| **Badges, Tags, Chips** | `rounded-lg` / `rounded-full` | Huy hiệu, thẻ tag phân loại, latency chip, pill đếm |
+| Phân Cấp Quang Học | Class | Giá Trị Thực Tế | Thành Phần Áp Dụng |
+|:---|:---|:---|:---|
+| **Modals, Dialogs & Showcase Cards** | `rounded-2xl` | **12px** | Cửa sổ nổi, hộp thoại modal (`DialogContent`), sheet panel popups, hero showcase / marketing card đặc biệt |
+| **Cards, Panels & Dashboard Header** | `rounded-xl` | **10px** | Thẻ tính năng, panels, khối container chính, Dashboard Header, `DropdownMenuContent`, popover |
+| **Buttons, Inputs, Textareas, SelectTriggers & TabsList** | `rounded-lg` / `rounded-md` / `rounded` | **6px** (`--radius: 0.375rem`) | Tất cả nút bấm (`Button`), ô nhập (`Input`), vùng văn bản (`textarea`), hộp chọn (`SelectTrigger`), combobox trigger, `TabsList` (`rounded-[6px]`) |
+| **Compact Tabs & Small Badges** | `rounded-sm` | **4px** | Compact `TabsTrigger` + active indicator (`rounded-[4px]`), huy hiệu nhỏ (small badges), compact chips |
+| **Public Menu Header (Ngoại lệ giữ nguyên)** | `8px` / `12px` / `rounded-full` | **8px / 12px / pill** | Thanh điều hướng công khai (`PublicHeader` / `HeaderActionGroup`) giữ nguyên bán kính bo góc riêng (8px/12px/pill), không ghi đè |
 
 > **NGUYÊN TẮC CỐT LÕI:**
-> - **CẤM** dùng `rounded-xl` trên Buttons và Form Inputs (ngăn chặn hiệu ứng "bubbly" thiếu tinh gọn, phá vỡ tính chuyên nghiệp của nền tảng Fintech).
-> - **CẤM** dùng `rounded-md`, `rounded-sm`, hoặc 4px `rounded` trôi nổi trên bất kỳ thành phần nào. Mức bo góc tối thiểu của hệ thống là `rounded-lg` (8px).
+> - **CẤM** dùng `rounded-xl` (10px) hoặc `rounded-2xl` (12px) trên Buttons và Form Inputs (ngăn chặn hiệu ứng "bubbly" thiếu tinh gọn, phá vỡ tính chuyên nghiệp của nền tảng Fintech).
+> - **CẤM** dùng `rounded-full` trên Compact Tabs (chỉ dùng `rounded-sm` / `4px` cho compact tabs và `rounded-lg` / `6px` cho `TabsList` & controls).
+> - **CẤM** dùng `rounded-sm` (4px) trên Cards hoặc Panels (Cards/Panels tối thiểu là `rounded-xl` = 10px).
+> - **NGOẠI LỆ PUBLIC HEADER:** Giữ nguyên bán kính bo góc `8px` / `12px` / `pill` của `PublicHeader` và `HeaderActionGroup`.
 
 ---
 
@@ -892,6 +894,7 @@ Tiêu chuẩn thiết kế cho các thanh Tabs điều hướng sử dụng comp
 - **Trạng thái kích hoạt (TabsTrigger Active):** BẮT BUỘC phải truyền thủ công 2 override props sau để bảo đảm hiệu ứng gradient chuẩn của hệ thống:
   - `activeIndicatorClassName="!bg-gradient-to-r from-primary to-teal-500 shadow-md border-0"`
   - `activeTextClassName="!text-white"`
+- **Compact Tabs mặc định (`@/components/ui/Tabs`):** Khi dùng biến thể compact/inline tabs theo Mục 10, `TabsList` dùng `6px` (`rounded-[6px]` / `rounded-lg`) và `TabsTrigger` + active indicator dùng `4px` (`rounded-[4px]` / `rounded-sm`) — không dùng `rounded-full`.
 
 ---
 

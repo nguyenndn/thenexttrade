@@ -2,8 +2,13 @@
 
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { Server, Check, Plus, X, Search, Loader2 } from "lucide-react";
+import { Server, Check, Plus, X, Search, Loader2, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+
+function isServerDemo(item: { name: string; isDemo?: boolean }): boolean {
+    return Boolean(item.isDemo) || isDemoTradingAccount({ server: item.name });
+}
 
 export interface MT5ServerItem {
     name: string;
@@ -21,6 +26,7 @@ interface ServerComboboxProps {
     helperText?: string;
     error?: string | null;
     disabled?: boolean;
+    excludeDemo?: boolean;
 }
 
 export function ServerCombobox({
@@ -33,6 +39,7 @@ export function ServerCombobox({
     helperText = "Exact broker server name required for MT5 connection",
     error,
     disabled = false,
+    excludeDemo = false,
 }: ServerComboboxProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -173,25 +180,38 @@ export function ServerCombobox({
         }
     }, [search, brokerFilter, disabled, isSearchingLive]);
 
+    const filteredServers = useMemo(() => {
+        return excludeDemo ? servers.filter((s) => !isServerDemo(s)) : servers;
+    }, [servers, excludeDemo]);
+
     const displayedServers = useMemo(() => {
-        return servers.slice(0, visibleCount);
-    }, [servers, visibleCount]);
+        return filteredServers.slice(0, visibleCount);
+    }, [filteredServers, visibleCount]);
 
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
         const target = e.currentTarget;
         if (target.scrollTop + target.clientHeight >= target.scrollHeight - 120) {
-            if (visibleCount < servers.length) {
-                setVisibleCount((prev) => Math.min(prev + 80, servers.length));
+            if (visibleCount < filteredServers.length) {
+                setVisibleCount((prev) =>
+                    Math.min(prev + 80, filteredServers.length)
+                );
             }
         }
     };
 
     const isExactMatch = useMemo(() => {
         const trimmed = search.trim().toLowerCase();
-        return servers.some((s) => s.name.toLowerCase() === trimmed);
-    }, [servers, search]);
+        return filteredServers.some((s) => s.name.toLowerCase() === trimmed);
+    }, [filteredServers, search]);
+
+    const isCustomSearchDemo = Boolean(
+        excludeDemo &&
+            search.trim() &&
+            isDemoTradingAccount({ server: search.trim() })
+    );
 
     const handleSelect = (serverItem: MT5ServerItem) => {
+        if (excludeDemo && isServerDemo(serverItem)) return;
         onChange(serverItem.name, serverItem.broker);
         setSearch(serverItem.name);
         setIsOpen(false);
@@ -199,11 +219,11 @@ export function ServerCombobox({
 
     const handleSelectCustom = () => {
         const customName = search.trim();
-        if (customName) {
-            onChange(customName);
-            setSearch(customName);
-            setIsOpen(false);
-        }
+        if (!customName) return;
+        if (excludeDemo && isDemoTradingAccount({ server: customName })) return;
+        onChange(customName);
+        setSearch(customName);
+        setIsOpen(false);
     };
 
     const handleClear = (e: React.MouseEvent) => {
@@ -303,7 +323,7 @@ export function ServerCombobox({
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
                         {label} {required && <span className="text-red-500">*</span>}
                     </label>
-                    {value && (
+                    {value && !(excludeDemo && isDemoTradingAccount({ server: value })) && (
                         <span className="text-[11px] font-semibold text-primary">
                             Selected
                         </span>
@@ -421,13 +441,13 @@ export function ServerCombobox({
                                         <>
                                             Found{" "}
                                             <strong className="text-gray-900 dark:text-white font-semibold">
-                                                {servers.length.toLocaleString()}
+                                                {filteredServers.length.toLocaleString()}
                                             </strong>{" "}
-                                            servers
+                                            {excludeDemo ? "live " : ""}servers
                                         </>
                                     )}
                                 </span>
-                                {servers.length > displayedServers.length && (
+                                {filteredServers.length > displayedServers.length && (
                                     <span className="text-[10px] text-primary font-medium">
                                         Scroll to see more
                                     </span>
@@ -436,25 +456,39 @@ export function ServerCombobox({
 
                             {/* Custom Server Option */}
                             {search.trim() && !isExactMatch && (
-                                <div className="p-2 border-b border-gray-100 dark:border-white/5 bg-primary/5 dark:bg-primary/10 shrink-0">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={handleSelectCustom}
-                                        className="h-auto w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors text-left"
+                                isCustomSearchDemo ? (
+                                    <div
+                                        role="alert"
+                                        className="p-2.5 border-b border-amber-200/70 dark:border-amber-500/20 bg-amber-50/90 dark:bg-amber-500/10 shrink-0"
                                     >
-                                        <span className="flex items-center gap-1.5 truncate">
-                                            <Plus className="h-3.5 w-3.5 shrink-0" />
-                                            <span>Use custom server:</span>
-                                            <strong className="font-mono text-gray-900 dark:text-white truncate">
-                                                &quot;{search.trim()}&quot;
-                                            </strong>
-                                        </span>
-                                        <span className="text-[10px] uppercase tracking-wider bg-primary/20 text-primary px-1.5 py-0.5 rounded-lg font-bold shrink-0 ml-2">
-                                            Custom
-                                        </span>
-                                    </Button>
-                                </div>
+                                        <div className="flex items-start gap-2 rounded-lg px-2 py-1 text-xs font-medium text-amber-800 dark:text-amber-300">
+                                            <AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                                            <span>
+                                                Demo servers are not eligible for Partner Pro. Select a live MT5 server or use Free Account for Demo.
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="p-2 border-b border-gray-100 dark:border-white/5 bg-primary/5 dark:bg-primary/10 shrink-0">
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            onClick={handleSelectCustom}
+                                            className="h-auto w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold text-primary hover:bg-primary/10 transition-colors text-left"
+                                        >
+                                            <span className="flex items-center gap-1.5 truncate">
+                                                <Plus className="h-3.5 w-3.5 shrink-0" />
+                                                <span>Use custom server:</span>
+                                                <strong className="font-mono text-gray-900 dark:text-white truncate">
+                                                    &quot;{search.trim()}&quot;
+                                                </strong>
+                                            </span>
+                                            <span className="text-[10px] uppercase tracking-wider bg-primary/20 text-primary px-1.5 py-0.5 rounded-lg font-bold shrink-0 ml-2">
+                                                Custom
+                                            </span>
+                                        </Button>
+                                    </div>
+                                )
                             )}
 
                             {/* List of servers */}
@@ -495,13 +529,19 @@ export function ServerCombobox({
                                                 <p className="font-medium">
                                                     No MT5 server matched.
                                                 </p>
-                                                <p className="text-[11px] text-gray-400">
-                                                    You can select{" "}
-                                                    <span className="font-semibold text-primary">
-                                                        &quot;{search.trim()}&quot;
-                                                    </span>{" "}
-                                                    as a custom server above.
-                                                </p>
+                                                {isCustomSearchDemo ? (
+                                                    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                                                        Demo servers are not eligible for Partner Pro. Please search for a live server.
+                                                    </p>
+                                                ) : (
+                                                    <p className="text-[11px] text-gray-400">
+                                                        You can select{" "}
+                                                        <span className="font-semibold text-primary">
+                                                            &quot;{search.trim()}&quot;
+                                                        </span>{" "}
+                                                        as a custom server above.
+                                                    </p>
+                                                )}
                                             </>
                                         )}
                                     </div>
@@ -539,11 +579,11 @@ export function ServerCombobox({
                                             );
                                         })}
 
-                                        {visibleCount < servers.length && (
+                                        {visibleCount < filteredServers.length && (
                                             <div className="py-2 text-center text-[10px] text-gray-400">
                                                 Scroll down to load more (
                                                 {displayedServers.length} of{" "}
-                                                {servers.length.toLocaleString()})
+                                                {filteredServers.length.toLocaleString()})
                                             </div>
                                         )}
                                     </>

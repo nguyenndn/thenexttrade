@@ -144,16 +144,17 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
             const longUserName = "Trader " + "SuperLongName".repeat(50);
             const longLicenseKey = "GSN-KEY-" + "X".repeat(500);
 
+            const longMt5Account = "9999999 (Long Broker Name ".repeat(20) + ")";
             const license = buildEALicenseEmailHtml({
                 userName: longUserName,
                 eaName: "GoldScalperNinja Pro MT5 Ultra Long Edition",
                 licenseKey: longLicenseKey,
-                mt5Account: "9999999 (Long Broker Name ".repeat(20) + ")",
+                mt5Account: longMt5Account,
                 downloadUrl: "https://thenexttrade.vercel.app/download",
                 guideUrl: "https://thenexttrade.vercel.app/guide",
             });
 
-            expect(license).toContain(longLicenseKey);
+            expect(license).toContain(longMt5Account);
             expect(license).toContain("word-break: break-all;");
             verifyHtmlWellFormed(license);
 
@@ -475,7 +476,7 @@ describe("Empirical Adversarial Stress Testing — Email Templates", () => {
             });
 
             expect(html).toContain(escapeHtml("5129384 (Exness-Real12 / \"Raw Spread\" <VIP>)"));
-            expect(html).toContain("GSN-PRO-9842-7102-4910-MT5-SPECIAL");
+            expect(html).toContain("Approved MT5 Account");
             expect(html).toContain("Download EA (.ex5) →");
             verifyHtmlWellFormed(html);
         });

@@ -1,7 +1,8 @@
 import React from "react";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { getSystemBySlug, TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
+import { getSystemBySlug } from "@/config/trading-systems-data";
+import { isPublicTradingSystemActive } from "@/lib/ea/public-systems.server";
 import { TradingSystemsPageShell } from "@/components/trading-systems/TradingSystemsPageShell";
 import { TradingSystemsDetailTabs } from "@/components/trading-systems/TradingSystemsDetailTabs";
 import { TradingSystemMockPanel } from "@/components/trading-systems/TradingSystemMockPanel";
@@ -14,17 +15,13 @@ import {
     HelpCircle,
     CheckCircle,
     UserPlus,
-    KeyRound,
+    ShieldCheck,
 } from "lucide-react";
 import DOMPurify from "isomorphic-dompurify";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { Metadata } from "next";
 
-export function generateStaticParams() {
-    return TRADING_SYSTEMS_DATA.map((sys) => ({
-        slug: sys.slug,
-    }));
-}
+export const dynamic = "force-dynamic";
 
 interface PageProps {
     params: Promise<{ slug: string }>;
@@ -35,8 +32,11 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
     const { slug } = await params;
     const system = getSystemBySlug(slug);
+    const isActive = system
+        ? await isPublicTradingSystemActive(system.slug)
+        : false;
 
-    if (!system) {
+    if (!system || !isActive) {
         return {
             title: "System Not Found",
             robots: { index: false, follow: false },
@@ -68,7 +68,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
     const { slug } = await params;
     const system = getSystemBySlug(slug);
 
-    if (!system) {
+    if (!system || !(await isPublicTradingSystemActive(system.slug))) {
         notFound();
     }
 
@@ -217,17 +217,19 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                                         <span>Partner Verified Access</span>
                                     </div>
                                     <h3 className="text-sm font-black uppercase tracking-wider text-gray-900 dark:text-white">
-                                        Unlock License
+                                        Unlock MT5 Account Access
                                     </h3>
                                 </div>
                             </div>
                             <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-semibold mt-4">
                                 This system is fully compiled and ready to
-                                download. You can unlock your MT5 account
-                                license key by opening and maintaining an
-                                eligible account under our partner network.
-                                Access is free and activated automatically upon
-                                partner account verification.
+                                download. Submit your MT5 account number under
+                                our partner network for Admin approval — once
+                                approved, all EAs authorize automatically by
+                                your MT5 Account Number with zero license key
+                                required. Only Trade Manager EA uses your single
+                                personal Sync Key if you want to sync trades to
+                                the Web Journal.
                             </p>
                         </div>
 
@@ -246,7 +248,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                                                 "w-full h-10 px-4 font-black text-xs sm:text-sm uppercase tracking-wider shadow-sm flex items-center justify-center gap-2",
                                         })}
                                     >
-                                        <KeyRound size={15} className="shrink-0" />
+                                        <ShieldCheck size={15} className="shrink-0" />
                                         <span>Go to Trading Systems</span>
                                     </Link>
                                 </div>

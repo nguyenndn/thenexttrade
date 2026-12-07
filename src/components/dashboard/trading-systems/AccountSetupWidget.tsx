@@ -5,12 +5,11 @@ import {
     X,
     UserCheck,
     BarChart2,
-    Key,
+    ShieldCheck,
     Download,
     CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 interface SetupStep {
@@ -40,8 +39,8 @@ export function AccountSetupWidget({
             completed: hasAccount,
         },
         {
-            label: "License Key Active",
-            icon: Key,
+            label: "MT5 Account Approved",
+            icon: ShieldCheck,
             completed: hasApprovedLicense,
         },
         { label: "EA Downloaded", icon: Download, completed: hasDownloaded },

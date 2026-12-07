@@ -50,12 +50,14 @@ Every screen must render with crisp surface separation in both Light and Dark mo
   - Dark: `dark:bg-[#151925]` or `dark:bg-white/[0.02]`
 
 ### Law 3 · Shape Lock (Strict Corner-Radius Hierarchy)
-Mixed border radii without optical hierarchy make a UI look assembled from mismatched parts. Lock strictly to this scale:
-- **Modals, Dialogs & Drawers**: `rounded-2xl` (`16px`)
-- **Outer Cards, Widgets & Section Containers**: `rounded-xl` (`12px`)
-- **Inner Spec Cards, Buttons, Inputs, Selects & Badges**: `rounded-lg` (`8px`)
+Mixed border radii without optical hierarchy make a UI look assembled from mismatched parts. Lock strictly to this scale (`--radius: 0.375rem` = `6px`):
+- **Modals, Dialogs & Drawers**: `rounded-2xl` (`12px`)
+- **Outer Cards, Panels, Widgets & Dashboard Header**: `rounded-xl` (`10px`)
+- **Buttons, Inputs, Selects & TabsList**: `rounded-lg` / `rounded-md` / `rounded` (`6px`)
+- **Compact Tabs & Small Badges**: `rounded-sm` (`4px`)
 - **Toggle Switches, Status Dots & Avatars**: `rounded-full`
-- ❌ **BANNED**: `rounded-sm` or `rounded-md` on cards; bubbly `rounded-2xl` on standard buttons/inputs.
+- **Public Menu Header Exception (`PublicHeader` / `HeaderActionGroup`)**: preserves `8px` / `12px` / `pill`
+- ❌ **BANNED**: `rounded-sm` or `rounded-md` on cards; bubbly `rounded-xl` (`10px+`) on standard buttons/inputs; `rounded-full` on compact tabs.
 
 ### Law 4 · Precision Typography & Tabular Numerals
 - **One Display Headline per screen** (`font-heading`, Lexend, `tracking-tight`).

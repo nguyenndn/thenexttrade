@@ -274,8 +274,8 @@ export async function approveAccount(
                         data: {
                             userId: license.userId,
                             type: NotificationType.LICENSE_APPROVED,
-                            title: "EA License Approved",
-                            message: `Account #${license.accountNumber} (${license.broker}) has been verified under our IB. Your License Key (${ensured.licenseKey}) is now ready on Trading Systems.`,
+                            title: "MT5 Account Approved",
+                            message: `Account #${license.accountNumber} (${license.broker}) has been verified under our IB and is now authorized to run our MT5 Expert Advisors.`,
                             priority: NotificationPriority.HIGH,
                             link: NOTIFICATION_ROUTES.EA_DASHBOARD,
                         },
@@ -338,7 +338,7 @@ export async function approveAccount(
 
                 const emailResult = await sendEmailWithDetails({
                     to: license.user.email,
-                    subject: `Your GoldScalperNinja Pro MT5 Lifetime License Key 🔑`,
+                    subject: `Your GoldScalperNinja Pro MT5 Account Is Approved`,
                     html: emailHtml,
                 });
 
@@ -1154,8 +1154,8 @@ export async function adminIssueLicense(
                     data: {
                         userId: targetUser.id,
                         type: NotificationType.LICENSE_APPROVED,
-                        title: "EA License Issued",
-                        message: `Admin has issued an EA License for your account #${accountNumber} (${broker}). Your License Key (${ensured.licenseKey}) is ready on Trading Systems.`,
+                        title: "MT5 Account Approved",
+                        message: `Admin has approved your MT5 account #${accountNumber} (${broker}) for EA access. You can attach the EA on MT5 right away.`,
                         priority: NotificationPriority.HIGH,
                         link: NOTIFICATION_ROUTES.EA_DASHBOARD,
                     },

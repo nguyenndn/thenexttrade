@@ -7,13 +7,13 @@ import {
     MoreVertical,
     Settings,
     Trash2,
-    Crown,
-    Info,
-    Clock,
     RefreshCw,
+    CheckCircle2,
+    Loader2,
     X,
 } from "lucide-react";
-import { cancelCloudSyncJob } from "@/actions/cloud-sync";
+import { cancelCloudSyncJob, verifyTradingAccount } from "@/actions/cloud-sync";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { enUS } from "date-fns/locale";
@@ -50,8 +50,15 @@ interface AccountTableProps {
     onUnlockPro?: (account: any) => void;
     preferredSyncMethod?: SyncMethod;
     onOpenSyncSetup?: (method?: SyncMethod) => void;
-    activeSyncingAccounts?: Record<string, { jobId?: string; startedAt: number }>;
-    onSyncStarted?: (accountId: string, jobId?: string) => void;
+    activeSyncingAccounts?: Record<
+        string,
+        { jobId?: string; startedAt: number; kind?: "sync" | "verify" }
+    >;
+    onSyncStarted?: (
+        accountId: string,
+        jobId?: string,
+        kind?: "sync" | "verify"
+    ) => void;
 }
 
 const getAccountType = (
@@ -103,13 +110,184 @@ export function AccountTable({
     onUpdate,
     onDelete,
     onSettings,
-    onUnlockPro,
+    onUnlockPro: _onUnlockPro,
     preferredSyncMethod: _preferredSyncMethod,
     onOpenSyncSetup: _onOpenSyncSetup,
     activeSyncingAccounts,
     onSyncStarted,
 }: AccountTableProps) {
     const [cloudSyncAccount, setCloudSyncAccount] = useState<any>(null);
+    const [startingVerifyId, setStartingVerifyId] = useState<string | null>(
+        null
+    );
+
+    const handleVerifyAccount = async (
+        account: any,
+        isAuthFailed: boolean
+    ) => {
+        if (!account.hasSavedPassword || !account.server || isAuthFailed) {
+            if (isAuthFailed) {
+                toast.info(
+                    "Update your Investor Password and retry verification."
+                );
+            }
+            setCloudSyncAccount(account);
+            return;
+        }
+
+        setStartingVerifyId(account.id);
+        try {
+            const res = await verifyTradingAccount(account.id);
+            if (!res.success) {
+                if (res.needsCredentials) {
+                    setCloudSyncAccount(account);
+                }
+                toast.error(res.error || "Failed to start verification.");
+                return;
+            }
+            onSyncStarted?.(account.id, res.jobId, "verify");
+            toast.info(
+                `Verifying #${account.accountNumber || account.name} in background...`
+            );
+        } catch (err: unknown) {
+            toast.error(
+                err instanceof Error
+                    ? err.message
+                    : "Failed to start verification."
+            );
+        } finally {
+            setStartingVerifyId(null);
+        }
+    };
+
+    const getAccountJobState = (account: any, useFailedWindow: boolean) => {
+        const activeJobInfo = activeSyncingAccounts?.[account.id];
+        const latestJob = account.latestJob;
+        const hasActiveDbJob = Boolean(
+            latestJob &&
+                (latestJob.status === "PENDING" ||
+                    latestJob.status === "PROCESSING") &&
+                Date.now() - new Date(latestJob.createdAt).getTime() <
+                    (latestJob.status === "PENDING" ? 60000 : 120000)
+        );
+        const isAccountJobActive = Boolean(activeJobInfo || hasActiveDbJob);
+        const isVerifyJob = activeJobInfo
+            ? activeJobInfo.kind === "verify" ||
+              Boolean(activeJobInfo.jobId?.startsWith("verify_"))
+            : Boolean(hasActiveDbJob && latestJob?.id?.startsWith("verify_"));
+        const isAccountVerifying =
+            startingVerifyId === account.id ||
+            (isAccountJobActive && isVerifyJob);
+        const isAccountSyncing = isAccountJobActive && !isVerifyJob;
+        const isLatestSyncFailed = Boolean(
+            !isAccountJobActive &&
+                latestJob &&
+                latestJob.status === "FAILED" &&
+                (useFailedWindow
+                    ? Date.now() - new Date(latestJob.createdAt).getTime() <
+                      3600000
+                    : !account.lastSync ||
+                      new Date(latestJob.createdAt).getTime() >
+                          new Date(account.lastSync).getTime() ||
+                      (latestJob.completedAt &&
+                          new Date(latestJob.completedAt).getTime() >
+                              new Date(account.lastSync).getTime()))
+        );
+        return {
+            latestJob,
+            isAccountJobActive,
+            isAccountVerifying,
+            isAccountSyncing,
+            isLatestSyncFailed,
+        };
+    };
+
+    const getVerificationState = (
+        account: any,
+        accountType: string | null,
+        isVerifying: boolean,
+        isLatestSyncFailed: boolean,
+        latestJob: any
+    ) => {
+        const isDemoAcc =
+            accountType === "DEMO" || isDemoTradingAccount(account);
+        const isVerified = isDemoAcc
+            ? Boolean(
+                  account.lastSync &&
+                      account.accountType === "DEMO" &&
+                      hasAccountSyncedTelemetry(account)
+              )
+            : Boolean(account.lastSync && hasAccountSyncedTelemetry(account));
+        const isAuthFailed = Boolean(
+            isLatestSyncFailed && latestJob?.errorCode === "AUTH_FAILED"
+        );
+        return { isVerified, isVerifying, isAuthFailed };
+    };
+
+    const renderVerificationStatus = (
+        account: any,
+        accountType: string | null,
+        isAccountVerifying: boolean,
+        isLatestSyncFailed: boolean,
+        latestJob: any
+    ) => {
+        const { isVerified, isVerifying, isAuthFailed } = getVerificationState(
+            account,
+            accountType,
+            isAccountVerifying,
+            isLatestSyncFailed,
+            latestJob
+        );
+
+        if (isVerifying) {
+            return (
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-1 rounded-sm border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                    <Loader2 size={11} className="animate-spin shrink-0" />
+                    Verifying...
+                </span>
+            );
+        }
+
+        if (isVerified) {
+            return (
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-1 rounded-sm border border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400 whitespace-nowrap">
+                    <CheckCircle2
+                        size={11}
+                        className="text-emerald-500 shrink-0"
+                    />
+                    Verified
+                </span>
+            );
+        }
+
+        if (isLatestSyncFailed) {
+            return (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleVerifyAccount(account, isAuthFailed)}
+                    title={formatSyncErrorMessage(latestJob)}
+                    className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-rose-500/40 text-rose-600 dark:text-rose-400 bg-rose-500/5 hover:bg-rose-500/15 whitespace-nowrap"
+                >
+                    Retry Verify
+                </Button>
+            );
+        }
+
+        return (
+            <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleVerifyAccount(account, isAuthFailed)}
+                title="Verify MT5 account via Cloud Sync"
+                className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-primary/40 text-primary hover:bg-primary/10 whitespace-nowrap"
+            >
+                Verify It
+            </Button>
+        );
+    };
 
     return (
         <div className="w-full">
@@ -123,21 +301,13 @@ export function AccountTable({
                         : null;
                     const isReal = accountType === "REAL";
                     const syncMethod = getSyncMethod(account);
-                    const isAccountSyncing = Boolean(
-                        activeSyncingAccounts?.[account.id] ||
-                        (account.latestJob &&
-                            (account.latestJob.status === "PENDING" ||
-                                account.latestJob.status === "PROCESSING") &&
-                            Date.now() - new Date(account.latestJob.createdAt).getTime() <
-                                (account.latestJob.status === "PENDING" ? 60000 : 120000))
-                    );
-                    const latestJob = account.latestJob;
-                    const isLatestSyncFailed = Boolean(
-                        !isAccountSyncing &&
-                        latestJob &&
-                        latestJob.status === "FAILED" &&
-                        Date.now() - new Date(latestJob.createdAt).getTime() < 3600000
-                    );
+                    const {
+                        latestJob,
+                        isAccountJobActive,
+                        isAccountVerifying,
+                        isAccountSyncing,
+                        isLatestSyncFailed,
+                    } = getAccountJobState(account, true);
                     const balance = account.balance ?? 0;
                     const isUnderReview = isAccountPendingApproval(account);
                     const isIncludedInTotal = isAccountIncludedInTotalBalance(account);
@@ -224,7 +394,7 @@ export function AccountTable({
                                             <span>Account Settings</span>
                                         </DropdownMenuItem>
 
-                                        {isAccountSyncing && (
+                                        {isAccountJobActive && (
                                             <DropdownMenuItem
                                                 onClick={async () => {
                                                     try {
@@ -384,30 +554,15 @@ export function AccountTable({
                                 </div>
                             </div>
 
-                            {/* Card Bottom: Pro Tier + Actions */}
-                            <div className="flex items-center justify-between gap-2 pt-1">
-                                <div>
-                                    {isUnderReview ? (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                                            <Clock size={10} className="text-amber-500" /> Reviewing
-                                        </span>
-                                    ) : account.proStatus === "ACTIVE" ||
-                                    account.proStatus === "GRACE" ||
-                                    account.eligibility?.status === "PRO_ACTIVE" ? (
-                                        <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                            <Crown size={10} className="text-emerald-500" /> Pro
-                                        </span>
-                                    ) : account.eligibility?.canRequest && onUnlockPro ? (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => onUnlockPro(account)}
-                                            className="h-7 px-2 text-[10px] font-black rounded-lg border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/5 hover:bg-amber-500/15"
-                                        >
-                                            <Crown size={10} className="text-amber-500" /> Unlock Pro
-                                        </Button>
-                                    ) : (
-                                        <span className="text-xs text-gray-400 font-medium">Standard</span>
+                            {/* Card Bottom: Status + Actions */}
+                            <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                    {renderVerificationStatus(
+                                        account,
+                                        accountType,
+                                        isAccountVerifying,
+                                        isLatestSyncFailed,
+                                        latestJob
                                     )}
                                 </div>
 
@@ -446,7 +601,7 @@ export function AccountTable({
                             <th className="py-3.5 px-3">Server</th>
                             <th className="py-3.5 px-3 text-right">Balance</th>
                             <th className="py-3.5 px-4">Last Sync</th>
-                            <th className="py-3.5 px-3">Access Tier</th>
+                            <th className="py-3.5 px-3">Status</th>
                             <th className="py-3.5 pl-3 pr-5 text-right">Actions</th>
                         </tr>
                     </thead>
@@ -459,24 +614,13 @@ export function AccountTable({
                                 : null;
                             const isReal = accountType === "REAL";
                             const syncMethod = getSyncMethod(account);
-
-                            const isAccountSyncing = Boolean(
-                                activeSyncingAccounts?.[account.id] ||
-                                (account.latestJob &&
-                                    (account.latestJob.status === "PENDING" ||
-                                        account.latestJob.status === "PROCESSING") &&
-                                    Date.now() - new Date(account.latestJob.createdAt).getTime() <
-                                        (account.latestJob.status === "PENDING" ? 60000 : 120000))
-                            );
-                            const latestJob = account.latestJob;
-                            const isLatestSyncFailed = Boolean(
-                                !isAccountSyncing &&
-                                latestJob &&
-                                latestJob.status === "FAILED" &&
-                                (!account.lastSync ||
-                                    new Date(latestJob.createdAt).getTime() > new Date(account.lastSync).getTime() ||
-                                    (latestJob.completedAt && new Date(latestJob.completedAt).getTime() > new Date(account.lastSync).getTime()))
-                            );
+                            const {
+                                latestJob,
+                                isAccountJobActive,
+                                isAccountVerifying,
+                                isAccountSyncing,
+                                isLatestSyncFailed,
+                            } = getAccountJobState(account, false);
 
                             const balance = account.balance || 0;
 
@@ -693,40 +837,14 @@ export function AccountTable({
                                         )}
                                     </td>
 
-                                    {/* 7. Access Tier */}
+                                    {/* 7. Verification Status */}
                                     <td className="py-4 px-3 align-middle whitespace-nowrap">
-                                        {isUnderReview ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-amber-500/30 bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
-                                                <Clock size={10} className="text-amber-500" /> Reviewing
-                                            </span>
-                                        ) : account.proStatus === "ACTIVE" ||
-                                        account.proStatus === "GRACE" ||
-                                        account.eligibility?.status === "PRO_ACTIVE" ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-lg border border-emerald-500/30 bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
-                                                <Crown size={10} className="text-emerald-500" /> Pro
-                                            </span>
-                                        ) : !isReal && accountType === "DEMO" ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg border border-dashboard/80 bg-gray-50 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400">
-                                                <Info size={10} className="text-gray-400" /> Standard
-                                            </span>
-                                        ) : account.eligibility?.canRequest && onUnlockPro ? (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                onClick={() => onUnlockPro(account)}
-                                                className="h-7 px-2.5 text-[10px] font-black rounded-lg border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/5 hover:bg-amber-500/15 transition-all shadow-sm gap-1.5"
-                                            >
-                                                <Crown size={10} className="text-amber-500" />
-                                                {account.eligibility.status === "REJECTED" ? "Re-apply" : "Unlock Pro"}
-                                            </Button>
-                                        ) : account.eligibility?.status === "REJECTED" ? (
-                                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-lg border border-red-500/20 bg-red-50 text-red-500 dark:bg-red-500/10 dark:text-red-400">
-                                                <Info size={10} /> Not Approved
-                                            </span>
-                                        ) : (
-                                            <span className="text-[11px] font-medium text-gray-400 dark:text-gray-500">
-                                                Free
-                                            </span>
+                                        {renderVerificationStatus(
+                                            account,
+                                            accountType,
+                                            isAccountVerifying,
+                                            isLatestSyncFailed,
+                                            latestJob
                                         )}
                                     </td>
 
@@ -805,7 +923,7 @@ export function AccountTable({
                                                         <span>{isMain ? "Main Account" : "Set as Main"}</span>
                                                     </DropdownMenuItem>
 
-                                                    {isAccountSyncing && (
+                                                    {isAccountJobActive && (
                                                         <DropdownMenuItem
                                                             onClick={async () => {
                                                                 try {

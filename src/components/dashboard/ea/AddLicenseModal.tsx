@@ -36,7 +36,13 @@ export function AddLicenseModal({ isOpen, onClose }: AddLicenseModalProps) {
             const res = await submitAccountRequest({ broker, accountNumber });
 
             if (res.success) {
-                toast.success("Request submitted successfully!");
+                const autoApproved =
+                    "autoApproved" in res && Boolean(res.autoApproved);
+                toast.success(
+                    autoApproved
+                        ? "Demo account auto-approved for EA access!"
+                        : "Request submitted successfully!"
+                );
                 router.refresh();
                 onClose();
                 setAccountNumber("");

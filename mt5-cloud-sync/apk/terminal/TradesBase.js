@@ -741,7 +741,8 @@ class TradesBase {
     password,
     periodMode = null,
     fromMs,
-    toMs
+    toMs,
+    verifyOnly = false
   }) {
     const cloudSyncRoot = path.join(__dirname, '..', '..');
     const binDir = path.join(cloudSyncRoot, 'bin');
@@ -771,7 +772,9 @@ class TradesBase {
 
     const cacheRootDir = DEFAULT_CACHE_ROOT_DIR;
     // No warm `.dat` base yet => the terminal must download the history base: give it a larger budget.
-    const firstSync = !(await hasWarmTradeCache(cacheRootDir, serverName, login));
+    const firstSync = verifyOnly
+      ? false
+      : !(await hasWarmTradeCache(cacheRootDir, serverName, login));
 
     const accessArg =
       Array.isArray(accessPoints) && accessPoints.length > 0
@@ -793,8 +796,9 @@ class TradesBase {
       String(fromMs),
       '--to',
       String(toMs),
-      ...(periodMode ? ['--period', String(periodMode)] : []),
-      ...(firstSync ? ['--first-sync'] : []),
+      ...(periodMode && !verifyOnly ? ['--period', String(periodMode)] : []),
+      ...(firstSync && !verifyOnly ? ['--first-sync'] : []),
+      ...(verifyOnly ? ['--verify-only'] : []),
       '--apk',
       apkPath
     ];
@@ -813,7 +817,9 @@ class TradesBase {
     }
 
     return enqueueNativeRun(workDir, async (slotWorkDir) => {
-      await restoreAccountTradeCache(cacheRootDir, slotWorkDir, serverName, login);
+      if (!verifyOnly) {
+        await restoreAccountTradeCache(cacheRootDir, slotWorkDir, serverName, login);
+      }
       const brokerCacheFile = getBrokerEndpointCachePath(cacheRootDir, serverName, login);
       const outputJsonFile = path.join(slotWorkDir, 'sync-output.json');
       const args = [
@@ -836,7 +842,9 @@ class TradesBase {
       const runnerEnv = {
         ...process.env,
         MT5_HISTORY_TIMEOUT_MS: process.env.MT5_HISTORY_TIMEOUT_MS || '540000',
-        MT5_PUMP_TIMEOUT_MS: process.env.MT5_PUMP_TIMEOUT_MS || '600000'
+        MT5_PUMP_TIMEOUT_MS: verifyOnly
+          ? process.env.MT5_VERIFY_TIMEOUT_MS || '60000'
+          : process.env.MT5_PUMP_TIMEOUT_MS || '600000'
       };
 
       let stdout = '';
@@ -846,7 +854,7 @@ class TradesBase {
           cwd: execCwd,
           env: runnerEnv,
           // First sync downloads the `.dat` base and legitimately runs longer than a warm sync.
-          timeout: firstSync ? 900000 : 720000
+          timeout: verifyOnly ? 90000 : firstSync ? 900000 : 720000
         });
         stdout = runResult.stdout || '';
         stderr = runResult.stderr || '';
@@ -862,7 +870,9 @@ class TradesBase {
         throw err;
       }
 
-      await persistAccountTradeCache(cacheRootDir, slotWorkDir, serverName, login);
+      if (!verifyOnly) {
+        await persistAccountTradeCache(cacheRootDir, slotWorkDir, serverName, login);
+      }
 
       if (fs.existsSync(outputJsonFile)) {
         const fileJsonText = await fs.promises.readFile(outputJsonFile, 'utf8');
@@ -911,7 +921,8 @@ class TradesBase {
     days = 30,
     from = null,
     to = null,
-    limit = 500000
+    limit = 500000,
+    verifyOnly = false
   } = {}) {
     const allAccounts = this.accountsBase.getAllAccounts();
     const matchedAcc = login
@@ -998,7 +1009,8 @@ class TradesBase {
         password: pwd,
         periodMode: effectivePeriodMode,
         fromMs,
-        toMs
+        toMs,
+        verifyOnly
       });
     } catch (err) {
       return {

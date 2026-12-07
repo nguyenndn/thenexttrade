@@ -113,9 +113,9 @@ describe("Trading Accounts API Route", () => {
             expect(json.error).toContain("Invalid platform");
         });
 
-        it("returns 403 when free tier user already has 2 accounts", async () => {
+        it("returns 403 when free tier user already has 3 accounts", async () => {
             (prisma.user.findUnique as any).mockResolvedValue({ syncApiKey: "EXISTING_KEY" });
-            (prisma.tradingAccount.count as any).mockResolvedValue(2);
+            (prisma.tradingAccount.count as any).mockResolvedValue(3);
             (getUserProAccess as any).mockResolvedValue({ isPro: false });
 
             const req = new NextRequest("http://localhost:3000/api/trading-accounts", {
@@ -130,17 +130,17 @@ describe("Trading Accounts API Route", () => {
             const json = await res.json();
 
             expect(res.status).toBe(403);
-            expect(json.error).toContain("Free tier is limited to 2 connected accounts");
+            expect(json.error).toContain("Free tier is limited to 3 connected accounts");
             expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
         });
 
-        it("allows creating 3rd account when user has active Pro access", async () => {
-            (prisma.tradingAccount.count as any).mockResolvedValue(2);
+        it("allows creating 4th account when user has active Pro access", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(3);
             (getUserProAccess as any).mockResolvedValue({ isPro: true });
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
 
             (prisma.tradingAccount.create as any).mockResolvedValue({
-                id: "acc-pro-3",
+                id: "acc-pro-4",
                 userId: mockUser.id,
                 name: "MT5 Account",
                 platform: "MT5",
@@ -161,7 +161,7 @@ describe("Trading Accounts API Route", () => {
 
             expect(res.status).toBe(200);
             expect(json.success).toBe(true);
-            expect(json.account.id).toBe("acc-pro-3");
+            expect(json.account.id).toBe("acc-pro-4");
             expect(json.account.apiKey).toBeNull();
             expect(prisma.user.update).not.toHaveBeenCalled();
             expect(notifyAdminsOfNewAccount).toHaveBeenCalled();

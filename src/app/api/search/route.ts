@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/api-auth";
 import { isAcademyEnabled } from "@/app/admin/academy/actions";
 import { ALL_TOOLS } from "@/config/tools-data";
-import { TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
+import { getActivePublicTradingSystems } from "@/lib/ea/public-systems.server";
 
 export const dynamic = "force-dynamic";
 
@@ -153,9 +153,10 @@ export async function GET(request: Request) {
                     );
                 }
 
-                // Static Trading Systems (TRADING_SYSTEMS_DATA)
+                // Active Trading Systems (filtered by live EAProduct.isActive)
                 if (type === "all" || type === "system" || type === "strategy") {
-                    const matchedSystems = TRADING_SYSTEMS_DATA.filter(
+                    const activeSystems = await getActivePublicTradingSystems();
+                    const matchedSystems = activeSystems.filter(
                         (sys) =>
                             sys.title.toLowerCase().includes(normalizedQuery) ||
                             sys.description.toLowerCase().includes(normalizedQuery) ||

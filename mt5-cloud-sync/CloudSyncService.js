@@ -184,7 +184,8 @@ class CloudSyncService {
     limit = 500000,
     syncKey = '',
     crmBaseUrl = 'http://localhost:3000',
-    autoPush = false
+    autoPush = false,
+    verifyOnly = false
   }) {
     if (!serverName || !String(serverName).trim()) {
       return { success: false, error: 'Server name is required' };
@@ -205,7 +206,8 @@ class CloudSyncService {
       days,
       from: from ?? fromDate,
       to: to ?? toDate,
-      limit
+      limit,
+      verifyOnly
     });
 
     if (!historyResult.success) {

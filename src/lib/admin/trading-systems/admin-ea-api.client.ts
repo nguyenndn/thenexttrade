@@ -10,7 +10,7 @@ export interface AdminEAApiResult<T = undefined> {
 export async function updateAdminEAProduct(
     productId: string,
     payload: UpdateEAProductInput
-): Promise<AdminEAApiResult<{ id: string; slug: string }>> {
+): Promise<AdminEAApiResult<{ id: string; slug: string; isActive?: boolean }>> {
     try {
         const res = await fetch(
             `/api/admin/trading-systems/${encodeURIComponent(productId)}`,
@@ -32,6 +32,7 @@ export async function updateAdminEAProduct(
         const data = (await res.json()) as AdminEAApiResult<{
             id: string;
             slug: string;
+            isActive?: boolean;
         }>;
         if (!res.ok || !data.success) {
             return {

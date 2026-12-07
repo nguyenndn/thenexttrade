@@ -53,4 +53,13 @@ describe("Dashboard EA Detail Slugs (All 4 Current EAs)", () => {
             expect(candidates).toContain("gsn-phoenix-grid");
         }
     });
+
+    it("maps Trade Manager aliases to both trade-manager and gsn-trade-manager", () => {
+        for (const alias of ["trade-manager", "gsn-trade-manager"]) {
+            expect(getCanonicalSystemPageSlug(alias)).toBe("trade-manager");
+            const candidates = buildCandidateProductSlugs(alias);
+            expect(candidates).toContain("trade-manager");
+            expect(candidates).toContain("gsn-trade-manager");
+        }
+    });
 });

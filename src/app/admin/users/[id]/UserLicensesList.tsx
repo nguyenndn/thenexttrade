@@ -16,6 +16,8 @@ export interface EALicenseItem {
     broker: string;
     accountNumber: string;
     status: string;
+    approvedBy?: string | null;
+    note?: string | null;
     startDate: Date | string | null;
     expiryDate: Date | string | null;
     createdAt: Date | string;
@@ -114,13 +116,18 @@ export function UserLicensesList({ licenses }: UserLicensesListProps) {
                                     <Key size={18} />
                                 </div>
                                 <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                         <p className="text-sm font-bold text-gray-800 dark:text-white truncate">
                                             {lic.broker}
                                         </p>
                                         <span className="text-xs font-mono font-semibold text-gray-500">
                                             #{lic.accountNumber}
                                         </span>
+                                        {lic.approvedBy === "SYSTEM_DEMO_AUTO" && (
+                                            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-sm border border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                                                Demo Auto
+                                            </span>
+                                        )}
                                     </div>
                                     <p className="mt-1 text-xs text-gray-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                                         <span>

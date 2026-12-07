@@ -19,6 +19,18 @@ export function EALicenseCard({
     const isApproved = license.status === AccountStatus.APPROVED;
     const isPending = license.status === AccountStatus.PENDING;
     const isRejected = license.status === AccountStatus.REJECTED;
+    const isSuspended = license.status === AccountStatus.SUSPENDED;
+    const isExpired = license.status === AccountStatus.EXPIRED;
+
+    const statusLabel = isApproved
+        ? "Approved — Active on MT5"
+        : isPending
+          ? "Pending Admin Review"
+          : isRejected
+            ? "Rejected"
+            : isSuspended
+              ? "Suspended"
+              : "Expired";
 
     const brokerName = BROKERS[license.broker]?.name || license.broker;
     const formattedDate = new Date(license.createdAt).toLocaleDateString(
@@ -48,7 +60,7 @@ export function EALicenseCard({
                     <span className="text-base font-black text-gray-700 dark:text-white truncate">
                         {brokerName}
                     </span>
-                    <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-lg border border-emerald-100 dark:border-emerald-500/20 flex-shrink-0">
+                    <span className="text-xs font-bold tabular-nums text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-1.5 py-0.5 rounded-sm border border-emerald-100 dark:border-emerald-500/20 flex-shrink-0">
                         #{license.accountNumber}
                     </span>
                 </div>
@@ -68,6 +80,19 @@ export function EALicenseCard({
             </div>
 
             {/* Status Badge */}
+            {isApproved && (
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20">
+                    <CheckCircle2
+                        size={13}
+                        className="text-emerald-500 flex-shrink-0"
+                        strokeWidth={2.5}
+                    />
+                    <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                        Approved — Active on MT5 · No license key needed
+                    </span>
+                </div>
+            )}
+
             {isPending && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20">
                     <Clock
@@ -76,12 +101,12 @@ export function EALicenseCard({
                         strokeWidth={2.5}
                     />
                     <span className="text-[11px] font-bold text-amber-700 dark:text-amber-400">
-                        Pending Review · Usually 24-48 hours
+                        Pending Admin Review · Usually 24–48 hours
                     </span>
                 </div>
             )}
 
-            {isRejected && (
+            {(isRejected || isSuspended || isExpired) && (
                 <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-100 dark:border-red-500/20">
                     <AlertCircle
                         size={13}
@@ -89,7 +114,9 @@ export function EALicenseCard({
                         strokeWidth={2.5}
                     />
                     <span className="text-[11px] font-bold text-red-600 dark:text-red-400">
-                        Rejected
+                        {license.rejectReason
+                            ? `${statusLabel}: ${license.rejectReason}`
+                            : statusLabel}
                     </span>
                 </div>
             )}
@@ -121,7 +148,7 @@ export function EALicenseCard({
                     )}
                     <span
                         className={cn(
-                            "text-[11px] font-bold capitalize",
+                            "text-[11px] font-bold",
                             isApproved
                                 ? "text-emerald-500"
                                 : isPending
@@ -129,7 +156,7 @@ export function EALicenseCard({
                                   : "text-red-500"
                         )}
                     >
-                        {license.status.toLowerCase()}
+                        {statusLabel}
                     </span>
                 </div>
             </div>

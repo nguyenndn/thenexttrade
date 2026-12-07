@@ -194,5 +194,120 @@ describe("gsn-sheet-license-sync.server", () => {
             expect(res.error).toContain("UNAUTHORIZED");
             expect(fetchMock).toHaveBeenCalledTimes(1);
         });
+
+        it("sends delete payload and handles successful delete response", async () => {
+            process.env.GSN_SHEET_AUTO_SYNC_ENABLED = "true";
+            process.env.GSN_SHEET_WEBHOOK_URL =
+                "https://script.google.com/macros/s/test-deploy/exec";
+            process.env.GSN_SHEET_WEBHOOK_SECRET = "sec_12345";
+
+            const fetchMock = vi.fn().mockResolvedValue({
+                status: 200,
+                text: async () =>
+                    JSON.stringify({
+                        ok: true,
+                        action: "delete",
+                        found: true,
+                        deleted: true,
+                        row: 18,
+                        section: "DEMO",
+                        accountNumber: "999999001",
+                    }),
+            });
+            vi.stubGlobal("fetch", fetchMock);
+
+            const res = await executeGsnSheetOperation({
+                type: "delete",
+                accountNumber: "999999001",
+                broker: "EXNESS",
+                note: "Trading account deleted by user",
+            });
+
+            expect(res.success).toBe(true);
+            expect(res.synced).toBe(true);
+            expect(res.deleted).toBe(true);
+            expect(res.row).toBe(18);
+            expect(res.section).toBe("DEMO");
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            const [, init] = fetchMock.mock.calls[0] as [
+                string,
+                RequestInit,
+            ];
+            const sentBody = JSON.parse(String(init.body));
+            expect(sentBody).toMatchObject({
+                secret: "sec_12345",
+                action: "delete",
+                accountNumber: "999999001",
+                broker: "EXNESS",
+                note: "Trading account deleted by user",
+            });
+        });
+
+        it("falls back to revoke when GAS returns UNSUPPORTED_ACTION for delete", async () => {
+            process.env.GSN_SHEET_AUTO_SYNC_ENABLED = "true";
+            process.env.GSN_SHEET_WEBHOOK_URL =
+                "https://script.google.com/macros/s/test-deploy/exec";
+            process.env.GSN_SHEET_WEBHOOK_SECRET = "sec_12345";
+
+            const fetchMock = vi
+                .fn()
+                .mockResolvedValueOnce({
+                    status: 200,
+                    text: async () =>
+                        JSON.stringify({
+                            ok: false,
+                            code: "UNSUPPORTED_ACTION",
+                            message:
+                                "Supported actions: upsert, revoke, check, batch_sync",
+                        }),
+                })
+                .mockResolvedValueOnce({
+                    status: 200,
+                    text: async () =>
+                        JSON.stringify({
+                            ok: true,
+                            action: "revoke",
+                            found: true,
+                            row: 18,
+                            section: "DEMO",
+                            accountNumber: "999999001",
+                            status: false,
+                        }),
+                });
+            vi.stubGlobal("fetch", fetchMock);
+
+            const res = await executeGsnSheetOperation({
+                type: "delete",
+                accountNumber: "999999001",
+                broker: "EXNESS",
+            });
+
+            expect(res.success).toBe(true);
+            expect(res.synced).toBe(true);
+            expect(res.row).toBe(18);
+            expect(res.section).toBe("DEMO");
+
+            expect(fetchMock).toHaveBeenCalledTimes(2);
+            const [, firstInit] = fetchMock.mock.calls[0] as [
+                string,
+                RequestInit,
+            ];
+            const [, secondInit] = fetchMock.mock.calls[1] as [
+                string,
+                RequestInit,
+            ];
+            expect(JSON.parse(String(firstInit.body))).toMatchObject({
+                action: "delete",
+                accountNumber: "999999001",
+                broker: "EXNESS",
+                note: "Deleted via TheNextTrade",
+            });
+            expect(JSON.parse(String(secondInit.body))).toMatchObject({
+                action: "revoke",
+                accountNumber: "999999001",
+                note: "Deleted via TheNextTrade",
+            });
+        });
     });
 });

@@ -263,6 +263,25 @@ describe("Partner Pro Account Actions", () => {
 
             expect(result.error).toContain("pending verification request");
         });
+
+        it("blocks Demo server submissions in createPartnerProAccount without creating TradingAccount or VipRequest", async () => {
+            const formData = new FormData();
+            formData.set("broker", "ULTIMAMARKETS");
+            formData.set("accountNumber", "924399");
+            formData.set("balance", "10000");
+            formData.set("email", "trader@example.com");
+            formData.set("telegramId", "@trader123");
+            formData.set("fullName", "Trader Test");
+            formData.set("country", "VN");
+            formData.set("server", "UltimaMarkets-Demo");
+            formData.set("cf-turnstile-response", "mock-token");
+
+            const result = await createPartnerProAccount(formData);
+
+            expect(result.error).toContain("Demo accounts are not eligible for Partner Pro");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
+            expect(prisma.vipRequest.create).not.toHaveBeenCalled();
+        });
     });
 
     describe("upgradeToPartnerPro", () => {

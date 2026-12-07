@@ -246,6 +246,8 @@ export default async function UserDetailPage({
                     broker: true,
                     accountNumber: true,
                     status: true,
+                    approvedBy: true,
+                    note: true,
                     startDate: true,
                     expiryDate: true,
                     createdAt: true,
@@ -688,6 +690,9 @@ export default async function UserDetailPage({
                                     }
                                     vipRequests={
                                         serializedUser.vipRequests || []
+                                    }
+                                    eaLicenses={
+                                        serializedUser.EALicenses || []
                                     }
                                 />
                                 <UserLicensesList

@@ -3,13 +3,16 @@ export const revalidate = 86400; // Cache sitemap statically for 24 hours
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { getBaseUrl } from "@/lib/url";
-import { TRADING_SYSTEMS_DATA } from "@/config/trading-systems-data";
+import { getActivePublicTradingSystems } from "@/lib/ea/public-systems.server";
 import { isAcademyEnabled } from "@/app/admin/academy/actions";
 import { LESSON_TO_ARTICLE_CANONICAL_MAP } from "@/config/seo-topic-map";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const baseUrl = getBaseUrl();
-    const academyEnabled = await isAcademyEnabled();
+    const [academyEnabled, activeSystems] = await Promise.all([
+        isAcademyEnabled(),
+        getActivePublicTradingSystems(),
+    ]);
 
     // 1. Static Routes - Main pages
     const mainRoutes = [
@@ -72,7 +75,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     const STATIC_RELEASE_DATE = new Date("2026-10-01T00:00:00.000Z");
 
-    const tradingSystemRoutes = TRADING_SYSTEMS_DATA.map(
+    const tradingSystemRoutes = activeSystems.map(
         (sys) => `/trading-systems/${sys.slug}`
     );
 
@@ -118,17 +121,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // 3. Fetch public, canonical Academy Lessons (only when Academy feature is enabled)
     const lessons = academyEnabled
         ? await prisma.lesson.findMany({
-              where: {
-                  status: "published",
-                  module: {
-                      level: { accessLevel: "PUBLIC" },
-                  },
-              },
-              select: {
-                  slug: true,
-                  updatedAt: true,
-              },
-          })
+            where: {
+                status: "published",
+                module: {
+                    level: { accessLevel: "PUBLIC" },
+                },
+            },
+            select: {
+                slug: true,
+                updatedAt: true,
+            },
+        })
         : [];
 
     const lessonUrls = lessons

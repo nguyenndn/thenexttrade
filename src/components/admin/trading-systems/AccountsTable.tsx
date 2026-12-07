@@ -9,10 +9,6 @@ import {
     Search,
     ChevronDown,
     RefreshCw,
-    Copy,
-    Eye,
-    EyeOff,
-    KeyRound,
     Ban,
     RotateCcw,
     Plus,
@@ -90,10 +86,8 @@ import {
     syncAllLicensesToGitHub,
     suspendLicense,
     reactivateLicense,
-    regenerateAccountLicenseKey,
 } from "@/app/admin/trading-systems/accounts/actions";
 import { AccountStatus } from "@prisma/client";
-import { maskSyncApiKey } from "@/lib/utils/api-key";
 
 interface AccountsTableProps {
     licenses: EALicenseWithUser[];
@@ -139,33 +133,8 @@ export function AccountsTable({
         useState<EALicenseWithUser | null>(null);
     const [isSuspending, setIsSuspending] = useState(false);
 
-    const [licenseToRegenerate, setLicenseToRegenerate] =
-        useState<EALicenseWithUser | null>(null);
-    const [isRegenerating, setIsRegenerating] = useState(false);
-
     const [reactivatingId, setReactivatingId] = useState<string | null>(null);
     const [isSyncingGitHub, setIsSyncingGitHub] = useState(false);
-
-    // Local key reveal & override map (when regenerated)
-    const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
-    const [keyOverrides, setKeyOverrides] = useState<Record<string, string>>(
-        {}
-    );
-
-    const toggleRevealKey = (id: string) => {
-        setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-    };
-
-    const handleCopyKey = async (key: string, accountNumber: string) => {
-        try {
-            await navigator.clipboard.writeText(key);
-            toast.success(
-                `Copied License Key for account #${accountNumber}`
-            );
-        } catch {
-            toast.error("Failed to copy License Key");
-        }
-    };
 
     const handleSyncGitHub = async () => {
         setIsSyncingGitHub(true);
@@ -206,12 +175,6 @@ export function AccountsTable({
         try {
             const res = await reactivateLicense(license.id);
             if (res.success) {
-                if (res.licenseKey) {
-                    setKeyOverrides((prev) => ({
-                        ...prev,
-                        [license.id]: res.licenseKey!,
-                    }));
-                }
                 notifyLicenseMutation(
                     `Reactivated license for #${license.accountNumber}.`,
                     res
@@ -247,36 +210,6 @@ export function AccountsTable({
             toast.error("Failed to suspend license");
         } finally {
             setIsSuspending(false);
-        }
-    };
-
-    const handleConfirmRegenerateKey = async () => {
-        if (!licenseToRegenerate) return;
-        setIsRegenerating(true);
-        try {
-            const res = await regenerateAccountLicenseKey(
-                licenseToRegenerate.id
-            );
-            if (res.success && res.licenseKey) {
-                setKeyOverrides((prev) => ({
-                    ...prev,
-                    [licenseToRegenerate.id]: res.licenseKey!,
-                }));
-                setRevealedIds((prev) => ({
-                    ...prev,
-                    [licenseToRegenerate.id]: true,
-                }));
-                toast.success(
-                    `Generated new License Key for #${licenseToRegenerate.accountNumber}: ${res.licenseKey}`
-                );
-                setLicenseToRegenerate(null);
-            } else {
-                toast.error(res.error || "Failed to regenerate License Key");
-            }
-        } catch {
-            toast.error("Failed to regenerate License Key");
-        } finally {
-            setIsRegenerating(false);
         }
     };
 
@@ -326,21 +259,18 @@ export function AccountsTable({
     const filteredLicenses = useMemo(() => {
         return licenses.filter((license) => {
             const searchLower = searchTerm.toLowerCase();
-            const effectiveKey =
-                keyOverrides[license.id] || license.licenseKey || "";
             const matchesSearch =
                 license.accountNumber.toLowerCase().includes(searchLower) ||
                 license.user.name?.toLowerCase().includes(searchLower) ||
                 license.user.email?.toLowerCase().includes(searchLower) ||
-                license.broker.toLowerCase().includes(searchLower) ||
-                effectiveKey.toLowerCase().includes(searchLower);
+                license.broker.toLowerCase().includes(searchLower);
 
             const matchesStatus =
                 filterStatus === "ALL" || license.status === filterStatus;
 
             return matchesSearch && matchesStatus;
         });
-    }, [licenses, searchTerm, filterStatus, keyOverrides]);
+    }, [licenses, searchTerm, filterStatus]);
 
     return (
         <div className="flex flex-col h-full">
@@ -354,7 +284,7 @@ export function AccountsTable({
                     />
                     <input
                         type="text"
-                        aria-label="Search accounts, users, or license keys"
+                        aria-label="Search MT5 accounts, brokers, or traders"
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="bg-transparent text-sm focus:outline-none w-full text-gray-700 dark:text-white"
@@ -443,7 +373,7 @@ export function AccountsTable({
                         className="h-[38px] flex items-center gap-1.5 whitespace-nowrap rounded-lg font-bold"
                     >
                         <Plus size={15} aria-hidden="true" />
-                        <span>Grant License</span>
+                        <span>Approve Account</span>
                     </Button>
                 </div>
             </div>
@@ -457,9 +387,6 @@ export function AccountsTable({
                                 <th className="px-5 py-4">Account & Broker</th>
                                 <th className="px-5 py-4">Trader</th>
                                 <th className="px-5 py-4">
-                                    License Key (1-Account IB)
-                                </th>
-                                <th className="px-5 py-4">
                                     Telemetry & Capital
                                 </th>
                                 <th className="px-5 py-4">Status</th>
@@ -471,13 +398,6 @@ export function AccountsTable({
                         </thead>
                         <tbody className="divide-y divide-gray-200 dark:divide-white/10">
                             {filteredLicenses.map((license) => {
-                                const effectiveKey =
-                                    keyOverrides[license.id] ||
-                                    license.licenseKey ||
-                                    null;
-                                const isRevealed = Boolean(
-                                    revealedIds[license.id]
-                                );
                                 const lastHbDate = license.lastHeartbeat
                                     ? new Date(license.lastHeartbeat)
                                     : null;
@@ -547,64 +467,6 @@ export function AccountsTable({
                                                     {license.user.email}
                                                 </p>
                                             </Link>
-                                        </td>
-
-                                        {/* License Key */}
-                                        <td className="px-5 py-4">
-                                            {effectiveKey ? (
-                                                <div className="inline-flex items-center gap-1.5 bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-lg px-2.5 py-1.5">
-                                                    <KeyRound
-                                                        size={13}
-                                                        className="text-emerald-500 shrink-0"
-                                                    />
-                                                    <span className="tabular-nums text-xs font-bold tracking-wide text-gray-800 dark:text-gray-200 select-all">
-                                                        {isRevealed
-                                                            ? effectiveKey
-                                                            : maskSyncApiKey(
-                                                                  effectiveKey
-                                                              )}
-                                                    </span>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        onClick={() =>
-                                                            toggleRevealKey(
-                                                                license.id
-                                                            )
-                                                        }
-                                                        className="h-6 w-6 rounded-lg text-gray-500 hover:text-gray-900 dark:hover:text-white"
-                                                        aria-label={
-                                                            isRevealed
-                                                                ? "Hide License Key"
-                                                                : "Show License Key"
-                                                        }
-                                                    >
-                                                        {isRevealed ? (
-                                                            <EyeOff size={13} />
-                                                        ) : (
-                                                            <Eye size={13} />
-                                                        )}
-                                                    </Button>
-                                                    <Button
-                                                        size="icon"
-                                                        variant="ghost"
-                                                        onClick={() =>
-                                                            handleCopyKey(
-                                                                effectiveKey,
-                                                                license.accountNumber
-                                                            )
-                                                        }
-                                                        className="h-6 w-6 rounded-lg text-gray-500 hover:text-emerald-500"
-                                                        aria-label="Copy License Key"
-                                                    >
-                                                        <Copy size={13} />
-                                                    </Button>
-                                                </div>
-                                            ) : (
-                                                <span className="text-xs text-gray-400 italic">
-                                                    Issued upon approval
-                                                </span>
-                                            )}
                                         </td>
 
                                         {/* Live Telemetry & Capital */}
@@ -723,36 +585,19 @@ export function AccountsTable({
 
                                                 {license.status ===
                                                     AccountStatus.APPROVED && (
-                                                    <>
-                                                        <Button
-                                                            size="icon"
-                                                            variant="ghost"
-                                                            onClick={() =>
-                                                                setLicenseToRegenerate(
-                                                                    license
-                                                                )
-                                                            }
-                                                            className="text-amber-600 dark:text-gold hover:text-amber-500 hover:bg-gold/10 h-8 w-8 rounded-lg transition-colors"
-                                                            aria-label="Regenerate License Key"
-                                                        >
-                                                            <KeyRound
-                                                                size={15}
-                                                            />
-                                                        </Button>
-                                                        <Button
-                                                            size="icon"
-                                                            variant="ghost"
-                                                            onClick={() =>
-                                                                setLicenseToSuspend(
-                                                                    license
-                                                                )
-                                                            }
-                                                            className="text-amber-600 dark:text-gold hover:text-amber-500 hover:bg-gold/10 h-8 w-8 rounded-lg transition-colors"
-                                                            aria-label="Suspend License"
-                                                        >
-                                                            <Ban size={15} />
-                                                        </Button>
-                                                    </>
+                                                    <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        onClick={() =>
+                                                            setLicenseToSuspend(
+                                                                license
+                                                            )
+                                                        }
+                                                        className="text-amber-600 dark:text-gold hover:text-amber-500 hover:bg-gold/10 h-8 w-8 rounded-lg transition-colors"
+                                                        aria-label="Suspend Account"
+                                                    >
+                                                        <Ban size={15} />
+                                                    </Button>
                                                 )}
 
                                                 {(license.status ===
@@ -807,7 +652,7 @@ export function AccountsTable({
                             {filteredLicenses.length === 0 && (
                                 <tr>
                                     <td
-                                        colSpan={7}
+                                        colSpan={6}
                                         className="px-6 py-12 text-center text-gray-600 dark:text-gray-300"
                                     >
                                         {searchTerm || filterStatus !== "ALL"
@@ -845,9 +690,9 @@ export function AccountsTable({
 
             <ConfirmDialog
                 isOpen={Boolean(licenseToSuspend)}
-                title="Suspend EA License"
-                description={`Are you sure you want to suspend account #${licenseToSuspend?.accountNumber}? The EA will stop opening new trades on the next license check and GitHub backup (accounts.csv) will mark it inactive.`}
-                confirmText="Suspend License"
+                title="Suspend EA Account"
+                description={`Are you sure you want to suspend account #${licenseToSuspend?.accountNumber}? The EA will stop opening new trades on the next check, and both GitHub backup (accounts.csv) and Google Sheet will mark it inactive.`}
+                confirmText="Suspend Account"
                 cancelText="Cancel"
                 isLoading={isSuspending}
                 onConfirm={handleConfirmSuspend}
@@ -856,22 +701,10 @@ export function AccountsTable({
             />
 
             <ConfirmDialog
-                isOpen={Boolean(licenseToRegenerate)}
-                title="Regenerate License Key"
-                description={`Generate a new TNT-XXXX-XXXX-XXXX key for account #${licenseToRegenerate?.accountNumber}? The previous License Key will stop working immediately.`}
-                confirmText="Regenerate Key"
-                cancelText="Cancel"
-                isLoading={isRegenerating}
-                onConfirm={handleConfirmRegenerateKey}
-                onCancel={() => setLicenseToRegenerate(null)}
-                variant="warning"
-            />
-
-            <ConfirmDialog
                 isOpen={isConfirmOpen}
-                title="Revoke License"
-                description={`Revoke the EA License for account #${licenseToDelete?.accountNumber}? The License Key stops working immediately and the account is removed from the GitHub backup (accounts.csv). Trading history, journal entries, and the trading account itself are kept.`}
-                confirmText="Revoke License"
+                title="Revoke EA Access"
+                description={`Revoke EA authorization for account #${licenseToDelete?.accountNumber}? The EA will stop running on this account immediately and the account will be removed from GitHub backup (accounts.csv) and Google Sheet. Trading history, journal entries, and the trading account itself are kept.`}
+                confirmText="Revoke Access"
                 cancelText="Cancel"
                 isLoading={isDeleting}
                 onConfirm={handleDelete}

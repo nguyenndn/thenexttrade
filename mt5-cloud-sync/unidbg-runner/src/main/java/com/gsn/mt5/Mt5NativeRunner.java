@@ -1342,6 +1342,23 @@ public class Mt5NativeRunner extends AbstractJni {
             String periodMode,
             boolean firstSyncMode
     ) {
+        runSync(serverName, companyName, accessPointAddrs, login, password, fromMs, toMs, outputJsonFile, brokerCacheFile, periodMode, firstSyncMode, false);
+    }
+
+    public void runSync(
+            String serverName,
+            String companyName,
+            String[] accessPointAddrs,
+            long login,
+            String password,
+            long fromMs,
+            long toMs,
+            File outputJsonFile,
+            File brokerCacheFile,
+            String periodMode,
+            boolean firstSyncMode,
+            boolean verifyOnlyMode
+    ) {
         DvmObject<?> context = vm.resolveClass("android/content/Context").newObject(null);
 
         DvmClass metaTrader5Class = vm.resolveClass("net/metaquotes/metatrader5/MetaTrader5");
@@ -1625,7 +1642,7 @@ public class Mt5NativeRunner extends AbstractJni {
         int maxPumpSteps = firstSyncMode ? 12000 : 4000;
         long lastTelemetryLogMs = pumpStartTimeMs;
         long completedTimeMs = 0L;
-        System.out.println("[Pump] Mode: " + (firstSyncMode ? "FIRST_SYNC" : "WARM")
+        System.out.println("[Pump] Mode: " + (verifyOnlyMode ? "VERIFY_ONLY" : firstSyncMode ? "FIRST_SYNC" : "WARM")
                 + " historyTimeoutMs=" + historyTimeoutMs
                 + " pumpTimeoutMs=" + pumpTimeoutMs
                 + " maxSteps=" + maxPumpSteps);
@@ -1802,45 +1819,120 @@ public class Mt5NativeRunner extends AbstractJni {
                 long brokerNowMs = (nativeTradeTimeSec > 1_500_000_000L && nativeTradeTimeSec < 4_102_444_800L)
                         ? (nativeTradeTimeSec * 1000L)
                         : (System.currentTimeMillis() + (long) brokerTzMinutes * 60_000L);
-                long[] resolvedRange = computeBrokerPeriodRangeMs(periodMode, brokerNowMs, fromMs, toMs);
-                effectiveFromMs = resolvedRange[0];
-                effectiveToMs = resolvedRange[1];
-                System.out.printf("[TradeTime] period=%s tzMinutes=%d brokerNowSec=%d effectiveRange=[%d..%d]%n",
-                        String.valueOf(periodMode), brokerTzMinutes, nativeTradeTimeSec, effectiveFromMs, effectiveToMs);
+                if (verifyOnlyMode) {
+                    DvmObject<?> tradeInfoObj = vm.resolveClass("net/metaquotes/metatrader5/types/TradeInfoRecord").newObject(new LinkedHashMap<String, Object>());
+                    termTradeObj.callJniMethodInt(emulator, "tradeGetInfo(Lnet/metaquotes/metatrader5/types/TradeInfoRecord;)Z", tradeInfoObj);
+                    Map<String, Object> tradeInfoMap = new LinkedHashMap<>(fieldsOf(tradeInfoObj));
+                    int trdAllowed = termTradeObj.callJniMethodInt(emulator, "tradeAllowed()Z") & 0xff;
 
-                pendingHistorySeqs.clear();
-                historyRequestsSent = 0;
-                historyPacketsReceived = 0;
-                lastHistoryPacketMs = 0L;
-                lastHistorySeqDoneMs = 0L;
-
-                int hp0 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 0, effectiveFromMs, effectiveToMs);
-                int hp1 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 1, effectiveFromMs, effectiveToMs);
-                System.out.printf("[Pump] Step %d: Requested tradeHistoryPeriod(%d..%d) (sync6220=%d, stateB540=%d) => hp0=%d hp1=%d%n",
-                        step, effectiveFromMs, effectiveToMs, sync6220, stateB540, hp0 & 0xff, hp1 & 0xff);
-                if ((hp0 & 0xff) != 0 || (hp1 & 0xff) != 0) {
-                    historyRequested = true;
-                    historyRequestStep = step;
-                    long reqGenAfter = emulator.getMemory().pointer(cTradesBasePtr + 0x7a20).getLong(0);
-                    long doneGenAfter = emulator.getMemory().pointer(cTradesBasePtr + 0x7a28).getLong(0);
-                    if (reqGenAfter != doneGenAfter) {
-                        emulator.getBackend().mem_write(cTradesBasePtr + 0x7a18, new byte[]{1});
-                        module.callFunction(emulator, 0x1d4cc0, cTradesBasePtr);
-                        emulator.getBackend().mem_write(cTradesBasePtr + 0x7a18, new byte[]{1});
-                        module.callFunction(emulator, 0x2cccc0, cSocketThreadPtr);
-                        if (emulator.getMemory().pointer(cSocketThreadPtr + 0x2e0).getLong(0) != 0) {
-                            module.callFunction(emulator, 0x2ccdc0, cSocketThreadPtr);
+                    Map<String, Object> accountRecordMap = null;
+                    try {
+                        DvmObject<?> accRecObj = accountsBaseObj.callJniMethodObject(
+                                emulator,
+                                "accountCurrent()Lnet/metaquotes/metatrader5/types/AccountRecord;"
+                        );
+                        if (accRecObj == null && serverHash != null) {
+                            accRecObj = accountsBaseObj.callJniMethodObject(
+                                    emulator,
+                                    "accountsGet(J[B)Lnet/metaquotes/metatrader5/types/AccountRecord;",
+                                    login,
+                                    serverHash
+                            );
                         }
+                        if (accRecObj != null) {
+                            accountRecordMap = new LinkedHashMap<>(fieldsOf(accRecObj));
+                        }
+                    } catch (Exception accEx) {
+                        System.out.println("[Unidbg] Failed reading AccountRecord: " + accEx.getMessage());
                     }
-                    historyRequestTimeMs = System.currentTimeMillis();
-                    lastCountChangeTimeMs = historyRequestTimeMs;
-                    countsChangedSinceReq = false;
-                    prevPosCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPositionsCount()I");
-                    prevDealsCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryDealsCount()I");
-                    prevOrdCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryOrdersCount()I");
+
+                    if (accountRecordMap != null || (System.currentTimeMillis() - authSucceededTimeMs) >= 3000L) {
+                        Map<String, Object> verifyPayload = new LinkedHashMap<>();
+                        verifyPayload.put("success", true);
+                        verifyPayload.put("verifyOnly", true);
+                        verifyPayload.put("server", serverName);
+                        verifyPayload.put("company", companyName);
+                        verifyPayload.put("login", login);
+                        verifyPayload.put("fromMs", brokerNowMs);
+                        verifyPayload.put("toMs", brokerNowMs);
+                        verifyPayload.put("brokerTimeZoneMinutes", brokerTzMinutes);
+                        verifyPayload.put("firstSync", false);
+                        verifyPayload.put("tradeAllowed", trdAllowed != 0);
+                        verifyPayload.put("accountRecord", accountRecordMap);
+                        verifyPayload.put("tradeInfo", tradeInfoMap);
+                        verifyPayload.put("positionSummary", new LinkedHashMap<String, Object>());
+                        verifyPayload.put("openPositions", new ArrayList<Object>());
+                        verifyPayload.put("ordersCount", 0);
+                        verifyPayload.put("positions", new ArrayList<Object>());
+                        verifyPayload.put("deals", new ArrayList<Object>());
+                        verifyPayload.put("adjustments", new ArrayList<Object>());
+                        String verifyJson = toJson(verifyPayload);
+
+                        if (outputJsonFile != null) {
+                            try {
+                                if (outputJsonFile.getParentFile() != null) {
+                                    outputJsonFile.getParentFile().mkdirs();
+                                }
+                                try (Writer writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(outputJsonFile), StandardCharsets.UTF_8))) {
+                                    writer.write(verifyJson);
+                                }
+                                System.out.println("__MT5_JSON_FILE_WRITTEN__");
+                            } catch (IOException ioEx) {
+                                System.out.println("[Unidbg] Failed writing output JSON file: " + ioEx.getMessage());
+                                System.out.println("__MT5_JSON_START__");
+                                System.out.println(verifyJson);
+                                System.out.println("__MT5_JSON_END__");
+                            }
+                        } else {
+                            System.out.println("__MT5_JSON_START__");
+                            System.out.println(verifyJson);
+                            System.out.println("__MT5_JSON_END__");
+                        }
+                        completed = true;
+                        completedTimeMs = System.currentTimeMillis();
+                        break;
+                    }
+                } else {
+                    long[] resolvedRange = computeBrokerPeriodRangeMs(periodMode, brokerNowMs, fromMs, toMs);
+                    effectiveFromMs = resolvedRange[0];
+                    effectiveToMs = resolvedRange[1];
+                    System.out.printf("[TradeTime] period=%s tzMinutes=%d brokerNowSec=%d effectiveRange=[%d..%d]%n",
+                            String.valueOf(periodMode), brokerTzMinutes, nativeTradeTimeSec, effectiveFromMs, effectiveToMs);
+
+                    pendingHistorySeqs.clear();
+                    historyRequestsSent = 0;
+                    historyPacketsReceived = 0;
+                    lastHistoryPacketMs = 0L;
+                    lastHistorySeqDoneMs = 0L;
+
+                    int hp0 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 0, effectiveFromMs, effectiveToMs);
+                    int hp1 = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPeriod(IJJ)Z", 1, effectiveFromMs, effectiveToMs);
+                    System.out.printf("[Pump] Step %d: Requested tradeHistoryPeriod(%d..%d) (sync6220=%d, stateB540=%d) => hp0=%d hp1=%d%n",
+                            step, effectiveFromMs, effectiveToMs, sync6220, stateB540, hp0 & 0xff, hp1 & 0xff);
+                    if ((hp0 & 0xff) != 0 || (hp1 & 0xff) != 0) {
+                        historyRequested = true;
+                        historyRequestStep = step;
+                        long reqGenAfter = emulator.getMemory().pointer(cTradesBasePtr + 0x7a20).getLong(0);
+                        long doneGenAfter = emulator.getMemory().pointer(cTradesBasePtr + 0x7a28).getLong(0);
+                        if (reqGenAfter != doneGenAfter) {
+                            emulator.getBackend().mem_write(cTradesBasePtr + 0x7a18, new byte[]{1});
+                            module.callFunction(emulator, 0x1d4cc0, cTradesBasePtr);
+                            emulator.getBackend().mem_write(cTradesBasePtr + 0x7a18, new byte[]{1});
+                            module.callFunction(emulator, 0x2cccc0, cSocketThreadPtr);
+                            if (emulator.getMemory().pointer(cSocketThreadPtr + 0x2e0).getLong(0) != 0) {
+                                module.callFunction(emulator, 0x2ccdc0, cSocketThreadPtr);
+                            }
+                        }
+                        historyRequestTimeMs = System.currentTimeMillis();
+                        lastCountChangeTimeMs = historyRequestTimeMs;
+                        countsChangedSinceReq = false;
+                        prevPosCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPositionsCount()I");
+                        prevDealsCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryDealsCount()I");
+                        prevOrdCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryOrdersCount()I");
+                    }
                 }
             }
-            if (authStep != -1) {
+            if (authStep != -1 && !verifyOnlyMode) {
                 int isReady = termTradeObj.callJniMethodInt(emulator, "tradeHistoryIsReady()Z") & 0xff;
                 int dealsCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryDealsCount()I");
                 int posCnt = termTradeObj.callJniMethodInt(emulator, "tradeHistoryPositionsCount()I");
@@ -2286,9 +2378,12 @@ public class Mt5NativeRunner extends AbstractJni {
         String periodMode = null;
         String searchBrokerQuery = null;
         boolean firstSyncMode = false;
+        boolean verifyOnlyMode = false;
         for (String arg : args) {
             if ("--first-sync".equals(arg)) {
                 firstSyncMode = true;
+            } else if ("--verify-only".equals(arg)) {
+                verifyOnlyMode = true;
             }
         }
 
@@ -2325,7 +2420,7 @@ public class Mt5NativeRunner extends AbstractJni {
 
         File outputJsonFile = outputJsonPath != null ? new File(outputJsonPath) : null;
         File brokerCacheFile = brokerCachePath != null ? new File(brokerCachePath) : null;
-        runner.runSync(serverName, companyName, accessPoints, login, password, fromMs, toMs, outputJsonFile, brokerCacheFile, periodMode, firstSyncMode);
+        runner.runSync(serverName, companyName, accessPoints, login, password, fromMs, toMs, outputJsonFile, brokerCacheFile, periodMode, firstSyncMode, verifyOnlyMode);
         System.exit(0);
     }
 }

@@ -110,11 +110,11 @@ const config: Config = {
 				'electric-slow-blink': 'electric-slow-blink 8s ease-in-out infinite',
 			},
 			borderRadius: {
-				'2xl': '10px',
-				xl: '8px',
+				'2xl': '12px',
+				xl: '10px',
 				lg: 'var(--radius)',
 				md: 'var(--radius)',
-				sm: '3px',
+				sm: '4px',
 				DEFAULT: 'var(--radius)',
 			},
 			transitionDuration: {

@@ -21,6 +21,8 @@ import {
 
 interface ProductListProps {
     products: AdminProductItem[];
+    onToggleStatus: (product: AdminProductItem, nextActive: boolean) => void;
+    togglingIds?: Record<string, boolean>;
 }
 
 type SortField =
@@ -38,7 +40,11 @@ const SORT_LABELS: Record<SortField, string> = {
     isActive: "Status",
 };
 
-export function ProductList({ products }: ProductListProps) {
+export function ProductList({
+    products,
+    onToggleStatus,
+    togglingIds,
+}: ProductListProps) {
     const [searchTerm, setSearchTerm] = useState("");
     const [filterType, setFilterType] = useState<EAType | "ALL">("ALL");
     const [sortField, setSortField] = useState<SortField>("createdAt");
@@ -266,6 +272,8 @@ export function ProductList({ products }: ProductListProps) {
                                 product={product}
                                 onViewUsers={setSelectedProductForUsers}
                                 onDelete={confirmDelete}
+                                onToggleStatus={onToggleStatus}
+                                isToggling={Boolean(togglingIds?.[product.id])}
                             />
                         ))}
                     </div>

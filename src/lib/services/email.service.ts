@@ -151,7 +151,7 @@ export const GOLD_SECONDARY_BUTTON_STYLE =
     "display: inline-block; box-sizing: border-box; background-color: #FFFFFF; color: #374151 !important; border: 1px solid #E5E7EB; text-decoration: none; padding: 10px 22px; border-radius: 8px; font-size: 14px; font-weight: 700; line-height: 20px; letter-spacing: 0.1px; text-align: center; vertical-align: middle; mso-padding-alt: 0;";
 
 /**
- * Dark Code / License Key Box Style (design/ui-guide.md §1.1 #1E2028 Card with #F59E0B Gold Border)
+ * Dark Code / Credential Box Style (design/ui-guide.md §1.1 #1E2028 Card with #F59E0B Gold Border)
  */
 export const EMAIL_DARK_CODE_BOX_STYLE =
     "background-color: #1E2028; border-radius: 12px; padding: 20px; margin: 20px 0; color: #FFFFFF; border: 1px solid #F59E0B;";
@@ -616,12 +616,13 @@ export function buildNudgeEmailHtml(
     });
 }
 
-// ─── EA License Delivery Email (Gold Theme) ─────────────────────────────────
+// ─── EA Account Approval Delivery Email (Gold Theme) ────────────────────────
 
 export interface EALicenseEmailData {
     userName: string;
     eaName: string;
-    licenseKey: string;
+    /** Deprecated: EAs authorize automatically by approved MT5 account number. Kept optional for backward compatibility. */
+    licenseKey?: string;
     mt5Account: string;
     downloadUrl: string;
     guideUrl: string;
@@ -634,24 +635,24 @@ export function buildEALicenseEmailHtml(data: EALicenseEmailData): string {
     const bodyHtml = `
   <div style="padding: 6px 0;">
     <div style="text-align: center; margin-bottom: 24px;">
-      <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">Your EA Lifetime License is Active!</h2>
-      <p style="margin: 0; font-size: 14px; color: #6B7280;">Thank you for getting <strong>${escapeHtml(data.eaName)}</strong>.</p>
+      <h2 style="margin: 0 0 6px 0; font-size: 22px; font-weight: 800; color: #111827;">Your MT5 Account is Approved!</h2>
+      <p style="margin: 0; font-size: 14px; color: #6B7280;">Your account is ready to run <strong>${escapeHtml(data.eaName)}</strong> on MetaTrader 5.</p>
     </div>
 
     <p style="font-size: 15px; color: #374151; line-height: 1.6; margin-bottom: 20px;">
-      Hi ${escapeHtml(data.userName)}, your lifetime license has been generated and linked to your MT5 account. You can now download the expert advisor file and configure your algorithmic execution.
+      Hi ${escapeHtml(data.userName)}, your MT5 trading account has been approved and is ready to run immediately. No per-account license key is required — EAs authorize automatically by your approved MT5 account number.
     </p>
 
-    <!-- License Box (Matches Your 8-Digit Verification Code style from Verify Email) -->
+    <!-- Approved MT5 Account Box -->
     <div style="background-color: #F9FAFB; border: 1px solid #E5E7EB; border-radius: 12px; padding: 24px 20px; margin: 20px 0; text-align: center;">
-      <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 10px;">Lifetime License Key</div>
-      <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 20px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 2px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 12px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block; word-break: break-all;">
-        ${escapeHtml(data.licenseKey)}
+      <div style="font-size: 12px; text-transform: uppercase; letter-spacing: 1px; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; font-weight: 700; margin-bottom: 10px;">Approved MT5 Account</div>
+      <div style="font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 20px; font-weight: 800; color: ${EMAIL_GOLD_COLORS.brandGoldDark}; letter-spacing: 1px; background-color: ${EMAIL_GOLD_COLORS.brandGoldBg}; padding: 12px 18px; border-radius: 8px; border: 1.5px dashed ${EMAIL_GOLD_COLORS.brandGoldBorder}; display: inline-block; word-break: break-all;">
+        ${escapeHtml(data.mt5Account)}
       </div>
       <table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-top: 16px; font-size: 13px; color: #374151; border-top: 1px solid #E5E7EB; padding-top: 12px;">
         <tr>
           <td align="left" style="padding-top: 12px; color: #6B7280;">Product: <strong style="color: #111827;">${escapeHtml(data.eaName)}</strong></td>
-          <td align="right" style="padding-top: 12px; color: #6B7280;">MT5 Account: <strong style="color: #111827;">${escapeHtml(data.mt5Account)}</strong></td>
+          <td align="right" style="padding-top: 12px; color: #6B7280;">Access: <strong style="color: #047857;">Automatic (No License Key)</strong></td>
         </tr>
       </table>
     </div>
@@ -662,7 +663,7 @@ export function buildEALicenseEmailHtml(data: EALicenseEmailData): string {
       <ol style="margin: 0; padding-left: 20px; font-size: 14px; color: #374151; line-height: 1.7;">
         <li>Download the <code>.ex5</code> file below into your MT5 <code>Experts</code> folder.</li>
         <li>In MT5 (<code>Tools → Options → Expert Advisors</code>), enable <strong>"Allow Algo Trading"</strong> and <strong>"Allow WebRequest"</strong>, then add Main Server <code>https://thenexttrade.app</code> plus Backup Servers <code>https://raw.githubusercontent.com/</code> and <code>https://api.github.com</code>.</li>
-        <li>Attach the EA to your gold chart (XAUUSD M15/M30) and paste your license key.</li>
+        <li>Attach the EA to your chart on this approved MT5 account — authorization happens automatically with no license key needed. (For Trade Manager EA Web Journal sync, paste your single Sync Key from Dashboard → Trading Accounts.)</li>
       </ol>
     </div>
 
@@ -679,8 +680,8 @@ export function buildEALicenseEmailHtml(data: EALicenseEmailData): string {
   `;
 
     return buildUnifiedEmailHtml({
-        subject: `Your ${data.eaName} Lifetime License Key 🔑`,
-        preheader: `License key and setup instructions for ${data.eaName}.`,
+        subject: `Your MT5 Account is Approved for ${data.eaName}`,
+        preheader: `Your MT5 account is approved and ready to run ${data.eaName} on MT5 with no license key required.`,
         bodyHtml,
         appUrl,
     });
@@ -729,7 +730,7 @@ export function buildEAUpdateEmailHtml(data: EAUpdateEmailData): string {
     </div>
 
     <p style="font-size: 13px; color: #6B7280; line-height: 1.6; margin-bottom: 24px;">
-      <em>Your existing lifetime license key remains valid. Simply replace the old <code>.ex5</code> file on your MT5 terminal and restart the chart.</em>
+      <em>Your approved MT5 account access remains active with no license key required. Simply replace the old <code>.ex5</code> file on your MT5 terminal and restart the chart.</em>
     </p>
 
     <div style="text-align: center; margin: 24px 0 12px 0; font-size: 0;">

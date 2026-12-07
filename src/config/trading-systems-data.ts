@@ -462,7 +462,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             },
             {
                 question: "What should I do if the EA displays 'License: NOT REGISTERED' or fails to trade?",
-                answer: "First, verify that your account ID shown in the panel's Status box has been authorized and your License Key is entered. Second, ensure 'Allow WebRequest for listed URL' includes https://script.google.com/ and https://script.googleusercontent.com. Third, ensure the toolbar 'Algo Trading' button is green and 'Allow Algo Trading' is checked in the EA Common tab.",
+                answer: "First, verify that your MT5 account number shown in the panel's Status box has been submitted and approved in your Trading Systems dashboard — no license key is required. Second, ensure 'Allow WebRequest for listed URL' includes https://script.google.com/ and https://script.googleusercontent.com. Third, ensure the toolbar 'Algo Trading' button is green and 'Allow Algo Trading' is checked in the EA Common tab.",
             },
         ],
         colorTheme: "gold",
@@ -520,8 +520,8 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             },
             {
                 step: "06",
-                title: "Verify License & Telemetry",
-                desc: "Check the panel status block. It must display 'License: ACTIVE | lifetime'. If 'NOT REGISTERED', copy the account ID shown on the panel to authorize.",
+                title: "Verify Account Authorization & Telemetry",
+                desc: "Approve your MT5 account number in Dashboard → allow WebRequest URLs → attach EA (no license key required). Check the panel status block: it should display 'License: ACTIVE | lifetime'. If 'NOT REGISTERED', submit your broker and MT5 account number in Trading Systems for Admin approval.",
             },
             {
                 step: "07",
@@ -562,7 +562,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
         description:
             "5-Tab MT5 Command Deck for 1-click split-TP scalping, institutional Volume Profile (POC/VAH/VAL), 42-signal MTF trend matrix, Smart DCA recovery, and on-demand cloud sync.",
         longDescription:
-            '<div class="flex-1 flex flex-col justify-between gap-2"><p><strong class="text-gold">Version 2.0 — 5-Tab MT5 Execution &amp; Risk Command Deck</strong></p><p class="text-xs text-gray-500 dark:text-gray-400">GSN Trade Manager v2.0 unifies manual split-target execution, institutional Volume Profile auction levels, multi-timeframe trend confluence, and math-driven DCA recovery into a single zero-lag MT5 command deck.</p><div class="flex-1 flex flex-col justify-between gap-1.5 py-0.5"><p>— <strong class="text-gold">Tab 1 (TRADE): Split-TP &amp; Live R:R</strong> — Draggable Entry, SL, and TP1–TP3 lines (3:3:3 split) with live Dollar R:R preview, Auto-BE, and smart TP % trimming.</p><p>— <strong class="text-gold">Tab 2 (S&amp;D ZONE): Volume Profile &amp; Order Blocks</strong> — Live Daily POC Magnet, VAH/VAL walls, and M1–H4 Supply/Demand zones with 1-click POC and Value Area execution.</p><p>— <strong class="text-gold">Tab 3 (TREND): 42-Signal Confluence Matrix</strong> — Scans 6 engines (Sonic R, Structure, SuperTrend, MACD, ADX, VOL-MOM) across M1–D1 for real-time Buy/Sell Power %.</p><p>— <strong class="text-gold">Tab 4 (SEMI): Smart DCA, BE Lot &amp; Shield</strong> — Dual-mode recovery (Martingale or BE Lot solver) inside a draggable Zone Box with Mobile DCA and Smart Shield hedging.</p><p>— <strong class="text-gold">Tab 5 (SYNC): Zero-Lag Cloud Audit</strong> — On-demand deal synchronization (Today to Custom Range) via personal API key with zero background chart lag.</p></div><p class="font-bold text-gold">Engineered for cold risk math, fast visual execution, and controlled recovery.</p></div>',
+            '<div class="flex-1 flex flex-col justify-between gap-2"><p><strong class="text-gold">Version 2.0 — 5-Tab MT5 Execution &amp; Risk Command Deck</strong></p><p class="text-xs text-gray-500 dark:text-gray-400">GSN Trade Manager v2.0 unifies manual split-target execution, institutional Volume Profile auction levels, multi-timeframe trend confluence, and math-driven DCA recovery into a single zero-lag MT5 command deck.</p><div class="flex-1 flex flex-col justify-between gap-1.5 py-0.5"><p>— <strong class="text-gold">Tab 1 (TRADE): Split-TP &amp; Live R:R</strong> — Draggable Entry, SL, and TP1–TP3 lines (3:3:3 split) with live Dollar R:R preview, Auto-BE, and smart TP % trimming.</p><p>— <strong class="text-gold">Tab 2 (S&amp;D ZONE): Volume Profile &amp; Order Blocks</strong> — Live Daily POC Magnet, VAH/VAL walls, and M1–H4 Supply/Demand zones with 1-click POC and Value Area execution.</p><p>— <strong class="text-gold">Tab 3 (TREND): 42-Signal Confluence Matrix</strong> — Scans 6 engines (Sonic R, Structure, SuperTrend, MACD, ADX, VOL-MOM) across M1–D1 for real-time Buy/Sell Power %.</p><p>— <strong class="text-gold">Tab 4 (SEMI): Smart DCA, BE Lot &amp; Shield</strong> — Dual-mode recovery (Martingale or BE Lot solver) inside a draggable Zone Box with Mobile DCA and Smart Shield hedging.</p><p>— <strong class="text-gold">Tab 5 (SYNC): Zero-Lag Cloud Audit</strong> — On-demand deal synchronization (Today to Custom Range) via your single personal Sync Key with zero background chart lag.</p></div><p class="font-bold text-gold">Engineered for cold risk math, fast visual execution, and controlled recovery.</p></div>',
         type: "MANUAL_ASSIST",
         platform: "MT5",
         icon: SlidersHorizontal,
@@ -777,7 +777,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             },
             {
                 question: "Why is Tab 5 (SYNC) 100% manual-only, and what is the $200 balance requirement?",
-                answer: "Closed deals are uploaded only when you click one of the 8 sync buttons on Tab 5 (Today, Last 3 Days, Last Week, Last Month, 3M, 6M, Entire History, or Sync Selected Range)—never in the background during fast scalping ticks, guaranteeing zero chart lag. Cloud telemetry enforces a $200 USD minimum balance gate on Real accounts (Demo accounts have no balance minimum).",
+                answer: "Closed deals are uploaded using your single personal Sync Key (from Trading Accounts / Settings) only when you click one of the 8 sync buttons on Tab 5 (Today, Last 3 Days, Last Week, Last Month, 3M, 6M, Entire History, or Sync Selected Range)—never in the background during fast scalping ticks, guaranteeing zero chart lag. Cloud telemetry enforces a $200 USD minimum balance gate on Real accounts (Demo accounts have no balance minimum).",
             },
             {
                 question: "What happens to my open trades if the internet drops or a license check fails?",
@@ -839,8 +839,8 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             },
             {
                 step: "06",
-                title: "Verify 5-Tab Panel & License",
-                desc: "Confirm all 5 workspaces (TRADE, S&D ZONE, TREND, SEMI, SYNC) switch smoothly and no license warning pop-up appears.",
+                title: "Verify 5-Tab Panel, Account Access & Optional Sync Key",
+                desc: "Confirm all 5 workspaces (TRADE, S&D ZONE, TREND, SEMI, SYNC) switch smoothly — EA authorization works automatically via your approved MT5 account number (no license key required). To sync trades to the Web Journal on Tab 5 (SYNC), paste your single personal Sync Key from Trading Accounts / Settings.",
             },
             {
                 step: "07",
@@ -1149,7 +1149,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             {
                 step: "03",
                 title: "Attach to Clean XAUUSD Chart",
-                desc: "Open an XAUUSD (GOLD) chart on M5 or M15. Drag Shadow Matrix onto the chart (signal M5 and grid M15 timeframes are locked internally).",
+                desc: "Approve your MT5 account number in Dashboard → allow WebRequest URLs → open an XAUUSD (GOLD) chart on M5 or M15 and drag Shadow Matrix onto the chart (no license key required; signal M5 and grid M15 timeframes are locked internally).",
             },
             {
                 step: "04",
@@ -1253,8 +1253,8 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             {
                 group: "License & Telemetry",
                 name: "InpSyncApiKey",
-                defaultValue: "Empty",
-                description: "Personal license/API key. With license checks enabled, an empty or unverified key blocks new limit deployment and removes pending orders; open positions remain managed."
+                defaultValue: "Empty (Optional)",
+                description: "Optional legacy field — leave empty. EA authorization works automatically by your approved MT5 Account Number in the Trading Systems dashboard (no per-account license key required)."
             },
             {
                 group: "License & Telemetry",
@@ -1434,7 +1434,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             {
                 step: "03",
                 title: "Attach to XAUUSD Chart (H1 / M30 / M15 / M5)",
-                desc: "Open your chosen XAUUSD chart timeframe, drag the EA on, and paste your License Key into InpSyncApiKey so runtime presets calibrate cleanly.",
+                desc: "Approve your MT5 account number in Dashboard → allow WebRequest URLs → open your chosen XAUUSD chart timeframe and drag the EA on (no license key required — leave InpSyncApiKey empty and runtime presets calibrate cleanly).",
             },
             {
                 step: "04",

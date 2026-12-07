@@ -16,6 +16,7 @@ import {
     notifyAdminsOfNewAccount,
     notifyAdminsOfVipRequest,
 } from "@/lib/admin/admin-notification.server";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 // ============================================================================
 // CREATE PARTNER PRO ACCOUNT — Unified flow for Account Hub
@@ -69,6 +70,8 @@ export async function createPartnerProAccount(
     const registrationType = normalizeVipRegistrationType(
         formData.get("registrationType") as string | null
     );
+    const verifiedAccountType =
+        formData.get("verifiedAccountType") === "REAL" ? "REAL" : undefined;
 
     const {
         broker,
@@ -81,6 +84,12 @@ export async function createPartnerProAccount(
         screenshotUrl,
         server,
     } = parsed.data;
+
+    if (server && isDemoTradingAccount({ server })) {
+        return {
+            error: "Demo accounts are not eligible for Partner Pro. Please use Free Account for instant Demo EA approval.",
+        };
+    }
 
     try {
         // Check if another user owns this account number + broker
@@ -164,10 +173,15 @@ export async function createPartnerProAccount(
 
         if (existingAccount) {
             tradingAccountId = existingAccount.id;
-            if (server && !existingAccount.server) {
+            if ((server && !existingAccount.server) || verifiedAccountType) {
                 await prisma.tradingAccount.update({
                     where: { id: existingAccount.id },
-                    data: { server },
+                    data: {
+                        ...(server && !existingAccount.server ? { server } : {}),
+                        ...(verifiedAccountType
+                            ? { accountType: verifiedAccountType }
+                            : {}),
+                    },
                 });
             }
         } else {
@@ -183,6 +197,9 @@ export async function createPartnerProAccount(
                     platform: "MT5",
                     balance: parseFloat(balance) || 0,
                     currency: "USD",
+                    ...(verifiedAccountType
+                        ? { accountType: verifiedAccountType }
+                        : {}),
                     apiKey,
                     color: "hsl(var(--primary))",
                 },

@@ -13,6 +13,8 @@ import {
     normalizeBrokerKey,
 } from "@/lib/trading-account-identity";
 import { SUPPORTED_BROKERS } from "@/lib/validations/vip-request";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { autoApproveVerifiedDemoAccount } from "@/lib/ea/demo-auto-approve.server";
 
 function resolveSupportedPartnerBroker(
     rawBroker: string | null | undefined,
@@ -60,6 +62,23 @@ function resolveRequestBrokerName(
     return trimmed ? trimmed.toUpperCase() : null;
 }
 
+function isCloudVerifiedDemoAccount(acc: {
+    syncSource: string | null;
+    status: string | null;
+    lastSync: Date | null;
+    accountType: string | null;
+    server: string | null;
+    broker: string | null;
+}): boolean {
+    return (
+        acc.syncSource === "CLOUD_WORKER" &&
+        acc.status === "CONNECTED" &&
+        acc.lastSync !== null &&
+        (acc.accountType || "").trim().toUpperCase() === "DEMO" &&
+        isDemoTradingAccount(acc)
+    );
+}
+
 export async function submitMultipleAccountRequests(
     tradingAccountIds: string[]
 ) {
@@ -90,6 +109,9 @@ export async function submitMultipleAccountRequests(
                     server: true,
                     accountType: true,
                     accountNumber: true,
+                    syncSource: true,
+                    status: true,
+                    lastSync: true,
                 },
             }),
             prisma.eABroker.findMany({
@@ -103,7 +125,9 @@ export async function submitMultipleAccountRequests(
         }
 
         let submittedCount = 0;
+        let autoApprovedCount = 0;
         let missingBrokerCount = 0;
+        let lastAutoApproveError: string | null = null;
 
         for (const acc of accounts) {
             const cleanAccountNumber = (acc.accountNumber || "").trim();
@@ -116,6 +140,33 @@ export async function submitMultipleAccountRequests(
             );
             if (!cleanBroker) {
                 missingBrokerCount++;
+                continue;
+            }
+
+            const isVerifiedDemo = isCloudVerifiedDemoAccount(acc);
+
+            if (isVerifiedDemo) {
+                const autoRes = await autoApproveVerifiedDemoAccount({
+                    userId: user.id,
+                    userName:
+                        (typeof user.user_metadata?.full_name === "string"
+                            ? user.user_metadata.full_name
+                            : typeof user.user_metadata?.name === "string"
+                              ? user.user_metadata.name
+                              : null) || null,
+                    userEmail: user.email || null,
+                    tradingAccountId: acc.id,
+                    accountNumber: cleanAccountNumber,
+                    broker: cleanBroker,
+                    server: acc.server,
+                });
+
+                if (autoRes.success) {
+                    submittedCount++;
+                    autoApprovedCount++;
+                } else {
+                    lastAutoApproveError = autoRes.error;
+                }
                 continue;
             }
 
@@ -181,6 +232,9 @@ export async function submitMultipleAccountRequests(
         }
 
         if (submittedCount === 0) {
+            if (lastAutoApproveError) {
+                return { error: lastAutoApproveError };
+            }
             if (missingBrokerCount > 0) {
                 return {
                     error: "Selected accounts are missing a broker name. Please set the broker in Account Settings first.",
@@ -197,7 +251,11 @@ export async function submitMultipleAccountRequests(
         revalidatePath("/admin/trading-systems/accounts");
         revalidatePath("/admin/trading-systems/accounts/pending");
 
-        return { success: true, submittedCount };
+        return {
+            success: true,
+            submittedCount,
+            autoApprovedCount,
+        };
     } catch (error) {
         console.error("submitMultipleAccountRequests error:", error);
         return { error: "Failed to submit account license requests." };
@@ -269,6 +327,57 @@ export async function submitAccountRequest(
             return {
                 error: "This trading account is already registered by another user.",
             };
+        }
+
+        const userAccountCandidates = await prisma.tradingAccount.findMany({
+            where: {
+                userId: user.id,
+                accountNumber: cleanAccountNumber,
+            },
+            select: {
+                id: true,
+                broker: true,
+                server: true,
+                accountType: true,
+                syncSource: true,
+                status: true,
+                lastSync: true,
+            },
+        });
+        const matchedUserAccounts = filterAccountsByBroker(
+            userAccountCandidates,
+            cleanBroker
+        );
+        const matchedDemoAcc = matchedUserAccounts.find(
+            isCloudVerifiedDemoAccount
+        );
+
+        if (matchedDemoAcc) {
+            const autoRes = await autoApproveVerifiedDemoAccount({
+                userId: user.id,
+                userName:
+                    (typeof user.user_metadata?.full_name === "string"
+                        ? user.user_metadata.full_name
+                        : typeof user.user_metadata?.name === "string"
+                          ? user.user_metadata.name
+                          : null) || null,
+                userEmail: user.email || null,
+                tradingAccountId: matchedDemoAcc.id,
+                accountNumber: cleanAccountNumber,
+                broker: cleanBroker,
+                server: matchedDemoAcc.server,
+            });
+
+            if (!autoRes.success) {
+                return { error: autoRes.error };
+            }
+
+            revalidatePath("/dashboard/trading-systems");
+            revalidatePath("/dashboard/accounts");
+            revalidatePath("/admin/trading-systems");
+            revalidatePath("/admin/trading-systems/accounts");
+            revalidatePath("/admin/trading-systems/accounts/pending");
+            return { success: true, autoApproved: true };
         }
 
         let savedLicense: { id: string; updatedAt: Date };
@@ -626,8 +735,9 @@ export async function removeAccount(
                 removedAccountNumber: cleanAccountNumber,
                 ...(cleanBroker ? { removedBroker: cleanBroker } : {}),
                 sheetOp: {
-                    type: "revoke",
+                    type: "delete",
                     accountNumber: cleanAccountNumber,
+                    ...(cleanBroker ? { broker: cleanBroker } : {}),
                     note: "Removed by trader on Web",
                 },
             });
