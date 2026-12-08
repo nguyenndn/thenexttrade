@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import { getAuthUser } from "@/lib/auth-cache";
 import {
     getActiveCompetition,
+    getLatestEndedCompetition,
     getUserCompetitionEnrollment,
+    type LeaderboardSortBy,
     type LeaderboardType,
     type PeriodFilter,
 } from "./actions";
@@ -13,11 +15,11 @@ import {
 } from "@/lib/leaderboard/leaderboard-preload.server";
 import { getTradingAccounts } from "@/actions/accounts";
 import { LeaderboardTabs } from "./components/LeaderboardTabs";
+import { LeaderboardFilter } from "./components/LeaderboardFilter";
 import { LeaderboardContent } from "./components/LeaderboardContent";
 import { MyStatsView } from "./components/MyStatsView";
 import { TradingSetupModal } from "./components/TradingSetupModal";
 import { RankUpModal } from "./components/RankUpModal";
-import { LeaderboardSidebar } from "./components/LeaderboardSidebar";
 import { LeaderboardMobileDrawer } from "./components/LeaderboardMobileDrawer";
 import { TradingSprintBanner } from "./components/TradingSprintBanner";
 
@@ -36,6 +38,26 @@ const VALID_TYPES: LeaderboardType[] = [
     "mystats",
 ];
 
+function parseSortParam(raw: string): LeaderboardSortBy | null {
+    const normalized = raw.trim().toLowerCase();
+    if (normalized === "return" || normalized === "roi") return "return";
+    if (
+        normalized === "percentage" ||
+        normalized === "winrate" ||
+        normalized === "win_rate"
+    ) {
+        return "percentage";
+    }
+    if (
+        normalized === "currency" ||
+        normalized === "pnl" ||
+        normalized === "net_pnl"
+    ) {
+        return "currency";
+    }
+    return null;
+}
+
 export const metadata = {
     title: "Leaderboard & Trading Sprints | TheNextTrade",
     description:
@@ -48,6 +70,7 @@ interface PageProps {
         sortBy?: string;
         sort?: string;
         period?: string;
+        view?: string;
     }>;
 }
 
@@ -59,16 +82,35 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
         ? (rawPeriod as PeriodFilter)
         : "30D";
 
-    // Fetch active competition status, feature flags, and current user in parallel
-    const [activeCompetition, user, academyEnabled, competitionsEnabled] =
-        await Promise.all([
-            getActiveCompetition(),
-            getAuthUser(),
-            isAcademyEnabled(),
-            isCompetitionsEnabled(),
-        ]);
+    // Fetch active & latest ended competition status, feature flags, and current user in parallel
+    const [
+        activeCompetition,
+        endedCompetition,
+        user,
+        academyEnabled,
+        competitionsEnabled,
+    ] = await Promise.all([
+        getActiveCompetition(),
+        getLatestEndedCompetition(),
+        getAuthUser(),
+        isAcademyEnabled(),
+        isCompetitionsEnabled(),
+    ]);
+
     const hasActiveCompetition =
         competitionsEnabled && Boolean(activeCompetition);
+    const hasEndedCompetition =
+        competitionsEnabled && Boolean(endedCompetition);
+    const hasAnySprint = hasActiveCompetition || hasEndedCompetition;
+
+    const sprintScope: "current" | "past" =
+        (params.view === "past" && hasEndedCompetition) ||
+        (!hasActiveCompetition && hasEndedCompetition)
+            ? "past"
+            : "current";
+
+    const displayedCompetition =
+        sprintScope === "past" ? endedCompetition : activeCompetition;
 
     let rawType =
         params.type || (hasActiveCompetition ? "sprint" : "trading");
@@ -82,8 +124,8 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
         redirect(`/dashboard/leaderboard?type=${fallbackType}`);
     }
 
-    // If user asked for sprint but no active competition exists, redirect to trading
-    if (rawType === "sprint" && !hasActiveCompetition) {
+    // Only redirect away from sprint when neither active nor ended competition exists
+    if (rawType === "sprint" && !hasAnySprint) {
         redirect("/dashboard/leaderboard?type=trading");
     }
 
@@ -95,31 +137,33 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
     const fetchType = type === "mystats" ? "xp" : type;
 
     const explicitSortParam = params.sortBy ?? params.sort;
-    let sortBy: "percentage" | "currency";
+    let sortBy: LeaderboardSortBy;
     if (explicitSortParam !== undefined) {
-        sortBy =
-            explicitSortParam === "percentage" ||
-            explicitSortParam === "winRate" ||
-            explicitSortParam === "win_rate"
-                ? "percentage"
-                : "currency";
+        sortBy = parseSortParam(explicitSortParam) ?? "return";
     } else if (type === "sprint") {
+        const metric = displayedCompetition?.scoringMetric?.toLowerCase();
         sortBy =
-            activeCompetition?.scoringMetric === "percentage" ||
-            activeCompetition?.scoringMetric === "win_rate"
+            metric === "percentage" || metric === "win_rate"
                 ? "percentage"
-                : "currency";
+                : metric === "return" || metric === "roi"
+                  ? "return"
+                  : "currency";
     } else {
-        sortBy = "currency";
+        sortBy = "return";
     }
+
+    const showCurrentSprintBanner =
+        type === "sprint" &&
+        sprintScope === "current" &&
+        Boolean(activeCompetition);
 
     // Fetch enrollment, trading accounts, leaderboard, and sidebar data in a single parallel batch
     const [enrollment, accountsRes, leaderboard, sidebarData] =
         await Promise.all([
-            activeCompetition && user
+            showCurrentSprintBanner && activeCompetition && user
                 ? getUserCompetitionEnrollment(activeCompetition.id)
                 : Promise.resolve(null),
-            activeCompetition && user
+            showCurrentSprintBanner && activeCompetition && user
                 ? getTradingAccounts(1, 50)
                 : Promise.resolve({ accounts: [] }),
             loadLeaderboardForUser(
@@ -127,7 +171,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 50,
                 sortBy,
                 period,
-                activeCompetition,
+                type === "sprint" ? displayedCompetition : activeCompetition,
                 user?.id ?? null
             ),
             loadLeaderboardSidebarDataForUser(user?.id ?? null),
@@ -156,9 +200,9 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                           ? "days"
                           : fetchType === "academy"
                             ? "lessons"
-                            : sortBy === "percentage"
-                              ? "%"
-                              : "$",
+                            : sortBy === "currency"
+                              ? "$"
+                              : "%",
                   level: leaderboard.myRank.level ?? 0,
                   lessonsCompleted: leaderboard.myRank.lessonsCompleted ?? 0,
                   studyTimeMinutes: leaderboard.myRank.studyTimeMinutes ?? 0,
@@ -166,21 +210,39 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                   totalTrades: leaderboard.myRank.totalTrades ?? 0,
                   pnl: leaderboard.myRank.pnl ?? null,
                   winRate: leaderboard.myRank.winRate ?? null,
+                  returnPct: leaderboard.myRank.returnPct ?? null,
+              }
+            : null;
+
+    const competitionMeta =
+        type === "sprint" && displayedCompetition
+            ? {
+                  title: displayedCompetition.title,
+                  startDate: new Date(
+                      displayedCompetition.startDate
+                  ).toISOString(),
+                  endDate: new Date(
+                      displayedCompetition.endDate
+                  ).toISOString(),
+                  minTrades: displayedCompetition.minTrades,
+                  isFinal:
+                      sprintScope === "past" ||
+                      displayedCompetition.status === "ENDED",
               }
             : null;
 
     const isMyStats = type === "mystats";
 
     return (
-        <div className="space-y-2 md:space-y-6">
+        <div className="space-y-4 md:space-y-6">
             <PageHeader
                 title="Trading Arena & Leaderboard"
                 description="Live institutional execution telemetry, monthly battles, and discipline rankings."
                 hideDescriptionOnMobile
             />
 
-            {/* Trading Sprint Banner (Dynamically shown ONLY when active competition exists) */}
-            {type === "sprint" && activeCompetition && (
+            {/* Trading Sprint Banner (ONLY shown for active Current sprint) */}
+            {showCurrentSprintBanner && activeCompetition && (
                 <TradingSprintBanner
                     competition={activeCompetition}
                     userEnrollment={userEnrollment}
@@ -189,17 +251,37 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 />
             )}
 
-            {/* Tabs */}
-            <div className="flex items-center justify-between gap-1.5 sm:gap-2.5 min-w-0">
-                <div className="min-w-0 flex-1">
+            {/* Unified Toolbar: Tabs + Filters/Rules + My Accounts */}
+            <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <div className="order-1 min-w-0 flex-1 lg:flex-none">
                     <Suspense fallback={null}>
                         <LeaderboardTabs
                             activeType={type}
                             hasActiveCompetition={hasActiveCompetition}
+                            hasEndedCompetition={hasEndedCompetition}
                         />
                     </Suspense>
                 </div>
-                {user && <LeaderboardMobileDrawer initialData={sidebarData} />}
+                {!isMyStats && (
+                    <div className="order-3 xl:order-2 w-full xl:w-auto xl:ml-auto min-w-0">
+                        <Suspense fallback={null}>
+                            <LeaderboardFilter
+                                isTradingMode={type === "trading" || type === "sprint"}
+                                currentSortBy={sortBy}
+                                currentPeriod={period}
+                                showPeriodFilter={type !== "sprint"}
+                                sprintScope={type === "sprint" ? sprintScope : undefined}
+                                hasCurrentSprint={type === "sprint" ? hasActiveCompetition : false}
+                                hasPastSprint={type === "sprint" ? hasEndedCompetition : false}
+                            />
+                        </Suspense>
+                    </div>
+                )}
+                {user && (
+                    <div className="order-2 xl:order-3 shrink-0">
+                        <LeaderboardMobileDrawer initialData={sidebarData} />
+                    </div>
+                )}
             </div>
 
             {/* Setup Prompt for Trading Leaderboard */}
@@ -207,38 +289,30 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 user &&
                 !leaderboard.hasLeaderboardAccount && <TradingSetupModal />}
 
-            {/* Main Grid Layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 md:gap-6 items-start">
-                {/* Left Column: Leaderboard Content */}
-                <div className="lg:col-span-2 space-y-2 md:space-y-6 min-w-0">
-                    {/* Content */}
-                    {isMyStats ? (
-                        <MyStatsView
-                            myRank={leaderboard.myRank}
-                            userName={
-                                user?.name ||
-                                user?.email?.split("@")[0] ||
-                                undefined
-                            }
-                            userAvatar={user?.image || null}
-                        />
-                    ) : (
-                        <LeaderboardContent
-                            entries={leaderboard.data}
-                            currentUserId={user?.id}
-                            myEntry={myEntry}
-                            type={type}
-                            sortBy={sortBy}
-                            period={period}
-                        />
-                    )}
-                </div>
-
-                {/* Right Column: Settings & Personal Stats Sidebar */}
-                {user && (
-                    <div className="hidden lg:block lg:col-span-1">
-                        <LeaderboardSidebar initialData={sidebarData} />
-                    </div>
+            {/* Full-Width Main Content */}
+            <div className="min-w-0">
+                {isMyStats ? (
+                    <MyStatsView
+                        myRank={leaderboard.myRank}
+                        userName={
+                            user?.name ||
+                            user?.email?.split("@")[0] ||
+                            undefined
+                        }
+                        userAvatar={user?.image || null}
+                    />
+                ) : (
+                    <LeaderboardContent
+                        entries={leaderboard.data}
+                        currentUserId={user?.id}
+                        myEntry={myEntry}
+                        myRank={leaderboard.myRank}
+                        totalRanked={leaderboard.total}
+                        type={type}
+                        sortBy={sortBy}
+                        period={period}
+                        competitionMeta={competitionMeta}
+                    />
                 )}
             </div>
 

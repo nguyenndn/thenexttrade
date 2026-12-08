@@ -6,6 +6,11 @@ import { getAuthUser } from "@/lib/auth-cache";
 import { getTier, getPercentile, getTierProgress } from "@/lib/gamification";
 import { isRealTradingAccount } from "@/lib/loyalty/loyalty.server";
 import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
+import { getCountryName, normalizeCountryCode } from "@/lib/country-utils";
+import {
+    computeAccountEffectiveCapitalUsd,
+    computeReturnPct,
+} from "./leaderboard-return-math";
 
 export type LeaderboardType =
     | "sprint"
@@ -16,6 +21,8 @@ export type LeaderboardType =
     | "mystats";
 
 export type PeriodFilter = "7D" | "30D" | "90D" | "ALL";
+
+export type LeaderboardSortBy = "return" | "currency" | "percentage";
 
 export interface LeaderboardEntry {
     rank: number;
@@ -32,6 +39,10 @@ export interface LeaderboardEntry {
     totalTrades: number;
     pnl: number | null;
     winRate?: number | null;
+    returnPct?: number | null;
+    broker?: string | null;
+    countryCode?: string | null;
+    countryName?: string | null;
 }
 
 export interface UserBadgeInfo {
@@ -56,6 +67,7 @@ export interface LeaderboardResponse {
         totalTrades?: number;
         pnl?: number | null;
         winRate?: number | null;
+        returnPct?: number | null;
         badges?: UserBadgeInfo[];
         memberSince?: string;
     } | null;
@@ -147,10 +159,41 @@ export async function getActiveCompetitionInternal() {
     }
 }
 
+export async function getLatestEndedCompetitionInternal() {
+    try {
+        const setting = await prisma.systemSetting.findUnique({
+            where: { key: "feature_competitions" },
+        });
+        const enabled =
+            (setting?.value as { enabled?: boolean } | null)?.enabled ?? true;
+        if (!enabled) {
+            return null;
+        }
+
+        await syncCompetitionLifecycleStatusesInternal();
+
+        const competition = await prisma.competition.findFirst({
+            where: {
+                status: "ENDED",
+            },
+            include: {
+                _count: {
+                    select: { participants: true },
+                },
+            },
+            orderBy: { endDate: "desc" },
+        });
+        return competition;
+    } catch (error) {
+        console.error("getLatestEndedCompetition error:", error);
+        return null;
+    }
+}
+
 export async function loadLeaderboardForUser(
     type: LeaderboardType = "trading",
     limit: number = 50,
-    sortBy: "percentage" | "currency" = "currency",
+    sortBy: LeaderboardSortBy = "return",
     period: PeriodFilter = "30D",
     preloadedCompetition?: Awaited<ReturnType<typeof getActiveCompetitionInternal>>,
     preloadedUserId?: string | null
@@ -252,6 +295,7 @@ interface ProfilePrivacyInfo {
     showMoney: boolean;
     showPercentMetrics: boolean;
     username: string | null;
+    country: string | null;
 }
 
 async function getProfilePrivacyMap(
@@ -267,6 +311,7 @@ async function getProfilePrivacyMap(
                 showMoney: true,
                 showPercentMetrics: true,
                 username: true,
+                country: true,
             },
         });
         return new Map(profiles.map((p) => [p.userId, p]));
@@ -292,6 +337,8 @@ function maskLeaderboardEntry(
         totalTrades: number;
         pnl: number;
         winRate?: number;
+        returnPct?: number | null;
+        broker?: string | null;
     },
     privacy: ProfilePrivacyInfo | undefined,
     callerUserId: string | null
@@ -322,11 +369,27 @@ function maskLeaderboardEntry(
     const safePnl: number | null = canShowMoney ? raw.pnl : null;
     const safeWinRate: number | null | undefined =
         raw.winRate === undefined ? undefined : canShowPercent ? raw.winRate : null;
+    const safeReturnPct: number | null | undefined =
+        raw.returnPct === undefined
+            ? undefined
+            : canShowPercent
+              ? raw.returnPct
+              : null;
 
     let safeValue = raw.value;
     let safeLabel = raw.label;
-    if (raw.label === "$" && !canShowMoney) {
-        if (canShowPercent && raw.winRate !== undefined) {
+    if (raw.label === "return%") {
+        if (!canShowPercent) {
+            safeValue = 0;
+            safeLabel = "Hidden";
+        } else {
+            safeLabel = "%";
+        }
+    } else if (raw.label === "$" && !canShowMoney) {
+        if (canShowPercent && raw.returnPct !== undefined && raw.returnPct !== null) {
+            safeValue = raw.returnPct;
+            safeLabel = "%";
+        } else if (canShowPercent && raw.winRate !== undefined) {
             safeValue = raw.winRate;
             safeLabel = "%";
         } else {
@@ -340,6 +403,8 @@ function maskLeaderboardEntry(
 
     // Conceal avatar whenever real name is hidden from the caller
     const safeAvatar = !isCurrentUser && !showRealName ? null : raw.avatar;
+    const countryCode = normalizeCountryCode(privacy?.country);
+    const countryName = countryCode ? getCountryName(countryCode) : null;
 
     return {
         ...raw,
@@ -350,6 +415,10 @@ function maskLeaderboardEntry(
         label: safeLabel,
         pnl: safePnl,
         winRate: safeWinRate,
+        returnPct: safeReturnPct,
+        broker: raw.broker ?? null,
+        countryCode,
+        countryName,
     };
 }
 
@@ -629,7 +698,7 @@ async function getAcademyLeaderboard(
 async function getTradingLeaderboard(
     userId: string | null,
     limit: number,
-    sortBy: "percentage" | "currency" = "currency",
+    sortBy: LeaderboardSortBy = "return",
     period: PeriodFilter = "30D",
     competitionCutoff?: Date,
     competitionMinTrades?: number,
@@ -653,6 +722,10 @@ async function getTradingLeaderboard(
 
     const endDate = competitionEndDate ?? new Date(now);
     const minTrades = competitionMinTrades ?? 10;
+    const isAllTime = !competitionCutoff && period === "ALL";
+    const isEndedWindow = Boolean(
+        competitionEndDate && competitionEndDate.getTime() < now
+    );
 
     let hasLeaderboardAccount = true;
     if (userId) {
@@ -718,6 +791,7 @@ async function getTradingLeaderboard(
     const rawAccountRows = await prisma.$queryRaw<
         Array<{
             userId: string;
+            accountId?: string;
             name: string;
             image: string | null;
             xp: number;
@@ -725,49 +799,107 @@ async function getTradingLeaderboard(
             updatedAt: Date;
             currency: string | null;
             server: string | null;
+            broker: string | null;
+            accountBalance: number | null;
+            initialBalance: number | null;
+            preCutoffSnapshotBalance?: number | null;
+            inPeriodFirstSnapshotBalance?: number | null;
+            endWindowSnapshotBalance?: number | null;
             wins: bigint;
             winLossCount: bigint;
             totalTrades: bigint;
             rawNetPnl: number | null;
+            rawPriorPnl?: number | null;
+            rawAfterEndPnl?: number | null;
         }>
     >`
- SELECT u.id AS "userId", u.name, u.image, u.xp, u.level, u."updatedAt",
- ta.currency AS "currency",
- ta.server AS "server",
- COUNT(CASE WHEN je.result = 'WIN' THEN 1 END) AS "wins",
- COUNT(CASE WHEN je.result IN ('WIN', 'LOSS') THEN 1 END) AS "winLossCount",
- COUNT(*) AS "totalTrades",
- COALESCE(
-   SUM(COALESCE(je.pnl, 0) + COALESCE(je.commission, 0) + COALESCE(je.swap, 0)),
-   0
- ) AS "rawNetPnl"
- FROM "users" u
- ${sprintJoinSql}
- WHERE u."showOnLeaderboard" = true
- ${brokerFilterSql}
- AND je."exitDate" >= ${cutoffDate}
- AND je."exitDate" <= ${endDate}
- AND je.status = 'CLOSED'
- AND COALESCE(je.sync_source, 'MANUAL') <> 'MANUAL'
- AND (
-   je.sync_source IN ('CLOUD_WORKER', 'CLOUD_SYNC')
-   OR UPPER(COALESCE(ta.ib_attribution, '')) IN ('VERIFIED', 'CONFIRMED')
-   OR EXISTS (
-     SELECT 1 FROM "pro_entitlements" pe
-     WHERE pe."tradingAccountId" = ta.id
-       AND pe.status IN ('ACTIVE', 'GRACE')
-       AND (pe."expiresAt" IS NULL OR pe."expiresAt" >= NOW())
+ WITH account_agg AS (
+   SELECT u.id AS "userId", ta.id AS "accountId", u.name, u.image, u.xp, u.level, u."updatedAt",
+   ta.currency AS "currency",
+   ta.server AS "server",
+   ta.broker AS "broker",
+   ta.balance AS "accountBalance",
+   ta.initial_balance AS "initialBalance",
+   COUNT(CASE WHEN je.result = 'WIN' THEN 1 END) AS "wins",
+   COUNT(CASE WHEN je.result IN ('WIN', 'LOSS') THEN 1 END) AS "winLossCount",
+   COUNT(*) AS "totalTrades",
+   COALESCE(
+     SUM(COALESCE(je.pnl, 0) + COALESCE(je.commission, 0) + COALESCE(je.swap, 0)),
+     0
+   ) AS "rawNetPnl"
+   FROM "users" u
+   ${sprintJoinSql}
+   WHERE u."showOnLeaderboard" = true
+   ${brokerFilterSql}
+   AND je."exitDate" >= ${cutoffDate}
+   AND je."exitDate" <= ${endDate}
+   AND je.status = 'CLOSED'
+   AND COALESCE(je.sync_source, 'MANUAL') <> 'MANUAL'
+   AND (
+     je.sync_source IN ('CLOUD_WORKER', 'CLOUD_SYNC')
+     OR UPPER(COALESCE(ta.ib_attribution, '')) IN ('VERIFIED', 'CONFIRMED')
+     OR EXISTS (
+       SELECT 1 FROM "pro_entitlements" pe
+       WHERE pe."tradingAccountId" = ta.id
+         AND pe.status IN ('ACTIVE', 'GRACE')
+         AND (pe."expiresAt" IS NULL OR pe."expiresAt" >= NOW())
+     )
+     OR EXISTS (
+       SELECT 1 FROM "ea_licenses" el
+       WHERE el."userId" = u.id
+         AND el."accountNumber" = ta.account_number
+         AND el.status = 'APPROVED'
+         AND (el."expiryDate" IS NULL OR el."expiryDate" >= NOW())
+     )
    )
-   OR EXISTS (
-     SELECT 1 FROM "ea_licenses" el
-     WHERE el."userId" = u.id
-       AND el."accountNumber" = ta.account_number
-       AND el.status = 'APPROVED'
-       AND (el."expiryDate" IS NULL OR el."expiryDate" >= NOW())
-   )
+   GROUP BY u.id, u.name, u.image, u.xp, u.level, u."updatedAt", ta.id, ta.currency, ta.server, ta.broker, ta.balance, ta.initial_balance
+   LIMIT 1000
  )
- GROUP BY u.id, u.name, u.image, u.xp, u.level, u."updatedAt", ta.id, ta.currency, ta.server
- LIMIT 1000
+ SELECT a.*,
+   snap_pre.balance AS "preCutoffSnapshotBalance",
+   snap_in.balance AS "inPeriodFirstSnapshotBalance",
+   snap_end.balance AS "endWindowSnapshotBalance",
+   COALESCE(hist."rawPriorPnl", 0) AS "rawPriorPnl",
+   COALESCE(hist."rawAfterEndPnl", 0) AS "rawAfterEndPnl"
+ FROM account_agg a
+ LEFT JOIN LATERAL (
+   SELECT s.balance
+   FROM "trading_account_capital_snapshots" s
+   WHERE s.trading_account_id = a."accountId"
+     AND s.captured_at <= ${cutoffDate}
+     AND s.balance > 0
+   ORDER BY s.captured_at DESC
+   LIMIT 1
+ ) snap_pre ON true
+ LEFT JOIN LATERAL (
+   SELECT s.balance
+   FROM "trading_account_capital_snapshots" s
+   WHERE s.trading_account_id = a."accountId"
+     AND s.captured_at >= ${cutoffDate}
+     AND s.captured_at <= ${endDate}
+     AND s.balance > 0
+   ORDER BY s.captured_at ASC
+   LIMIT 1
+ ) snap_in ON true
+ LEFT JOIN LATERAL (
+   SELECT s.balance
+   FROM "trading_account_capital_snapshots" s
+   WHERE s.trading_account_id = a."accountId"
+     AND s.captured_at <= ${endDate}
+     AND s.balance > 0
+   ORDER BY s.captured_at DESC
+   LIMIT 1
+ ) snap_end ON true
+ LEFT JOIN LATERAL (
+   SELECT
+     COALESCE(SUM(CASE WHEN je_hist."exitDate" < ${cutoffDate} THEN COALESCE(je_hist.pnl, 0) + COALESCE(je_hist.commission, 0) + COALESCE(je_hist.swap, 0) ELSE 0 END), 0) AS "rawPriorPnl",
+     COALESCE(SUM(CASE WHEN je_hist."exitDate" > ${endDate} THEN COALESCE(je_hist.pnl, 0) + COALESCE(je_hist.commission, 0) + COALESCE(je_hist.swap, 0) ELSE 0 END), 0) AS "rawAfterEndPnl"
+   FROM "journal_entries" je_hist
+   WHERE je_hist."accountId" = a."accountId"
+     AND je_hist.status = 'CLOSED'
+     AND COALESCE(je_hist.sync_source, 'MANUAL') <> 'MANUAL'
+     AND (je_hist."exitDate" < ${cutoffDate} OR je_hist."exitDate" > ${endDate})
+ ) hist ON true
  `;
 
     const computeArenaMetrics = () => {
@@ -784,15 +916,47 @@ async function getTradingLeaderboard(
                 winLossCount: number;
                 totalTrades: number;
                 totalPnl: number;
+                startingBalanceUsd: number;
+                broker: string | null;
+                primaryBrokerTrades: number;
             }
         >();
 
         for (const row of rawAccountRows) {
+            const toPositiveUsd = (rawVal: number | null | undefined) =>
+                rawVal != null && Number(rawVal) > 0
+                    ? convertToUsdEquivalent(Number(rawVal), row.currency, row.server)
+                    : 0;
+
             const usdPnl = convertToUsdEquivalent(
                 Number(row.rawNetPnl ?? 0),
                 row.currency,
                 row.server
             );
+            const priorPnlUsd =
+                row.rawPriorPnl != null
+                    ? convertToUsdEquivalent(Number(row.rawPriorPnl), row.currency, row.server)
+                    : 0;
+            const afterEndPnlUsd =
+                row.rawAfterEndPnl != null
+                    ? convertToUsdEquivalent(Number(row.rawAfterEndPnl), row.currency, row.server)
+                    : 0;
+
+            const accountCapitalUsd = computeAccountEffectiveCapitalUsd({
+                isAllTime,
+                isEndedWindow,
+                periodPnlUsd: usdPnl,
+                priorPnlUsd,
+                afterEndPnlUsd,
+                initialBalanceUsd: toPositiveUsd(row.initialBalance),
+                currentBalanceUsd: toPositiveUsd(row.accountBalance),
+                preCutoffSnapshotUsd: toPositiveUsd(row.preCutoffSnapshotBalance),
+                inPeriodFirstSnapshotUsd: toPositiveUsd(row.inPeriodFirstSnapshotBalance),
+                endWindowSnapshotUsd: toPositiveUsd(row.endWindowSnapshotBalance),
+            });
+
+            const rowTrades = Number(row.totalTrades);
+            const trimmedBroker = row.broker?.trim() || null;
             const existing = byUser.get(row.userId);
             const rowUpdated = row.updatedAt
                 ? new Date(row.updatedAt).getTime()
@@ -800,8 +964,18 @@ async function getTradingLeaderboard(
             if (existing) {
                 existing.wins += Number(row.wins);
                 existing.winLossCount += Number(row.winLossCount);
-                existing.totalTrades += Number(row.totalTrades);
+                existing.totalTrades += rowTrades;
                 existing.totalPnl = Number((existing.totalPnl + usdPnl).toFixed(2));
+                existing.startingBalanceUsd = Number(
+                    (existing.startingBalanceUsd + accountCapitalUsd).toFixed(2)
+                );
+                if (
+                    trimmedBroker &&
+                    (!existing.broker || rowTrades > existing.primaryBrokerTrades)
+                ) {
+                    existing.broker = trimmedBroker;
+                    existing.primaryBrokerTrades = rowTrades;
+                }
                 if (rowUpdated > existing.updatedAt) {
                     existing.updatedAt = rowUpdated;
                 }
@@ -815,8 +989,11 @@ async function getTradingLeaderboard(
                     updatedAt: rowUpdated,
                     wins: Number(row.wins),
                     winLossCount: Number(row.winLossCount),
-                    totalTrades: Number(row.totalTrades),
+                    totalTrades: rowTrades,
                     totalPnl: usdPnl,
+                    startingBalanceUsd: accountCapitalUsd,
+                    broker: trimmedBroker,
+                    primaryBrokerTrades: trimmedBroker ? rowTrades : -1,
                 });
             }
         }
@@ -829,14 +1006,30 @@ async function getTradingLeaderboard(
                     u.winLossCount > 0
                         ? Number(((u.wins * 100) / u.winLossCount).toFixed(1))
                         : 0,
+                returnPct: computeReturnPct(u.totalPnl, u.startingBalanceUsd),
             }));
 
         qualified.sort((a, b) => {
-            const primaryDiff =
-                sortBy === "percentage"
-                    ? b.winRate - a.winRate
-                    : b.totalPnl - a.totalPnl;
-            if (primaryDiff !== 0) return primaryDiff;
+            if (sortBy === "return") {
+                const aHasReturn = a.returnPct !== null;
+                const bHasReturn = b.returnPct !== null;
+                if (aHasReturn !== bHasReturn) {
+                    return bHasReturn ? 1 : -1;
+                }
+                if (aHasReturn && bHasReturn) {
+                    const returnDiff =
+                        (b.returnPct as number) - (a.returnPct as number);
+                    if (returnDiff !== 0) return returnDiff;
+                }
+                const pnlDiff = b.totalPnl - a.totalPnl;
+                if (pnlDiff !== 0) return pnlDiff;
+            } else {
+                const primaryDiff =
+                    sortBy === "percentage"
+                        ? b.winRate - a.winRate
+                        : b.totalPnl - a.totalPnl;
+                if (primaryDiff !== 0) return primaryDiff;
+            }
             if (b.totalTrades !== a.totalTrades)
                 return b.totalTrades - a.totalTrades;
             return b.updatedAt - a.updatedAt;
@@ -864,10 +1057,17 @@ async function getTradingLeaderboard(
                 avatar: r.image,
                 tier: getTier(r.xp),
                 value:
-                    sortBy === "percentage"
-                        ? Number(r.winRate)
-                        : Number(r.totalPnl ?? 0),
-                label: sortBy === "percentage" ? "%" : "$",
+                    sortBy === "return"
+                        ? Number(r.returnPct ?? 0)
+                        : sortBy === "percentage"
+                          ? Number(r.winRate)
+                          : Number(r.totalPnl ?? 0),
+                label:
+                    sortBy === "return"
+                        ? "return%"
+                        : sortBy === "percentage"
+                          ? "%"
+                          : "$",
                 level: r.level,
                 lessonsCompleted: enriched[r.userId]?.lessonsCompleted ?? 0,
                 studyTimeMinutes: enriched[r.userId]?.studyTimeMinutes ?? 0,
@@ -875,6 +1075,8 @@ async function getTradingLeaderboard(
                 totalTrades: Number(r.totalTrades),
                 pnl: Number(r.totalPnl ?? 0),
                 winRate: Number(r.winRate),
+                returnPct: r.returnPct,
+                broker: r.broker,
             },
             privacyMap.get(r.userId),
             userId
@@ -893,15 +1095,18 @@ async function getTradingLeaderboard(
             myRank = {
                 rank,
                 value:
-                    sortBy === "percentage"
-                        ? Number(myStats.winRate)
-                        : Number(myStats.totalPnl ?? 0),
+                    sortBy === "return"
+                        ? Number(myStats.returnPct ?? 0)
+                        : sortBy === "percentage"
+                          ? Number(myStats.winRate)
+                          : Number(myStats.totalPnl ?? 0),
                 percentile: getPercentile(rank, total),
                 tierProgress: getTierProgress(myStats.xp ?? 0),
                 level: myStats.level,
                 totalTrades: Number(myStats.totalTrades),
                 pnl: Number(myStats.totalPnl ?? 0),
                 winRate: Number(myStats.winRate),
+                returnPct: myStats.returnPct,
             };
         }
     }

@@ -1,15 +1,21 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
-import type { PeriodFilter } from "../actions";
+import type { LeaderboardSortBy, PeriodFilter } from "../actions";
+import { LeaderboardMethodologyModal } from "./LeaderboardMethodologyModal";
 
 interface LeaderboardFilterProps {
-    currentSortBy: "percentage" | "currency";
+    isTradingMode?: boolean;
+    currentSortBy: LeaderboardSortBy;
     currentPeriod?: PeriodFilter;
-    onOpenMethodology?: () => void;
+    showPeriodFilter?: boolean;
+    sprintScope?: "current" | "past";
+    hasCurrentSprint?: boolean;
+    hasPastSprint?: boolean;
 }
 
 const PERIODS: { value: PeriodFilter; label: string }[] = [
@@ -19,93 +25,117 @@ const PERIODS: { value: PeriodFilter; label: string }[] = [
     { value: "ALL", label: "All" },
 ];
 
+const SORT_OPTIONS: { value: LeaderboardSortBy; label: string; shortLabel: string }[] = [
+    { value: "return", label: "Return (%)", shortLabel: "ROI %" },
+    { value: "currency", label: "Net P&L ($)", shortLabel: "Net $" },
+    { value: "percentage", label: "Win Rate (%)", shortLabel: "Win %" },
+];
+
+const GROUP_CLS = "flex items-center h-10 bg-white dark:bg-[#1E2028] p-1 rounded-lg border border-dashboard dark:border-white/[0.08] shadow-sm shrink-0 select-none gap-0.5";
+const BTN_IDLE = "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-50 dark:hover:bg-white/5";
+
 export function LeaderboardFilter({
+    isTradingMode = true,
     currentSortBy,
     currentPeriod = "30D",
-    onOpenMethodology,
+    showPeriodFilter = true,
+    sprintScope,
+    hasCurrentSprint = false,
+    hasPastSprint = false,
 }: LeaderboardFilterProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const [isMethodologyOpen, setIsMethodologyOpen] = useState(false);
 
     const handleParamChange = (key: string, value: string) => {
         const params = new URLSearchParams(searchParams.toString());
+        if (key === "sortBy") params.delete("sort");
         params.set(key, value);
         router.push(`${pathname}?${params.toString()}`);
     };
 
+    const showSprintToggle = Boolean(
+        isTradingMode && ((hasCurrentSprint && hasPastSprint) || (hasPastSprint && sprintScope !== undefined))
+    );
+
     return (
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-            {/* Period Selector */}
-            <div className="flex items-center bg-gray-50 dark:bg-white/5 p-1 rounded-xl border border-dashboard shrink-0 select-none gap-0.5 sm:gap-1">
-                {PERIODS.map((p) => (
-                    <Button
-                        key={p.value}
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleParamChange("period", p.value)}
-                        className={cn(
-                            "rounded-lg px-1.5 sm:px-2.5 py-1.5 h-auto text-xs font-bold transition-all duration-200 whitespace-nowrap",
-                            currentPeriod === p.value
-                                ? "bg-gold text-white shadow-sm hover:bg-gold"
-                                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5"
-                        )}
-                    >
-                        {p.label}
-                    </Button>
-                ))}
-            </div>
+        <>
+            <div className="flex items-center justify-between sm:justify-end gap-1.5 sm:gap-2 w-full xl:w-auto overflow-x-auto scrollbar-hide">
+                {showSprintToggle && (
+                    <div className={GROUP_CLS}>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={!hasCurrentSprint}
+                            onClick={() => handleParamChange("view", "current")}
+                            className={cn("h-full rounded-sm px-2 sm:px-2.5 text-xs font-bold transition-all whitespace-nowrap", sprintScope === "current" ? "bg-gold text-white shadow-sm hover:bg-gold" : BTN_IDLE)}
+                        >
+                            Active
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleParamChange("view", "past")}
+                            className={cn("h-full rounded-sm px-2 sm:px-2.5 text-xs font-bold transition-all whitespace-nowrap", sprintScope === "past" ? "bg-gold text-white shadow-sm hover:bg-gold" : BTN_IDLE)}
+                        >
+                            Ended
+                        </Button>
+                    </div>
+                )}
 
-            {/* SortBy Selector */}
-            <div className="flex items-center bg-gray-50 dark:bg-white/5 p-1 rounded-xl border border-dashboard shrink-0 select-none gap-0.5 sm:gap-1">
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleParamChange("sortBy", "percentage")}
-                    className={cn(
-                        "rounded-lg px-2 sm:px-2.5 py-1.5 h-auto text-xs font-bold transition-all duration-200 whitespace-nowrap",
-                        currentSortBy === "percentage"
-                            ? "bg-gold text-white shadow-sm hover:bg-gold"
-                            : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5"
-                    )}
-                >
-                    <span className="sm:hidden">Win %</span>
-                    <span className="hidden sm:inline">Win Rate (%)</span>
-                </Button>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => handleParamChange("sortBy", "currency")}
-                    className={cn(
-                        "rounded-lg px-2 sm:px-2.5 py-1.5 h-auto text-xs font-bold transition-all duration-200 whitespace-nowrap",
-                        currentSortBy === "currency"
-                            ? "bg-gold text-white shadow-sm hover:bg-gold"
-                            : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/5"
-                    )}
-                >
-                    <span className="sm:hidden">Net $</span>
-                    <span className="hidden sm:inline">Net P&amp;L ($)</span>
-                </Button>
-            </div>
+                {isTradingMode && showPeriodFilter && (
+                    <div className={GROUP_CLS}>
+                        {PERIODS.map((p) => (
+                            <Button
+                                key={p.value}
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleParamChange("period", p.value)}
+                                className={cn("h-full rounded-sm px-2 sm:px-2.5 text-xs font-bold transition-all whitespace-nowrap", currentPeriod === p.value ? "bg-gold text-white shadow-sm hover:bg-gold" : BTN_IDLE)}
+                            >
+                                {p.label}
+                            </Button>
+                        ))}
+                    </div>
+                )}
 
-            {/* Methodology Info Button */}
-            {onOpenMethodology && (
+                {isTradingMode && (
+                    <div className={GROUP_CLS}>
+                        {SORT_OPTIONS.map((opt) => (
+                            <Button
+                                key={opt.value}
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleParamChange("sortBy", opt.value)}
+                                className={cn("h-full rounded-sm px-2 sm:px-2.5 text-xs font-bold transition-all whitespace-nowrap", currentSortBy === opt.value ? "bg-gold text-white shadow-sm hover:bg-gold" : BTN_IDLE)}
+                            >
+                                <span className="2xl:hidden">{opt.shortLabel}</span>
+                                <span className="hidden 2xl:inline">{opt.label}</span>
+                            </Button>
+                        ))}
+                    </div>
+                )}
+
                 <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={onOpenMethodology}
-                    className="p-1.5 sm:p-2 h-auto rounded-lg bg-gray-50 dark:bg-white/5 border border-dashboard hover:bg-amber-50 dark:hover:bg-amber-500/10 text-gray-500 dark:text-gray-400 hover:text-amber-600 dark:hover:text-amber-400 transition-colors flex items-center gap-1.5 text-xs font-semibold"
+                    onClick={() => setIsMethodologyOpen(true)}
+                    className="h-10 px-2.5 sm:px-3 rounded-lg bg-white dark:bg-[#1E2028] border border-dashboard dark:border-white/[0.08] shadow-sm hover:bg-amber-50 dark:hover:bg-amber-500/10 text-gray-600 dark:text-gray-300 hover:text-amber-600 dark:hover:text-amber-400 transition-colors flex items-center gap-1.5 text-xs font-semibold shrink-0"
                     title="Methodology & Rules"
                     aria-label="Methodology & Rules"
                 >
-                    <HelpCircle size={15} />
+                    <HelpCircle size={15} className="shrink-0" />
                     <span className="hidden sm:inline">Rules</span>
                 </Button>
-            )}
-        </div>
+            </div>
+
+            <LeaderboardMethodologyModal isOpen={isMethodologyOpen} onClose={() => setIsMethodologyOpen(false)} />
+        </>
     );
 }

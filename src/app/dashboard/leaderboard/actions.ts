@@ -9,12 +9,14 @@ import { isCompetitionsEnabled as getCompetitionsEnabled } from "@/actions/admin
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 import {
     getActiveCompetitionInternal,
+    getLatestEndedCompetitionInternal,
     getLeaderboardCurrentUserId,
     loadLeaderboardForUser,
     loadLeaderboardSidebarDataForUser,
     syncCompetitionLifecycleStatusesInternal,
     type LeaderboardEntry,
     type LeaderboardResponse,
+    type LeaderboardSortBy,
     type LeaderboardType,
     type PeriodFilter,
     type SidebarDataResponse,
@@ -24,6 +26,7 @@ import {
 
 export type {
     LeaderboardType,
+    LeaderboardSortBy,
     LeaderboardEntry,
     UserBadgeInfo,
     LeaderboardResponse,
@@ -38,6 +41,10 @@ export async function syncCompetitionLifecycleStatuses(): Promise<void> {
 
 export async function getActiveCompetition() {
     return getActiveCompetitionInternal();
+}
+
+export async function getLatestEndedCompetition() {
+    return getLatestEndedCompetitionInternal();
 }
 
 export async function joinCompetition(
@@ -132,6 +139,26 @@ export async function joinCompetition(
             },
         });
 
+        if (
+            typeof account.balance === "number" &&
+            Number.isFinite(account.balance) &&
+            account.balance > 0
+        ) {
+            try {
+                await prisma.tradingAccountCapitalSnapshot.create({
+                    data: {
+                        tradingAccountId: account.id,
+                        balance: account.balance,
+                        equity: account.equity ?? account.balance,
+                        currency: account.currency || "USD",
+                        source: "COMPETITION_JOIN",
+                    },
+                });
+            } catch {
+                // Non-fatal: ranking still falls back to telemetry snapshots / historical trades
+            }
+        }
+
         await prisma.tradingAccount.updateMany({
             where: { userId, useForLeaderboard: true },
             data: { useForLeaderboard: false },
@@ -203,7 +230,7 @@ export async function getUserCompetitionEnrollment(competitionId: string) {
 export async function getLeaderboard(
     type: LeaderboardType = "trading",
     limit: number = 50,
-    sortBy: "percentage" | "currency" = "currency",
+    sortBy: LeaderboardSortBy = "return",
     period: PeriodFilter = "30D"
 ): Promise<LeaderboardResponse> {
     const userId = await getLeaderboardCurrentUserId();

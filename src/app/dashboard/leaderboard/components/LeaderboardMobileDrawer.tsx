@@ -27,8 +27,8 @@ export function LeaderboardMobileDrawer({
                     type="button"
                     variant="outline"
                     size="sm"
-                    aria-label="My Accounts"
-                    className="lg:hidden shrink-0 rounded-lg h-9 w-9 px-0 sm:w-auto sm:px-3 text-xs font-bold flex items-center justify-center gap-1.5 border-dashboard bg-white dark:bg-[#1E2028] text-gray-700 dark:text-gray-200 shadow-sm"
+                    aria-label="My Accounts & Privacy Settings"
+                    className="shrink-0 rounded-lg h-10 px-2.5 sm:px-3 text-xs font-bold flex items-center justify-center gap-1.5 border-dashboard bg-white dark:bg-[#1E2028] text-gray-700 dark:text-gray-200 shadow-sm"
                 >
                     <SlidersHorizontal
                         size={14}
