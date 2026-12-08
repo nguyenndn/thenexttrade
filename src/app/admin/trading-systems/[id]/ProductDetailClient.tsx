@@ -50,6 +50,11 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
     const typeInfo = TYPE_LABELS[product.type] || TYPE_LABELS.AUTO_TRADE;
     const allocationsCount = (product.activeUsers || []).length;
 
+    const countBadgeClass = (isSelected: boolean) =>
+        isSelected
+            ? "text-[11px] px-2 py-0.5 rounded-sm font-bold tabular-nums transition-colors bg-white/20 text-white"
+            : "text-[11px] px-2 py-0.5 rounded-sm font-bold tabular-nums transition-colors bg-gray-200/80 text-gray-600 dark:bg-white/10 dark:text-gray-300";
+
     useEffect(() => {
         setIsActive(Boolean(product.isActive));
     }, [product.isActive]);
@@ -132,28 +137,48 @@ export function ProductDetailClient({ product }: ProductDetailClientProps) {
                 value={activeTab}
                 onValueChange={setActiveTab}
                 tabsId="product-detail-tabs"
-                className="w-full space-y-6"
+                className="w-full space-y-5"
             >
-                <div className="border-b border-gray-200 dark:border-white/10 pb-4">
-                    <div className="overflow-x-auto scrollbar-hide flex w-full sm:w-auto">
-                        <TabsList className="h-auto sm:w-auto justify-start gap-1 rounded-lg border border-gray-200 bg-[#F1F3F5] p-1.5 dark:border-white/10 dark:bg-[#1A1D27] shrink-0">
-                            <TabsTrigger
-                                value="config"
-                                className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
-                            >
-                                <Settings size={15} /> Product Configuration
-                            </TabsTrigger>
-                            <TabsTrigger
-                                value="telemetry"
-                                className="shrink-0 gap-2 px-4 py-2 whitespace-nowrap"
-                            >
-                                <Users size={15} /> Telemetry & Accounts
-                                <span className="ml-1 rounded-lg bg-gray-200 px-1.5 py-0.5 text-[10px] tabular-nums font-bold text-gray-700 dark:bg-white/10 dark:text-gray-300">
-                                    {allocationsCount}
-                                </span>
-                            </TabsTrigger>
-                        </TabsList>
-                    </div>
+                <div className="overflow-x-auto scrollbar-hide flex">
+                    <TabsList className="bg-gray-50 dark:bg-white/5 border border-gray-200 dark:border-white/10 rounded-lg p-1 gap-1 shrink-0">
+                        <TabsTrigger
+                            value="config"
+                            className="px-4 py-1.5 rounded-sm text-sm font-bold whitespace-nowrap border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
+                            activeIndicatorClassName="!bg-gold shadow-md shadow-amber-500/20 border-0"
+                            activeTextClassName="!text-white"
+                        >
+                            <Settings
+                                size={15}
+                                aria-hidden="true"
+                                className={
+                                    activeTab === "config"
+                                        ? "text-white"
+                                        : "text-gray-400 dark:text-gray-500"
+                                }
+                            />
+                            <span>Product Configuration</span>
+                        </TabsTrigger>
+                        <TabsTrigger
+                            value="telemetry"
+                            className="px-4 py-1.5 rounded-sm text-sm font-bold whitespace-nowrap border border-transparent hover:border-gray-200 dark:hover:border-white/10 flex items-center gap-2 cursor-pointer transition-colors"
+                            activeIndicatorClassName="!bg-gold shadow-md shadow-amber-500/20 border-0"
+                            activeTextClassName="!text-white"
+                        >
+                            <Users
+                                size={15}
+                                aria-hidden="true"
+                                className={
+                                    activeTab === "telemetry"
+                                        ? "text-white"
+                                        : "text-gray-400 dark:text-gray-500"
+                                }
+                            />
+                            <span>Telemetry &amp; Accounts</span>
+                            <span className={countBadgeClass(activeTab === "telemetry")}>
+                                {allocationsCount}
+                            </span>
+                        </TabsTrigger>
+                    </TabsList>
                 </div>
 
                 {/* TAB 1: PRODUCT CONFIGURATION */}
