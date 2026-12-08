@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildProductFarmData } from "./ea-farm-stats.server";
+import {
+    buildProductFarmData,
+    computeCrossProductFarmSummary,
+    type RawProductForFarm,
+} from "./ea-farm-stats.server";
 import { resolveCanonicalProductSlug } from "@/lib/ea/telemetry.server";
 
 describe("resolveCanonicalProductSlug", () => {
@@ -173,5 +177,296 @@ describe("buildProductFarmData", () => {
         expect(result.activeUsers[0].accountNumber).toBe("10001");
         expect(result.activeUsers[0].isConfirmedAccount).toBe(true);
         expect(result.activeUsers[0].isOnline).toBe(true);
+    });
+});
+
+describe("computeCrossProductFarmSummary", () => {
+    const fixedNowMs = Date.parse("2026-05-01T12:00:00.000Z");
+    const recentIso = new Date(fixedNowMs - 2 * 60 * 60 * 1000).toISOString();
+    const staleIso = new Date(fixedNowMs - 48 * 60 * 60 * 1000).toISOString();
+
+    it("deduplicates the same live account granted on 2 different EA products", () => {
+        const sharedLiveAccount = {
+            id: "acc-shared-1",
+            accountNumber: "20001",
+            broker: "Exness",
+            server: "Exness-MT5Real",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 4200,
+            equity: 4300,
+            currency: "USD",
+            status: "CONNECTED",
+            lastHeartbeat: recentIso,
+            lastSync: recentIso,
+        };
+
+        const sharedUser = {
+            id: "user-shared",
+            name: "Shared Trader",
+            email: "shared@example.com",
+            image: null,
+            tradingAccounts: [sharedLiveAccount],
+        };
+
+        const products: RawProductForFarm[] = [
+            {
+                id: "prod-a",
+                name: "Product A",
+                slug: "product-a",
+                version: "1.0",
+                accessRecords: [
+                    {
+                        id: "ar-a",
+                        userId: sharedUser.id,
+                        tradingAccountId: sharedLiveAccount.id,
+                        status: "GRANTED",
+                        createdAt: recentIso,
+                        lastUsedAt: recentIso,
+                        lastHeartbeatAt: recentIso,
+                        user: sharedUser,
+                        tradingAccount: sharedLiveAccount,
+                    },
+                ],
+            },
+            {
+                id: "prod-b",
+                name: "Product B",
+                slug: "product-b",
+                version: "2.0",
+                accessRecords: [
+                    {
+                        id: "ar-b",
+                        userId: sharedUser.id,
+                        tradingAccountId: sharedLiveAccount.id,
+                        status: "GRANTED",
+                        createdAt: recentIso,
+                        lastUsedAt: recentIso,
+                        lastHeartbeatAt: recentIso,
+                        user: sharedUser,
+                        tradingAccount: sharedLiveAccount,
+                    },
+                ],
+            },
+        ];
+
+        const summary = computeCrossProductFarmSummary(products, fixedNowMs);
+
+        expect(summary.confirmedFarmCapitalUSD).toBe(4200);
+        expect(summary.onlineTerminalsCount).toBe(1);
+    });
+
+    it("converts Cent (USC) balances by 0.01 into USD", () => {
+        const centAccount = {
+            id: "acc-cent-1",
+            accountNumber: "30001",
+            broker: "Exness",
+            server: "Exness-MT5RealCent",
+            platform: "MT5",
+            accountType: "CENT",
+            balance: 250000, // 250,000 USC = $2,500 USD
+            equity: 255000,
+            currency: "USC",
+            status: "CONNECTED",
+            lastHeartbeat: staleIso,
+            lastSync: staleIso,
+        };
+
+        const usdAccount = {
+            id: "acc-usd-1",
+            accountNumber: "30002",
+            broker: "Vantage",
+            server: "Vantage-Live",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 1500,
+            equity: 1500,
+            currency: null, // defaults to USD
+            status: "CONNECTED",
+            lastHeartbeat: recentIso,
+            lastSync: recentIso,
+        };
+
+        const products: RawProductForFarm[] = [
+            {
+                id: "prod-cent",
+                name: "Cent EA",
+                slug: "cent-ea",
+                version: "1.0",
+                accessRecords: [
+                    {
+                        id: "ar-cent",
+                        userId: "user-cent",
+                        tradingAccountId: centAccount.id,
+                        status: "GRANTED",
+                        createdAt: recentIso,
+                        lastUsedAt: staleIso,
+                        lastHeartbeatAt: staleIso,
+                        user: {
+                            id: "user-cent",
+                            name: "Cent Trader",
+                            email: "cent@example.com",
+                            image: null,
+                            tradingAccounts: [centAccount],
+                        },
+                        tradingAccount: centAccount,
+                    },
+                ],
+                usageEvents: [
+                    {
+                        id: "ev-usd",
+                        userId: "user-usd",
+                        tradingAccountId: usdAccount.id,
+                        eventType: "HEARTBEAT",
+                        occurredAt: recentIso,
+                        user: {
+                            id: "user-usd",
+                            name: "USD Trader",
+                            email: "usd@example.com",
+                            image: null,
+                            tradingAccounts: [usdAccount],
+                        },
+                        tradingAccount: usdAccount,
+                    },
+                ],
+            },
+        ];
+
+        const summary = computeCrossProductFarmSummary(products, fixedNowMs);
+
+        expect(summary.confirmedFarmCapitalUSD).toBe(4000);
+        expect(summary.onlineTerminalsCount).toBe(1);
+    });
+
+    it("excludes Demo and PENDING accounts from confirmedFarmCapitalUSD while counting online terminals within 24h including Demo", () => {
+        const liveConnected = {
+            id: "acc-live-1",
+            accountNumber: "40001",
+            broker: "Exness",
+            server: "Exness-MT5Real",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 3000,
+            equity: 3000,
+            currency: "USD",
+            status: "CONNECTED",
+            lastHeartbeat: staleIso,
+            lastSync: staleIso,
+        };
+
+        const pendingAccount = {
+            id: "acc-pending-1",
+            accountNumber: "40002",
+            broker: "Exness",
+            server: "Exness-MT5Real",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 9000,
+            equity: 9000,
+            currency: "USD",
+            status: "PENDING",
+            lastHeartbeat: recentIso,
+            lastSync: recentIso,
+        };
+
+        const demoAccount = {
+            id: "acc-demo-1",
+            accountNumber: "40003",
+            broker: "Exness",
+            server: "Exness-MT5Trial",
+            platform: "MT5",
+            accountType: "DEMO",
+            balance: 100000,
+            equity: 100000,
+            currency: "USD",
+            status: "CONNECTED",
+            lastHeartbeat: recentIso,
+            lastSync: recentIso,
+        };
+
+        const poolOnlineAccount = {
+            id: "acc-pool-online",
+            accountNumber: "40004",
+            broker: "Vantage",
+            server: "Vantage-Live",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 7000,
+            equity: 7000,
+            currency: "USD",
+            status: "CONNECTED",
+            lastHeartbeat: recentIso,
+            lastSync: recentIso,
+        };
+
+        const products: RawProductForFarm[] = [
+            {
+                id: "prod-mixed",
+                name: "Mixed EA",
+                slug: "mixed-ea",
+                version: "1.0",
+                accessRecords: [
+                    {
+                        id: "ar-live",
+                        userId: "user-1",
+                        tradingAccountId: liveConnected.id,
+                        status: "GRANTED",
+                        createdAt: staleIso,
+                        lastUsedAt: staleIso,
+                        lastHeartbeatAt: staleIso,
+                        user: {
+                            id: "user-1",
+                            name: "Live User",
+                            email: "live@example.com",
+                            image: null,
+                            tradingAccounts: [liveConnected, poolOnlineAccount],
+                        },
+                        tradingAccount: liveConnected,
+                    },
+                    {
+                        id: "ar-pending",
+                        userId: "user-2",
+                        tradingAccountId: pendingAccount.id,
+                        status: "GRANTED",
+                        createdAt: recentIso,
+                        lastUsedAt: recentIso,
+                        lastHeartbeatAt: recentIso,
+                        user: {
+                            id: "user-2",
+                            name: "Pending User",
+                            email: "pending@example.com",
+                            image: null,
+                            tradingAccounts: [pendingAccount],
+                        },
+                        tradingAccount: pendingAccount,
+                    },
+                    {
+                        id: "ar-demo",
+                        userId: "user-3",
+                        tradingAccountId: demoAccount.id,
+                        status: "GRANTED",
+                        createdAt: recentIso,
+                        lastUsedAt: recentIso,
+                        lastHeartbeatAt: recentIso,
+                        user: {
+                            id: "user-3",
+                            name: "Demo User",
+                            email: "demo@example.com",
+                            image: null,
+                            tradingAccounts: [demoAccount],
+                        },
+                        tradingAccount: demoAccount,
+                    },
+                ],
+            },
+        ];
+
+        const summary = computeCrossProductFarmSummary(products, fixedNowMs);
+
+        // Only liveConnected ($3,000) counts toward confirmedFarmCapitalUSD
+        // (pendingAccount, demoAccount, and unconfirmed poolOnlineAccount are excluded).
+        expect(summary.confirmedFarmCapitalUSD).toBe(3000);
+        // Online within 24h: pendingAccount, demoAccount, poolOnlineAccount = 3 (liveConnected is stale at 48h).
+        expect(summary.onlineTerminalsCount).toBe(3);
     });
 });

@@ -9,15 +9,13 @@ import {
     Copy,
     Check,
     ExternalLink,
-    Wallet,
-    Layers,
-    Activity,
 } from "lucide-react";
 import { toast } from "sonner";
 import { format, formatDistanceToNow } from "date-fns";
 import { Button } from "@/components/ui/Button";
 import type { ProductActiveUser } from "./ProductUsersModal";
 import type { ProductFarmStats } from "@/lib/admin/trading-systems/ea-farm-stats.server";
+import { ProductFarmKpiMatrix } from "./ProductFarmKpiMatrix";
 
 interface ProductUsersTableProps {
     productName: string;
@@ -108,79 +106,11 @@ export function ProductUsersTable({
 
             {/* EA Farm KPI Matrix */}
             {farmStats && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-y lg:divide-y-0 divide-gray-200 dark:divide-white/10 border-b border-gray-200 dark:border-white/10 bg-gray-50/40 dark:bg-white/[0.02]">
-                    <div className="p-4">
-                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                            <span>Confirmed EA Farm Capital</span>
-                            <Wallet size={14} />
-                        </div>
-                        <p className="text-lg font-extrabold text-gray-900 dark:text-white mt-1 tabular-nums">
-                            {formatMoney(farmStats.confirmedFarmBalanceUSD)}
-                        </p>
-                        <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 mt-0.5">
-                            Eq: {formatMoney(farmStats.confirmedFarmEquityUSD)} · {farmStats.confirmedAccountsCount} linked accts
-                        </p>
-                    </div>
-
-                    <div className="p-4">
-                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-gold">
-                            <span>User Pool Capital</span>
-                            <Layers size={14} />
-                        </div>
-                        <p className="text-lg font-extrabold text-gray-900 dark:text-white mt-1 tabular-nums">
-                            {formatMoney(farmStats.userPoolBalanceUSD)}
-                        </p>
-                        <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 mt-0.5">
-                            Eq: {formatMoney(farmStats.userPoolEquityUSD)} · {farmStats.totalAccountsCount} total accts
-                            {farmStats.demoAccountsCount > 0
-                                ? ` (${farmStats.demoAccountsCount} demo)`
-                                : ""}
-                        </p>
-                    </div>
-
-                    <div className="p-4">
-                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-gold">
-                            <span>Online Telemetry (24h)</span>
-                            <Activity size={14} />
-                        </div>
-                        <div className="flex items-center gap-2 mt-1">
-                            <span className="relative flex h-2.5 w-2.5">
-                                {farmStats.onlineAccountsCount > 0 && (
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                )}
-                                <span
-                                    className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                                        farmStats.onlineAccountsCount > 0
-                                            ? "bg-emerald-500"
-                                            : "bg-gray-400"
-                                    }`}
-                                />
-                            </span>
-                            <p className="text-lg font-extrabold text-gray-900 dark:text-white tabular-nums">
-                                {farmStats.onlineAccountsCount} / {farmStats.totalAccountsCount}
-                                <span className="text-xs font-bold text-gray-400 dark:text-gray-500 ml-1">
-                                    ({farmStats.liveAccountsCount} live)
-                                </span>
-                            </p>
-                        </div>
-                        <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 mt-0.5">
-                            Fresh capital: {formatMoney(farmStats.confirmedFreshBalanceUSD)}
-                        </p>
-                    </div>
-
-                    <div className="p-4">
-                        <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-gold">
-                            <span>Licensed Traders</span>
-                            <Users size={14} />
-                        </div>
-                        <p className="text-lg font-extrabold text-gray-900 dark:text-white mt-1 tabular-nums">
-                            {farmStats.uniqueTradersCount}
-                        </p>
-                        <p className="text-[11px] tabular-nums text-gray-500 dark:text-gray-400 mt-0.5">
-                            {users.length} account allocations
-                        </p>
-                    </div>
-                </div>
+                <ProductFarmKpiMatrix
+                    variant="full"
+                    farmStats={farmStats}
+                    allocationsCount={users.length}
+                />
             )}
 
             {/* Table */}

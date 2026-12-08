@@ -102,6 +102,102 @@ function getLatestSignalIso(
     return newest ? newest.toISOString() : null;
 }
 
+function withDefaultCurrency(acc: RawAccount): RawAccount {
+    return {
+        ...acc,
+        currency: acc.currency || "USD",
+    };
+}
+
+export interface CrossProductFarmSummary {
+    confirmedFarmCapitalUSD: number;
+    onlineTerminalsCount: number;
+}
+
+export function computeCrossProductFarmSummary(
+    products: RawProductForFarm[],
+    nowMs: number = Date.now()
+): CrossProductFarmSummary {
+    const confirmedAccountsById = new Map<string, RawAccount>();
+    const latestSignalByAccountId = new Map<string, string | null>();
+
+    const trackAccountSignal = (
+        accountId: string,
+        ...signals: Array<Date | string | null | undefined>
+    ) => {
+        const latest = getLatestSignalIso(
+            latestSignalByAccountId.get(accountId),
+            ...signals
+        );
+        latestSignalByAccountId.set(accountId, latest);
+    };
+
+    for (const product of products) {
+        for (const ar of product.accessRecords || []) {
+            if (ar.tradingAccountId && ar.tradingAccount) {
+                confirmedAccountsById.set(
+                    ar.tradingAccountId,
+                    ar.tradingAccount
+                );
+                trackAccountSignal(
+                    ar.tradingAccount.id || ar.tradingAccountId,
+                    ar.lastHeartbeatAt,
+                    ar.lastUsedAt,
+                    ar.tradingAccount.lastHeartbeat,
+                    ar.tradingAccount.lastSync
+                );
+            }
+            for (const acc of ar.user?.tradingAccounts || []) {
+                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
+            }
+        }
+
+        for (const ev of product.usageEvents || []) {
+            if (ev.tradingAccountId && ev.tradingAccount) {
+                confirmedAccountsById.set(
+                    ev.tradingAccountId,
+                    ev.tradingAccount
+                );
+                trackAccountSignal(
+                    ev.tradingAccount.id || ev.tradingAccountId,
+                    ev.occurredAt,
+                    ev.tradingAccount.lastHeartbeat,
+                    ev.tradingAccount.lastSync
+                );
+            }
+            for (const acc of ev.user?.tradingAccounts || []) {
+                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
+            }
+        }
+
+        for (const dl of product.downloads || []) {
+            for (const acc of dl.user?.tradingAccounts || []) {
+                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
+            }
+        }
+    }
+
+    const confirmedAccounts = Array.from(confirmedAccountsById.values());
+    const confirmedBreakdown = computeCapitalBreakdown(
+        confirmedAccounts.map(withDefaultCurrency)
+    );
+
+    let onlineTerminalsCount = 0;
+    for (const sig of latestSignalByAccountId.values()) {
+        if (
+            sig !== null &&
+            nowMs - new Date(sig).getTime() <= TWENTY_FOUR_HOURS_MS
+        ) {
+            onlineTerminalsCount += 1;
+        }
+    }
+
+    return {
+        confirmedFarmCapitalUSD: confirmedBreakdown.usdBalanceTotal || 0,
+        onlineTerminalsCount,
+    };
+}
+
 export function buildProductFarmData(product: RawProductForFarm): {
     activeUsers: ProductActiveUser[];
     farmStats: ProductFarmStats;
@@ -382,11 +478,6 @@ export function buildProductFarmData(product: RawProductForFarm): {
         const balB = b.accountType === "DEMO" ? 0 : b.balance || 0;
         if (balB !== balA) return balB - balA;
         return a.name.localeCompare(b.name);
-    });
-
-    const withDefaultCurrency = (acc: RawAccount): RawAccount => ({
-        ...acc,
-        currency: acc.currency || "USD",
     });
 
     const confirmedBreakdown = computeCapitalBreakdown(

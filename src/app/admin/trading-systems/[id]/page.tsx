@@ -41,7 +41,7 @@ export default async function ProductDetailPage({
     const productInclude = {
         downloads: {
             orderBy: { createdAt: "desc" as const },
-            take: 100,
+            take: 250,
             include: {
                 user: {
                     select: {

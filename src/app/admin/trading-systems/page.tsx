@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/Button";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { EADashboardClient } from "@/components/admin/trading-systems/EADashboardClient";
 import { requireAdminPageAccess } from "@/lib/admin/auth.server";
-import { buildProductFarmData } from "@/lib/admin/trading-systems/ea-farm-stats.server";
+import {
+    buildProductFarmData,
+    computeCrossProductFarmSummary,
+} from "@/lib/admin/trading-systems/ea-farm-stats.server";
 import { buildCsvRowKey } from "@/lib/trading-account-identity";
 import type { EALicenseWithUser } from "@/types/ea-license";
 import type { CommissionRateItem } from "./brokers/CommissionRatesTab";
@@ -184,26 +187,11 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
     ]);
 
     // Build product cards + aggregate unique confirmed farm capital across products
-    const confirmedAccountBalanceById = new Map<string, number>();
-    const onlineAccountIds = new Set<string>();
+    const { confirmedFarmCapitalUSD, onlineTerminalsCount } =
+        computeCrossProductFarmSummary(rawProducts);
 
     const products = rawProducts.map((p) => {
         const { activeUsers, farmStats } = buildProductFarmData(p);
-        for (const u of activeUsers) {
-            if (u.isOnline && u.accountNumber) {
-                onlineAccountIds.add(`${u.broker ?? ""}::${u.accountNumber}`);
-            }
-            if (
-                u.isConfirmedAccount &&
-                u.accountType?.toUpperCase() !== "DEMO" &&
-                u.accountNumber
-            ) {
-                const key = `${u.broker ?? ""}::${u.accountNumber}`;
-                if (!confirmedAccountBalanceById.has(key)) {
-                    confirmedAccountBalanceById.set(key, Number(u.balance || 0));
-                }
-            }
-        }
         return {
             ...p,
             accessRecords: undefined,
@@ -324,17 +312,12 @@ export default async function EADashboardPage({ searchParams }: PageProps) {
                   { name: "Ultimamarkets", slug: "ULTIMAMARKETS" },
               ];
 
-    let confirmedFarmCapitalUSD = 0;
-    for (const bal of confirmedAccountBalanceById.values()) {
-        confirmedFarmCapitalUSD += bal;
-    }
-
     const summaryStats = {
         activeProductsCount: products.filter((p) => p.isActive).length,
         totalProductsCount: products.length,
         totalDownloadsCount: downloadsCount,
         confirmedFarmCapitalUSD,
-        onlineTerminalsCount: onlineAccountIds.size,
+        onlineTerminalsCount,
         approvedLicensesCount: enrichedLicenses.filter(
             (l) => l.status === AccountStatus.APPROVED
         ).length,

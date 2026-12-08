@@ -6,7 +6,6 @@ import {
     Bot,
     Download,
     Edit,
-    ShieldCheck,
     Trash2,
     Users,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { Switch } from "@/components/ui/switch";
 import { EAProduct } from "@/types/ea-license";
 import type { ProductFarmStats } from "@/lib/admin/trading-systems/ea-farm-stats.server";
 import type { ProductActiveUser } from "./ProductUsersModal";
+import { ProductFarmKpiMatrix } from "./ProductFarmKpiMatrix";
 
 export interface AdminProductItem extends EAProduct {
     _count?: {
@@ -47,13 +47,6 @@ function getTypeBadgeLabel(type: EAProduct["type"]): string {
     }
 }
 
-function formatUsd(amount: number): string {
-    return amount.toLocaleString("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    });
-}
-
 export function AdminProductCard({
     product,
     onViewUsers,
@@ -61,16 +54,23 @@ export function AdminProductCard({
     onToggleStatus,
     isToggling = false,
 }: AdminProductCardProps) {
-    const farmStats = product.farmStats;
-    const confirmedBalance = farmStats?.confirmedFarmBalanceUSD ?? 0;
-    const poolBalance = farmStats?.userPoolBalanceUSD ?? 0;
-    const onlineCount = farmStats?.onlineAccountsCount ?? 0;
-    const tradersCount =
-        farmStats?.uniqueTradersCount ??
-        product.activeUsers?.length ??
-        product.activeLicensesCount ??
-        0;
     const accountsCount = product.activeUsers?.length ?? 0;
+    const fallbackTradersCount = product.activeUsers?.length
+        ? new Set(product.activeUsers.map((u) => u.userId)).size
+        : (product.activeLicensesCount ?? 0);
+    const resolvedFarmStats: ProductFarmStats = product.farmStats ?? {
+        confirmedFarmBalanceUSD: 0,
+        confirmedFarmEquityUSD: 0,
+        confirmedFreshBalanceUSD: 0,
+        userPoolBalanceUSD: 0,
+        userPoolEquityUSD: 0,
+        confirmedAccountsCount: 0,
+        onlineAccountsCount: 0,
+        totalAccountsCount: accountsCount,
+        liveAccountsCount: 0,
+        demoAccountsCount: 0,
+        uniqueTradersCount: fallbackTradersCount,
+    };
     const totalDownloads =
         product.totalDownloads || product._count?.downloads || 0;
     const detailHref = `/admin/trading-systems/${product.slug || product.id}`;
@@ -186,83 +186,29 @@ export function AdminProductCard({
                         <span>
                             {format(new Date(product.createdAt), "dd MMM yyyy")}
                         </span>
+                        <span>•</span>
+                        <span
+                            className="inline-flex items-center gap-1"
+                            title="Total downloads"
+                        >
+                            <Download
+                                size={11}
+                                className="text-amber-500 shrink-0"
+                                aria-hidden="true"
+                            />
+                            {totalDownloads}
+                        </span>
                     </div>
 
                     {/* 2x2 Admin Telemetry Matrix */}
-                    <div
-                        role="button"
-                        tabIndex={0}
+                    <ProductFarmKpiMatrix
+                        variant="compact"
+                        farmStats={resolvedFarmStats}
+                        allocationsCount={accountsCount}
                         onClick={() => onViewUsers(product)}
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                                e.preventDefault();
-                                onViewUsers(product);
-                            }
-                        }}
-                        className="w-full text-left rounded-lg border border-gray-200 dark:border-white/[0.1] bg-gray-50/80 dark:bg-white/[0.03] hover:border-emerald-500/40 transition-colors grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/[0.08] mb-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                         title="Click to inspect users & EA Farm telemetry"
-                    >
-                        <div className="px-3 py-2 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
-                                Downloads
-                            </span>
-                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white flex items-center gap-1.5 mt-1 truncate">
-                                <Download
-                                    size={13}
-                                    className="text-amber-500 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <span className="truncate">{totalDownloads}</span>
-                            </span>
-                        </div>
-
-                        <div className="px-3 py-2 !border-t-0 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
-                                Licensees
-                            </span>
-                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white flex items-center gap-1.5 mt-1 truncate">
-                                <ShieldCheck
-                                    size={13}
-                                    className="text-emerald-500 shrink-0"
-                                    aria-hidden="true"
-                                />
-                                <span className="truncate">
-                                    {tradersCount}{" "}
-                                    {tradersCount === 1 ? "trader" : "traders"}{" "}
-                                    · {accountsCount} acc
-                                </span>
-                            </span>
-                        </div>
-
-                        <div className="px-3 py-2 !border-l-0 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
-                                Farm Capital
-                            </span>
-                            <span className="text-[13px] font-bold tabular-nums leading-tight text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 mt-1 truncate">
-                                <span className="truncate">
-                                    ${formatUsd(confirmedBalance)}
-                                </span>
-                                {onlineCount > 0 && (
-                                    <span className="inline-flex items-center gap-1 text-[11px] shrink-0">
-                                        <span className="relative flex h-1.5 w-1.5">
-                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-                                        </span>
-                                        {onlineCount}
-                                    </span>
-                                )}
-                            </span>
-                        </div>
-
-                        <div className="px-3 py-2 min-w-0">
-                            <span className="text-[10px] font-semibold uppercase tracking-wider leading-none text-gray-500 dark:text-gray-400 block">
-                                User Pool
-                            </span>
-                            <span className="text-[13px] font-bold tabular-nums leading-tight text-gray-900 dark:text-white block mt-1 truncate">
-                                ${formatUsd(poolBalance)}
-                            </span>
-                        </div>
-                    </div>
+                        className="mb-3"
+                    />
                 </div>
 
                 {/* Footer Actions */}
