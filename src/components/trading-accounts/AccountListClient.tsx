@@ -13,7 +13,6 @@ import {
     Cable,
     Activity,
     ArrowRight,
-    ArrowUpRight,
     Users,
     MoreHorizontal,
 } from "lucide-react";
@@ -25,6 +24,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { SyncHealthCenter } from "./SyncHealthCenter";
+import { AccountQuotaStrip } from "./AccountQuotaStrip";
 import { AccountTable } from "./AccountTable";
 import { AddAccountModal } from "./AddAccountModal";
 import { formatSyncErrorMessage } from "@/lib/sync/sync-source";
@@ -166,7 +166,6 @@ export function AccountListClient({
     const demoConnected =
         accountQuota?.demo ?? initialAccounts.filter(isDemoTradingAccount).length;
     const isFreeLimitReached = !isPro && totalConnected >= MAX_FREE_ACCOUNTS;
-    const isDemoLimitReached = demoConnected >= MAX_DEMO_ACCOUNTS;
 
     type ModalState =
         | { type: "NONE" }
@@ -790,80 +789,16 @@ export function AccountListClient({
                             </span>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-end gap-2 ml-auto sm:ml-0">
-                            {isPro ? (
-                                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/5 dark:bg-amber-500/10 text-xs shadow-sm">
-                                    <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                    <span className="font-bold text-gray-900 dark:text-white tabular-nums">
-                                        {totalConnected} {totalConnected === 1 ? "Account" : "Accounts"}
-                                    </span>
-                                    <span className="text-gray-300 dark:text-white/20">·</span>
-                                    <span className="font-extrabold text-amber-600 dark:text-amber-400 uppercase tracking-wider text-[10px]">
-                                        Unlimited Live
-                                    </span>
-                                </div>
-                            ) : isFreeLimitReached ? (
-                                <div className="flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 dark:border-amber-500/30 dark:bg-amber-500/10 text-xs shadow-sm">
-                                    <Users className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
-                                    <span className="font-bold text-gray-900 dark:text-white tabular-nums">
-                                        {totalConnected}/{MAX_FREE_ACCOUNTS} Accounts
-                                    </span>
-                                    <span className="hidden sm:inline text-amber-300 dark:text-amber-500/40">·</span>
-                                    <span className="hidden sm:inline text-amber-700 dark:text-amber-300 font-bold text-[11px]">
-                                        Free Limit
-                                    </span>
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() => setActiveModal({ type: "FREE_VS_PRO" })}
-                                        className="h-auto p-0 ml-1 inline-flex items-center gap-0.5 text-[11px] font-black text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 underline underline-offset-2 transition-colors cursor-pointer hover:bg-transparent"
-                                    >
-                                        Upgrade <ArrowUpRight className="w-3 h-3" />
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-dashboard/80 bg-gray-50/80 dark:bg-white/[0.03] dark:border-white/10 text-xs shadow-sm">
-                                    <Users className="w-3.5 h-3.5 text-gray-400 dark:text-gray-500 shrink-0" />
-                                    <span className="font-bold text-gray-900 dark:text-white tabular-nums">
-                                        {totalConnected}/{MAX_FREE_ACCOUNTS} Accounts
-                                    </span>
-                                    <span className="text-gray-300 dark:text-white/20">·</span>
-                                    <span className="text-gray-500 dark:text-gray-400 font-medium text-[11px]">
-                                        Free Tier
-                                    </span>
-                                </div>
-                            )}
-                            <div
-                                title="Up to 3 active Demo accounts (30-minute cooldown between additions)"
-                                className={
-                                    isDemoLimitReached
-                                        ? "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 dark:border-amber-500/30 text-xs shadow-sm"
-                                        : "flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-dashboard/80 bg-gray-50/80 dark:bg-white/[0.03] dark:border-white/10 text-xs shadow-sm"
-                                }
-                            >
-                                <span
-                                    className={
-                                        isDemoLimitReached
-                                            ? "text-amber-700 dark:text-amber-300 font-semibold text-[11px]"
-                                            : "text-gray-500 dark:text-gray-400 font-medium text-[11px]"
-                                    }
-                                >
-                                    Demo
-                                </span>
-                                <span className="font-bold text-gray-900 dark:text-white tabular-nums">
-                                    {demoConnected}/{MAX_DEMO_ACCOUNTS}
-                                </span>
-                                {isDemoLimitReached && (
-                                    <>
-                                        <span className="text-amber-300 dark:text-amber-500/40">·</span>
-                                        <span className="text-amber-700 dark:text-amber-300 font-bold text-[11px]">
-                                            Max
-                                        </span>
-                                    </>
-                                )}
-                            </div>
-                        </div>
+                        <AccountQuotaStrip
+                            isPro={isPro}
+                            totalConnected={totalConnected}
+                            demoConnected={demoConnected}
+                            maxFreeAccounts={MAX_FREE_ACCOUNTS}
+                            maxDemoAccounts={MAX_DEMO_ACCOUNTS}
+                            onOpenUpgrade={() =>
+                                setActiveModal({ type: "FREE_VS_PRO" })
+                            }
+                        />
                     </div>
 
                     {/* Professional Trading Table */}
