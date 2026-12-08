@@ -234,6 +234,28 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
     const selectedAccount = user.tradingAccounts.find(
         (a) => a.id === selectedAccountId
     );
+    const canSetToFreePlan = activeEntitlements.length > 0 || isTrialActive;
+    const planBadge =
+        activeEntitlements.length > 0
+            ? {
+                  label: "PRO PLAN",
+                  badgeClass:
+                      "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-400",
+                  dotClass: "bg-emerald-500",
+              }
+            : isTrialActive
+              ? {
+                    label: "7-DAY TRIAL",
+                    badgeClass:
+                        "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-400",
+                    dotClass: "bg-amber-500",
+                }
+              : {
+                    label: "FREE PLAN",
+                    badgeClass:
+                        "border-gray-200 bg-gray-100 text-gray-600 dark:border-white/10 dark:bg-white/10 dark:text-gray-300",
+                    dotClass: "bg-gray-400",
+                };
 
     return (
         <div className="bg-white dark:bg-[#151925] border border-gray-200 dark:border-white/10 rounded-xl shadow-sm overflow-hidden">
@@ -245,40 +267,21 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
                         <span className="text-sm font-bold text-gray-800 dark:text-white">
                             User Plan:
                         </span>
-                        {activeEntitlements.length > 0 ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black uppercase tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400">
-                                PRO PLAN
-                            </span>
-                        ) : isTrialActive ? (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-black uppercase tracking-wider bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400">
-                                7-DAY TRIAL
-                            </span>
-                        ) : (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold uppercase tracking-wider bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-400">
-                                FREE PLAN
-                            </span>
-                        )}
-
-                        {(activeEntitlements.length > 0 || isTrialActive) && (
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleRevokePro(undefined, null)}
-                                disabled={loading === "revoke-pro-all"}
-                                className="h-7 px-2.5 text-[11px] font-bold text-red-500 border-red-200 hover:bg-red-50 dark:border-red-500/20 dark:hover:bg-red-500/10 rounded-lg"
-                            >
-                                {loading === "revoke-pro-all" ? (
-                                    <Loader2
-                                        size={12}
-                                        className="animate-spin mr-1"
-                                    />
-                                ) : (
-                                    <Trash2 size={12} className="mr-1" />
+                        <span
+                            className={cn(
+                                "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-sm border text-[11px] font-bold uppercase tracking-wider leading-none",
+                                planBadge.badgeClass
+                            )}
+                        >
+                            <span
+                                className={cn(
+                                    "w-1.5 h-1.5 rounded-full shrink-0",
+                                    planBadge.dotClass
                                 )}
-                                Set to Free Plan
-                            </Button>
-                        )}
+                                aria-hidden="true"
+                            />
+                            {planBadge.label}
+                        </span>
                     </div>
 
                     {activeEntitlements.length > 0 ? (
@@ -341,7 +344,7 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
                     ) : (
                         <p className="text-xs text-gray-500">
                             Standard Free tier — select an account on the right
-                            to grant Pro access.
+                            to set Pro Plan.
                         </p>
                     )}
                 </div>
@@ -475,8 +478,25 @@ export function UserVipProTab({ user }: UserVipProTabProps) {
                         ) : (
                             <KeyRound size={13} />
                         )}
-                        Grant Pro
+                        Set to Pro Plan
                     </Button>
+
+                    {canSetToFreePlan && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => handleRevokePro(undefined, null)}
+                            disabled={loading === "revoke-pro-all"}
+                            className="h-9 px-3.5 text-xs font-bold text-red-600 dark:text-red-400 border-red-200 hover:bg-red-50 dark:border-red-500/25 dark:hover:bg-red-500/10 rounded-lg flex items-center gap-1.5 shrink-0"
+                        >
+                            {loading === "revoke-pro-all" ? (
+                                <Loader2 size={13} className="animate-spin" />
+                            ) : (
+                                <Trash2 size={13} />
+                            )}
+                            Set to Free Plan
+                        </Button>
+                    )}
                 </form>
             </div>
 

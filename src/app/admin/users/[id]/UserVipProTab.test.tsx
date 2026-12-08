@@ -100,4 +100,60 @@ describe("UserVipProTab", () => {
         expect(screen.getByRole("button", { name: "Approve" })).toBeTruthy();
         expect(screen.getByRole("button", { name: "Reject" })).toBeTruthy();
     });
+
+    it("aligns PRO PLAN and FREE PLAN badges and places Set to Free Plan next to Set to Pro Plan", () => {
+        const { rerender } = render(
+            <UserVipProTab
+                user={{
+                    ...baseUser,
+                    vipRequests: [],
+                    proEntitlements: [
+                        {
+                            id: "ent-1",
+                            status: "ACTIVE",
+                            source: "MANUAL_ADMIN",
+                            startsAt: "2026-12-01T00:00:00.000Z",
+                            expiresAt: null,
+                            tradingAccountId: null,
+                            broker: null,
+                            accountNumber: null,
+                            accountNumberMasked: null,
+                            adminNote: null,
+                        },
+                    ],
+                }}
+            />
+        );
+
+        const proBadge = screen.getByText("PRO PLAN");
+        expect(proBadge.className).toContain("rounded-sm");
+        expect(proBadge.className).toContain("h-6");
+        expect(proBadge.className).toContain("border");
+        expect(proBadge.className).toContain("font-bold");
+
+        const setProBtn = screen.getByRole("button", { name: /set to pro plan/i });
+        const setFreeBtn = screen.getByRole("button", { name: /set to free plan/i });
+        expect(setProBtn.closest("form")).toBeTruthy();
+        expect(setFreeBtn.closest("form")).toBe(setProBtn.closest("form"));
+
+        // Expired trial -> FREE PLAN
+        rerender(
+            <UserVipProTab
+                user={{
+                    ...baseUser,
+                    vipRequests: [],
+                    createdAt: "2020-01-01T00:00:00.000Z",
+                    proEntitlements: [],
+                }}
+            />
+        );
+
+        const freeBadge = screen.getByText("FREE PLAN");
+        expect(freeBadge.className).toContain("rounded-sm");
+        expect(freeBadge.className).toContain("h-6");
+        expect(freeBadge.className).toContain("border");
+        expect(freeBadge.className).toContain("font-bold");
+        expect(screen.getByRole("button", { name: /set to pro plan/i })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: /set to free plan/i })).toBeNull();
+    });
 });
