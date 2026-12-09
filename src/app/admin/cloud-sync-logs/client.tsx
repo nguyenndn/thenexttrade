@@ -542,10 +542,18 @@ export function SyncRequestsClient({
                                             {/* Telemetry / Notes */}
                                             <td className="px-4 py-3.5">
                                                 <div className="space-y-0.5">
-                                                    <span className="font-bold text-gray-800 dark:text-gray-200 capitalize text-xs block">
-                                                        {item.cloudJob?.mode === "custom"
-                                                            ? "Custom Range"
-                                                            : `${item.cloudJob?.mode || "30"} Days`}
+                                                    <span
+                                                        className={
+                                                            item.cloudJob?.mode === "VERIFY_ONLY"
+                                                                ? "font-bold text-emerald-600 dark:text-emerald-400 text-xs block"
+                                                                : "font-bold text-gray-800 dark:text-gray-200 capitalize text-xs block"
+                                                        }
+                                                    >
+                                                        {item.cloudJob?.mode === "VERIFY_ONLY"
+                                                            ? "VERIFY_ONLY"
+                                                            : item.cloudJob?.mode === "custom"
+                                                              ? "Custom Range"
+                                                              : `${item.cloudJob?.mode || "30"} Days`}
                                                     </span>
                                                     {item.cloudJob?.rangeFrom ? (
                                                         <p className="text-[10px] text-gray-400">
