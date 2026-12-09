@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import {
     createChart,
     ColorType,
@@ -8,7 +8,6 @@ import {
     LineStyle,
 } from "lightweight-charts";
 import type {
-    CandlestickData,
     Time,
     ISeriesPrimitive,
     SeriesAttachedParameter,
@@ -18,59 +17,25 @@ import type {
     IChartApi,
     ISeriesApi,
 } from "lightweight-charts";
+import { cn } from "@/lib/utils";
+import {
+    generateRealisticCandles,
+    getCleanPriceText,
+    computeOverlayPillLayout,
+    type OverlayPillLayout,
+} from "./share-chart-candles";
 
 type RenderTarget = Parameters<IPrimitivePaneRenderer["draw"]>[0];
-
-function countSignificantDecimals(value: number): number {
-    if (!Number.isFinite(value)) return 2;
-    const str = String(value);
-    if (str.includes("e-")) {
-        const exp = Number(str.split("e-")[1]);
-        return Number.isFinite(exp) ? Math.min(exp, 5) : 2;
-    }
-    const dotIdx = str.indexOf(".");
-    return dotIdx === -1 ? 0 : Math.min(str.length - dotIdx - 1, 5);
-}
-
-function getCleanPriceText(price: number): string {
-    if (!Number.isFinite(price)) return "0";
-    const decimals = countSignificantDecimals(price);
-    return decimals > 0 ? price.toFixed(decimals) : price.toFixed(2);
-}
 
 interface PositionBoxParams {
     entryTime: Time;
     exitTime: Time;
     entryPrice: number;
     exitPrice: number;
-    stopLoss?: number | null;
-    takeProfit?: number | null;
     isWin: boolean;
 }
 
-function drawRoundedRect(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    w: number,
-    h: number,
-    r: number
-) {
-    const radius = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + w - radius, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
-    ctx.lineTo(x + w, y + h - radius);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
-    ctx.lineTo(x + radius, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
-    ctx.lineTo(x, y + radius);
-    ctx.quadraticCurveTo(x, y, x + radius, y);
-    ctx.closePath();
-}
-
-// ─── TradingView-Style Position Box + Floating Entry/Exit Pills ────────
+// ─── TradingView-Style Position Box + Entry/Exit Nodes ─────────────────
 class PositionBoxPrimitive implements ISeriesPrimitive<Time> {
     private _params: PositionBoxParams;
     private _series: ISeriesApi<"Candlestick", Time> | null = null;
@@ -184,7 +149,7 @@ class PositionBoxRenderer implements IPrimitivePaneRenderer {
         });
     }
 
-    // Foreground layer: glowing Entry/Exit nodes + crisp ENTRY / EXIT price pills + R:R tag
+    // Foreground layer: glowing Entry/Exit nodes
     draw(target: RenderTarget) {
         target.useBitmapCoordinateSpace((scope) => {
             const ctx = scope.context;
@@ -197,8 +162,6 @@ class PositionBoxRenderer implements IPrimitivePaneRenderer {
                 exitTime,
                 entryPrice,
                 exitPrice,
-                stopLoss,
-                takeProfit,
                 isWin,
             } = this._source.params;
 
@@ -219,8 +182,6 @@ class PositionBoxRenderer implements IPrimitivePaneRenderer {
 
             const hRatio = scope.horizontalPixelRatio;
             const vRatio = scope.verticalPixelRatio;
-            const canvasW = scope.bitmapSize.width;
-            const canvasH = scope.bitmapSize.height;
 
             const eX = entryX * hRatio;
             const xX = exitX * hRatio;
@@ -262,201 +223,12 @@ class PositionBoxRenderer implements IPrimitivePaneRenderer {
             ctx.fill();
             ctx.stroke();
 
-            // ── 3. Optional R:R Pill when both SL & TP exist ──
-            const fontPx = Math.round(10 * vRatio);
-            ctx.font = `700 ${fontPx}px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`;
-            ctx.textBaseline = "middle";
-
-            if (
-                stopLoss &&
-                takeProfit &&
-                Math.abs(entryPrice - stopLoss) > 0
-            ) {
-                const rr =
-                    Math.abs(takeProfit - entryPrice) /
-                    Math.abs(entryPrice - stopLoss);
-                if (Number.isFinite(rr) && rr > 0 && rr < 100) {
-                    const rrLabel = `R:R 1:${rr.toFixed(1)}`;
-                    const rrPadX = 6 * hRatio;
-                    const rrH = 17 * vRatio;
-                    const rrW = ctx.measureText(rrLabel).width + rrPadX * 2;
-                    const rrX = Math.min(
-                        Math.max(Math.max(eX, xX) - rrW, 6 * hRatio),
-                        canvasW - rrW - 6 * hRatio
-                    );
-                    const rrY = Math.max(
-                        6 * vRatio,
-                        Math.min(eY, xY) - rrH - 6 * vRatio
-                    );
-
-                    drawRoundedRect(ctx, rrX, rrY, rrW, rrH, 4 * hRatio);
-                    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
-                    ctx.fill();
-                    ctx.strokeStyle = "rgba(245, 158, 11, 0.4)";
-                    ctx.lineWidth = 1 * hRatio;
-                    ctx.stroke();
-
-                    ctx.fillStyle = "#FBBF24";
-                    ctx.fillText(rrLabel, rrX + rrPadX, rrY + rrH / 2);
-                }
-            }
-
-            // ── 4. Floating ENTRY & EXIT Price Pills ──
-            const entryPrefix = "ENTRY ";
-            const entryPriceStr = getCleanPriceText(entryPrice);
-            const exitPrefix = "EXIT ";
-            const exitPriceStr = getCleanPriceText(exitPrice);
-
-            const padX = 7 * hRatio;
-            const pillH = 19 * vRatio;
-            const pillRadius = 5 * hRatio;
-            const margin = 6 * hRatio;
-            const offsetFromNode = 10 * vRatio;
-
-            // Measure ENTRY pill
-            const entryPrefixW = ctx.measureText(entryPrefix).width;
-            const entryValueW = ctx.measureText(entryPriceStr).width;
-            const entryPillW = entryPrefixW + entryValueW + padX * 2;
-
-            // Place ENTRY pill outside the Position Box relative to Entry
-            const entryPlaceAbove = eY <= xY;
-            let entryPillX = eX - entryPillW * 0.25;
-            entryPillX = Math.max(
-                margin,
-                Math.min(canvasW - entryPillW - margin, entryPillX)
-            );
-            let entryPillY = entryPlaceAbove
-                ? eY - pillH - offsetFromNode
-                : eY + offsetFromNode;
-            entryPillY = Math.max(
-                margin,
-                Math.min(canvasH - pillH - margin, entryPillY)
-            );
-
-            // Measure EXIT pill
-            const exitPrefixW = ctx.measureText(exitPrefix).width;
-            const exitValueW = ctx.measureText(exitPriceStr).width;
-            const exitPillW = exitPrefixW + exitValueW + padX * 2;
-
-            const exitPlaceAbove = xY < eY;
-            let exitPillX = xX - exitPillW * 0.75;
-            exitPillX = Math.max(
-                margin,
-                Math.min(canvasW - exitPillW - margin, exitPillX)
-            );
-            let exitPillY = exitPlaceAbove
-                ? xY - pillH - offsetFromNode
-                : xY + offsetFromNode;
-            exitPillY = Math.max(
-                margin,
-                Math.min(canvasH - pillH - margin, exitPillY)
-            );
-
-            // Prevent pill overlap on breakeven / tight scalps
-            const horizOverlap =
-                entryPillX < exitPillX + exitPillW + 4 * hRatio &&
-                entryPillX + entryPillW + 4 * hRatio > exitPillX;
-            const vertOverlap =
-                Math.abs(entryPillY - exitPillY) < pillH + 4 * vRatio;
-            if (horizOverlap && vertOverlap) {
-                entryPillY = Math.max(
-                    margin,
-                    Math.min(eY, xY) - pillH - offsetFromNode
-                );
-                exitPillY = Math.min(
-                    canvasH - pillH - margin,
-                    Math.max(eY, xY) + offsetFromNode
-                );
-            }
-
-            // Render ENTRY pill (Dark Slate + Gold label + Crisp White price)
-            ctx.save();
-            ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
-            ctx.shadowBlur = 6 * hRatio;
-            ctx.shadowOffsetY = 2 * vRatio;
-            drawRoundedRect(
-                ctx,
-                entryPillX,
-                entryPillY,
-                entryPillW,
-                pillH,
-                pillRadius
-            );
-            ctx.fillStyle = "#1E293B";
-            ctx.fill();
-            ctx.restore();
-
-            drawRoundedRect(
-                ctx,
-                entryPillX,
-                entryPillY,
-                entryPillW,
-                pillH,
-                pillRadius
-            );
-            ctx.strokeStyle = "rgba(245, 158, 11, 0.5)";
-            ctx.lineWidth = 1 * hRatio;
-            ctx.stroke();
-
-            ctx.fillStyle = "#FBBF24";
-            ctx.fillText(
-                entryPrefix,
-                entryPillX + padX,
-                entryPillY + pillH / 2
-            );
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fillText(
-                entryPriceStr,
-                entryPillX + padX + entryPrefixW,
-                entryPillY + pillH / 2
-            );
-
-            // Render EXIT pill (Emerald-600 for Win / Rose-600 for Loss)
-            ctx.save();
-            ctx.shadowColor = isWin
-                ? "rgba(5, 150, 105, 0.28)"
-                : "rgba(225, 29, 72, 0.28)";
-            ctx.shadowBlur = 6 * hRatio;
-            ctx.shadowOffsetY = 2 * vRatio;
-            drawRoundedRect(
-                ctx,
-                exitPillX,
-                exitPillY,
-                exitPillW,
-                pillH,
-                pillRadius
-            );
-            ctx.fillStyle = isWin ? "#059669" : "#E11D48";
-            ctx.fill();
-            ctx.restore();
-
-            drawRoundedRect(
-                ctx,
-                exitPillX,
-                exitPillY,
-                exitPillW,
-                pillH,
-                pillRadius
-            );
-            ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
-            ctx.lineWidth = 1 * hRatio;
-            ctx.stroke();
-
-            ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
-            ctx.fillText(exitPrefix, exitPillX + padX, exitPillY + pillH / 2);
-            ctx.fillStyle = "#FFFFFF";
-            ctx.fillText(
-                exitPriceStr,
-                exitPillX + padX + exitPrefixW,
-                exitPillY + pillH / 2
-            );
-
             ctx.restore();
         });
     }
 }
 
-// ─── Chart Props & Data Generation ────────────────────────────────────
+// ─── Chart Props & Helpers ────────────────────────────────────────────
 
 interface TradingViewMiniChartProps {
     entryPrice: number;
@@ -471,186 +243,31 @@ interface TradingViewMiniChartProps {
     className?: string;
 }
 
-function calcCandleParams(entryDate?: string | null, exitDate?: string | null) {
-    if (!entryDate || !exitDate) {
-        return { tradeCandles: 16, intervalSec: 900 };
-    }
-
-    const durationMs =
-        new Date(exitDate).getTime() - new Date(entryDate).getTime();
-    const durationMin = Math.max(durationMs / 60000, 1);
-
-    let tradeCandles: number;
-    if (durationMin <= 5) {
-        tradeCandles = 13;
-    } else if (durationMin <= 30) {
-        tradeCandles = 15;
-    } else if (durationMin <= 120) {
-        tradeCandles = 17;
-    } else if (durationMin <= 480) {
-        tradeCandles = 19;
-    } else {
-        tradeCandles = 21;
-    }
-
-    const intervalSec = Math.max(
-        Math.floor(durationMs / 1000 / tradeCandles),
-        15
-    );
-    return { tradeCandles, intervalSec };
-}
-
-interface GeneratedChartSeries {
-    candles: CandlestickData<Time>[];
-    entryIndex: number;
-    exitIndex: number;
-    precision: number;
-}
-
-function generateCandlestickData(
+function formatRiskRewardText(
     entryPrice: number,
-    exitPrice: number,
-    type: "BUY" | "SELL",
-    isWin: boolean,
-    seed: string,
-    entryDate?: string | null,
-    exitDate?: string | null
-): GeneratedChartSeries {
-    const hash = Array.from(seed).reduce(
-        (acc, char) => acc + char.charCodeAt(0),
-        0
-    );
-    const pseudoRandom = (i: number) => {
-        const x = Math.sin(i * 127.1 + hash * 311.7) * 43758.5453;
-        return x - Math.floor(x);
-    };
-
-    const precision = Math.max(
-        2,
-        countSignificantDecimals(entryPrice),
-        countSignificantDecimals(exitPrice)
-    );
-    const factor = Math.pow(10, precision);
-    const roundPrice = (v: number) => Math.round(v * factor) / factor;
-
-    const { tradeCandles, intervalSec } = calcCandleParams(entryDate, exitDate);
-    const leadIn = 4;
-    const leadOut = 2;
-    const totalCandles = leadIn + tradeCandles + leadOut;
-    const entryIndex = leadIn;
-    const exitIndex = leadIn + tradeCandles - 1;
-
-    const priceDelta = exitPrice - entryPrice;
-    const priceRange = Math.abs(priceDelta);
-    const volatility = Math.max(
-        priceRange * 0.14,
-        entryPrice * 0.00035,
-        2 / factor
-    );
-
-    const parsedEntrySec = entryDate
-        ? Math.floor(new Date(entryDate).getTime() / 1000)
-        : 1704067200;
-    const startSec =
-        (Number.isFinite(parsedEntrySec) ? parsedEntrySec : 1704067200) -
-        leadIn * intervalSec;
-
-    const candles: CandlestickData<Time>[] = [];
-
-    // Pre-entry approach direction: price approaches entry cleanly (pullback / retest)
-    const preBias = type === "BUY" ? volatility * 1.4 : -volatility * 1.4;
-    let prevClose = roundPrice(
-        entryPrice + preBias + (pseudoRandom(901) - 0.5) * volatility
-    );
-
-    for (let i = 0; i < totalCandles; i++) {
-        let open = prevClose;
-        let close: number;
-
-        if (i < entryIndex) {
-            // Lead-in market context candles approaching entryPrice
-            const t = (i + 1) / leadIn;
-            const target = entryPrice + preBias * (1 - t);
-            const jitter = (pseudoRandom(i * 7 + 2) - 0.5) * volatility * 0.9;
-            close = roundPrice(i === entryIndex - 1 ? entryPrice : target + jitter);
-        } else if (i === entryIndex) {
-            // Entry candle anchored cleanly at entryPrice
-            open = roundPrice(entryPrice);
-            const step =
-                priceRange > 0
-                    ? priceDelta / tradeCandles
-                    : (type === "BUY" ? 1 : -1) * volatility * 0.4;
-            close = roundPrice(
-                entryPrice + step + (pseudoRandom(i * 5) - 0.45) * volatility * 0.7
-            );
-        } else if (i <= exitIndex) {
-            // Active trade candles from Entry -> Exit
-            const progress = (i - entryIndex) / Math.max(tradeCandles - 1, 1);
-            const eased =
-                progress < 0.5
-                    ? 2 * progress * progress
-                    : 1 - Math.pow(-2 * progress + 2, 2) / 2;
-
-            let targetPrice = entryPrice + priceDelta * eased;
-            const edgeFade = Math.sin(progress * Math.PI);
-            const noise =
-                (pseudoRandom(i * 3) - 0.5) * volatility * 1.45 * edgeFade;
-            const wave =
-                Math.sin(progress * Math.PI * 2.2) *
-                volatility *
-                0.45 *
-                edgeFade;
-
-            if (!isWin && progress > 0.15 && progress < 0.55) {
-                const phase = (progress - 0.15) / 0.4;
-                const headfake =
-                    type === "BUY"
-                        ? volatility * Math.sin(phase * Math.PI) * 2.2
-                        : -volatility * Math.sin(phase * Math.PI) * 2.2;
-                targetPrice += headfake;
-            }
-
-            close =
-                i === exitIndex
-                    ? roundPrice(exitPrice)
-                    : roundPrice(targetPrice + noise + wave);
-        } else {
-            // Post-exit context candles (2 subtle candles after exit)
-            const drift = (pseudoRandom(i * 17) - 0.48) * volatility * 0.85;
-            close = roundPrice(open + drift);
-        }
-
-        // Prevent zero-body flat dashes on key candles so candlesticks look crisp
-        if (close === open) {
-            close = roundPrice(
-                open + (pseudoRandom(i * 19) >= 0.5 ? 1 : -1) * (volatility * 0.25)
-            );
-            if (i === exitIndex) {
-                open = roundPrice(
-                    exitPrice - (priceDelta >= 0 ? 1 : -1) * volatility * 0.35
-                );
-                close = roundPrice(exitPrice);
-            }
-        }
-
-        const wickUp = (0.18 + pseudoRandom(i * 11 + 7) * 0.75) * volatility;
-        const wickDown = (0.18 + pseudoRandom(i * 13 + 3) * 0.75) * volatility;
-
-        const high = roundPrice(Math.max(open, close) + wickUp);
-        const low = roundPrice(Math.min(open, close) - wickDown);
-
-        candles.push({
-            time: (startSec + i * intervalSec) as Time,
-            open,
-            high,
-            low,
-            close,
-        });
-
-        prevClose = close;
+    stopLoss?: number | null,
+    takeProfit?: number | null
+): string | null {
+    if (
+        typeof stopLoss !== "number" ||
+        typeof takeProfit !== "number" ||
+        !Number.isFinite(stopLoss) ||
+        !Number.isFinite(takeProfit) ||
+        stopLoss === 0 ||
+        takeProfit === 0
+    ) {
+        return null;
     }
 
-    return { candles, entryIndex, exitIndex, precision };
+    const risk = Math.abs(entryPrice - stopLoss);
+    if (risk <= 0) return null;
+
+    const rr = Math.abs(takeProfit - entryPrice) / risk;
+    if (!Number.isFinite(rr) || rr <= 0 || rr >= 100) {
+        return null;
+    }
+
+    return `R:R 1:${rr.toFixed(1)}`;
 }
 
 // ─── Main Component ───────────────────────────────────────────────────
@@ -669,19 +286,40 @@ export function TradingViewMiniChart({
 }: TradingViewMiniChartProps) {
     const chartContainerRef = useRef<HTMLDivElement>(null);
     const chartRef = useRef<IChartApi | null>(null);
+    const [overlayLayout, setOverlayLayout] =
+        useState<OverlayPillLayout | null>(null);
 
     const seriesBundle = useMemo(
         () =>
-            generateCandlestickData(
+            generateRealisticCandles({
                 entryPrice,
                 exitPrice,
                 type,
                 isWin,
-                tradeId,
+                seed: tradeId,
                 entryDate,
-                exitDate
-            ),
-        [entryPrice, exitPrice, type, isWin, tradeId, entryDate, exitDate]
+                exitDate,
+                stopLoss,
+                takeProfit,
+            }),
+        [
+            entryPrice,
+            exitPrice,
+            type,
+            isWin,
+            tradeId,
+            entryDate,
+            exitDate,
+            stopLoss,
+            takeProfit,
+        ]
+    );
+
+    const entryPriceText = getCleanPriceText(entryPrice);
+    const exitPriceText = getCleanPriceText(exitPrice);
+    const rrText = useMemo(
+        () => formatRiskRewardText(entryPrice, stopLoss, takeProfit),
+        [entryPrice, stopLoss, takeProfit]
     );
 
     useEffect(() => {
@@ -722,7 +360,6 @@ export function TradingViewMiniChart({
             layout: {
                 background: { type: ColorType.Solid, color: "transparent" },
                 textColor: "rgba(148, 163, 184, 0.6)",
-                fontFamily: "'Inter', sans-serif",
                 attributionLogo: false,
             },
             grid: {
@@ -732,14 +369,16 @@ export function TradingViewMiniChart({
             rightPriceScale: {
                 visible: false,
                 scaleMargins: {
-                    top: 0.22,
+                    top: 0.2,
                     bottom: 0.2,
                 },
             },
             timeScale: {
                 visible: false,
                 borderVisible: false,
-                rightOffset: 1,
+                rightOffset: 1.5,
+                barSpacing: 7,
+                minBarSpacing: 3,
             },
             crosshair: {
                 horzLine: { visible: false },
@@ -802,24 +441,111 @@ export function TradingViewMiniChart({
             exitTime: chartData[exitIndex].time,
             entryPrice,
             exitPrice,
-            stopLoss,
-            takeProfit,
             isWin,
         });
         candleSeries.attachPrimitive(positionPrimitive);
 
-        chart.timeScale().fitContent();
+        const timeScale = chart.timeScale();
+        let rafId: number | null = null;
+        let isDisposed = false;
+
+        const syncOverlayLayout = () => {
+            if (isDisposed) return;
+
+            const containerWidth = container.clientWidth;
+            const containerHeight = container.clientHeight;
+            if (containerWidth <= 0 || containerHeight <= 0) {
+                setOverlayLayout((prev) => (prev === null ? prev : null));
+                return;
+            }
+
+            const entryX = timeScale.timeToCoordinate(
+                chartData[entryIndex].time
+            );
+            const exitX = timeScale.timeToCoordinate(
+                chartData[exitIndex].time
+            );
+            const entryY = candleSeries.priceToCoordinate(entryPrice);
+            const exitY = candleSeries.priceToCoordinate(exitPrice);
+
+            if (
+                entryX === null ||
+                exitX === null ||
+                entryY === null ||
+                exitY === null
+            ) {
+                setOverlayLayout((prev) => (prev === null ? prev : null));
+                return;
+            }
+
+            const nextLayout = computeOverlayPillLayout({
+                containerWidth,
+                containerHeight,
+                entryX,
+                entryY,
+                exitX,
+                exitY,
+                entryText: `ENTRY ${entryPriceText}`,
+                exitText: `EXIT ${exitPriceText}`,
+                rrText,
+            });
+
+            setOverlayLayout((prev) => {
+                if (
+                    prev &&
+                    prev.entry.left === nextLayout.entry.left &&
+                    prev.entry.top === nextLayout.entry.top &&
+                    prev.entry.width === nextLayout.entry.width &&
+                    prev.entry.height === nextLayout.entry.height &&
+                    prev.exit.left === nextLayout.exit.left &&
+                    prev.exit.top === nextLayout.exit.top &&
+                    prev.exit.width === nextLayout.exit.width &&
+                    prev.exit.height === nextLayout.exit.height &&
+                    prev.rr?.left === nextLayout.rr?.left &&
+                    prev.rr?.top === nextLayout.rr?.top &&
+                    prev.rr?.width === nextLayout.rr?.width &&
+                    prev.rr?.height === nextLayout.rr?.height &&
+                    (prev.rr === null) === (nextLayout.rr === null)
+                ) {
+                    return prev;
+                }
+                return nextLayout;
+            });
+        };
+
+        timeScale.fitContent();
+        syncOverlayLayout();
+        rafId = requestAnimationFrame(() => {
+            rafId = null;
+            syncOverlayLayout();
+        });
 
         const resizeObserver = new ResizeObserver((entries) => {
             for (const e of entries) {
                 const { width, height } = e.contentRect;
                 chart.applyOptions({ width, height });
-                chart.timeScale().fitContent();
+                timeScale.fitContent();
+                syncOverlayLayout();
             }
         });
         resizeObserver.observe(container);
 
+        const maybeUnsubscribe = timeScale.subscribeVisibleLogicalRangeChange?.(
+            syncOverlayLayout
+        ) as unknown;
+
         return () => {
+            isDisposed = true;
+            if (rafId !== null) {
+                cancelAnimationFrame(rafId);
+            }
+            if (typeof maybeUnsubscribe === "function") {
+                (maybeUnsubscribe as () => void)();
+            } else {
+                timeScale.unsubscribeVisibleLogicalRangeChange?.(
+                    syncOverlayLayout
+                );
+            }
             resizeObserver.disconnect();
             chart.remove();
             chartRef.current = null;
@@ -832,13 +558,60 @@ export function TradingViewMiniChart({
         type,
         stopLoss,
         takeProfit,
+        entryPriceText,
+        exitPriceText,
+        rrText,
     ]);
 
     return (
-        <div
-            ref={chartContainerRef}
-            className={className}
-            style={{ width: "100%", height: "100%" }}
-        />
+        <div className={cn("relative h-full w-full", className)}>
+            <div ref={chartContainerRef} className="h-full w-full" />
+            {overlayLayout && (
+                <div
+                    className="pointer-events-none select-none absolute inset-0 z-10 overflow-hidden"
+                    aria-hidden="true"
+                >
+                    {overlayLayout.rr && rrText && (
+                        <div
+                            data-testid="chart-rr-pill"
+                            className="absolute rounded-sm bg-slate-900/90 border border-amber-500/40 px-1.5 py-0.5 text-[10px] font-bold leading-none tabular-nums tracking-tight text-amber-400 shadow-sm whitespace-nowrap"
+                            style={{
+                                left: overlayLayout.rr.left,
+                                top: overlayLayout.rr.top,
+                            }}
+                        >
+                            {rrText}
+                        </div>
+                    )}
+                    <div
+                        data-testid="chart-entry-pill"
+                        className="absolute inline-flex items-center gap-1 rounded-md bg-slate-800 border border-amber-500/50 px-2 py-1 text-[11px] font-bold leading-none tabular-nums tracking-tight shadow-[0_2px_8px_rgba(15,23,42,0.28)] whitespace-nowrap"
+                        style={{
+                            left: overlayLayout.entry.left,
+                            top: overlayLayout.entry.top,
+                        }}
+                    >
+                        <span className="text-amber-400">ENTRY</span>
+                        <span className="text-white">{entryPriceText}</span>
+                    </div>
+                    <div
+                        data-testid="chart-exit-pill"
+                        className={cn(
+                            "absolute inline-flex items-center gap-1 rounded-md border border-white/30 px-2 py-1 text-[11px] font-bold leading-none tabular-nums tracking-tight whitespace-nowrap",
+                            isWin
+                                ? "bg-emerald-600 shadow-[0_2px_8px_rgba(5,150,105,0.32)]"
+                                : "bg-rose-600 shadow-[0_2px_8px_rgba(225,29,72,0.32)]"
+                        )}
+                        style={{
+                            left: overlayLayout.exit.left,
+                            top: overlayLayout.exit.top,
+                        }}
+                    >
+                        <span className="text-white/85">EXIT</span>
+                        <span className="text-white">{exitPriceText}</span>
+                    </div>
+                </div>
+            )}
+        </div>
     );
 }

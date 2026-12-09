@@ -279,7 +279,7 @@ export function ShareTradeModal({
 
                     {/* Card Preview Area */}
                     <div
-                        className="flex justify-center py-4 w-full rounded-xl bg-gray-50/80 dark:bg-[#151925]"
+                        className="flex justify-center p-4 sm:p-5 w-full rounded-xl bg-gray-50/80 dark:bg-[#151925]"
                         ref={cardRef}
                     >
                         <TradeShareCard
