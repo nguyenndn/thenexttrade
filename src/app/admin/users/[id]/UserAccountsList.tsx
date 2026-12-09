@@ -163,18 +163,13 @@ export function UserAccountsList({
         >();
 
         for (const ar of eaProductAccesses) {
-            if (ar.tradingAccountId === accountId && ar.product) {
-                const sig =
-                    ar.lastHeartbeatAt || ar.lastUsedAt
-                        ? new Date(
-                              (ar.lastHeartbeatAt || ar.lastUsedAt) as string
-                          ).toISOString()
-                        : null;
+            const eaSignal = ar.lastHeartbeatAt || ar.lastUsedAt;
+            if (ar.tradingAccountId === accountId && ar.product && eaSignal) {
                 eaMap.set(ar.product.id, {
                     id: ar.product.id,
                     name: ar.product.name,
                     version: ar.product.version,
-                    lastSignal: sig,
+                    lastSignal: new Date(eaSignal).toISOString(),
                 });
             }
         }

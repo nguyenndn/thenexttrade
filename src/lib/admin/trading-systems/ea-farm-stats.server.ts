@@ -134,21 +134,19 @@ export function computeCrossProductFarmSummary(
 
     for (const product of products) {
         for (const ar of product.accessRecords || []) {
-            if (ar.tradingAccountId && ar.tradingAccount) {
+            const eaSignal = getLatestSignalIso(
+                ar.lastHeartbeatAt,
+                ar.lastUsedAt
+            );
+            if (eaSignal && ar.tradingAccountId && ar.tradingAccount) {
                 confirmedAccountsById.set(
                     ar.tradingAccountId,
                     ar.tradingAccount
                 );
                 trackAccountSignal(
                     ar.tradingAccount.id || ar.tradingAccountId,
-                    ar.lastHeartbeatAt,
-                    ar.lastUsedAt,
-                    ar.tradingAccount.lastHeartbeat,
-                    ar.tradingAccount.lastSync
+                    eaSignal
                 );
-            }
-            for (const acc of ar.user?.tradingAccounts || []) {
-                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
             }
         }
 
@@ -160,19 +158,8 @@ export function computeCrossProductFarmSummary(
                 );
                 trackAccountSignal(
                     ev.tradingAccount.id || ev.tradingAccountId,
-                    ev.occurredAt,
-                    ev.tradingAccount.lastHeartbeat,
-                    ev.tradingAccount.lastSync
+                    ev.occurredAt
                 );
-            }
-            for (const acc of ev.user?.tradingAccounts || []) {
-                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
-            }
-        }
-
-        for (const dl of product.downloads || []) {
-            for (const acc of dl.user?.tradingAccounts || []) {
-                trackAccountSignal(acc.id, acc.lastHeartbeat, acc.lastSync);
             }
         }
     }
@@ -269,7 +256,11 @@ export function buildProductFarmData(product: RawProductForFarm): {
             ar.lastHeartbeatAt
         );
 
-        if (ar.tradingAccountId && ar.tradingAccount) {
+        if (
+            ar.tradingAccountId &&
+            ar.tradingAccount &&
+            Boolean(ar.lastHeartbeatAt || ar.lastUsedAt)
+        ) {
             const existing = confirmedAccountMap.get(ar.tradingAccountId);
             confirmedAccountMap.set(ar.tradingAccountId, {
                 account: ar.tradingAccount,
@@ -284,7 +275,6 @@ export function buildProductFarmData(product: RawProductForFarm): {
                 ),
                 lastHeartbeatAt: getLatestSignalIso(
                     ar.lastHeartbeatAt,
-                    ar.tradingAccount.lastHeartbeat,
                     existing?.lastHeartbeatAt
                 ),
             });
@@ -313,7 +303,6 @@ export function buildProductFarmData(product: RawProductForFarm): {
                 ),
                 lastHeartbeatAt: getLatestSignalIso(
                     ev.eventType === "HEARTBEAT" ? ev.occurredAt : null,
-                    ev.tradingAccount.lastHeartbeat,
                     existing?.lastHeartbeatAt
                 ),
             });
@@ -340,12 +329,7 @@ export function buildProductFarmData(product: RawProductForFarm): {
         poolAccountsMap.set(accId, account);
         usersWithRows.add(user.id);
 
-        const latestSignal = getLatestSignalIso(
-            lastHeartbeatAt,
-            lastUsedAt,
-            account.lastHeartbeat,
-            account.lastSync
-        );
+        const latestSignal = getLatestSignalIso(lastHeartbeatAt, lastUsedAt);
         const isOnline =
             latestSignal !== null &&
             nowMs - new Date(latestSignal).getTime() <= TWENTY_FOUR_HOURS_MS;
@@ -372,10 +356,7 @@ export function buildProductFarmData(product: RawProductForFarm): {
             isOnline,
             grantedAt,
             lastUsedAt: latestSignal,
-            lastHeartbeatAt: getLatestSignalIso(
-                lastHeartbeatAt,
-                account.lastHeartbeat
-            ),
+            lastHeartbeatAt,
         });
     }
 
@@ -394,9 +375,7 @@ export function buildProductFarmData(product: RawProductForFarm): {
                 for (const acc of userAccounts) {
                     const latestSignal = getLatestSignalIso(
                         lastHeartbeatAt,
-                        lastUsedAt,
-                        acc.lastHeartbeat,
-                        acc.lastSync
+                        lastUsedAt
                     );
                     const isOnline =
                         latestSignal !== null &&
@@ -428,10 +407,7 @@ export function buildProductFarmData(product: RawProductForFarm): {
                         isOnline,
                         grantedAt,
                         lastUsedAt: latestSignal,
-                        lastHeartbeatAt: getLatestSignalIso(
-                            lastHeartbeatAt,
-                            acc.lastHeartbeat
-                        ),
+                        lastHeartbeatAt,
                     });
                 }
             } else {
@@ -497,9 +473,7 @@ export function buildProductFarmData(product: RawProductForFarm): {
             const confirmedEntry = confirmedAccountMap.get(acc.id);
             const sig = getLatestSignalIso(
                 confirmedEntry?.lastHeartbeatAt,
-                confirmedEntry?.lastUsedAt,
-                acc.lastHeartbeat,
-                acc.lastSync
+                confirmedEntry?.lastUsedAt
             );
             return (
                 sig !== null &&

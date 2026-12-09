@@ -326,4 +326,132 @@ describe("UserAccountsList", () => {
         expect(screen.getByText("Demo: Suspended")).toBeTruthy();
         expect(screen.queryByText("Demo: Verified")).toBeNull();
     });
+
+    it("hides EA badges for IB-granted eaProductAccesses with null telemetry on a Cloud-Synced account", () => {
+        const recent = new Date().toISOString();
+
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-cloud",
+                        syncSource: "CLOUD_WORKER",
+                        eaVersion: null,
+                        lastSync: recent,
+                        lastHeartbeat: recent,
+                    }),
+                ]}
+                eaProductAccesses={[
+                    {
+                        id: "access-ib-1",
+                        productId: "prod-1",
+                        tradingAccountId: "acc-cloud",
+                        status: "GRANTED",
+                        lastHeartbeatAt: null,
+                        lastUsedAt: null,
+                        product: {
+                            id: "prod-1",
+                            name: "Alpha Scalper EA",
+                            slug: "alpha-scalper-ea",
+                            version: "3.92",
+                            type: "EA",
+                        },
+                    },
+                ]}
+                eaProductUsageEvents={[]}
+            />
+        );
+
+        expect(screen.queryByText("Alpha Scalper EA")).toBeNull();
+        expect(screen.queryByText("v3.92")).toBeNull();
+    });
+
+    it("renders EA badges when eaProductAccess has lastHeartbeatAt or an eaProductUsageEvent exists", () => {
+        const recent = new Date().toISOString();
+
+        render(
+            <UserAccountsList
+                userId="user-1"
+                accounts={[
+                    makeAccount({
+                        id: "acc-hb",
+                        name: "Heartbeat Acc",
+                        accountNumber: "100001",
+                        syncSource: "CLOUD_WORKER",
+                        eaVersion: null,
+                        lastSync: recent,
+                        lastHeartbeat: recent,
+                    }),
+                    makeAccount({
+                        id: "acc-ev",
+                        name: "Usage Event Acc",
+                        accountNumber: "100002",
+                        syncSource: "CLOUD_WORKER",
+                        eaVersion: null,
+                        lastSync: recent,
+                        lastHeartbeat: recent,
+                    }),
+                ]}
+                eaProductAccesses={[
+                    {
+                        id: "access-hb-1",
+                        productId: "prod-hb",
+                        tradingAccountId: "acc-hb",
+                        status: "GRANTED",
+                        lastHeartbeatAt: recent,
+                        lastUsedAt: null,
+                        product: {
+                            id: "prod-hb",
+                            name: "Heartbeat EA",
+                            slug: "heartbeat-ea",
+                            version: "4.01",
+                            type: "EA",
+                        },
+                    },
+                    {
+                        id: "access-ev-1",
+                        productId: "prod-ev",
+                        tradingAccountId: "acc-ev",
+                        status: "GRANTED",
+                        lastHeartbeatAt: null,
+                        lastUsedAt: null,
+                        product: {
+                            id: "prod-ev",
+                            name: "Usage Event EA",
+                            slug: "usage-event-ea",
+                            version: "2.10",
+                            type: "EA",
+                        },
+                    },
+                ]}
+                eaProductUsageEvents={[
+                    {
+                        id: "ev-1",
+                        productId: "prod-ev",
+                        tradingAccountId: "acc-ev",
+                        eventType: "HEARTBEAT",
+                        occurredAt: recent,
+                        productVersion: "2.15",
+                        product: {
+                            id: "prod-ev",
+                            name: "Usage Event EA",
+                            slug: "usage-event-ea",
+                            version: "2.10",
+                        },
+                    },
+                ]}
+            />
+        );
+
+        const hbBadge = screen.getByRole("link", { name: /Heartbeat EA/i });
+        expect(hbBadge).toBeTruthy();
+        expect(hbBadge.getAttribute("href")).toBe("/admin/trading-systems/prod-hb");
+        expect(screen.getByText("v4.01")).toBeTruthy();
+
+        const evBadge = screen.getByRole("link", { name: /Usage Event EA/i });
+        expect(evBadge).toBeTruthy();
+        expect(evBadge.getAttribute("href")).toBe("/admin/trading-systems/prod-ev");
+        expect(screen.getByText("v2.15")).toBeTruthy();
+    });
 });

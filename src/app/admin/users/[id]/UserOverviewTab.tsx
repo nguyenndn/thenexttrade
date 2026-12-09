@@ -223,6 +223,8 @@ export function UserOverviewTab({ user }: UserOverviewTabProps) {
 
     for (const ar of user.eaProductAccesses || []) {
         if (!ar.product) continue;
+        const eaSignal = ar.lastHeartbeatAt || ar.lastUsedAt || null;
+        if (!eaSignal) continue;
         const acc =
             ar.tradingAccount ||
             (ar.tradingAccountId
@@ -230,12 +232,6 @@ export function UserOverviewTab({ user }: UserOverviewTabProps) {
                 : null) ||
             null;
         const key = `${ar.product.id}:${acc?.id || "USER"}`;
-        const sig =
-            ar.lastHeartbeatAt ||
-            ar.lastUsedAt ||
-            acc?.lastHeartbeat ||
-            acc?.lastSync ||
-            null;
 
         eaAllocationMap.set(key, {
             key,
@@ -249,7 +245,7 @@ export function UserOverviewTab({ user }: UserOverviewTabProps) {
             balance: acc ? acc.balance : null,
             equity: acc ? (acc.equity ?? acc.balance) : null,
             currency: acc?.currency || "USD",
-            lastSignal: sig ? new Date(sig).toISOString() : null,
+            lastSignal: new Date(eaSignal).toISOString(),
             isConfirmedAccount: Boolean(acc),
         });
     }
@@ -329,7 +325,7 @@ export function UserOverviewTab({ user }: UserOverviewTabProps) {
                             label: "Products & Licenses",
                             values: [
                                 `${user._count.eaDownloads} Downloads`,
-                                `${eaAllocations.length || user._count.EALicenses} Active EAs`,
+                                `${eaAllocations.length} Active EAs`,
                             ],
                         },
                         {

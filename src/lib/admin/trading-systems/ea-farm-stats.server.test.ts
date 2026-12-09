@@ -165,8 +165,8 @@ describe("buildProductFarmData", () => {
         expect(result.farmStats.userPoolEquityUSD).toBe(8350);
 
         expect(result.farmStats.confirmedAccountsCount).toBe(2);
-        // All 3 accounts (acc-real-1 via accessRecord.lastHeartbeatAt, acc-real-2 via lastHeartbeat, acc-demo-1 via lastHeartbeat) are online
-        expect(result.farmStats.onlineAccountsCount).toBe(3);
+        // Only accounts with genuine EA product telemetry (acc-real-1 and acc-demo-1) count as online; unconfirmed acc-real-2 (Cloud-Synced only) does not
+        expect(result.farmStats.onlineAccountsCount).toBe(2);
         expect(result.farmStats.uniqueTradersCount).toBe(2);
         // Operational counts stay separate from capital: demo is visible but
         // never counted as live.
@@ -177,6 +177,111 @@ describe("buildProductFarmData", () => {
         expect(result.activeUsers[0].accountNumber).toBe("10001");
         expect(result.activeUsers[0].isConfirmedAccount).toBe(true);
         expect(result.activeUsers[0].isOnline).toBe(true);
+    });
+
+    it("does not count IB-granted EAProductAccess on a Cloud-Synced USC account as confirmed or online until real EA usageEvent telemetry arrives", () => {
+        const now = new Date();
+        const uscAccount = {
+            id: "acc-usc-ib",
+            accountNumber: "55501",
+            broker: "Exness",
+            server: "Exness-MT5RealCent",
+            platform: "MT5",
+            accountType: "CENT",
+            balance: 101677.3, // 101,677.30 USC = $1,016.77 USD
+            equity: 101677.3,
+            currency: "USC",
+            status: "CONNECTED",
+            lastHeartbeat: now,
+            lastSync: now,
+        };
+
+        const ibUser = {
+            id: "user-ib-1",
+            name: "IB Trader",
+            email: "ib@example.com",
+            image: null,
+            tradingAccounts: [uscAccount],
+        };
+
+        const baseProduct: RawProductForFarm = {
+            id: "prod-ib",
+            name: "Trade Manager",
+            slug: "trade-manager",
+            version: "3.92",
+            accessRecords: [
+                {
+                    id: "ar-ib-1",
+                    userId: ibUser.id,
+                    tradingAccountId: uscAccount.id,
+                    status: "GRANTED",
+                    createdAt: now,
+                    grantedAt: now,
+                    lastUsedAt: null,
+                    lastHeartbeatAt: null,
+                    user: ibUser,
+                    tradingAccount: uscAccount,
+                },
+            ],
+        };
+
+        // Before any EA telemetry arrives: Cloud-Synced account must remain in User Pool only
+        const beforeFarm = buildProductFarmData(baseProduct);
+        const beforeSummary = computeCrossProductFarmSummary(
+            [baseProduct],
+            now.getTime()
+        );
+
+        expect(beforeFarm.farmStats.confirmedFarmBalanceUSD).toBe(0);
+        expect(beforeFarm.farmStats.confirmedAccountsCount).toBe(0);
+        expect(beforeFarm.farmStats.onlineAccountsCount).toBe(0);
+        expect(beforeFarm.farmStats.uniqueTradersCount).toBe(1);
+        expect(beforeFarm.farmStats.userPoolBalanceUSD).toBe(1016.77);
+        expect(beforeFarm.activeUsers).toHaveLength(1);
+        expect(beforeFarm.activeUsers[0].isConfirmedAccount).toBe(false);
+        expect(beforeFarm.activeUsers[0].isOnline).toBe(false);
+        expect(beforeFarm.activeUsers[0].lastUsedAt).toBeNull();
+        expect(beforeFarm.activeUsers[0].lastHeartbeatAt).toBeNull();
+
+        expect(beforeSummary.confirmedFarmCapitalUSD).toBe(0);
+        expect(beforeSummary.onlineTerminalsCount).toBe(0);
+
+        // Once a real EA usageEvent arrives, the account flips to confirmed & online
+        const withUsageEvent: RawProductForFarm = {
+            ...baseProduct,
+            usageEvents: [
+                {
+                    id: "ev-ib-hb",
+                    userId: ibUser.id,
+                    tradingAccountId: uscAccount.id,
+                    eventType: "HEARTBEAT",
+                    occurredAt: now,
+                    user: ibUser,
+                    tradingAccount: uscAccount,
+                },
+            ],
+        };
+
+        const afterFarm = buildProductFarmData(withUsageEvent);
+        const afterSummary = computeCrossProductFarmSummary(
+            [withUsageEvent],
+            now.getTime()
+        );
+
+        expect(afterFarm.farmStats.confirmedFarmBalanceUSD).toBe(1016.77);
+        expect(afterFarm.farmStats.confirmedAccountsCount).toBe(1);
+        expect(afterFarm.farmStats.onlineAccountsCount).toBe(1);
+        expect(afterFarm.farmStats.uniqueTradersCount).toBe(1);
+        expect(afterFarm.activeUsers).toHaveLength(1);
+        expect(afterFarm.activeUsers[0].isConfirmedAccount).toBe(true);
+        expect(afterFarm.activeUsers[0].isOnline).toBe(true);
+        expect(afterFarm.activeUsers[0].lastUsedAt).toBe(now.toISOString());
+        expect(afterFarm.activeUsers[0].lastHeartbeatAt).toBe(
+            now.toISOString()
+        );
+
+        expect(afterSummary.confirmedFarmCapitalUSD).toBe(1016.77);
+        expect(afterSummary.onlineTerminalsCount).toBe(1);
     });
 });
 
@@ -466,7 +571,7 @@ describe("computeCrossProductFarmSummary", () => {
         // Only liveConnected ($3,000) counts toward confirmedFarmCapitalUSD
         // (pendingAccount, demoAccount, and unconfirmed poolOnlineAccount are excluded).
         expect(summary.confirmedFarmCapitalUSD).toBe(3000);
-        // Online within 24h: pendingAccount, demoAccount, poolOnlineAccount = 3 (liveConnected is stale at 48h).
-        expect(summary.onlineTerminalsCount).toBe(3);
+        // Online within 24h via genuine EA telemetry: pendingAccount, demoAccount = 2 (liveConnected is stale at 48h; unconfirmed poolOnlineAccount is excluded).
+        expect(summary.onlineTerminalsCount).toBe(2);
     });
 });
