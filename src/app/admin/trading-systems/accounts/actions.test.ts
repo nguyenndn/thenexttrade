@@ -421,6 +421,53 @@ describe("approveAccount - Adversarial Challenge & Verification", () => {
         expect(revalidatePath).toHaveBeenCalledWith("/dashboard/trading-systems");
         expect(revalidatePath).toHaveBeenCalledWith("/dashboard/accounts");
     });
+
+    it("Scenario 12: approveAccount writes unified Approved via TheNextTrade | TG | User note to DB and sheetOp", async () => {
+        mockPrisma.profile.findUnique
+            .mockResolvedValueOnce({ role: "ADMIN" })
+            .mockResolvedValueOnce({
+                telegramId: "@alice_tg",
+                username: "alice_trader",
+            });
+
+        mockPrisma.eALicense.findUnique.mockResolvedValue({
+            id: "lic-12",
+            userId: "u-12",
+            accountNumber: "13131313",
+            broker: "Exness",
+            status: AccountStatus.PENDING,
+            user: {
+                id: "u-12",
+                name: "Alice Trader",
+                email: "alice@test.com",
+            },
+        });
+
+        const result = await approveAccount("lic-12", {
+            note: "Ignored custom note",
+        });
+
+        const expectedNote =
+            "Approved via TheNextTrade | TG: @alice_tg | User: @alice_trader";
+
+        expect(result.success).toBe(true);
+        expect(mockPrisma._mockTx.eALicense.update).toHaveBeenCalledWith({
+            where: { id: "lic-12" },
+            data: expect.objectContaining({
+                status: AccountStatus.APPROVED,
+                note: expectedNote,
+            }),
+        });
+        expect(mockSync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                sheetOp: expect.objectContaining({
+                    type: "upsert",
+                    accountNumber: "13131313",
+                    note: expectedNote,
+                }),
+            })
+        );
+    });
 });
 
 describe("Existing Trading Systems Server Actions - Backward Compatibility", () => {
@@ -484,7 +531,14 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
         expect(result.githubSynced).toBe(true);
     });
 
-    it("reactivateLicense retains existing signature and behaviour", async () => {
+    it("reactivateLicense retains existing signature and writes unified Approved via TheNextTrade note", async () => {
+        mockPrisma.profile.findUnique
+            .mockResolvedValueOnce({ role: "ADMIN" })
+            .mockResolvedValueOnce({
+                telegramId: "@react_tg",
+                username: "react_user",
+            });
+
         mockPrisma.eALicense.findUnique.mockResolvedValue({
             id: "lic-react-1",
             userId: "u-react",
@@ -492,20 +546,45 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
             broker: "Exness",
         });
 
-        (ensureTradingAccountLicenseKey as any).mockResolvedValue({
+        (ensureTradingAccountLicenseKey as ReturnType<typeof vi.fn>).mockResolvedValue({
             tradingAccountId: "ta-react",
             licenseKey: "TNT-REACT-KEY-1111",
         });
 
         const result = await reactivateLicense("lic-react-1");
+        const expectedNote =
+            "Approved via TheNextTrade | TG: @react_tg | User: @react_user";
 
         expect(result.success).toBe(true);
         expect(result.dbUpdated).toBe(true);
         expect(result.licenseKey).toBe("TNT-REACT-KEY-1111");
         expect(result.githubSynced).toBe(true);
+        expect(mockPrisma._mockTx.eALicense.update).toHaveBeenCalledWith({
+            where: { id: "lic-react-1" },
+            data: expect.objectContaining({
+                status: AccountStatus.APPROVED,
+                note: expectedNote,
+            }),
+        });
+        expect(mockSync).toHaveBeenCalledWith(
+            expect.objectContaining({
+                sheetOp: expect.objectContaining({
+                    type: "upsert",
+                    accountNumber: "98798798",
+                    note: expectedNote,
+                }),
+            })
+        );
     });
 
-    it("adminIssueLicense retains existing signature and behaviour", async () => {
+    it("adminIssueLicense retains existing signature and writes unified Approved via TheNextTrade note", async () => {
+        mockPrisma.profile.findUnique
+            .mockResolvedValueOnce({ role: "ADMIN" })
+            .mockResolvedValueOnce({
+                telegramId: "@vip_tg",
+                username: "vip_trader",
+            });
+
         mockPrisma.user.findFirst.mockResolvedValue({
             id: "u-target",
             email: "trader@target.com",
@@ -514,7 +593,7 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
 
         mockPrisma.eALicense.findUnique.mockResolvedValue(null);
 
-        (ensureTradingAccountLicenseKey as any).mockResolvedValue({
+        (ensureTradingAccountLicenseKey as ReturnType<typeof vi.fn>).mockResolvedValue({
             tradingAccountId: "ta-target",
             licenseKey: "TNT-TARGET-KEY-2222",
         });
@@ -526,10 +605,23 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
             note: "VIP Grant",
         });
 
+        const expectedNote =
+            "Approved via TheNextTrade | TG: @vip_tg | User: @vip_trader";
+
         expect(result.success).toBe(true);
         expect(result.dbUpdated).toBe(true);
         expect(result.licenseKey).toBe("TNT-TARGET-KEY-2222");
         expect(result.githubSynced).toBe(true);
+        expect(mockPrisma._mockTx.eALicense.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                create: expect.objectContaining({
+                    note: expectedNote,
+                }),
+                update: expect.objectContaining({
+                    note: expectedNote,
+                }),
+            })
+        );
         expect(mockSync).toHaveBeenCalledWith(
             expect.objectContaining({
                 sheetOp: expect.objectContaining({
@@ -538,6 +630,7 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
                     accountType: "REAL",
                     startDay: "2025-11-05",
                     expiryDate: "",
+                    note: expectedNote,
                 }),
             })
         );

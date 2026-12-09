@@ -4,6 +4,10 @@ import { prisma } from "@/lib/prisma";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
 import { normalizeBrokerKey } from "@/lib/trading-account-identity";
+import {
+    formatApprovedLicenseNote,
+    resolveLicenseUserIdentity,
+} from "@/lib/ea/license-note.server";
 
 export const MAX_DEMO_ACCOUNTS_PER_USER = 3;
 export const DEMO_ADD_COOLDOWN_MS = 30 * 60 * 1000;
@@ -269,6 +273,12 @@ export async function autoApproveVerifiedDemoAccount(
         };
     }
 
+    const identity = await resolveLicenseUserIdentity({
+        userId: params.userId,
+        accountNumber: cleanAccountNumber,
+    });
+    const approvedNote = formatApprovedLicenseNote(identity);
+
     const savedLicense = existingLicense
         ? await prisma.eALicense.update({
               where: { id: existingLicense.id },
@@ -281,7 +291,7 @@ export async function autoApproveVerifiedDemoAccount(
                   approvedBy: SYSTEM_DEMO_APPROVED_BY,
                   startDate: now,
                   expiryDate: null,
-                  note: "Auto-approved Verified Demo",
+                  note: approvedNote,
                   rejectReason: null,
                   rejectedAt: null,
                   rejectedBy: null,
@@ -300,7 +310,7 @@ export async function autoApproveVerifiedDemoAccount(
                   approvedBy: SYSTEM_DEMO_APPROVED_BY,
                   startDate: now,
                   expiryDate: null,
-                  note: "Auto-approved Verified Demo",
+                  note: approvedNote,
               },
               select: { id: true },
           });
@@ -335,7 +345,7 @@ export async function autoApproveVerifiedDemoAccount(
                       status: true,
                       startDay: now.toISOString().slice(0, 10),
                       expiryDate: "",
-                      note: "Auto-approved Demo",
+                      note: approvedNote,
                       name: userLabel,
                       broker: cleanBroker,
                   },
@@ -363,6 +373,6 @@ export async function autoApproveVerifiedDemoAccount(
         ...(syncOutcome.sheetSkipped !== undefined
             ? { sheetSkipped: syncOutcome.sheetSkipped }
             : {}),
-        note: "Auto-approved Verified Demo",
+        note: approvedNote,
     };
 }

@@ -50,6 +50,12 @@ vi.mock("@/lib/prisma", () => ({
             upsert: vi.fn(),
             create: vi.fn(),
         },
+        profile: {
+            findUnique: vi.fn(),
+        },
+        vipRequest: {
+            findFirst: vi.fn(),
+        },
     },
 }));
 
@@ -73,6 +79,8 @@ describe("demo-auto-approve.server", () => {
         (prisma.auditLog.create as ReturnType<typeof vi.fn>).mockResolvedValue({
             id: "audit-1",
         });
+        (prisma.profile.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+        (prisma.vipRequest.findFirst as ReturnType<typeof vi.fn>).mockResolvedValue(null);
         mockSyncLicenseBackupOrQueue.mockResolvedValue({
             githubSynced: true,
             githubSkipped: false,
@@ -205,7 +213,7 @@ describe("demo-auto-approve.server", () => {
                 githubSkipped: false,
                 sheetSynced: true,
                 sheetSkipped: false,
-                note: "Auto-approved Verified Demo",
+                note: "Approved via TheNextTrade",
             });
 
             expect(prisma.eALicense.create).toHaveBeenCalledWith({
@@ -220,7 +228,7 @@ describe("demo-auto-approve.server", () => {
                     approvedBy: SYSTEM_DEMO_APPROVED_BY,
                     startDate: baseNow,
                     expiryDate: null,
-                    note: "Auto-approved Verified Demo",
+                    note: "Approved via TheNextTrade",
                 },
                 select: { id: true },
             });
@@ -261,10 +269,53 @@ describe("demo-auto-approve.server", () => {
                         status: true,
                         startDay: "2026-04-15",
                         expiryDate: "",
-                        note: "Auto-approved Demo",
+                        note: "Approved via TheNextTrade",
                         name: "Demo Trader",
                         broker: "Exness",
                     },
+                })
+            );
+        });
+
+        it("includes TG: @... | User: @... in both EALicense.note and sheetOp.note when profile has telegramId & username", async () => {
+            (prisma.profile.findUnique as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+                telegramId: "https://t.me/demo_tg_handle",
+                username: "@demo_user",
+            });
+
+            const res = await autoApproveVerifiedDemoAccount({
+                userId,
+                userName: "Demo Trader",
+                userEmail: "demo@example.com",
+                tradingAccountId: "ta-demo-2",
+                accountNumber: "50654321",
+                broker: "Exness",
+                server: "Exness-MT5Trial7",
+                now: baseNow,
+            });
+
+            const expectedNote =
+                "Approved via TheNextTrade | TG: @demo_tg_handle | User: @demo_user";
+
+            expect(res.success).toBe(true);
+            if (res.success) {
+                expect(res.note).toBe(expectedNote);
+            }
+
+            expect(prisma.eALicense.create).toHaveBeenCalledWith({
+                data: expect.objectContaining({
+                    note: expectedNote,
+                }),
+                select: { id: true },
+            });
+
+            expect(mockSyncLicenseBackupOrQueue).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    sheetOp: expect.objectContaining({
+                        type: "upsert",
+                        accountNumber: "50654321",
+                        note: expectedNote,
+                    }),
                 })
             );
         });

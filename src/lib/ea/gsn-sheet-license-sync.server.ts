@@ -2,6 +2,11 @@ import { prisma } from "@/lib/prisma";
 import { AccountStatus } from "@prisma/client";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { buildCsvRowKey } from "@/lib/trading-account-identity";
+import {
+    APPROVED_LICENSE_NOTE_PREFIX,
+    formatApprovedLicenseNote,
+    resolveLicenseUserIdentitiesMap,
+} from "@/lib/ea/license-note.server";
 
 export type GsnSheetAccountType = "DEMO" | "REAL";
 
@@ -256,7 +261,7 @@ function buildOperationBody(op: GsnSheetOperation): Record<string, unknown> {
         status: op.status ?? true,
         startDay: formatSheetStartDay(op.startDay),
         expiryDate: formatSheetExpiryDate(op.expiryDate),
-        note: sanitizeSheetCell(op.note || "Approved via TheNextTrade"),
+        note: sanitizeSheetCell(op.note || APPROVED_LICENSE_NOTE_PREFIX),
         name: sanitizeSheetCell(op.name || "Trader"),
         broker: sanitizeSheetCell(op.broker || ""),
     };
@@ -328,7 +333,16 @@ export async function syncAllLicensesToGsnSheet(options?: {
             prisma.eALicense.findMany({
                 include: {
                     user: {
-                        select: { name: true, email: true },
+                        select: {
+                            name: true,
+                            email: true,
+                            profile: {
+                                select: {
+                                    telegramId: true,
+                                    username: true,
+                                },
+                            },
+                        },
                     },
                 },
                 orderBy: { createdAt: "asc" },
@@ -353,6 +367,18 @@ export async function syncAllLicensesToGsnSheet(options?: {
         }
 
         const now = new Date();
+        const approvedLicenses = licenses.filter(
+            (lic) =>
+                lic.status === AccountStatus.APPROVED &&
+                (!lic.expiryDate || lic.expiryDate >= now)
+        );
+        const identitiesMap = await resolveLicenseUserIdentitiesMap({
+            users: approvedLicenses.map((lic) => ({
+                userId: lic.userId,
+                profile: lic.user?.profile,
+            })),
+        });
+
         const items: Record<string, unknown>[] = [];
         const queuedAccounts = new Set<string>();
 
@@ -383,7 +409,9 @@ export async function syncAllLicensesToGsnSheet(options?: {
                     status: true,
                     startDay: DEFAULT_GSN_SHEET_START_DAY,
                     expiryDate: formatSheetExpiryDate(lic.expiryDate),
-                    note: sanitizeSheetCell(lic.note?.trim() || "Approved via TheNextTrade"),
+                    note: sanitizeSheetCell(
+                        formatApprovedLicenseNote(identitiesMap.get(lic.userId))
+                    ),
                     name: sanitizeSheetCell(userLabel),
                     broker: sanitizeSheetCell(lic.broker),
                 });

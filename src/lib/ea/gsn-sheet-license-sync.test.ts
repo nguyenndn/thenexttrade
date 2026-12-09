@@ -1,11 +1,33 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { AccountStatus } from "@prisma/client";
+import { prisma } from "@/lib/prisma";
 import {
     executeGsnSheetOperation,
     formatSheetExpiryDate,
     formatSheetStartDay,
     isGsnSheetSyncConfigured,
     resolveSheetAccountType,
+    syncAllLicensesToGsnSheet,
 } from "./gsn-sheet-license-sync.server";
+
+vi.mock("@/lib/prisma", () => ({
+    prisma: {
+        eALicense: {
+            findMany: vi.fn(),
+        },
+        tradingAccount: {
+            findMany: vi.fn(),
+        },
+        profile: {
+            findUnique: vi.fn(),
+            findMany: vi.fn(),
+        },
+        vipRequest: {
+            findFirst: vi.fn(),
+            findMany: vi.fn(),
+        },
+    },
+}));
 
 describe("gsn-sheet-license-sync.server", () => {
     const originalEnv = { ...process.env };
@@ -307,6 +329,136 @@ describe("gsn-sheet-license-sync.server", () => {
                 action: "revoke",
                 accountNumber: "999999001",
                 note: "Deleted via TheNextTrade",
+            });
+        });
+    });
+
+    describe("syncAllLicensesToGsnSheet", () => {
+        it("writes unified Approved via TheNextTrade note with TG and User while preserving name", async () => {
+            process.env.GSN_SHEET_AUTO_SYNC_ENABLED = "true";
+            process.env.GSN_SHEET_WEBHOOK_URL =
+                "https://script.google.com/macros/s/test-deploy/exec";
+            process.env.GSN_SHEET_WEBHOOK_SECRET = "sec_12345";
+
+            vi.mocked(prisma.eALicense.findMany).mockResolvedValueOnce([
+                {
+                    id: "lic-1",
+                    userId: "user-1",
+                    accountNumber: "253151099",
+                    broker: "Exness",
+                    status: AccountStatus.APPROVED,
+                    expiryDate: null,
+                    note: "Legacy Admin Note",
+                    rejectReason: null,
+                    user: {
+                        name: "Alice Trader",
+                        email: "alice@example.com",
+                        profile: {
+                            telegramId: "https://t.me/alice_tg/",
+                            username: "@alice_handle",
+                        },
+                    },
+                },
+                {
+                    id: "lic-2",
+                    userId: "user-2",
+                    accountNumber: "253151100",
+                    broker: "Exness",
+                    status: AccountStatus.APPROVED,
+                    expiryDate: null,
+                    note: null,
+                    rejectReason: null,
+                    user: {
+                        name: null,
+                        email: "bob@example.com",
+                        profile: {
+                            telegramId: null,
+                            username: "bob_handle",
+                        },
+                    },
+                },
+            ] as never);
+
+            vi.mocked(prisma.tradingAccount.findMany).mockResolvedValueOnce([
+                {
+                    userId: "user-1",
+                    accountNumber: "253151099",
+                    broker: "Exness",
+                    accountType: "PERSONAL",
+                    server: "Exness-MT5Real14",
+                },
+                {
+                    userId: "user-2",
+                    accountNumber: "253151100",
+                    broker: "Exness",
+                    accountType: "DEMO",
+                    server: "Exness-MT5Trial",
+                },
+            ] as never);
+
+            vi.mocked(prisma.vipRequest.findMany).mockResolvedValueOnce([
+                {
+                    userId: "user-2",
+                    telegramId: "@bob_from_vip",
+                },
+            ] as never);
+
+            const fetchMock = vi.fn().mockResolvedValue({
+                status: 200,
+                text: async () =>
+                    JSON.stringify({
+                        ok: true,
+                        action: "batch_sync",
+                        inserted: 2,
+                    }),
+            });
+            vi.stubGlobal("fetch", fetchMock);
+
+            const res = await syncAllLicensesToGsnSheet();
+
+            expect(res).toEqual({ success: true, synced: true });
+            expect(prisma.eALicense.findMany).toHaveBeenCalledWith({
+                include: {
+                    user: {
+                        select: {
+                            name: true,
+                            email: true,
+                            profile: {
+                                select: {
+                                    telegramId: true,
+                                    username: true,
+                                },
+                            },
+                        },
+                    },
+                },
+                orderBy: { createdAt: "asc" },
+            });
+
+            expect(fetchMock).toHaveBeenCalledTimes(1);
+            const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+            const payload = JSON.parse(String(init.body)) as {
+                action: string;
+                items: Array<Record<string, unknown>>;
+            };
+
+            expect(payload.action).toBe("batch_sync");
+            expect(payload.items).toHaveLength(2);
+            expect(payload.items[0]).toMatchObject({
+                action: "upsert",
+                accountNumber: "253151099",
+                accountType: "REAL",
+                name: "Alice Trader",
+                note: "Approved via TheNextTrade | TG: @alice_tg | User: @alice_handle",
+                broker: "Exness",
+            });
+            expect(payload.items[1]).toMatchObject({
+                action: "upsert",
+                accountNumber: "253151100",
+                accountType: "DEMO",
+                name: "bob@example.com",
+                note: "Approved via TheNextTrade | TG: @bob_from_vip | User: @bob_handle",
+                broker: "Exness",
             });
         });
     });

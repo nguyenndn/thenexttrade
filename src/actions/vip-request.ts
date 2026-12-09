@@ -276,8 +276,18 @@ export async function approveVipRequest(requestId: string) {
                 DEFAULT_GSN_SHEET_START_DAY,
                 resolveSheetAccountType,
             } = await import("@/lib/ea/gsn-sheet-license-sync.server");
+            const {
+                formatApprovedLicenseNote,
+                resolveLicenseUserIdentity,
+            } = await import("@/lib/ea/license-note.server");
             const cleanAccountNum = vipRequest.accountNumber.trim();
             const cleanBrokerName = vipRequest.broker.trim();
+            const identity = await resolveLicenseUserIdentity({
+                userId: vipRequest.userId,
+                accountNumber: cleanAccountNum,
+                fallbackTelegramId: vipRequest.telegramId,
+            });
+            const approvedNote = formatApprovedLicenseNote(identity);
             const linkedTa = accountId
                 ? await prisma.tradingAccount.findUnique({
                       where: { id: accountId },
@@ -313,6 +323,7 @@ export async function approveVipRequest(requestId: string) {
                         verifiedAt: new Date(),
                         approvedBy: user.id,
                         approvedAt: new Date(),
+                        note: approvedNote,
                         rejectedBy: null,
                         rejectedAt: null,
                         rejectReason: null,
@@ -337,6 +348,7 @@ export async function approveVipRequest(requestId: string) {
                         approvedAt: new Date(),
                         startDate: new Date(),
                         expiryDate: null,
+                        note: approvedNote,
                     },
                     update: {
                         status: "APPROVED",
@@ -344,6 +356,7 @@ export async function approveVipRequest(requestId: string) {
                         verifiedAt: new Date(),
                         approvedBy: user.id,
                         approvedAt: new Date(),
+                        note: approvedNote,
                         rejectedBy: null,
                         rejectedAt: null,
                         rejectReason: null,
@@ -360,7 +373,7 @@ export async function approveVipRequest(requestId: string) {
                           status: true,
                           startDay: DEFAULT_GSN_SHEET_START_DAY,
                           expiryDate: "",
-                          note: "VIP IB Verified via TheNextTrade",
+                          note: approvedNote,
                           name: vipRequest.fullName || vipRequest.email || "VIP Trader",
                           broker: cleanBrokerName,
                       }
@@ -1137,6 +1150,15 @@ export async function grantManualPro(
                     DEFAULT_GSN_SHEET_START_DAY,
                     resolveSheetAccountType,
                 } = await import("@/lib/ea/gsn-sheet-license-sync.server");
+                const {
+                    formatApprovedLicenseNote,
+                    resolveLicenseUserIdentity,
+                } = await import("@/lib/ea/license-note.server");
+                const identity = await resolveLicenseUserIdentity({
+                    userId,
+                    accountNumber: cleanAcct,
+                });
+                const approvedNote = formatApprovedLicenseNote(identity);
                 const upperBroker = cleanBroker.toUpperCase();
                 const resolvedAcctType = resolveSheetAccountType({
                     accountType: targetAcc?.accountType,
@@ -1167,6 +1189,7 @@ export async function grantManualPro(
                             verifiedAt: new Date(),
                             approvedBy: user.id,
                             approvedAt: new Date(),
+                            note: approvedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -1190,7 +1213,7 @@ export async function grantManualPro(
                             approvedBy: user.id,
                             approvedAt: new Date(),
                             startDate: new Date(),
-                            note: note || "Approved via Manual Admin Pro Grant",
+                            note: approvedNote,
                         },
                         update: {
                             status: "APPROVED",
@@ -1198,6 +1221,7 @@ export async function grantManualPro(
                             verifiedAt: new Date(),
                             approvedBy: user.id,
                             approvedAt: new Date(),
+                            note: approvedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -1214,7 +1238,7 @@ export async function grantManualPro(
                               status: true,
                               startDay: DEFAULT_GSN_SHEET_START_DAY,
                               expiryDate: "",
-                              note: note || "Approved via Manual Admin Pro Grant",
+                              note: approvedNote,
                               name:
                                   targetAcc?.user?.name ||
                                   targetAcc?.user?.email ||

@@ -164,7 +164,13 @@ export async function updateTradingAccountIbAttribution(
             where: { id: accountId },
             include: {
                 user: {
-                    select: { name: true, email: true },
+                    select: {
+                        name: true,
+                        email: true,
+                        profile: {
+                            select: { telegramId: true, username: true },
+                        },
+                    },
                 },
             },
         });
@@ -201,6 +207,17 @@ export async function updateTradingAccountIbAttribution(
             } = await import("@/lib/ea/gsn-sheet-license-sync.server");
 
             if (ibAttribution === "CONFIRMED") {
+                const {
+                    formatApprovedLicenseNote,
+                    resolveLicenseUserIdentity,
+                } = await import("@/lib/ea/license-note.server");
+                const identity = await resolveLicenseUserIdentity({
+                    userId: account.userId,
+                    accountNumber: cleanAccountNumber,
+                    profile: account.user?.profile,
+                });
+                const approvedNote = formatApprovedLicenseNote(identity);
+
                 const resolvedAcctType = resolveSheetAccountType({
                     accountType: account.accountType,
                     server: account.server,
@@ -265,7 +282,7 @@ export async function updateTradingAccountIbAttribution(
                         approvedBy: admin.id,
                         approvedAt: new Date(),
                         startDate: new Date(),
-                        note: "Approved via IB Attribution (All EAs Unlocked)",
+                        note: approvedNote,
                     },
                     update: {
                         status: "APPROVED",
@@ -273,6 +290,7 @@ export async function updateTradingAccountIbAttribution(
                         verifiedAt: new Date(),
                         approvedBy: admin.id,
                         approvedAt: new Date(),
+                        note: approvedNote,
                         rejectedBy: null,
                         rejectedAt: null,
                         rejectReason: null,
@@ -289,7 +307,7 @@ export async function updateTradingAccountIbAttribution(
                               status: true,
                               startDay: DEFAULT_GSN_SHEET_START_DAY,
                               expiryDate: "",
-                              note: "Approved via IB Attribution (All EAs Unlocked)",
+                              note: approvedNote,
                               name:
                                   account.user?.name ||
                                   account.user?.email ||

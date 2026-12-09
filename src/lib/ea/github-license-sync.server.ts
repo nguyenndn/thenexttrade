@@ -6,6 +6,10 @@ import {
     normalizeAccountNumber,
     normalizeBrokerKey,
 } from "@/lib/trading-account-identity";
+import {
+    formatApprovedLicenseNote,
+    resolveLicenseUserIdentitiesMap,
+} from "@/lib/ea/license-note.server";
 
 export interface GitHubSyncResult {
     success: boolean;
@@ -487,8 +491,15 @@ export async function syncLicensesToGitHubBackup(options?: {
                 include: {
                     user: {
                         select: {
+                            id: true,
                             name: true,
                             email: true,
+                            profile: {
+                                select: {
+                                    telegramId: true,
+                                    username: true,
+                                },
+                            },
                         },
                     },
                 },
@@ -513,13 +524,21 @@ export async function syncLicensesToGitHubBackup(options?: {
                     ],
                 },
                 select: {
+                    userId: true,
                     accountNumber: true,
                     broker: true,
                     createdAt: true,
                     user: {
                         select: {
+                            id: true,
                             name: true,
                             email: true,
+                            profile: {
+                                select: {
+                                    telegramId: true,
+                                    username: true,
+                                },
+                            },
                         },
                     },
                     proEntitlement: {
@@ -532,6 +551,19 @@ export async function syncLicensesToGitHubBackup(options?: {
                 },
             }),
         ]);
+
+        const identitiesMap = await resolveLicenseUserIdentitiesMap({
+            users: [
+                ...licenses.map((lic) => ({
+                    userId: lic.userId,
+                    profile: lic.user?.profile,
+                })),
+                ...verifiedAccounts.map((va) => ({
+                    userId: va.userId,
+                    profile: va.user?.profile,
+                })),
+            ],
+        });
 
         const todayYmd = formatDateYmd(new Date(), "2026-01-01");
 
@@ -550,9 +582,15 @@ export async function syncLicensesToGitHubBackup(options?: {
                 ? formatDateYmd(lic.expiryDate, "2099-12-31")
                 : "2099-12-31";
             const userLabel = lic.user?.name || lic.user?.email || "TNT User";
-            const note = sanitizeCsvField(
-                lic.note || `${lic.broker}: ${userLabel}`
-            );
+            const note = isApproved
+                ? sanitizeCsvField(
+                      formatApprovedLicenseNote(identitiesMap.get(lic.userId))
+                  )
+                : sanitizeCsvField(
+                      lic.rejectReason ||
+                          lic.note ||
+                          `${lic.broker}: ${userLabel}`
+                  );
 
             // Upgrade a legacy broker-less row for this login.
             if (broker) rowsMap.delete(buildCsvRowKey(acct));
@@ -600,9 +638,8 @@ export async function syncLicensesToGitHubBackup(options?: {
             const endDate = effectiveExpiresAt
                 ? formatDateYmd(effectiveExpiresAt, "2099-12-31")
                 : "2099-12-31";
-            const userLabel = va.user?.name || va.user?.email || "VIP User";
             const note = sanitizeCsvField(
-                `${va.broker || "IB"}: ${userLabel}`
+                formatApprovedLicenseNote(identitiesMap.get(va.userId))
             );
 
             // Upgrade a legacy broker-less row for this login.

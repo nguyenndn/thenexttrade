@@ -105,12 +105,12 @@ export const BROKER_INFO: Record<
                 "Send an email from your registered email with VantageMarkets",
                 "Wait for the confirmation email from VantageMarkets",
             ],
-            note: "Use IB Number 111451 if you trade with GBP/EUR, or 142655 if you trade with USD.",
+            note: "How to fill in XXX (replace XXX with your IB Number before sending):\n• If you trade with GBP/EUR: XXX = 111451\n• If you trade with USD: XXX = 142655",
             emails: {
                 to: "support@vantagemarkets.com",
                 cc: "izzat.my@vantagemarkets.com",
                 subject: "Account Reassign - Client Email",
-                body: "Hi, Kindly assist to reassign my account under IB Number (111451 or 142655) as I want to trade with him. Thanks.",
+                body: "Hi, Kindly assist to reassign my account under IB Number (XXX) as I want to trade with him.\nThanks.",
             },
         },
     },
@@ -143,14 +143,14 @@ export const BROKER_INFO: Record<
         },
         ibTransferGuide: {
             steps: [
-                "Send an email from your registered email with VTMarkets",
-                "Wait for the confirmation email from VTMarkets",
+                "Log in to the VTMarkets client portal",
+                'Click "Profile"',
+                'Click "Transfer IB / CPA / Account Manager"',
+                "Select the Partnership Type",
+                "Fill in the New IB Number (830422) or the New Account Manager's full name",
+                "Fill in the Reason for Transfer",
+                'Click "Submit"',
             ],
-            emails: {
-                to: "info@vtmarkets.com",
-                subject: "Account Reassign - Client Email",
-                body: "Hi, Kindly assist to reassign my account under IB Number (830422) as I want to trade with him. Thanks.",
-            },
         },
     },
     ULTIMAMARKETS: {

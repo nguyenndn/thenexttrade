@@ -47,7 +47,6 @@ export function UserLicensesList({ licenses }: UserLicensesListProps) {
             try {
                 const res = await approveAccount(licenseId, {
                     expiryDate: undefined,
-                    note: "Approved via User Detail",
                 });
                 if (res.success) {
                     toast.success(`Approved EA License for #${accountNumber}`);

@@ -32,6 +32,10 @@ import {
     resolveSheetAccountType,
     syncAllLicensesToGsnSheet,
 } from "@/lib/ea/gsn-sheet-license-sync.server";
+import {
+    formatApprovedLicenseNote,
+    resolveLicenseUserIdentity,
+} from "@/lib/ea/license-note.server";
 import { generateApiKey } from "@/lib/utils/api-key";
 import { filterAccountsByBroker } from "@/lib/trading-account-identity";
 import {
@@ -105,6 +109,11 @@ async function resolveOrMaterializeEaLicense(accountId: string, adminId: string)
     const cleanAcct = ta?.accountNumber?.trim();
     if (!ta || !cleanAcct) return null;
     const cleanBroker = (ta.broker || "Partner Broker").trim();
+    const identity = await resolveLicenseUserIdentity({
+        userId: ta.userId,
+        accountNumber: cleanAcct,
+    });
+    const approvedNote = formatApprovedLicenseNote(identity);
     return prisma.eALicense.upsert({
         where: {
             broker_accountNumber: {
@@ -123,7 +132,7 @@ async function resolveOrMaterializeEaLicense(accountId: string, adminId: string)
             approvedBy: adminId,
             approvedAt: new Date(),
             startDate: new Date(),
-            note: "Synced from Verified Trading Account",
+            note: approvedNote,
         },
     });
 }
@@ -202,6 +211,11 @@ export async function approveAccount(
         }
 
         const effectiveExpiryDate = validated.data.expiryDate ?? null;
+        const identity = await resolveLicenseUserIdentity({
+            userId: license.userId,
+            accountNumber: license.accountNumber,
+        });
+        const approvedNote = formatApprovedLicenseNote(identity);
 
         const { licenseKey, resolvedAccountType } =
             await prisma.$transaction(
@@ -240,7 +254,7 @@ export async function approveAccount(
                             approvedAt: now,
                             startDate: now,
                             expiryDate: effectiveExpiryDate,
-                            note: data.note,
+                            note: approvedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -314,7 +328,7 @@ export async function approveAccount(
                 status: true,
                 startDay: DEFAULT_GSN_SHEET_START_DAY,
                 expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
-                note: validated.data.note?.trim() || "Approved via TheNextTrade",
+                note: approvedNote,
                 name: license.user?.name || license.user?.email || "Trader",
                 broker: license.broker,
             },
@@ -820,6 +834,12 @@ export async function reactivateLicense(
             return { success: false, error: ErrorCode.ACCOUNT_NOT_FOUND };
         }
 
+        const identity = await resolveLicenseUserIdentity({
+            userId: license.userId,
+            accountNumber: license.accountNumber,
+        });
+        const approvedNote = formatApprovedLicenseNote(identity);
+
         const { licenseKey, resolvedAccountType } =
             await prisma.$transaction(
                 async (tx) => {
@@ -854,6 +874,7 @@ export async function reactivateLicense(
                             verifiedAt: now,
                             approvedBy: user.id,
                             approvedAt: now,
+                            note: approvedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -923,7 +944,7 @@ export async function reactivateLicense(
                 status: true,
                 startDay: DEFAULT_GSN_SHEET_START_DAY,
                 expiryDate: formatSheetExpiryDate(license.expiryDate),
-                note: license.note?.trim() || "Reactivated via Admin",
+                note: approvedNote,
                 name: ownerLabel,
                 broker: license.broker,
             },
@@ -1048,7 +1069,6 @@ export async function adminIssueLicense(
             accountNumber,
             accountType,
             expiryDate,
-            note,
         } = validated.data;
         const resolvedAccountType = accountType === "DEMO" ? "DEMO" : "REAL";
         const effectiveExpiryDate = expiryDate ?? null;
@@ -1090,6 +1110,12 @@ export async function adminIssueLicense(
             };
         }
 
+        const identity = await resolveLicenseUserIdentity({
+            userId: targetUser.id,
+            accountNumber,
+        });
+        const approvedNote = formatApprovedLicenseNote(identity);
+
         const { licenseKey, licenseId } = await prisma.$transaction(
             async (tx) => {
                 const upsertedLicense = await tx.eALicense.upsert({
@@ -1107,7 +1133,7 @@ export async function adminIssueLicense(
                         approvedAt: new Date(),
                         startDate: new Date(),
                         expiryDate: effectiveExpiryDate,
-                        note: note || `Granted by Admin`,
+                        note: approvedNote,
                         rejectedBy: null,
                         rejectedAt: null,
                         rejectReason: null,
@@ -1123,7 +1149,7 @@ export async function adminIssueLicense(
                         approvedAt: new Date(),
                         startDate: new Date(),
                         expiryDate: effectiveExpiryDate,
-                        note: note || `Granted by Admin`,
+                        note: approvedNote,
                     },
                 });
 
@@ -1194,7 +1220,7 @@ export async function adminIssueLicense(
                 status: true,
                 startDay: DEFAULT_GSN_SHEET_START_DAY,
                 expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
-                note: note?.trim() || "Granted by Admin",
+                note: approvedNote,
                 name: targetUser.name || targetUser.email || "Trader",
                 broker,
             },
