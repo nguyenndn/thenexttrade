@@ -283,6 +283,85 @@ describe("buildProductFarmData", () => {
         expect(afterSummary.confirmedFarmCapitalUSD).toBe(1016.77);
         expect(afterSummary.onlineTerminalsCount).toBe(1);
     });
+
+    it("sorts activeUsers by USD-equivalent balance so a 100,000 USC account ($1,000) does not outrank a $50,000 USD account", () => {
+        const now = new Date();
+        const centAcc = {
+            id: "acc-cent-sort",
+            accountNumber: "66001",
+            broker: "Exness",
+            server: "Exness-MT5RealCent",
+            platform: "MT5",
+            accountType: "CENT",
+            balance: 100000, // $1,000 USD equivalent
+            equity: 100000,
+            currency: "USC",
+            status: "CONNECTED",
+            lastHeartbeat: now,
+            lastSync: now,
+        };
+        const usdAcc = {
+            id: "acc-usd-sort",
+            accountNumber: "66002",
+            broker: "ICMarkets",
+            server: "ICMarkets-Live",
+            platform: "MT5",
+            accountType: "REAL",
+            balance: 50000, // $50,000 USD
+            equity: 50000,
+            currency: "USD",
+            status: "CONNECTED",
+            lastHeartbeat: now,
+            lastSync: now,
+        };
+
+        const result = buildProductFarmData({
+            id: "prod-sort",
+            name: "Trade Manager",
+            slug: "trade-manager",
+            version: "3.92",
+            accessRecords: [
+                {
+                    id: "ar-cent-sort",
+                    userId: "user-cent-sort",
+                    tradingAccountId: centAcc.id,
+                    status: "GRANTED",
+                    createdAt: now,
+                    lastUsedAt: now,
+                    lastHeartbeatAt: now,
+                    user: {
+                        id: "user-cent-sort",
+                        name: "Cent Trader",
+                        email: "cent@example.com",
+                        image: null,
+                        tradingAccounts: [centAcc],
+                    },
+                    tradingAccount: centAcc,
+                },
+                {
+                    id: "ar-usd-sort",
+                    userId: "user-usd-sort",
+                    tradingAccountId: usdAcc.id,
+                    status: "GRANTED",
+                    createdAt: now,
+                    lastUsedAt: now,
+                    lastHeartbeatAt: now,
+                    user: {
+                        id: "user-usd-sort",
+                        name: "USD Trader",
+                        email: "usd@example.com",
+                        image: null,
+                        tradingAccounts: [usdAcc],
+                    },
+                    tradingAccount: usdAcc,
+                },
+            ],
+        });
+
+        expect(result.activeUsers).toHaveLength(2);
+        expect(result.activeUsers[0].userId).toBe("user-usd-sort");
+        expect(result.activeUsers[1].userId).toBe("user-cent-sort");
+    });
 });
 
 describe("computeCrossProductFarmSummary", () => {

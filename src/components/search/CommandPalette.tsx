@@ -14,7 +14,11 @@ import {
     CommandItem,
     CommandSeparator,
 } from "@/components/ui/command";
-import { dashboardMenuItems, adminMenuItems } from "@/config/navigation";
+import {
+    dashboardMenuItems,
+    adminMenuItems,
+    ADMIN_CONTENT_TABS,
+} from "@/config/navigation";
 import { useFeatureFlags } from "@/lib/dashboard-context";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -109,7 +113,20 @@ function flattenNavItems(
     return items;
 }
 
-const adminPages = flattenNavItems(adminMenuItems, new Set(), true);
+const adminBasePages = flattenNavItems(adminMenuItems, new Set(), true);
+const adminExistingHrefs = new Set(adminBasePages.map((page) => page.href));
+const adminPages = [
+    ...adminBasePages,
+    ...ADMIN_CONTENT_TABS.filter(
+        (tab) => !adminExistingHrefs.has(tab.href)
+    ).map((tab) => ({
+        name: tab.label,
+        href: tab.href,
+        category: "Content",
+        icon: FileText,
+        keywords: "",
+    })),
+];
 
 export function CommandPalette({
     searchRoute = "/dashboard/search",

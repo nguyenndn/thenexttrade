@@ -29,23 +29,77 @@ const GROUP_OPTIONS: TypeFilterOption[] = [
 
 interface BehaviorConsoleClientProps {
     initialData: GetBehaviorSegmentsResult["data"] | null;
+    initialTab?: BehaviorTabKey;
+    initialGroup?: string;
+    initialSearch?: string;
+    initialPage?: number;
+    initialPageSize?: number;
 }
 
 export function BehaviorConsoleClient({
     initialData,
+    initialTab = "needs-attention",
+    initialGroup = "ALL",
+    initialSearch = "",
+    initialPage = 1,
+    initialPageSize = 20,
 }: BehaviorConsoleClientProps) {
-    const [activeTab, setActiveTab] =
-        useState<BehaviorTabKey>("needs-attention");
-    const [searchQuery, setSearchQuery] = useState("");
-    const [groupFilter, setGroupFilter] = useState("ALL");
-    const [page, setPage] = useState(1);
-    const [pageSize, setPageSize] = useState(20);
+    const [activeTab, setActiveTab] = useState<BehaviorTabKey>(initialTab);
+    const [searchInput, setSearchInput] = useState(initialSearch);
+    const [appliedSearch, setAppliedSearch] = useState(initialSearch);
+    const [groupFilter, setGroupFilter] = useState(initialGroup);
+    const [page, setPage] = useState(initialPage);
+    const [pageSize, setPageSize] = useState(initialPageSize);
     const [isLoading, setIsLoading] = useState(!initialData);
     const [data, setData] = useState<GetBehaviorSegmentsResult["data"] | null>(
         initialData
     );
     const [isPending, startTransition] = useTransition();
     const skippedFirstMount = useRef(Boolean(initialData));
+
+    const syncUrlParams = useCallback(
+        (next: {
+            tab: BehaviorTabKey;
+            search: string;
+            group: string;
+            page: number;
+            pageSize: number;
+        }) => {
+            if (typeof window === "undefined") return;
+            const params = new URLSearchParams(window.location.search);
+            if (next.tab === "value") {
+                params.set("tab", "radar");
+            } else {
+                params.delete("tab");
+            }
+            if (next.group !== "ALL") {
+                params.set("group", next.group);
+            } else {
+                params.delete("group");
+            }
+            if (next.search.trim()) {
+                params.set("q", next.search.trim());
+            } else {
+                params.delete("q");
+            }
+            if (next.page > 1) {
+                params.set("page", String(next.page));
+            } else {
+                params.delete("page");
+            }
+            if (next.pageSize !== 20) {
+                params.set("pageSize", String(next.pageSize));
+            } else {
+                params.delete("pageSize");
+            }
+            const query = params.toString();
+            const nextUrl = query
+                ? `${window.location.pathname}?${query}`
+                : window.location.pathname;
+            window.history.replaceState(null, "", nextUrl);
+        },
+        []
+    );
 
     const fetchSegments = useCallback(
         async (override?: {
@@ -55,20 +109,33 @@ export function BehaviorConsoleClient({
             nextPage?: number;
             nextPageSize?: number;
         }) => {
+            const targetTab = override?.tab ?? activeTab;
+            const targetSearch = override?.search ?? appliedSearch;
+            const targetGroup = override?.group ?? groupFilter;
+            const targetPage = override?.nextPage ?? page;
+            const targetPageSize = override?.nextPageSize ?? pageSize;
+
             setIsLoading(true);
             try {
                 const res = await getBehaviorSegments({
-                    tab: override?.tab ?? activeTab,
-                    search: override?.search ?? searchQuery,
-                    groupFilter: override?.group ?? groupFilter,
-                    page: override?.nextPage ?? page,
-                    pageSize: override?.nextPageSize ?? pageSize,
+                    tab: targetTab,
+                    search: targetSearch,
+                    groupFilter: targetGroup,
+                    page: targetPage,
+                    pageSize: targetPageSize,
                 });
                 if (res.success && res.data) {
                     setData(res.data);
+                    syncUrlParams({
+                        tab: targetTab,
+                        search: targetSearch,
+                        group: targetGroup,
+                        page: res.data.page,
+                        pageSize: res.data.pageSize,
+                    });
                 } else {
                     toast.error(
-                        res.error || "Failed to load behavior telemetry"
+                        res.error || "Failed to load trader behavior data"
                     );
                 }
             } catch (err: unknown) {
@@ -81,7 +148,7 @@ export function BehaviorConsoleClient({
                 setIsLoading(false);
             }
         },
-        [activeTab, searchQuery, groupFilter, page, pageSize]
+        [activeTab, appliedSearch, groupFilter, page, pageSize, syncUrlParams]
     );
 
     useEffect(() => {
@@ -89,8 +156,15 @@ export function BehaviorConsoleClient({
             skippedFirstMount.current = false;
             return;
         }
+        syncUrlParams({
+            tab: activeTab,
+            search: appliedSearch,
+            group: groupFilter,
+            page,
+            pageSize,
+        });
         void fetchSegments();
-    }, [activeTab, groupFilter, page, pageSize, fetchSegments]);
+    }, [activeTab, appliedSearch, groupFilter, page, pageSize, fetchSegments, syncUrlParams]);
 
     const handleMarkContacted = (signalId?: string | null) => {
         if (!signalId) return;
@@ -103,6 +177,16 @@ export function BehaviorConsoleClient({
                 toast.error(res.error || "Failed to mark contacted");
             }
         });
+    };
+
+    const handleKpiSelect = (next: {
+        tab: BehaviorTabKey;
+        group: string;
+    }) => {
+        if (next.tab === activeTab && next.group === groupFilter) return;
+        setActiveTab(next.tab);
+        setGroupFilter(next.group);
+        setPage(1);
     };
 
     const summary = data?.metricsSummary;
@@ -123,29 +207,46 @@ export function BehaviorConsoleClient({
 
     return (
         <div className="space-y-6">
-            <BehaviorStatsGrid summary={summary} />
+            <BehaviorStatsGrid
+                summary={summary}
+                activeTab={activeTab}
+                activeGroup={groupFilter}
+                onSelectFilter={handleKpiSelect}
+            />
 
             <SyncFilterToolbar
-                search={searchQuery}
-                onSearchChange={setSearchQuery}
+                search={searchInput}
+                onSearchChange={setSearchInput}
                 onSearchSubmit={() => {
-                    setPage(1);
-                    void fetchSegments({ search: searchQuery, nextPage: 1 });
+                    const nextSearch = searchInput.trim();
+                    if (nextSearch === appliedSearch && page === 1) {
+                        void fetchSegments({ search: nextSearch, nextPage: 1 });
+                    } else {
+                        setAppliedSearch(nextSearch);
+                        setPage(1);
+                    }
                 }}
                 onClearSearch={() => {
-                    setSearchQuery("");
-                    setPage(1);
-                    void fetchSegments({ search: "", nextPage: 1 });
+                    setSearchInput("");
+                    if (appliedSearch === "" && page === 1) {
+                        void fetchSegments({ search: "", nextPage: 1 });
+                    } else {
+                        setAppliedSearch("");
+                        setPage(1);
+                    }
                 }}
                 statusTabs={statusTabs}
                 activeStatus={activeTab}
                 onStatusChange={(val) => {
-                    setActiveTab(val as BehaviorTabKey);
+                    const nextTab = val as BehaviorTabKey;
+                    if (nextTab === activeTab) return;
+                    setActiveTab(nextTab);
                     setPage(1);
                 }}
                 typeValue={groupFilter}
                 typeOptions={GROUP_OPTIONS}
                 onTypeChange={(val) => {
+                    if (val === groupFilter) return;
                     setGroupFilter(val);
                     setPage(1);
                 }}
@@ -182,7 +283,7 @@ export function BehaviorConsoleClient({
                     <ValueRadarTable items={data.items} />
                 )}
 
-                {data && data.totalPages > 1 && (
+                {data && data.totalCount > 0 && (
                     <div className="border-t border-gray-200 dark:border-white/10 px-4 bg-gray-50/40 dark:bg-white/[0.01]">
                         <PaginationControl
                             currentPage={data.page}

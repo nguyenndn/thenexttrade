@@ -114,6 +114,50 @@ describe("Admin IB Monitor — Data Safety & Logic Tests", () => {
         expect(breakdown.usdEquityTotal).toBe(2990.88);
     });
 
+    it("normalizes Cent servers reporting raw USD and Cent currency codes via cent-account rates", () => {
+        const now = new Date();
+        const breakdown = computeCapitalBreakdown([
+            {
+                balance: 100000, // 100,000 USC = $1,000.00
+                equity: 102000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Exness-MT5RealCent",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                balance: 50000, // 50,000 USC = $500.00
+                equity: 50000,
+                currency: "USDCENT",
+                accountType: "CENT",
+                server: "Exness-MT5Real12",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                balance: 10000, // 10,000 EUC = $108.00
+                equity: 10000,
+                currency: "EURC",
+                accountType: "CENT",
+                server: "Exness-MT5Real12",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+        ]);
+
+        expect(breakdown.byCurrency).toEqual({
+            USC: 150000,
+            EUC: 10000,
+        });
+        expect(breakdown.usdBalanceTotal).toBe(1608);
+        expect(breakdown.usdEquityTotal).toBe(1628);
+        expect(breakdown.isMixedCurrency).toBe(true);
+    });
+
     it("resolves evidence-backed lifecycle stages accurately", () => {
         expect(
             resolveLifecycleStage({

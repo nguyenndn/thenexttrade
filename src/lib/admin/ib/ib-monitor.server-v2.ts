@@ -8,13 +8,17 @@ import {
     getAccountEffectiveSyncLabel,
 } from "@/lib/sync/sync-source";
 import {
+    ONBOARDING_GRACE_DAYS,
     countTradingDaysBetween,
     evaluateActivityPolicy,
     getVipEligibleBrokerKeys,
     isVipEligibleBrokerKey,
-    normalizeLotSize,
 } from "@/lib/pro-access";
-import { isCentAccount } from "@/lib/utils/cent-account";
+import {
+    getCurrencyInfo,
+    isCentAccount,
+    normalizeCurrencyCode,
+} from "@/lib/utils/cent-account";
 import {
     isDemoTradingAccount,
     isLiveTradingAccount,
@@ -101,6 +105,7 @@ type TraderView = {
     capital: ReturnType<typeof computeCapitalBreakdown>;
     trades30d: number;
     lots30d: number;
+    netProfit30dUsd: number;
     fundingState: FundingState;
     fundingGraceUntil: string | null;
     policyState: PolicyState;
@@ -194,7 +199,7 @@ function matches(view: TraderView, filters: IbTraderFilters, now: Date) {
     }
     if (filters.minAccounts !== undefined && view.accounts.length < filters.minAccounts) return false;
     if (filters.maxAccounts !== undefined && view.accounts.length > filters.maxAccounts) return false;
-    if (!matchesCapital(view.capital.byCurrency.USD || 0, filters.capitalBand)) return false;
+    if (!matchesCapital(view.capital.usdBalanceTotal ?? 0, filters.capitalBand)) return false;
     return matchesLastTrade(view.lastTradeAt, filters.lastTrade, now);
 }
 
@@ -212,6 +217,17 @@ function buildRow(
         const duplicate = Boolean(key !== ":" && seen.has(key));
         if (key !== ":") seen.add(key);
         if (duplicate) duplicateKeys.add(key);
+        const rawCurr = typeof raw.currency === "string" ? raw.currency.trim() : "";
+        const hasKnownCurrency = Boolean(
+            rawCurr && rawCurr.toUpperCase() !== "UNKNOWN"
+        );
+        const normalizedCurrency =
+            hasKnownCurrency || isCentAccount(raw)
+                ? normalizeCurrencyCode(
+                      hasKnownCurrency ? rawCurr : null,
+                      raw.server
+                  )
+                : "UNKNOWN";
         return {
             id: raw.id,
             accountNumber: raw.accountNumber || "N/A",
@@ -219,7 +235,7 @@ function buildRow(
             broker: raw.broker || "Unknown",
             server: raw.server || null,
             platform: raw.platform || "MetaTrader 5",
-            currency: (raw.currency || "UNKNOWN").toUpperCase(),
+            currency: normalizedCurrency,
             balance: raw.balance || 0,
             equity: raw.equity || 0,
             accountType: isDemoTradingAccount(raw) ? "DEMO" : item.type,
@@ -277,6 +293,7 @@ function buildRow(
         isMixedCurrency: view.capital.isMixedCurrency,
         totalTrades30d: view.trades30d,
         totalLotVolume30d: view.lots30d,
+        netProfit30dUsd: view.netProfit30dUsd,
         fundingState: view.fundingState,
         fundingGraceUntil: view.fundingGraceUntil,
         policyState: view.policyState,
@@ -325,13 +342,13 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
                     id: true, broker: true, server: true, accountNumber: true, balance: true, equity: true,
                     currency: true, platform: true, status: true, syncSource: true, eaVersion: true,
                     lastSync: true, lastHeartbeat: true, totalTrades: true, accountType: true,
-                    fundingVerifiedAt: true, fundingGraceUntil: true,
+                    ibAttributionAt: true, fundingVerifiedAt: true, fundingGraceUntil: true,
                     credential: { select: { encryptedPassword: true } },
                 },
                 orderBy: { updatedAt: "desc" },
             },
             proEntitlements: {
-                select: { id: true, status: true, expiresAt: true, startsAt: true },
+                select: { id: true, status: true, expiresAt: true, startsAt: true, createdAt: true },
                 orderBy: { createdAt: "desc" },
             },
         },
@@ -364,7 +381,14 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
                       accountIds,
                       status: "CLOSED",
                   }),
-                  select: { accountId: true, exitDate: true, lotSize: true },
+                  select: {
+                      accountId: true,
+                      exitDate: true,
+                      lotSize: true,
+                      pnl: true,
+                      commission: true,
+                      swap: true,
+                  },
                   orderBy: { exitDate: "desc" },
               })
             : Promise.resolve([]),
@@ -417,14 +441,44 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
             const policyAccountIds = new Set(
                 policyAccounts.map((item) => item.raw.id)
             );
-            const policyAccountById = new Map(
-                policyAccounts.map((item) => [item.raw.id, item.raw])
+
+            const userAccountById = new Map(
+                accounts.map((item) => [item.raw.id, item.raw])
             );
 
+            let netProfit30dUsdSum = 0;
             let policyLots30d = 0;
             let policyLastTrade: Date | null = null;
             for (const trade of accountTrades) {
-                if (!trade.accountId || !policyAccountIds.has(trade.accountId)) {
+                if (!trade.accountId) continue;
+
+                const tradeAccount = userAccountById.get(trade.accountId);
+                if (
+                    tradeAccount &&
+                    trade.exitDate &&
+                    trade.exitDate >= thirtyDaysAgo
+                ) {
+                    const rawCurr =
+                        typeof tradeAccount.currency === "string"
+                            ? tradeAccount.currency.trim()
+                            : "";
+                    const hasKnownCurrency = Boolean(
+                        rawCurr && rawCurr.toUpperCase() !== "UNKNOWN"
+                    );
+                    if (hasKnownCurrency || isCentAccount(tradeAccount)) {
+                        const usdRate = getCurrencyInfo(
+                            hasKnownCurrency ? rawCurr : null,
+                            tradeAccount.server
+                        ).usdRate;
+                        const netNative =
+                            (Number(trade.pnl) || 0) +
+                            (Number(trade.commission) || 0) +
+                            (Number(trade.swap) || 0);
+                        netProfit30dUsdSum += netNative * usdRate;
+                    }
+                }
+
+                if (!policyAccountIds.has(trade.accountId)) {
                     continue;
                 }
                 if (
@@ -435,18 +489,11 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
                     policyLastTrade = trade.exitDate;
                 }
                 if (trade.exitDate && trade.exitDate >= thirtyDaysAgo) {
-                    const account = policyAccountById.get(trade.accountId);
-                    const isCent = isCentAccount(
-                        account?.currency,
-                        account?.server,
-                        account?.accountType
-                    );
-                    policyLots30d += normalizeLotSize(
-                        trade.lotSize || 0,
-                        isCent
-                    );
+                    // JournalEntry.lotSize is already normalized to standard lots on ingest
+                    policyLots30d += Math.max(0, Number(trade.lotSize) || 0);
                 }
             }
+            const netProfit30dUsd = Math.round(netProfit30dUsdSum * 100) / 100 || 0;
 
             const fundedAccounts = policyAccounts.filter(
                 (item) => !!item.raw.fundingVerifiedAt
@@ -470,25 +517,55 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
                   : "NONE";
             const fundingInGrace = fundingState === "GRACE";
             const fundingExpired = fundingState === "EXPIRED";
+            const vip = vipStatus(user.proEntitlements, now);
+            const isProUser =
+                vip.status === "ACTIVE" || vip.status === "GRACE";
+            const activeEntitlement = user.proEntitlements.find(
+                (entitlement: {
+                    status: string;
+                    expiresAt?: Date | null;
+                    startsAt?: Date | null;
+                    createdAt?: Date | null;
+                }) =>
+                    (entitlement.status === "ACTIVE" ||
+                        entitlement.status === "GRACE") &&
+                    (!entitlement.expiresAt || entitlement.expiresAt > now)
+            );
+            const graceAnchor =
+                activeEntitlement?.startsAt ??
+                policyAccounts.find((item) => item.raw.ibAttributionAt)?.raw
+                    .ibAttributionAt ??
+                activeEntitlement?.createdAt ??
+                null;
+            const inOnboardingGrace = Boolean(
+                graceAnchor &&
+                    now.getTime() - new Date(graceAnchor).getTime() <
+                        ONBOARDING_GRACE_DAYS * DAY_MS
+            );
+
             const daysSinceLastTrade = policyLastTrade
                 ? countTradingDaysBetween(policyLastTrade, now)
                 : null;
-            const policy = evaluateActivityPolicy({
-                brokerEligible: policyAccounts.length > 0,
-                rolling30dLots: policyLots30d,
-                daysSinceLastTrade,
-                fundingInGrace,
-                fundingExpired,
-            });
+            const policy = isProUser
+                ? evaluateActivityPolicy({
+                      brokerEligible: policyAccounts.length > 0,
+                      rolling30dLots: policyLots30d,
+                      daysSinceLastTrade,
+                      fundingInGrace,
+                      fundingExpired,
+                      inOnboardingGrace,
+                  })
+                : { policyState: "ACTIVE" as PolicyState, reason: undefined };
 
             return {
             user,
-            vip: vipStatus(user.proEntitlements, now),
+            vip,
             products: productMap.get(user.id) || [],
             accounts,
             capital: computeCapitalBreakdown(uniqueAccounts),
             trades30d: stats.count,
             lots30d: stats.lots,
+            netProfit30dUsd,
             fundingState,
             fundingGraceUntil:
                 chosenFunding?.raw.fundingGraceUntil?.toISOString() ?? null,
@@ -500,8 +577,8 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
 
     views.sort((a, b) => {
         const created = b.user.createdAt.getTime() - a.user.createdAt.getTime();
-        if (filters.sort === "CAPITAL_DESC") return (b.capital.byCurrency.USD || 0) - (a.capital.byCurrency.USD || 0) || created;
-        if (filters.sort === "EQUITY_DESC") return (b.capital.equityByCurrency.USD || 0) - (a.capital.equityByCurrency.USD || 0) || created;
+        if (filters.sort === "CAPITAL_DESC") return (b.capital.usdBalanceTotal ?? 0) - (a.capital.usdBalanceTotal ?? 0) || created;
+        if (filters.sort === "EQUITY_DESC") return (b.capital.usdEquityTotal ?? 0) - (a.capital.usdEquityTotal ?? 0) || created;
         if (filters.sort === "ACCOUNTS_DESC") return b.accounts.length - a.accounts.length || created;
         if (filters.sort === "LAST_ACTIVITY_DESC") return (b.lastTradeAt ? new Date(b.lastTradeAt).getTime() : 0) - (a.lastTradeAt ? new Date(a.lastTradeAt).getTime() : 0) || created;
         return created;

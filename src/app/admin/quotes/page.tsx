@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 import {
     Plus,
     Pencil,
@@ -181,6 +182,8 @@ export default function AdminQuotesPage() {
                     <Plus size={18} strokeWidth={2.5} /> Add New
                 </Button>
             </AdminPageHeader>
+
+            <AdminContentTabs />
 
             {/* Tabs */}
             <Tabs

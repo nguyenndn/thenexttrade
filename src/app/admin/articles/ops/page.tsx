@@ -1,4 +1,5 @@
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 import { ArticleOpsDashboard } from "@/components/admin/articles/ArticleOpsDashboard";
 import { getArticleOpsData } from "@/lib/articles/article-readiness.server";
 import Link from "next/link";
@@ -25,6 +26,8 @@ export default async function ArticleOpsPage() {
                     </Button>
                 </Link>
             </AdminPageHeader>
+
+            <AdminContentTabs />
 
             <ArticleOpsDashboard initialRows={rows} initialSummary={summary} />
         </div>

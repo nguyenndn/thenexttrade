@@ -58,6 +58,15 @@ export const ANALYTICS_TABS: AnalyticsTabItem[] = [
     { label: "Reports", href: "/dashboard/reports" },
 ];
 
+export const ADMIN_CONTENT_TABS: AnalyticsTabItem[] = [
+    { label: "Articles", href: "/admin/articles" },
+    { label: "Article Ops", href: "/admin/articles/ops" },
+    { label: "Shortcuts", href: "/admin/articles/shortcuts" },
+    { label: "Comments", href: "/admin/comments" },
+    { label: "Taxonomy", href: "/admin/taxonomy" },
+    { label: "Quotes", href: "/admin/quotes" },
+];
+
 export const menuItems: PublicMenuItem[] = [
     {
         name: "MT5 Systems",
@@ -195,16 +204,8 @@ export const adminMenuItems = [
     // --- CONTENT ---
     {
         name: "Content",
-        href: "#",
+        href: "/admin/articles",
         icon: FileText,
-        items: [
-            { name: "Articles", href: "/admin/articles" },
-            { name: "Article Ops", href: "/admin/articles/ops" },
-            { name: "Shortcuts", href: "/admin/articles/shortcuts" },
-            { name: "Comments", href: "/admin/comments" },
-            { name: "Taxonomy", href: "/admin/taxonomy" },
-            { name: "Quotes", href: "/admin/quotes" },
-        ],
     },
 
     // --- EDUCATION ---

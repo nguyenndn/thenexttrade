@@ -3,6 +3,11 @@ import {
     isDemoTradingAccount,
     isLiveTradingAccount,
 } from "@/lib/trading-account-classification";
+import {
+    getCurrencyInfo,
+    isCentAccount,
+    normalizeCurrencyCode,
+} from "@/lib/utils/cent-account";
 
 export interface CapitalBreakdown {
     byCurrency: Record<string, number>;
@@ -42,17 +47,32 @@ export function computeCapitalBreakdown(
 
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
+    let balSum = 0;
+    let freshSum = 0;
+    let eqSum = 0;
+
     for (const acc of accounts) {
         if (!isLiveCapitalAccount(acc)) continue;
 
         // Never silently convert an unknown currency to USD. Keep it visible in
         // the breakdown while preventing a false USD aggregate.
-        const curr = (acc.currency || "UNKNOWN").toUpperCase();
+        const hasCurrency = Boolean(acc.currency && acc.currency.trim());
+        const curr =
+            !hasCurrency && !isCentAccount(acc)
+                ? "UNKNOWN"
+                : normalizeCurrencyCode(acc.currency, acc.server);
+        const rate =
+            curr === "UNKNOWN"
+                ? 0
+                : getCurrencyInfo(curr, acc.server).usdRate;
+
         const bal = acc.balance || 0;
         const eq = acc.equity || 0;
 
         byCurrency[curr] = (byCurrency[curr] || 0) + bal;
         equityByCurrency[curr] = (equityByCurrency[curr] || 0) + eq;
+        balSum += bal * rate;
+        eqSum += eq * rate;
 
         // Fresh check (sync or heartbeat within 24 hours)
         const hbDate = acc.lastHeartbeat ? new Date(acc.lastHeartbeat) : null;
@@ -63,41 +83,12 @@ export function computeCapitalBreakdown(
 
         if (newestSignal && newestSignal >= twentyFourHoursAgo) {
             freshByCurrency[curr] = (freshByCurrency[curr] || 0) + bal;
+            freshSum += bal * rate;
         }
     }
 
-    const FX_RATES_TO_USD: Record<string, number> = {
-        USD: 1.0,
-        USC: 0.01,
-        CENT: 0.01,
-        USCENT: 0.01,
-        EUR: 1.08,
-        EUC: 0.0108,
-        GBP: 1.28,
-        GBC: 0.0128,
-        AUD: 0.65,
-        CAD: 0.73,
-        CHF: 1.13,
-        JPY: 0.0067,
-        SGD: 0.76,
-    };
-
     const currencyKeys = Object.keys(byCurrency);
     const isMixedCurrency = currencyKeys.length > 1;
-
-    let balSum = 0;
-    let freshSum = 0;
-    let eqSum = 0;
-
-    for (const [curr, bal] of Object.entries(byCurrency)) {
-        const eq = equityByCurrency[curr] || 0;
-        const freshBal = freshByCurrency[curr] || 0;
-        const rate = FX_RATES_TO_USD[curr] ?? (curr === "UNKNOWN" ? 0 : 1.0);
-
-        balSum += bal * rate;
-        freshSum += freshBal * rate;
-        eqSum += eq * rate;
-    }
 
     const usdBalanceTotal = Math.round(balSum * 100) / 100;
     const usdFreshBalanceTotal = Math.round(freshSum * 100) / 100;

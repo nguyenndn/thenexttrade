@@ -3,6 +3,7 @@ import {
     isDemoTradingAccount,
 } from "@/lib/admin/ib/capital.server";
 import { buildOperationalAccountCounts } from "@/lib/operational-account-counts";
+import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
 import type { ProductActiveUser } from "@/components/admin/trading-systems/ProductUsersModal";
 
 export interface ProductFarmStats {
@@ -450,8 +451,14 @@ export function buildProductFarmData(product: RawProductForFarm): {
         if (Boolean(a.isOnline) !== Boolean(b.isOnline)) {
             return a.isOnline ? -1 : 1;
         }
-        const balA = a.accountType === "DEMO" ? 0 : a.balance || 0;
-        const balB = b.accountType === "DEMO" ? 0 : b.balance || 0;
+        const balA =
+            a.accountType === "DEMO"
+                ? 0
+                : convertToUsdEquivalent(a.balance, a.currency, a.server);
+        const balB =
+            b.accountType === "DEMO"
+                ? 0
+                : convertToUsdEquivalent(b.balance, b.currency, b.server);
         if (balB !== balA) return balB - balA;
         return a.name.localeCompare(b.name);
     });

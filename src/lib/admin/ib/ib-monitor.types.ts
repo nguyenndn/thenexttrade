@@ -1,9 +1,3 @@
-import {
-    ToolAccessStatus,
-    ToolAccessSource,
-    ToolUsageEventType,
-} from "@prisma/client";
-
 export type VipFilterStatus =
     | "ALL"
     | "FREE"
@@ -145,6 +139,7 @@ export interface IbTraderRow {
     isMixedCurrency: boolean;
     totalTrades30d: number;
     totalLotVolume30d: number;
+    netProfit30dUsd?: number;
     fundingState: FundingState;
     fundingGraceUntil: string | null;
     policyState: PolicyState;

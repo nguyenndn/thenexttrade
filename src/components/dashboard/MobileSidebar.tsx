@@ -268,6 +268,9 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                             "/dashboard/reports/weekly": "/dashboard/analytics",
                             "/dashboard/reports/monthly":
                                 "/dashboard/analytics",
+                            "/admin/comments": "/admin/articles",
+                            "/admin/taxonomy": "/admin/articles",
+                            "/admin/quotes": "/admin/articles",
                         };
                         const effectivePath =
                             childRouteMap[pathname] || pathname;

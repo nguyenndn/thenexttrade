@@ -5,7 +5,22 @@ import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import type { IbLeadSource } from "@prisma/client";
 import { computeCapitalBreakdown } from "@/lib/admin/ib/capital.server";
 import { buildEligibleJournalWhere } from "@/lib/admin/ib/eligible-volume.server";
+import { CANONICAL_PRODUCTS } from "@/lib/admin/ib/ib-monitor.constants";
+import { buildCandidateProductSlugs } from "@/lib/ea/user-license-access.server";
+import {
+    classifyProUsers,
+    resolveBrokerCommissionRate,
+    type BrokerCommissionConfig,
+    type IbProductAdoptionItem,
+} from "@/lib/admin/ib/overview-math";
 import { buildOperationalAccountCounts } from "@/lib/operational-account-counts";
+import { getCurrencyInfo, isCentAccount } from "@/lib/utils/cent-account";
+
+interface ProductRecordRef {
+    userId: string;
+    productId: string;
+    product: { slug: string } | null;
+}
 
 // ============================================================================
 // IB LEAD TRACKING
@@ -191,14 +206,22 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
     const requestWhere = rangeDateClause ? { createdAt: rangeDateClause } : {};
 
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
     const tradeWhere = buildEligibleJournalWhere({
         status: "CLOSED",
         since: rangeStart ?? undefined,
         until: rangeEnd ?? undefined,
+        ibConfirmedOnly: true,
     });
     const tradeStats30dWhere = buildEligibleJournalWhere({
         status: "CLOSED",
         since: thirtyDaysAgo,
+        ibConfirmedOnly: true,
+    });
+    const allLiveTradeWhere = buildEligibleJournalWhere({
+        status: "CLOSED",
+        since: rangeStart ?? undefined,
+        until: rangeEnd ?? undefined,
     });
 
     const [
@@ -209,10 +232,13 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
         graceEntitlements,
         revokedEntitlements,
         monitoredAccounts,
-        activeToolUsers,
+        activeProductAccesses,
+        recentProductUsageEvents,
         tradeStatsRange,
+        allLiveTradeStatsRange,
         tradeStats30d,
         activeBrokers,
+        ibClosedTrades,
     ] = await Promise.all([
         prisma.ibLead.count({ where: leadWhere }),
         prisma.vipRequest.count({ where: { status: "PENDING" } }),
@@ -222,8 +248,7 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
                 status: "ACTIVE",
                 OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
             },
-            select: { userId: true },
-            distinct: ["userId"],
+            select: { userId: true, source: true },
         }),
         prisma.proEntitlement.findMany({
             where: {
@@ -255,18 +280,36 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
                 ibAttribution: true,
             },
         }),
+        prisma.eAProductAccess.findMany({
+            where: {
+                status: "GRANTED",
+                OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+            },
+            select: {
+                userId: true,
+                productId: true,
+                product: { select: { slug: true } },
+            },
+        }),
         prisma.eAProductUsageEvent.findMany({
             where: {
-                occurredAt: { gte: new Date(now.getTime() - 24 * 60 * 60 * 1000) },
+                occurredAt: { gte: twentyFourHoursAgo },
                 eventType: { in: ["HEARTBEAT", "SYNC", "SETUP_CONFIRMED"] },
             },
-            select: { userId: true },
-            distinct: ["userId"],
+            select: {
+                userId: true,
+                productId: true,
+                product: { select: { slug: true } },
+            },
         }),
         prisma.journalEntry.aggregate({
             where: tradeWhere,
             _sum: { lotSize: true },
             _count: { _all: true },
+        }),
+        prisma.journalEntry.aggregate({
+            where: allLiveTradeWhere,
+            _sum: { lotSize: true },
         }),
         prisma.journalEntry.aggregate({
             where: tradeStats30dWhere,
@@ -275,14 +318,70 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
         }),
         prisma.eABroker.findMany({
             where: { isActive: true },
-            select: { commissionPerLot: true },
+            select: {
+                id: true,
+                name: true,
+                slug: true,
+                commissionPerLot: true,
+                commissionCurrency: true,
+                commissionRates: {
+                    select: {
+                        symbol: true,
+                        commissionPerLot: true,
+                        currency: true,
+                        effectiveFrom: true,
+                    },
+                    orderBy: { effectiveFrom: "desc" },
+                },
+            },
         }),
+        typeof prisma.journalEntry.findMany === "function"
+            ? prisma.journalEntry.findMany({
+                  where: tradeWhere,
+                  select: {
+                      symbol: true,
+                      lotSize: true,
+                      pnl: true,
+                      commission: true,
+                      swap: true,
+                      exitDate: true,
+                      entryDate: true,
+                      account: {
+                          select: {
+                              broker: true,
+                              currency: true,
+                              server: true,
+                              accountType: true,
+                          },
+                      },
+                  },
+              })
+            : Promise.resolve([]),
     ]);
 
     const activeUserSet = new Set(activeEntitlements.map((e) => e.userId));
     const graceUserSet = new Set(graceEntitlements.map((e) => e.userId));
     const revokedUserSet = new Set(revokedEntitlements.map((e) => e.userId));
-    const capital = computeCapitalBreakdown(monitoredAccounts);
+
+    const accountKeys = new Set<string>();
+    const uniqueMonitoredAccounts: typeof monitoredAccounts = [];
+    let duplicateAccountWarnings = 0;
+    for (const account of monitoredAccounts) {
+        const brokerKey = (account.broker || "").trim();
+        const numberKey = (account.accountNumber || "").trim();
+        const key = `${account.userId}:${brokerKey}:${numberKey}`.toLowerCase();
+        const hasIdentity = Boolean(account.userId && (brokerKey || numberKey));
+        if (hasIdentity && accountKeys.has(key)) {
+            duplicateAccountWarnings += 1;
+            continue;
+        }
+        if (hasIdentity) {
+            accountKeys.add(key);
+        }
+        uniqueMonitoredAccounts.push(account);
+    }
+
+    const capital = computeCapitalBreakdown(uniqueMonitoredAccounts);
     // Operational counts are demo-inclusive by design. Business metrics
     // (capital above) stay live-only via computeCapitalBreakdown.
     const accountCounts = buildOperationalAccountCounts(
@@ -305,23 +404,105 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
             .sort((a, b) => b - a)[0];
         return !signal || now.getTime() - signal > 7 * 24 * 60 * 60 * 1000;
     }).length;
-    const accountKeys = new Set<string>();
-    let duplicateAccountWarnings = 0;
-    for (const account of monitoredAccounts) {
-        const key = `${account.userId}:${account.broker || ""}:${account.accountNumber || ""}`.toLowerCase();
-        if (key !== ":" && accountKeys.has(key)) duplicateAccountWarnings += 1;
-        if (key !== ":") accountKeys.add(key);
+
+    const activeBrokersList: BrokerCommissionConfig[] = Array.isArray(
+        activeBrokers
+    )
+        ? (activeBrokers as BrokerCommissionConfig[])
+        : [];
+
+    const brokersWithCom = activeBrokersList.filter(
+        (b): b is BrokerCommissionConfig & { commissionPerLot: number } =>
+            b.commissionPerLot !== null &&
+            b.commissionPerLot !== undefined &&
+            b.commissionPerLot > 0
+    );
+    const averageCommissionPerLot =
+        brokersWithCom.length > 0
+            ? Math.round(
+                  (brokersWithCom.reduce(
+                      (acc, b) => acc + b.commissionPerLot,
+                      0
+                  ) /
+                      brokersWithCom.length) *
+                      10
+              ) / 10
+            : 17.0;
+
+    interface IbTradeSample {
+        symbol?: string | null;
+        lotSize: number;
+        pnl: number | null;
+        commission: number | null;
+        swap: number | null;
+        exitDate?: Date | string | null;
+        entryDate?: Date | string | null;
+        account: {
+            broker: string | null;
+            currency: string | null;
+            server: string | null;
+            accountType: string | null;
+        } | null;
     }
 
-    const rangeLotSum = tradeStatsRange._sum?.lotSize ?? 0;
-    const rangeTradeCount = tradeStatsRange._count?._all ?? 0;
-    const d30LotSum = tradeStats30d._sum?.lotSize ?? 0;
-    const d30TradeCount = tradeStats30d._count?._all ?? 0;
+    const ibTrades: IbTradeSample[] = Array.isArray(ibClosedTrades)
+        ? (ibClosedTrades as IbTradeSample[])
+        : [];
 
-    const brokersWithCom = (activeBrokers || []).filter((b: { commissionPerLot: number | null }) => b.commissionPerLot !== null && b.commissionPerLot > 0);
-    const averageCommissionPerLot = brokersWithCom.length > 0
-        ? Math.round((brokersWithCom.reduce((acc: number, b: { commissionPerLot: number | null }) => acc + (b.commissionPerLot || 0), 0) / brokersWithCom.length) * 10) / 10
-        : 17.0;
+    let ibTradesLotSum = 0;
+    let estimatedCommissionRaw = 0;
+    let ibNetProfitRaw = 0;
+    let centLotsRaw = 0;
+    let usdLotsRaw = 0;
+
+    for (const trade of ibTrades) {
+        // Synced JournalEntry.lotSize is already normalized to Standard Lots on ingest.
+        const lots = Math.max(0, Number(trade.lotSize) || 0);
+        ibTradesLotSum += lots;
+
+        const acc = trade.account;
+        const brokerRate = resolveBrokerCommissionRate({
+            brokerName: acc?.broker,
+            symbol: trade.symbol,
+            tradeDate: trade.exitDate ?? trade.entryDate ?? null,
+            brokers: activeBrokersList,
+            fallbackRate: averageCommissionPerLot,
+        });
+        estimatedCommissionRaw += lots * brokerRate;
+
+        const currRaw = acc?.currency?.trim() || null;
+        const rate =
+            !currRaw && !isCentAccount(acc)
+                ? 0
+                : getCurrencyInfo(currRaw, acc?.server).usdRate;
+        const tradeNetNative =
+            (trade.pnl || 0) + (trade.commission || 0) + (trade.swap || 0);
+        ibNetProfitRaw += tradeNetNative * rate;
+
+        if (isCentAccount(acc)) {
+            centLotsRaw += lots;
+        } else {
+            usdLotsRaw += lots;
+        }
+    }
+
+    const rangeLotSum =
+        (tradeStatsRange?._sum?.lotSize ?? 0) > 0
+            ? (tradeStatsRange._sum?.lotSize ?? 0)
+            : ibTradesLotSum;
+    const allLiveLots = allLiveTradeStatsRange?._sum?.lotSize ?? 0;
+    const nonIbLots = Math.max(0, Math.round((allLiveLots - rangeLotSum) * 100) / 100);
+    const rangeTradeCount = tradeStatsRange?._count?._all ?? ibTrades.length;
+    const d30LotSum = tradeStats30d?._sum?.lotSize ?? 0;
+    const d30TradeCount = tradeStats30d?._count?._all ?? 0;
+    const estimatedCommissionUSD = Math.round(estimatedCommissionRaw * 100) / 100;
+    const effectiveCommissionPerLot =
+        rangeLotSum > 0 && estimatedCommissionUSD > 0
+            ? Math.round((estimatedCommissionUSD / rangeLotSum) * 100) / 100
+            : averageCommissionPerLot;
+    const ibNetProfitUSD = Math.round(ibNetProfitRaw * 100) / 100;
+    const centLotsStd = Math.round(centLotsRaw * 100) / 100;
+    const usdLotsStd = Math.round(usdLotsRaw * 100) / 100;
 
     // Out-of-IB active trader ratio (Doc #3 Step 5)
     const activeConfirmedUsers = new Set(
@@ -329,6 +510,45 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
             .filter((a) => a.ibAttribution === "CONFIRMED")
             .map((a) => a.userId)
     );
+    const proClassification = classifyProUsers({
+        activeEntitlements: activeEntitlements.map((e) => ({
+            userId: e.userId,
+            source: e.source ?? null,
+        })),
+        graceUserIds: graceEntitlements.map((e) => e.userId),
+        confirmedIbUserIds: [...activeConfirmedUsers],
+    });
+    const productAdoption: IbProductAdoptionItem[] = CANONICAL_PRODUCTS.map((prod) => {
+        const candidateSlugs = new Set(buildCandidateProductSlugs(prod.slug));
+        const matchesProduct = (record: ProductRecordRef) =>
+            record.productId === prod.id ||
+            record.productId === prod.slug ||
+            candidateSlugs.has(record.productId.toLowerCase()) ||
+            (record.product?.slug
+                ? candidateSlugs.has(record.product.slug.toLowerCase())
+                : false);
+
+        const grantedUsers = new Set(
+            activeProductAccesses.filter(matchesProduct).map((r) => r.userId)
+        ).size;
+
+        const activeUsers24h = new Set(
+            recentProductUsageEvents.filter(matchesProduct).map((r) => r.userId)
+        ).size;
+
+        return {
+            id: prod.id,
+            slug: prod.slug,
+            name: prod.name,
+            description: prod.description,
+            grantedUsers,
+            activeUsers24h,
+        };
+    });
+    const activeToolUserCount = new Set(
+        recentProductUsageEvents.map((event) => event.userId)
+    ).size;
+
     const totalActiveUsers = new Set(monitoredAccounts.map((a) => a.userId)).size;
     const outOfIbActiveCount = Math.max(0, totalActiveUsers - activeConfirmedUsers.size);
     const outOfIbActiveRatio = totalActiveUsers > 0
@@ -339,9 +559,11 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
         totalLeads,
         pendingRequests,
         requestsInRange,
-        verifiedUsers: activeUserSet.size,
-        activeProUsers: new Set([...activeUserSet, ...graceUserSet]).size,
-        graceUsers: graceUserSet.size,
+        verifiedUsers: proClassification.verifiedUsers,
+        activeProUsers: proClassification.activeProUsers,
+        confirmedIbProUsers: proClassification.confirmedIbProUsers,
+        trialOrManualProUsers: proClassification.trialOrManualProUsers,
+        graceUsers: proClassification.graceUsers,
         revokedUsers: revokedUserSet.size,
         activeAccounts: accountCounts.allAccounts,
         activeAccounts24h: accountCounts.connectedLiveAccounts24h,
@@ -353,20 +575,29 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
         freshCurrencyBreakdown: capital.freshByCurrency,
         equityCurrencyBreakdown: capital.equityByCurrency,
         totalLots: Math.round(rangeLotSum * 100) / 100,
+        nonIbLots,
+        estimatedCommissionUSD,
+        ibNetProfitUSD,
+        centLotsStd,
+        usdLotsStd,
         totalTrades: rangeTradeCount,
         totalLots30d: Math.round(d30LotSum * 100) / 100,
         totalTrades30d: d30TradeCount,
         staleAccounts,
         disconnectedAccounts,
         averageCommissionPerLot,
+        effectiveCommissionPerLot,
         outOfIbActiveRatio,
         outOfIbActiveCount,
         totalActiveUsers,
         vipUsersWithoutFirstSync: [...activeUserSet, ...graceUserSet].filter(
             (userId) => !monitoredAccounts.some((account) => account.userId === userId && account.lastSync)
         ).length,
-        activeToolUsers: activeToolUsers.length,
+        activeToolUsers: activeToolUserCount,
+        productAdoption,
         duplicateAccountWarnings,
         rangeLabel,
+        rangeStartIso: rangeStart ? rangeStart.toISOString() : null,
+        rangeEndIso: rangeEnd ? rangeEnd.toISOString() : null,
     };
 }

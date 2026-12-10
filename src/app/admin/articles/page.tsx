@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { ArticleList } from "@/components/admin/articles/ArticleList";
 import { ArticleStatsClient } from "@/components/admin/articles/ArticleStatsClient";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 import { Button } from "@/components/ui/Button";
 import { ArticleVotesAuditModal } from "@/components/admin/articles/ArticleVotesAuditModal";
 
@@ -222,6 +223,8 @@ export default async function AdminArticlesPage({ searchParams }: PageProps) {
                     </Link>
                 </div>
             </AdminPageHeader>
+
+            <AdminContentTabs />
 
             {/* Animated Hero Stats */}
             <ArticleStatsClient

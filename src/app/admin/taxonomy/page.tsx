@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FolderTree, Tag, Plus } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 import { Button } from "@/components/ui/Button";
 import CategoryList from "@/components/admin/cms/CategoryList";
 import TagList from "@/components/admin/cms/TagList";
@@ -31,6 +32,8 @@ export default function TaxonomyPage() {
                     <Plus size={18} strokeWidth={2.5} /> Add New
                 </Button>
             </AdminPageHeader>
+
+            <AdminContentTabs />
 
             <Tabs
                 value={activeTab}

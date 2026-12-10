@@ -25,11 +25,10 @@ export function NeedsAttentionTable({
             <table className="w-full text-left text-xs text-gray-600 dark:text-gray-300">
                 <thead className="border-b border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-white/5 text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 select-none">
                     <tr>
-                        <th className="py-3.5 pl-4 pr-3">Status</th>
-                        <th className="px-4 py-3.5">Trader</th>
+                        <th className="py-3.5 pl-4 pr-3">Trader</th>
                         <th className="px-4 py-3.5">Behavior Group</th>
-                        <th className="px-4 py-3.5">Telemetry Diagnosis</th>
-                        <th className="px-4 py-3.5">Tempo (30d)</th>
+                        <th className="px-4 py-3.5">Issue &amp; Next Step</th>
+                        <th className="px-4 py-3.5">30d Activity</th>
                         <th className="px-4 py-3.5">Last Activity</th>
                         <th className="py-3.5 pl-3 pr-4 text-right">Actions</th>
                     </tr>
@@ -46,10 +45,8 @@ export function NeedsAttentionTable({
                                 className="hover:bg-gray-50/70 dark:hover:bg-white/[0.02] transition-colors"
                             >
                                 <td className="py-3.5 pl-4 pr-3 align-middle">
-                                    <BehaviorStatusDot color={c.dotColor} />
-                                </td>
-                                <td className="px-4 py-3.5 align-middle">
                                     <div className="flex items-center gap-2.5">
+                                        <BehaviorStatusDot color={c.dotColor} />
                                         <Link
                                             href={`/admin/users/${item.userId}`}
                                             className="shrink-0 group"
@@ -82,7 +79,7 @@ export function NeedsAttentionTable({
                                                 {item.user.name ||
                                                     "Unnamed Trader"}
                                             </Link>
-                                            <p className="text-[11px] font-mono text-gray-500 dark:text-gray-400 truncate max-w-[180px]">
+                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 truncate max-w-[180px]">
                                                 {item.user.email}
                                             </p>
                                         </div>
@@ -95,7 +92,7 @@ export function NeedsAttentionTable({
                                     <p className="font-medium text-gray-800 dark:text-gray-200 line-clamp-2">
                                         {c.reasons[0] ||
                                             c.narrativeParagraphs[0] ||
-                                            "Normal execution pattern"}
+                                            "Normal trading activity"}
                                     </p>
                                     {c.actionSuggestion && (
                                         <p className="text-[11px] text-amber-700 dark:text-amber-400/90 line-clamp-1">
@@ -103,19 +100,19 @@ export function NeedsAttentionTable({
                                         </p>
                                     )}
                                 </td>
-                                <td className="px-4 py-3.5 align-middle font-mono tabular-nums font-bold text-gray-900 dark:text-white whitespace-nowrap">
+                                <td className="px-4 py-3.5 align-middle tabular-nums font-bold text-gray-900 dark:text-white whitespace-nowrap">
                                     {m.activeDays30} active days
                                     <span className="block text-[11px] font-normal text-gray-500 dark:text-gray-400">
                                         {m.closedTrades30} closed trades
                                     </span>
                                 </td>
-                                <td className="px-4 py-3.5 align-middle font-mono tabular-nums text-[11px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                <td className="px-4 py-3.5 align-middle tabular-nums text-[11px] text-gray-500 dark:text-gray-400 whitespace-nowrap">
                                     {item.lastActivityAt
                                         ? formatDistanceToNow(
                                               new Date(item.lastActivityAt),
                                               { addSuffix: true }
                                           )
-                                        : "No telemetry"}
+                                        : "No activity yet"}
                                 </td>
                                 <td className="py-3.5 pl-3 pr-4 text-right align-middle whitespace-nowrap">
                                     <div className="flex items-center justify-end gap-1.5">

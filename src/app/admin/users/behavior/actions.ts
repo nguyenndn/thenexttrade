@@ -12,7 +12,7 @@ import {
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 
 export interface GetBehaviorSegmentsParams {
-    tab?: "needs-attention" | "value";
+    tab?: "needs-attention" | "value" | "radar";
     search?: string;
     groupFilter?: string;
     page?: number;
@@ -54,6 +54,9 @@ export async function getBehaviorSegments(
             pageSize = 20,
         } = params;
 
+        const normalizedTab: "needs-attention" | "value" =
+            tab === "value" || tab === "radar" ? "value" : "needs-attention";
+
         const whereUser: Prisma.UserWhereInput = {};
         if (search.trim()) {
             whereUser.OR = [
@@ -90,6 +93,9 @@ export async function getBehaviorSegments(
             take: 200,
         });
 
+        const safePageSize = Math.max(1, Math.min(100, Math.floor(pageSize)));
+        const safeRequestedPage = Math.max(1, Math.floor(page));
+
         const userIds = users.map((u) => u.id);
         if (userIds.length === 0) {
             return {
@@ -98,8 +104,8 @@ export async function getBehaviorSegments(
                     items: [],
                     totalCount: 0,
                     page: 1,
-                    pageSize,
-                    totalPages: 0,
+                    pageSize: safePageSize,
+                    totalPages: 1,
                     metricsSummary: {
                         needsAttentionCount: 0,
                         valueTradersCount: 0,
@@ -243,16 +249,26 @@ export async function getBehaviorSegments(
             if (c.group === "REGISTERED_NEVER_TRADED") registeredNeverTradedCount++;
         }
 
-        // Filter by group if specified
+        // Filter by group if specified, otherwise filter by normalized tab
         let filteredItems = allItems;
         if (groupFilter !== "ALL") {
             filteredItems = filteredItems.filter(
                 (item) => item.classification.group === groupFilter
             );
+        } else if (normalizedTab === "needs-attention") {
+            filteredItems = filteredItems.filter((item) => {
+                const sev = item.classification.severity;
+                return sev === "CRITICAL" || sev === "ATTENTION";
+            });
+        } else {
+            filteredItems = filteredItems.filter((item) => {
+                const m = item.classification.metrics;
+                return m.hasLiveAccount && m.activeDays30 >= 4;
+            });
         }
 
         // Sort based on selected Tab
-        if (tab === "needs-attention") {
+        if (normalizedTab === "needs-attention") {
             // Sort by urgency hierarchy:
             // 1. Loss streak >= 5 + 14d inactivity (CRITICAL)
             // 2. Technical sync error (SYNC_STALE, ACCOUNT_NEVER_SYNCED)
@@ -289,17 +305,18 @@ export async function getBehaviorSegments(
         }
 
         const totalCount = filteredItems.length;
-        const totalPages = Math.ceil(totalCount / pageSize);
-        const startIndex = (page - 1) * pageSize;
-        const paginatedItems = filteredItems.slice(startIndex, startIndex + pageSize);
+        const totalPages = Math.max(1, Math.ceil(totalCount / safePageSize));
+        const safePage = Math.min(safeRequestedPage, totalPages);
+        const startIndex = (safePage - 1) * safePageSize;
+        const paginatedItems = filteredItems.slice(startIndex, startIndex + safePageSize);
 
         return {
             success: true,
             data: {
                 items: paginatedItems,
                 totalCount,
-                page,
-                pageSize,
+                page: safePage,
+                pageSize: safePageSize,
                 totalPages,
                 metricsSummary: {
                     needsAttentionCount,

@@ -1,5 +1,9 @@
 import { getVipRequestStats } from "@/actions/vip-request";
 import { getPipelineQueueV2 } from "@/lib/admin/ib/pipeline.server-v2";
+import {
+    ALLOWED_PAGE_SIZES,
+    DEFAULT_PAGE_SIZE,
+} from "@/lib/admin/ib/ib-monitor.constants";
 import { VipPipelineClient } from "./client";
 import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
@@ -32,6 +36,14 @@ export default async function VipPipelinePage({ searchParams }: PageProps) {
         return Number.isFinite(parsed) ? parsed : undefined;
     };
 
+    const page = Math.max(1, params.page ? parseInt(params.page, 10) || 1 : 1);
+    const parsedPageSize = params.pageSize
+        ? parseInt(params.pageSize, 10)
+        : DEFAULT_PAGE_SIZE;
+    const pageSize = (ALLOWED_PAGE_SIZES as readonly number[]).includes(parsedPageSize)
+        ? parsedPageSize
+        : DEFAULT_PAGE_SIZE;
+
     const [{ items, total }, stats] = await Promise.all([
         getPipelineQueueV2({
             status: params.status,
@@ -44,8 +56,8 @@ export default async function VipPipelinePage({ searchParams }: PageProps) {
             registrationType: params.registrationType,
             minAgeHours: parseNumber(params.minAgeHours),
             maxAgeHours: parseNumber(params.maxAgeHours),
-            page: params.page ? parseInt(params.page, 10) || 1 : 1,
-            pageSize: 25,
+            page,
+            pageSize,
         }),
         getVipRequestStats(),
     ]);
@@ -54,6 +66,8 @@ export default async function VipPipelinePage({ searchParams }: PageProps) {
         <VipPipelineClient
             items={items}
             total={total}
+            page={page}
+            pageSize={pageSize}
             stats={stats}
             currentParams={params}
         />

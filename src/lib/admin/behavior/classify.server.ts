@@ -274,7 +274,7 @@ export function classifyUser(input: ClassifyUserInput): BehaviorClassification {
         severity = "ATTENTION";
         dotColor = "YELLOW";
         primarySignal = isSyncStale ? "SYNC_STALE" : "ACCOUNT_NEVER_SYNCED";
-        reasons.push("Telemetry connection is stale or disconnected.");
+        reasons.push("Sync connection is stale or disconnected.");
     } else if (closedTrades30 < 5 && totalTrades > 0) {
         group = "NEUTRAL";
         severity = "INSUFFICIENT_DATA";
@@ -298,7 +298,7 @@ export function classifyUser(input: ClassifyUserInput): BehaviorClassification {
         severity = accountsCount === 0 ? "ATTENTION" : "MONITOR";
         dotColor = accountsCount === 0 ? "YELLOW" : "GRAY";
         primarySignal = accountsCount === 0 ? "NO_ACCOUNT" : null;
-        reasons.push(accountsCount === 0 ? "No broker account connected." : "Normal trading telemetry.");
+        reasons.push(accountsCount === 0 ? "No broker account connected." : "Normal trading activity.");
     }
 
     const classification: BehaviorClassification = {
@@ -413,7 +413,7 @@ export function buildActionSuggestion(c: BehaviorClassification): string {
     if (c.severity === "INSUFFICIENT_DATA") {
         return "→ No action needed. Revisit once trader records at least 5 closed trades.";
     }
-    return "→ Monitor standard account telemetry and routine activity.";
+    return "→ Monitor routine account activity.";
 }
 
 /**
@@ -477,16 +477,16 @@ export function buildNarrative(c: BehaviorClassification): string[] {
         ];
     }
 
-    // Branch 8: Default normal telemetry / Winning streak
+    // Branch 8: Default normal activity / Winning streak
     if (c.group === "WINNING_STREAK") {
         return [
             `Active across ${m.activeDays30} days in the last 30 with ${m.closedTrades30} closed trades and an active ${m.maxStreak}-trade win streak.`,
-            `Performance telemetry is strong; monitor post-streak sizing to prevent aggressive overconfidence.`,
+            `Performance is strong; monitor position sizing to prevent overconfidence.`,
         ];
     }
 
     return [
         `Recorded ${m.closedTrades30} closed trades across ${m.activeDays30} active days in the last 30 days.`,
-        `Telemetry indicates regular account activity with no acute risk warnings.`,
+        `Regular account activity with no risk warnings.`,
     ];
 }

@@ -7,6 +7,7 @@ import { SPRING_SOFT, backdropVariants, panelVariants } from "@/lib/animations";
 import { Plus, Edit2, Trash2, Zap, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 
 import { toast } from "sonner";
 
@@ -186,6 +187,8 @@ export default function ShortcutsManagerPage() {
                     <Plus size={18} strokeWidth={2.5} /> New Shortcut
                 </Button>
             </AdminPageHeader>
+
+            <AdminContentTabs />
 
             {/* Main Content */}
             <div className="space-y-6">

@@ -20,6 +20,7 @@ import { PremiumInput } from "@/components/ui/PremiumInput";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { AdminContentTabs } from "@/components/admin/AdminContentTabs";
 
 const fetcher = async (url: string) => {
     const res = await fetch(url);
@@ -171,6 +172,8 @@ export default function AdminCommentsPage() {
                 title="Comments"
                 description="Manage user discussions and moderation."
             />
+
+            <AdminContentTabs />
 
             {/* Data Wrapper */}
             <div className="space-y-6">

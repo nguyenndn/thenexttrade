@@ -1,7 +1,46 @@
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveProductSummariesForUsers } from "./product-usage.server";
-import { IbPipelineItem } from "./ib-monitor.types";
+import { IbPipelineItem, ProductUsageSummary } from "./ib-monitor.types";
 import { accountFreshness, resolveLifecycleStage, PipelineQueryFilters } from "./pipeline.server";
+import {
+    convertToUsdEquivalent,
+    isCentAccount,
+    normalizeCurrencyCode,
+} from "@/lib/utils/cent-account";
+
+function resolveLiveCurrency(
+    linkedAccount:
+        | {
+              currency?: string | null;
+              server?: string | null;
+              accountType?: string | null;
+          }
+        | null
+        | undefined
+): string | null {
+    if (!linkedAccount) return null;
+    const rawCurrency = linkedAccount.currency?.trim().toUpperCase() || null;
+    const isKnownRaw = Boolean(rawCurrency && rawCurrency !== "UNKNOWN");
+    const accountIsCent = isCentAccount(linkedAccount);
+
+    if (isKnownRaw || accountIsCent) {
+        const normalized = normalizeCurrencyCode(
+            isKnownRaw ? rawCurrency : null,
+            linkedAccount.server
+        );
+        if (accountIsCent && !isCentAccount(normalized)) {
+            if (normalized === "EUR") return "EUC";
+            if (normalized === "GBP") return "GBC";
+            if (normalized === "USD" || normalized === "USDC" || normalized === "USDT") {
+                return "USC";
+            }
+        }
+        return normalized;
+    }
+
+    return rawCurrency === "UNKNOWN" ? "UNKNOWN" : null;
+}
 
 function matchesCapitalBand(value: number | null, band?: string) {
     if (!band || band === "ALL") return true;
@@ -13,7 +52,7 @@ function matchesCapitalBand(value: number | null, band?: string) {
     return true;
 }
 
-function productEvidence(summary: any) {
+function productEvidence(summary: ProductUsageSummary) {
     const hasAccess = summary.accessState === "GRANTED";
     const hasUsage = ["ACTIVE", "RECENTLY_USED"].includes(summary.usageState);
     const hasEvidence = hasAccess || ["DOWNLOADED", "RECENTLY_USED", "ACTIVE"].includes(summary.usageState);
@@ -38,8 +77,10 @@ export async function getPipelineQueueV2(
     const page = Math.max(1, filters.page || 1);
     const pageSize = Math.min(100, Math.max(10, filters.pageSize || 25));
 
-    const where: any = {};
-    if (filters.status && filters.status !== "ALL") where.status = filters.status;
+    const where: Prisma.VipRequestWhereInput = {};
+    if (filters.status && filters.status !== "ALL") {
+        where.status = filters.status as Prisma.VipRequestWhereInput["status"];
+    }
     if (filters.broker && filters.broker !== "ALL") {
         where.broker = { equals: filters.broker, mode: "insensitive" };
     }
@@ -67,6 +108,8 @@ export async function getPipelineQueueV2(
                     balance: true,
                     equity: true,
                     currency: true,
+                    server: true,
+                    accountType: true,
                     status: true,
                     lastHeartbeat: true,
                     lastSync: true,
@@ -90,7 +133,7 @@ export async function getPipelineQueueV2(
         }))
     );
 
-    const derived = requests.map((req): IbPipelineItem => {
+    const derived = requests.map((req): { item: IbPipelineItem; liveBalanceUsd: number | null } => {
         const linkedAccount = req.tradingAccount;
         const accountHealth = accountFreshness(linkedAccount, now);
         const products = productMap.get(req.userId) || [];
@@ -114,56 +157,66 @@ export async function getPipelineQueueV2(
             productEvidence(product).hasEvidence
         )?.productSlug || null;
 
+        const liveBalance = linkedAccount?.balance ?? null;
+        const liveCurrency = resolveLiveCurrency(linkedAccount);
+        const liveBalanceUsd =
+            liveBalance !== null && liveCurrency !== null && liveCurrency !== "UNKNOWN"
+                ? convertToUsdEquivalent(liveBalance, liveCurrency, linkedAccount?.server)
+                : null;
+
         return {
-            requestId: req.id,
-            userId: req.userId,
-            userName: req.user?.name || req.fullName || "Trader",
-            userEmail: req.user?.email || req.email,
-            country: req.user?.profile?.country || req.country || null,
-            telegramId: req.telegramId,
-            broker: req.broker,
-            accountNumber: req.accountNumber || "N/A",
-            rawAccountNumber: req.accountNumber,
-            submittedBalance: req.balance,
-            linkedAccountId: req.tradingAccountId,
-            liveBalance: linkedAccount?.balance ?? null,
-            liveEquity: linkedAccount?.equity ?? null,
-            liveCurrency: linkedAccount?.currency ?? null,
-            requestedProductSlug,
-            vipStatus: req.status as IbPipelineItem["vipStatus"],
-            lifecycleStage,
-            accountHealth,
-            lastHeartbeatAt: [
-                linkedAccount?.lastHeartbeat,
-                linkedAccount?.lastSync,
-            ]
-                .filter(Boolean)
-                .map((value) => new Date(value as Date).getTime())
-                .sort((a, b) => b - a)[0]
-                ? new Date(
-                      Math.max(
-                          ...[
-                              linkedAccount?.lastHeartbeat,
-                              linkedAccount?.lastSync,
-                          ]
-                              .filter(Boolean)
-                              .map((value) => new Date(value as Date).getTime())
-                      )
-                  ).toISOString()
-                : null,
-            requestAgeHours: Math.max(
-                0,
-                Math.round((now.getTime() - req.createdAt.getTime()) / (60 * 60 * 1000))
-            ),
-            createdAt: req.createdAt.toISOString(),
-            graceExpiresAt: null,
-            adminNote: req.adminNote || null,
-            screenshotUrl: req.screenshotUrl || null,
-            registrationType: req.registrationType || "UNKNOWN",
+            liveBalanceUsd,
+            item: {
+                requestId: req.id,
+                userId: req.userId,
+                userName: req.user?.name || req.fullName || "Trader",
+                userEmail: req.user?.email || req.email,
+                country: req.user?.profile?.country || req.country || null,
+                telegramId: req.telegramId,
+                broker: req.broker,
+                accountNumber: req.accountNumber || "N/A",
+                rawAccountNumber: req.accountNumber,
+                submittedBalance: req.balance,
+                linkedAccountId: req.tradingAccountId,
+                liveBalance,
+                liveEquity: linkedAccount?.equity ?? null,
+                liveCurrency,
+                requestedProductSlug,
+                vipStatus: req.status as IbPipelineItem["vipStatus"],
+                lifecycleStage,
+                accountHealth,
+                lastHeartbeatAt: [
+                    linkedAccount?.lastHeartbeat,
+                    linkedAccount?.lastSync,
+                ]
+                    .filter(Boolean)
+                    .map((value) => new Date(value as Date).getTime())
+                    .sort((a, b) => b - a)[0]
+                    ? new Date(
+                          Math.max(
+                              ...[
+                                  linkedAccount?.lastHeartbeat,
+                                  linkedAccount?.lastSync,
+                              ]
+                                  .filter(Boolean)
+                                  .map((value) => new Date(value as Date).getTime())
+                          )
+                      ).toISOString()
+                    : null,
+                requestAgeHours: Math.max(
+                    0,
+                    Math.round((now.getTime() - req.createdAt.getTime()) / (60 * 60 * 1000))
+                ),
+                createdAt: req.createdAt.toISOString(),
+                graceExpiresAt: null,
+                adminNote: req.adminNote || null,
+                screenshotUrl: req.screenshotUrl || null,
+                registrationType: req.registrationType || "UNKNOWN",
+            },
         };
     });
 
-    const filtered = derived.filter((item) => {
+    const filtered = derived.filter(({ item, liveBalanceUsd }) => {
         if (!matchesSearch(item, filters.search)) return false;
         if (filters.stage && filters.stage !== "ALL" && item.lifecycleStage !== filters.stage) return false;
         if (filters.product && filters.product !== "ALL") {
@@ -175,7 +228,7 @@ export async function getPipelineQueueV2(
         if (filters.accountHealth && filters.accountHealth !== "ALL" && item.accountHealth !== filters.accountHealth) {
             return false;
         }
-        if (!matchesCapitalBand(item.liveBalance, filters.capitalBand)) return false;
+        if (!matchesCapitalBand(liveBalanceUsd, filters.capitalBand)) return false;
         if (filters.minAgeHours !== undefined && item.requestAgeHours < filters.minAgeHours) return false;
         if (filters.maxAgeHours !== undefined && item.requestAgeHours > filters.maxAgeHours) return false;
         return true;
@@ -183,5 +236,5 @@ export async function getPipelineQueueV2(
 
     const total = filtered.length;
     const start = (page - 1) * pageSize;
-    return { items: filtered.slice(start, start + pageSize), total };
+    return { items: filtered.slice(start, start + pageSize).map((entry) => entry.item), total };
 }
