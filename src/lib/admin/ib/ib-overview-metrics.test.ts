@@ -6,6 +6,7 @@ import {
     normalizeCommissionSymbol,
     resolveBrokerCommissionRate,
 } from "./overview-math";
+import { computeCapitalBreakdown } from "./capital.server";
 import { getIbOverviewStats } from "@/actions/ib-lead";
 import { prisma } from "@/lib/prisma";
 import { verifyAdminSession } from "@/lib/auth-cache";
@@ -667,5 +668,78 @@ describe("Broker & symbol commission rate helpers", () => {
                 fallbackRate: 14.3,
             })
         ).toBe(14.3);
+    });
+});
+
+describe("computeCapitalBreakdown", () => {
+    it("sums only REAL accounts (including stale >24h CONNECTED Real accounts from VERIFY_ONLY and USC Cent at 0.01) while excluding DEMO and Trial servers", () => {
+        const now = new Date();
+        const staleVerifyOnlyDate = new Date(
+            now.getTime() - 72 * 60 * 60 * 1000
+        );
+
+        const result = computeCapitalBreakdown([
+            {
+                balance: 2500,
+                equity: 2600,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Vantage-Live",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                // Stale >24h CONNECTED Real account (e.g. VERIFY_ONLY cloud sync)
+                balance: 1500,
+                equity: 1550,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Exness-MT5Real7",
+                lastHeartbeat: null,
+                lastSync: staleVerifyOnlyDate,
+                status: "CONNECTED",
+            },
+            {
+                // Stale >24h CONNECTED Real Cent account: 100,000 USC * 0.01 = $1,000.00
+                balance: 100000,
+                equity: 105000,
+                currency: "USC",
+                accountType: "REAL",
+                server: "Exness-MT5RealCent",
+                lastHeartbeat: staleVerifyOnlyDate,
+                lastSync: staleVerifyOnlyDate,
+                status: "CONNECTED",
+            },
+            {
+                // Explicit DEMO account must be excluded
+                balance: 50000,
+                equity: 50000,
+                currency: "USD",
+                accountType: "DEMO",
+                server: "Exness-MT5Demo",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                // Trial server account must be excluded even if accountType says REAL
+                balance: 25000,
+                equity: 25000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Exness-MT5Trial14",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+        ]);
+
+        expect(result.usdBalanceTotal).toBe(5000);
+        expect(result.usdFreshBalanceTotal).toBe(2500);
+        expect(result.usdEquityTotal).toBe(5200);
+        expect(result.byCurrency).toEqual({ USD: 4000, USC: 100000 });
+        expect(result.freshByCurrency).toEqual({ USD: 2500 });
+        expect(result.isMixedCurrency).toBe(true);
     });
 });

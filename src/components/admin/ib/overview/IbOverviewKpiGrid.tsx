@@ -87,10 +87,10 @@ export function IbOverviewKpiGrid({
     const demoAccountsCount = accountCounts?.demoAccounts ?? 0;
     const freshNonUsdBreakdown = formatCurrencySubtitle(freshCurrencyBreakdown);
     const totalNonUsdBreakdown = formatCurrencySubtitle(currencyBreakdown);
-    const nonUsdNote = freshNonUsdBreakdown
-        ? `24h non-USD: ${freshNonUsdBreakdown}`
-        : totalNonUsdBreakdown
-          ? `Total non-USD: ${totalNonUsdBreakdown}`
+    const nonUsdNote = totalNonUsdBreakdown
+        ? `Non-USD: ${totalNonUsdBreakdown}`
+        : freshNonUsdBreakdown
+          ? `24h non-USD: ${freshNonUsdBreakdown}`
           : null;
 
     return (
@@ -141,7 +141,7 @@ export function IbOverviewKpiGrid({
                 </div>
             </div>
 
-            {/* (b) Live Capital */}
+            {/* (b) Total Capital */}
             <Link
                 href="/admin/ib/traders"
                 className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-5 shadow-sm hover:shadow-md hover:border-gold/30 transition-all space-y-2 group flex flex-col justify-between"
@@ -150,10 +150,10 @@ export function IbOverviewKpiGrid({
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
-                                Live Capital
+                                Total Capital
                             </span>
-                            <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-gold/10 text-amber-700 dark:text-amber-300 border border-gold/20">
-                                Fresh 24h
+                            <span className="px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                                Real Only
                             </span>
                         </div>
                         <div className="flex items-center gap-1.5">
@@ -167,18 +167,18 @@ export function IbOverviewKpiGrid({
                         </div>
                     </div>
                     <p className="text-2xl font-black tabular-nums text-gray-900 dark:text-white tracking-tight">
-                        {formatUsd(freshCapitalUSD)}
+                        {formatUsd(reportedCapitalUSD)}
                     </p>
                 </div>
 
                 <div className="text-xs text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-100 dark:border-white/5 tabular-nums space-y-0.5">
                     <div>
-                        Total: {formatUsd(reportedCapitalUSD)} · Equity:{" "}
+                        Fresh 24h: {formatUsd(freshCapitalUSD)} · Equity:{" "}
                         {formatUsd(reportedEquityUSD)}
                     </div>
                     <div className="text-[11px] text-gray-400 dark:text-gray-500">
-                        {liveAccountsCount} live ({liveActive24h} fresh 24h) ·{" "}
-                        {demoAccountsCount} demo
+                        {liveAccountsCount} real ({liveActive24h} fresh 24h) ·{" "}
+                        {demoAccountsCount} demo excluded
                     </div>
                     {nonUsdNote && (
                         <div className="text-[11px] font-medium text-amber-700 dark:text-amber-300">

@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { verifyAdminSession } from "@/lib/auth-cache";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { revalidatePath } from "next/cache";
 
 export type UnifiedSyncType = "CLOUD_SYNC";
@@ -21,6 +22,8 @@ export interface UnifiedSyncItem {
         accountNumber: string;
         broker: string;
         server?: string | null;
+        accountType?: string | null;
+        isDemo?: boolean;
         balance?: number | null;
         currency?: string | null;
         hasSavedPassword?: boolean;
@@ -137,6 +140,7 @@ export async function getAdminSyncRequests(params: SyncRequestFilterParams = {})
                         name: true,
                         broker: true,
                         server: true,
+                        accountType: true,
                         accountNumber: true,
                         balance: true,
                         currency: true,
@@ -196,6 +200,12 @@ export async function getAdminSyncRequests(params: SyncRequestFilterParams = {})
             accountNumber: job.account?.accountNumber || "N/A",
             broker: job.account?.broker || "Unknown Broker",
             server: job.account?.server || null,
+            accountType: job.account?.accountType || null,
+            isDemo: isDemoTradingAccount({
+                accountType: job.account?.accountType,
+                server: job.account?.server,
+                broker: job.account?.broker,
+            }),
             balance: job.account?.balance ?? null,
             currency: job.account?.currency || "USD",
             hasSavedPassword: Boolean(job.account?.credential?.encryptedPassword),

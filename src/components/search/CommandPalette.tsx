@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
-import { Search, FileText, X, ArrowRight } from "lucide-react";
+import { Search, FileText, X, ArrowRight, BookOpen } from "lucide-react";
 import { SPRING_SOFT, backdropVariants } from "@/lib/animations";
 import {
     Command,
@@ -140,13 +140,31 @@ export function CommandPalette({
     const router = useRouter();
     const { disabledFlags, loaded } = useFeatureFlags();
 
-    const allPages = useMemo(
-        () =>
-            searchRoute.startsWith("/admin")
-                ? adminPages
-                : flattenNavItems(dashboardMenuItems, disabledFlags, loaded),
-        [searchRoute, disabledFlags, loaded]
-    );
+    const allPages = useMemo(() => {
+        if (searchRoute.startsWith("/admin")) {
+            return adminPages;
+        }
+        const basePages = flattenNavItems(
+            dashboardMenuItems,
+            disabledFlags,
+            loaded
+        );
+        const guideHref = "/dashboard/guide";
+        if (basePages.some((page) => page.href === guideHref)) {
+            return basePages;
+        }
+        return [
+            ...basePages,
+            {
+                name: "User Guide",
+                href: guideHref,
+                category: "Help",
+                icon: BookOpen,
+                keywords:
+                    "guide help tutorial cloud sync investor password ea buttons faq",
+            },
+        ];
+    }, [searchRoute, disabledFlags, loaded]);
 
     // Ctrl+K shortcut
     useEffect(() => {

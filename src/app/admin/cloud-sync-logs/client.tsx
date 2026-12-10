@@ -39,7 +39,22 @@ import Link from "next/link";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/Avatar";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING_SOFT, backdropVariants, panelVariants } from "@/lib/animations";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { formatDistanceToNow } from "date-fns";
+
+function AccountModeBadge({ isDemo }: { isDemo: boolean }) {
+    return (
+        <span
+            className={`inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider ${
+                isDemo
+                    ? "bg-slate-100 text-slate-600 border border-slate-200 dark:bg-white/10 dark:text-slate-300 dark:border-white/10"
+                    : "bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 dark:text-emerald-400"
+            }`}
+        >
+            {isDemo ? "DEMO" : "REAL"}
+        </span>
+    );
+}
 
 interface SyncRequestsClientProps {
     initialData: {
@@ -423,6 +438,13 @@ export function SyncRequestsClient({
                                     const isCompleted = item.unifiedStatus === "COMPLETED";
                                     const isQueue = item.unifiedStatus === "QUEUE";
                                     const isSelected = selectedIds.has(item.id);
+                                    const isDemo =
+                                        item.account?.isDemo ??
+                                        isDemoTradingAccount({
+                                            accountType: item.account?.accountType,
+                                            server: item.account?.server,
+                                            broker: item.account?.broker,
+                                        });
 
                                     return (
                                         <tr
@@ -510,6 +532,7 @@ export function SyncRequestsClient({
                                                     <span className="font-mono tabular-nums text-xs font-bold px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white select-all">
                                                         #{item.account?.accountNumber || "N/A"}
                                                     </span>
+                                                    <AccountModeBadge isDemo={isDemo} />
                                                     {item.account?.broker && (
                                                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-gold/10 text-amber-700 dark:text-gold border border-gold/20">
                                                             {item.account.broker}
@@ -916,9 +939,21 @@ export function SyncRequestsClient({
                                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">
                                         Account Number
                                     </span>
-                                    <span className="font-mono tabular-nums font-bold text-gray-800 dark:text-gray-200 mt-0.5 block">
-                                        #{diagnosticsJob.account?.accountNumber || "N/A"}
-                                    </span>
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                                        <span className="font-mono tabular-nums font-bold text-gray-800 dark:text-gray-200">
+                                            #{diagnosticsJob.account?.accountNumber || "N/A"}
+                                        </span>
+                                        <AccountModeBadge
+                                            isDemo={
+                                                diagnosticsJob.account?.isDemo ??
+                                                isDemoTradingAccount({
+                                                    accountType: diagnosticsJob.account?.accountType,
+                                                    server: diagnosticsJob.account?.server,
+                                                    broker: diagnosticsJob.account?.broker,
+                                                })
+                                            }
+                                        />
+                                    </div>
                                 </div>
                                 <div className="p-3 border-t">
                                     <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider block">

@@ -47,9 +47,9 @@ export const DASHBOARD_TOUR_STEPS: DashboardTourStep[] = [
     {
         id: "header-tools",
         selector: '[data-tour="header-tools"]',
-        title: "Quick Search & Sample Data",
+        title: "Quick Search, Guide & Alerts",
         description:
-            "Press Ctrl+K to jump to any tool, toggle Sample Data to inspect a populated trading account right away, and check system alerts from the notification bell.",
+            "Press Ctrl+K to jump to any tool, click Guide for step-by-step page help, or check account alerts from the notification bell.",
         placement: "bottom",
         padding: 6,
     },

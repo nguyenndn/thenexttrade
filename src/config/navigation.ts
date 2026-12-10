@@ -309,6 +309,11 @@ export const dashboardMenuGroups = [
                 icon: Award,
                 featureFlag: "feature_loyalty",
             },
+            {
+                name: "User Guide",
+                href: "/dashboard/guide",
+                icon: BookOpen,
+            },
         ],
     },
 ];

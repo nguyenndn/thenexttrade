@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
     Flame,
+    BookOpen,
     LayoutDashboard,
     Settings,
     LogOut,
@@ -93,21 +94,45 @@ export function UserMenuNavLinks({
             )}
 
             <div className="p-2 space-y-1">
-                <Link
-                    href="/get-started"
-                    onClick={onClose}
-                    className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-orange-400/10 transition-colors group"
-                >
-                    <Flame size={18} className="text-orange-500 transition-colors" />
-                    <div>
-                        <span className="block text-gray-700 dark:text-white">
-                            Getting Started
-                        </span>
-                        <span className="text-xs text-gray-600 font-normal">
-                            Setup &amp; next action
-                        </span>
-                    </div>
-                </Link>
+                {variant === "dashboard" ? (
+                    <Link
+                        href="/dashboard/guide"
+                        onClick={onClose}
+                        className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-amber-50 dark:hover:bg-amber-500/10 transition-colors group"
+                    >
+                        <BookOpen
+                            size={18}
+                            className="text-amber-500 transition-colors shrink-0"
+                        />
+                        <div>
+                            <span className="block text-gray-700 dark:text-white">
+                                User Guide
+                            </span>
+                            <span className="text-xs text-gray-600 dark:text-gray-400 font-normal">
+                                Walkthroughs, sync &amp; buttons
+                            </span>
+                        </div>
+                    </Link>
+                ) : (
+                    <Link
+                        href="/get-started"
+                        onClick={onClose}
+                        className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-orange-50 dark:hover:bg-orange-400/10 transition-colors group"
+                    >
+                        <Flame
+                            size={18}
+                            className="text-orange-500 transition-colors shrink-0"
+                        />
+                        <div>
+                            <span className="block text-gray-700 dark:text-white">
+                                Getting Started
+                            </span>
+                            <span className="text-xs text-gray-600 font-normal">
+                                Setup &amp; next action
+                            </span>
+                        </div>
+                    </Link>
+                )}
 
                 {variant !== "dashboard" ? (
                     <Link

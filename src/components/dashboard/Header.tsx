@@ -27,8 +27,7 @@ import { UserMenu } from "@/components/layout/UserMenu";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { ThemeToggleSwitch } from "@/components/ui/ThemeToggleSwitch";
 import { Button } from "@/components/ui/Button";
-import { SampleModeToggle } from "@/components/dashboard/SampleModeToggle";
-import { DashboardTourButton } from "@/components/onboarding/DashboardTourButton";
+import { HeaderGuideButton } from "@/components/guide/HeaderGuideButton";
 
 export function Header({
     onMobileMenuClick,
@@ -129,11 +128,8 @@ export function Header({
                             </div>
                         )}
 
-                        {/* Sample Mode Toggle */}
-                        <SampleModeToggle />
-
-                        {/* Dashboard Tour Replay Button */}
-                        <DashboardTourButton />
+                        {/* Contextual User Guide & Page Help */}
+                        <HeaderGuideButton />
 
                         {/* Theme Toggle - hidden on <sm (accessible via UserMenu) */}
                         <div className="hidden sm:block">

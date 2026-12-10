@@ -9,7 +9,7 @@ import {
     USER_SIDEBAR_SECTION_SLUGS,
     type DashboardSidebarSection,
 } from "@/config/navigation";
-import { ChevronDown, LogOut } from "lucide-react";
+import { ChevronDown, LogOut, BookOpen } from "lucide-react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { signout } from "@/app/auth/actions";
 import { useFeatureFlags } from "@/lib/dashboard-context";
@@ -442,7 +442,42 @@ export function Sidebar({
             )}
 
             {/* Bottom Actions */}
-            <div className="p-4 border-t border-dashboard m-4 mt-auto">
+            <div className="p-4 border-t border-dashboard m-4 mt-auto space-y-1">
+                {!isAdmin && (
+                    <Link
+                        href="/dashboard/guide"
+                        aria-label="User Guide"
+                        prefetch={false}
+                        className={cn(
+                            "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg transition-colors text-left group relative select-none",
+                            isCollapsed && "justify-center px-0",
+                            pathname === "/dashboard/guide"
+                                ? "text-amber-600 dark:text-amber-400 font-bold bg-amber-500/10 dark:bg-amber-500/15"
+                                : "text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-700 dark:hover:text-white"
+                        )}
+                    >
+                        <BookOpen
+                            size={20}
+                            className={cn(
+                                "shrink-0 transition-colors",
+                                pathname === "/dashboard/guide"
+                                    ? "text-amber-500 dark:text-amber-400"
+                                    : "text-gray-600 dark:text-gray-300 group-hover:text-gray-700 dark:group-hover:text-white"
+                            )}
+                        />
+                        {!isCollapsed && (
+                            <span className="nav-menu-text text-sm">
+                                User Guide
+                            </span>
+                        )}
+                        {isCollapsed && (
+                            <div className="absolute left-full ml-4 px-3 py-2 bg-gray-900 text-white text-xs font-medium rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none shadow-xl border border-white/10 flex items-center gap-2">
+                                User Guide
+                            </div>
+                        )}
+                    </Link>
+                )}
+
                 <Button
                     variant="ghost"
                     aria-label="Logout"

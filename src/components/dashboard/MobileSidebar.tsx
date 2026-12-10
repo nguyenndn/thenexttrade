@@ -6,7 +6,7 @@ import { useFeatureFlags } from "@/lib/dashboard-context";
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { X, LogOut, ChevronDown } from "lucide-react";
+import { X, LogOut, ChevronDown, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SPRING_SOFT, backdropVariants } from "@/lib/animations";
 import { Logo } from "@/components/ui/Logo";
@@ -349,8 +349,33 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                     </div>
                 )}
 
-                {/* ── Bottom: Logout ── */}
-                <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-dashboard">
+                {/* ── Bottom: User Guide & Logout ── */}
+                <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-dashboard space-y-1">
+                    {!isAdmin && (
+                        <Link
+                            href="/dashboard/guide"
+                            onClick={onClose}
+                            prefetch={false}
+                            className={cn(
+                                "flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-sm nav-menu-text transition-colors",
+                                pathname === "/dashboard/guide"
+                                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold"
+                                    : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-700 dark:hover:text-white"
+                            )}
+                        >
+                            <BookOpen
+                                size={18}
+                                className={cn(
+                                    "shrink-0",
+                                    pathname === "/dashboard/guide"
+                                        ? "text-amber-500 dark:text-amber-400"
+                                        : "text-gray-600 dark:text-gray-300"
+                                )}
+                            />
+                            <span>User Guide</span>
+                        </Link>
+                    )}
+
                     <Button
                         variant="ghost"
                         onClick={() => {

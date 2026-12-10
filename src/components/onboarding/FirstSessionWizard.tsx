@@ -304,7 +304,7 @@ export function FirstSessionWizard({
                         <span>Remind me later</span>
                     </Button>
                     <Link
-                        href="/get-started"
+                        href="/dashboard/guide"
                         className="text-xs font-semibold text-gray-400 dark:text-gray-500 hover:text-amber-600 dark:hover:text-gold transition-colors flex items-center gap-1"
                     >
                         <HelpCircle size={12} />
