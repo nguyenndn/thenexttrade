@@ -213,7 +213,7 @@ describe("demo-auto-approve.server", () => {
                 githubSkipped: false,
                 sheetSynced: true,
                 sheetSkipped: false,
-                note: "Approved via TheNextTrade",
+                note: "Approved via TheNextTrade | DEMO",
             });
 
             expect(prisma.eALicense.create).toHaveBeenCalledWith({
@@ -228,7 +228,7 @@ describe("demo-auto-approve.server", () => {
                     approvedBy: SYSTEM_DEMO_APPROVED_BY,
                     startDate: baseNow,
                     expiryDate: null,
-                    note: "Approved via TheNextTrade",
+                    note: "Approved via TheNextTrade | DEMO",
                 },
                 select: { id: true },
             });
@@ -267,9 +267,9 @@ describe("demo-auto-approve.server", () => {
                         accountNumber: "50123456",
                         accountType: "DEMO",
                         status: true,
-                        startDay: "2026-04-15",
+                        startDay: "2026-12-01",
                         expiryDate: "",
-                        note: "Approved via TheNextTrade",
+                        note: "Approved via TheNextTrade | DEMO",
                         name: "Demo Trader",
                         broker: "Exness",
                     },
@@ -295,7 +295,7 @@ describe("demo-auto-approve.server", () => {
             });
 
             const expectedNote =
-                "Approved via TheNextTrade | TG: @demo_tg_handle | User: @demo_user";
+                "Approved via TheNextTrade | DEMO | TG: @demo_tg_handle | User: @demo_user";
 
             expect(res.success).toBe(true);
             if (res.success) {
@@ -315,6 +315,7 @@ describe("demo-auto-approve.server", () => {
                         type: "upsert",
                         accountNumber: "50654321",
                         note: expectedNote,
+                        name: "@demo_tg_handle",
                     }),
                 })
             );

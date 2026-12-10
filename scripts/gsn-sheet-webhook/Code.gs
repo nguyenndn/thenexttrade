@@ -4,7 +4,7 @@
  *
  * Actions supported via HTTP POST JSON:
  *   - check:      inspect row state for a numeric MT5 accountNumber
- *   - upsert:     insert DEMO above "REAL ACCOUNT" or REAL at bottom, or update in-place
+ *   - upsert:     append new row (DEMO or REAL) at the bottom of the sheet, or update existing row in-place
  *   - revoke:     set STATUS (Column B) to FALSE and append timestamped reason to NOTE (Column E)
  *   - delete:     safely delete the exact matching account row (never headers/dividers)
  *   - batch_sync: apply an array of upsert/revoke/delete items under one ScriptLock
@@ -15,7 +15,7 @@ const SHEET_NAME = "GoldScalperNinja_EA";
 const REAL_DIVIDER_TEXT = "REAL ACCOUNT";
 const DEMO_SUBHEADER_TEXT = "DEMO ACC GSN";
 const TZ = "Asia/Ho_Chi_Minh";
-const DEFAULT_START_DAY = "2025-11-05";
+const DEFAULT_START_DAY = "2026-12-01";
 
 function doGet() {
   return jsonResponse({
@@ -168,20 +168,21 @@ function handleCheck(sheet, accountNumber) {
     return { ok: true, action: "check", found: false, accountNumber: accountNumber };
   }
 
-  const values = sheet.getRange(row, 1, 1, 7).getValues()[0];
+  const values = sheet.getRange(row, 1, 1, 8).getValues()[0];
   return {
     ok: true,
     action: "check",
     found: true,
     row: row,
-    section: row < dividerRow ? "DEMO" : "REAL",
+    section: dividerRow !== -1 && row < dividerRow ? "DEMO" : "REAL",
     accountNumber: String(values[0]).trim(),
     status: normalizeBoolean(values[1]),
     startDay: formatCellDateValue(values[2]),
     expiryDate: formatCellDateValue(values[3]),
     note: String(values[4] || ""),
     name: String(values[5] || ""),
-    broker: String(values[6] || "")
+    broker: String(values[6] || ""),
+    accountType: String(values[7] || "").trim()
   };
 }
 
@@ -203,18 +204,29 @@ function handleUpsert(sheet, accountNumber, payload) {
     if (!cleaned) return "";
     return /^[=+\-@|\t\r]/.test(cleaned) ? "'" + cleaned : cleaned;
   };
+  const sanitizeNameCell = function (raw) {
+    const cleaned = String(raw || "").trim();
+    if (!cleaned) return "";
+    // Telegram handles (`@username`) are written into a Plain Text ("@") column, so display them cleanly without a leading apostrophe
+    const normalizedHandle = cleaned.replace(/^'+/, "");
+    if (/^@[A-Za-z0-9_.-]+$/.test(normalizedHandle)) {
+      return normalizedHandle;
+    }
+    return sanitizeFormulaText(cleaned);
+  };
   const note = payload.note !== undefined ? sanitizeFormulaText(payload.note) : "";
-  const name = payload.name !== undefined ? sanitizeFormulaText(payload.name) : "";
+  const name = payload.name !== undefined ? sanitizeNameCell(payload.name) : "";
   const broker = payload.broker !== undefined ? sanitizeFormulaText(payload.broker) : "";
 
   const existingRow = findAccountRow(sheet, accountNumber);
 
   // Case 1: Update existing row in-place
   if (existingRow !== -1) {
-    const currentSection = existingRow < dividerRow ? "DEMO" : "REAL";
-    const rowValues = sheet.getRange(existingRow, 1, 1, 7).getValues()[0];
+    const currentSection =
+      dividerRow !== -1 && existingRow < dividerRow ? "DEMO" : "REAL";
+    const rowValues = sheet.getRange(existingRow, 1, 1, 8).getValues()[0];
 
-    sheet.getRange(existingRow, 1, 1, 7).setBackground("#ffffff");
+    sheet.getRange(existingRow, 1, 1, 8).setBackground("#ffffff");
     clearTrailingColumnsBackground(sheet, existingRow);
 
     sheet.getRange(existingRow, 2).setValue(status);
@@ -225,7 +237,11 @@ function handleUpsert(sheet, accountNumber, payload) {
       sheet.getRange(existingRow, 4).setNumberFormat("@").setValue(expiryDate);
     }
     if (payload.note !== undefined) {
-      sheet.getRange(existingRow, 5).setNumberFormat("@").setValue(note);
+      sheet.getRange(existingRow, 5)
+        .setNumberFormat("@")
+        .setHorizontalAlignment("center")
+        .setFontWeight("bold")
+        .setValue(note);
     }
     if (payload.name !== undefined) {
       sheet.getRange(existingRow, 6).setNumberFormat("@").setValue(name);
@@ -233,6 +249,11 @@ function handleUpsert(sheet, accountNumber, payload) {
     if (payload.broker !== undefined) {
       sheet.getRange(existingRow, 7).setNumberFormat("@").setValue(broker);
     }
+    sheet.getRange(existingRow, 8)
+      .setNumberFormat("@")
+      .setHorizontalAlignment("center")
+      .setFontWeight("bold")
+      .setValue(accountType);
 
     return {
       ok: true,
@@ -248,31 +269,18 @@ function handleUpsert(sheet, accountNumber, payload) {
     };
   }
 
-  // Case 2: Insert new row into the right section
-  let targetRow;
-  let styleSourceRow;
-
-  if (accountType === "DEMO") {
-    // Insert after the last white DEMO row so Google Sheets never inherits yellow fill from the REAL divider row
-    sheet.insertRowAfter(Math.max(1, dividerRow - 1));
-    targetRow = dividerRow;
-    styleSourceRow = findNormalTemplateRow(sheet, 2, targetRow - 1);
-  } else {
-    const lastRealRow = findLastRealDataRow(sheet, dividerRow);
-    targetRow = lastRealRow + 1;
-    if (targetRow > sheet.getMaxRows()) {
-      sheet.insertRowAfter(lastRealRow);
-    }
-    styleSourceRow = findNormalTemplateRow(sheet, dividerRow + 1, targetRow - 1);
-    if (styleSourceRow === -1) {
-      styleSourceRow = findNormalTemplateRow(sheet, 2, dividerRow - 1);
-    }
+  // Case 2: Append new row cleanly at the bottom (matching GitHub accounts.csv)
+  const lastDataRow = findLastDataRow(sheet);
+  const targetRow = lastDataRow + 1;
+  if (targetRow > sheet.getMaxRows()) {
+    sheet.insertRowAfter(lastDataRow);
   }
+  const styleSourceRow = findNormalTemplateRow(sheet, 2, targetRow - 1);
 
   if (styleSourceRow !== -1) {
     copyRowStyleAndValidation(sheet, styleSourceRow, targetRow);
   } else {
-    sheet.getRange(targetRow, 1, 1, 7).setBackground("#ffffff");
+    sheet.getRange(targetRow, 1, 1, 8).setBackground("#ffffff");
     clearTrailingColumnsBackground(sheet, targetRow);
   }
 
@@ -281,9 +289,18 @@ function handleUpsert(sheet, accountNumber, payload) {
   sheet.getRange(targetRow, 2).setValue(status);
   sheet.getRange(targetRow, 3).setNumberFormat("@").setValue(startDay);
   sheet.getRange(targetRow, 4).setNumberFormat("@").setValue(expiryDate);
-  sheet.getRange(targetRow, 5).setNumberFormat("@").setValue(note);
+  sheet.getRange(targetRow, 5)
+    .setNumberFormat("@")
+    .setHorizontalAlignment("center")
+    .setFontWeight("bold")
+    .setValue(note);
   sheet.getRange(targetRow, 6).setNumberFormat("@").setValue(name);
   sheet.getRange(targetRow, 7).setNumberFormat("@").setValue(broker);
+  sheet.getRange(targetRow, 8)
+    .setNumberFormat("@")
+    .setHorizontalAlignment("center")
+    .setFontWeight("bold")
+    .setValue(accountType);
 
   return {
     ok: true,
@@ -328,7 +345,11 @@ function handleRevoke(sheet, accountNumber, payload) {
     if (/^[=+\-@|\t\r]/.test(nextNote)) {
       nextNote = "'" + nextNote;
     }
-    sheet.getRange(existingRow, 5).setNumberFormat("@").setValue(nextNote);
+    sheet.getRange(existingRow, 5)
+      .setNumberFormat("@")
+      .setHorizontalAlignment("center")
+      .setFontWeight("bold")
+      .setValue(nextNote);
   }
 
   return {
@@ -336,7 +357,7 @@ function handleRevoke(sheet, accountNumber, payload) {
     action: "revoke",
     found: true,
     row: existingRow,
-    section: existingRow < dividerRow ? "DEMO" : "REAL",
+    section: dividerRow !== -1 && existingRow < dividerRow ? "DEMO" : "REAL",
     accountNumber: accountNumber,
     status: false,
     note: nextNote
@@ -357,7 +378,7 @@ function handleDelete(sheet, accountNumber, payload) {
     };
   }
 
-  if (existingRow < 2 || existingRow === dividerRow) {
+  if (existingRow < 2 || (dividerRow !== -1 && existingRow === dividerRow)) {
     return {
       ok: false,
       code: "UNSAFE_DELETE_TARGET",
@@ -382,7 +403,7 @@ function handleDelete(sheet, accountNumber, payload) {
     };
   }
 
-  const section = existingRow < dividerRow ? "DEMO" : "REAL";
+  const section = dividerRow !== -1 && existingRow < dividerRow ? "DEMO" : "REAL";
   sheet.deleteRow(existingRow);
 
   return {
@@ -397,8 +418,8 @@ function handleDelete(sheet, accountNumber, payload) {
 }
 
 /**
- * Dynamically locate the yellow "REAL ACCOUNT" divider row via Column E.
- * Throws if missing so we never corrupt the wrong section.
+ * Optionally locate the legacy yellow "REAL ACCOUNT" divider row via Column E.
+ * Returns -1 when absent so append-only syncing never breaks.
  */
 function findRealDividerRow(sheet) {
   const lastRow = Math.max(sheet.getLastRow(), 2);
@@ -409,7 +430,20 @@ function findRealDividerRow(sheet) {
       return i + 1; // 1-indexed row
     }
   }
-  throw new Error('Cannot find divider row "' + REAL_DIVIDER_TEXT + '" in Column E.');
+  return -1;
+}
+
+function findLastDataRow(sheet) {
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 1;
+
+  const colA = sheet.getRange(2, 1, lastRow - 1, 1).getValues();
+  for (let i = colA.length - 1; i >= 0; i--) {
+    if (String(colA[i][0] || "").trim() !== "") {
+      return i + 2;
+    }
+  }
+  return 1;
 }
 
 function findAccountRow(sheet, accountNumber) {
@@ -428,19 +462,6 @@ function findAccountRow(sheet, accountNumber) {
     }
   }
   return -1;
-}
-
-function findLastRealDataRow(sheet, dividerRow) {
-  const lastRow = sheet.getLastRow();
-  if (lastRow <= dividerRow) return dividerRow;
-
-  const colA = sheet.getRange(dividerRow + 1, 1, lastRow - dividerRow, 1).getValues();
-  for (let i = colA.length - 1; i >= 0; i--) {
-    if (String(colA[i][0] || "").trim() !== "") {
-      return dividerRow + 1 + i;
-    }
-  }
-  return dividerRow;
 }
 
 /**
@@ -462,14 +483,14 @@ function findNormalTemplateRow(sheet, startRow, endRow) {
 
 function clearTrailingColumnsBackground(sheet, row) {
   const maxCols = sheet.getMaxColumns();
-  if (maxCols > 7) {
-    sheet.getRange(row, 8, 1, maxCols - 7).setBackground(null);
+  if (maxCols > 8) {
+    sheet.getRange(row, 9, 1, maxCols - 8).setBackground(null);
   }
 }
 
 function copyRowStyleAndValidation(sheet, sourceRow, targetRow) {
-  const srcRange = sheet.getRange(sourceRow, 1, 1, 7);
-  const dstRange = sheet.getRange(targetRow, 1, 1, 7);
+  const srcRange = sheet.getRange(sourceRow, 1, 1, 8);
+  const dstRange = sheet.getRange(targetRow, 1, 1, 8);
   srcRange.copyTo(dstRange, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
   srcRange.copyTo(dstRange, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false);
   dstRange.setBackground("#ffffff");

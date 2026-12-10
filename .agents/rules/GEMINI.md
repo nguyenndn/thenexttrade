@@ -86,16 +86,13 @@ Before modifying any file:
 - Standard verification must strictly use fast static checks: `npx tsc --noEmit` and `npm run lint`.
 
 ### ✍️ Anti-AI Copywriting & Tone of Voice (MANDATORY)
-1. **Banned AI Clichés (Tuyệt đối không dùng trong UI/Marketing):**
-   - ❌ "Unlock your potential" / "Elevate your trading journey" / "Your next move"
-   - ❌ "Empowering traders worldwide" / "Seamlessly integrate"
-   - ❌ "Deep dive into" / "Delve into" / "Master the art of"
-   - ❌ "A testament to" / "In today's fast-paced markets" / "Beacon of hope"
-   - ❌ "Game-changing" / "Revolutionize" / "Supercharge"
-2. **Required Domain Realism (Bắt buộc dùng ngôn ngữ thực chiến Forex):**
-   - ✅ Focus on capital preservation: "protect your capital", "hard stop-loss", "drawdown control".
-   - ✅ Real execution telemetry: "live MT5 trade telemetry", "behavioral leak radar", "10-trade sprint", "positive expectancy".
-   - ✅ Honest trader empathy: "no magic indicators", "cold risk math", "hard lessons from blown accounts".
+1. **Banned AI Clichés & AI-Slop Tells (Tuyệt đối không dùng trong UI / Marketing / Telegram):**
+   - ❌ Hype clichés: "Unlock your potential" / "Elevate your trading journey" / "Your next move" / "Empowering traders worldwide" / "Seamlessly integrate" / "Deep dive into" / "Delve into" / "Master the art of" / "A testament to" / "In today's fast-paced markets" / "Beacon of hope" / "Game-changing" / "Revolutionize" / "Supercharge".
+   - ❌ Obscure tech / AI-sounding buzzwords in user-facing copy: "execution telemetry", "telemetry", "behavioral leak radar", "cold risk math", "brutal clarity", "repeatable process", "actionable insights", "frictionless", "institutional-grade", "cutting-edge".
+   - ❌ AI structural tells: excessive em-dashes (`—`), dramatic `"No X. No Y. Just Z."` triplets, and canned templates like `"Most X don't fail because of A..."` or `"Here's the hard truth:"`.
+2. **Plain, Trader-Friendly Language (Viết như một trader thật nói chuyện với nhau):**
+   - ✅ Use everyday Forex/MT5 words that both pro and non-native English traders immediately understand: "trade history", "win rate", "drawdown", "stop-loss", "revenge trading", "overtrading", "bad habits", "real numbers", "protect your capital", "read-only Investor Password", "any MT5 broker".
+   - ✅ Keep sentences short, direct, and concrete — explain benefits plainly instead of using poetic or academic phrasing.
    - ✅ Brand name consistency: **TheNextTrade** only (never use old name "Breek" in user-facing copy).
 
 ### 🎨 UI & UX Invariants (MANDATORY)

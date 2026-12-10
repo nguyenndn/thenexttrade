@@ -278,6 +278,7 @@ export async function approveVipRequest(requestId: string) {
             } = await import("@/lib/ea/gsn-sheet-license-sync.server");
             const {
                 formatApprovedLicenseNote,
+                formatSheetDisplayName,
                 resolveLicenseUserIdentity,
             } = await import("@/lib/ea/license-note.server");
             const cleanAccountNum = vipRequest.accountNumber.trim();
@@ -287,7 +288,6 @@ export async function approveVipRequest(requestId: string) {
                 accountNumber: cleanAccountNum,
                 fallbackTelegramId: vipRequest.telegramId,
             });
-            const approvedNote = formatApprovedLicenseNote(identity);
             const linkedTa = accountId
                 ? await prisma.tradingAccount.findUnique({
                       where: { id: accountId },
@@ -298,6 +298,10 @@ export async function approveVipRequest(requestId: string) {
                 accountType: linkedTa?.accountType,
                 server: linkedTa?.server,
                 broker: cleanBrokerName,
+            });
+            const approvedNote = formatApprovedLicenseNote({
+                ...identity,
+                accountType: resolvedAcctType,
             });
             const ensured = await ensureTradingAccountLicenseKey({
                 userId: vipRequest.userId,
@@ -374,7 +378,12 @@ export async function approveVipRequest(requestId: string) {
                           startDay: DEFAULT_GSN_SHEET_START_DAY,
                           expiryDate: "",
                           note: approvedNote,
-                          name: vipRequest.fullName || vipRequest.email || "VIP Trader",
+                          name: formatSheetDisplayName({
+                              telegramId: identity.telegramId,
+                              name: vipRequest.fullName,
+                              email: vipRequest.email,
+                              fallback: "VIP Trader",
+                          }),
                           broker: cleanBrokerName,
                       }
                     : undefined,
@@ -1152,18 +1161,22 @@ export async function grantManualPro(
                 } = await import("@/lib/ea/gsn-sheet-license-sync.server");
                 const {
                     formatApprovedLicenseNote,
+                    formatSheetDisplayName,
                     resolveLicenseUserIdentity,
                 } = await import("@/lib/ea/license-note.server");
                 const identity = await resolveLicenseUserIdentity({
                     userId,
                     accountNumber: cleanAcct,
                 });
-                const approvedNote = formatApprovedLicenseNote(identity);
                 const upperBroker = cleanBroker.toUpperCase();
                 const resolvedAcctType = resolveSheetAccountType({
                     accountType: targetAcc?.accountType,
                     server: targetAcc?.server,
                     broker: cleanBroker,
+                });
+                const approvedNote = formatApprovedLicenseNote({
+                    ...identity,
+                    accountType: resolvedAcctType,
                 });
                 await ensureTradingAccountLicenseKey({
                     userId,
@@ -1239,10 +1252,12 @@ export async function grantManualPro(
                               startDay: DEFAULT_GSN_SHEET_START_DAY,
                               expiryDate: "",
                               note: approvedNote,
-                              name:
-                                  targetAcc?.user?.name ||
-                                  targetAcc?.user?.email ||
-                                  "VIP Trader",
+                              name: formatSheetDisplayName({
+                                  telegramId: identity.telegramId,
+                                  name: targetAcc?.user?.name,
+                                  email: targetAcc?.user?.email,
+                                  fallback: "VIP Trader",
+                              }),
                               broker: upperBroker,
                           }
                         : undefined,

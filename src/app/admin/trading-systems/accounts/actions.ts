@@ -34,6 +34,7 @@ import {
 } from "@/lib/ea/gsn-sheet-license-sync.server";
 import {
     formatApprovedLicenseNote,
+    formatSheetDisplayName,
     resolveLicenseUserIdentity,
 } from "@/lib/ea/license-note.server";
 import { generateApiKey } from "@/lib/utils/api-key";
@@ -104,16 +105,26 @@ async function resolveOrMaterializeEaLicense(accountId: string, adminId: string)
             userId: true,
             broker: true,
             accountNumber: true,
+            accountType: true,
+            server: true,
         },
     });
     const cleanAcct = ta?.accountNumber?.trim();
     if (!ta || !cleanAcct) return null;
     const cleanBroker = (ta.broker || "Partner Broker").trim();
+    const resolvedAcctType = resolveSheetAccountType({
+        accountType: ta.accountType,
+        server: ta.server,
+        broker: cleanBroker,
+    });
     const identity = await resolveLicenseUserIdentity({
         userId: ta.userId,
         accountNumber: cleanAcct,
     });
-    const approvedNote = formatApprovedLicenseNote(identity);
+    const approvedNote = formatApprovedLicenseNote({
+        ...identity,
+        accountType: resolvedAcctType,
+    });
     return prisma.eALicense.upsert({
         where: {
             broker_accountNumber: {
@@ -215,9 +226,8 @@ export async function approveAccount(
             userId: license.userId,
             accountNumber: license.accountNumber,
         });
-        const approvedNote = formatApprovedLicenseNote(identity);
 
-        const { licenseKey, resolvedAccountType } =
+        const { licenseKey, resolvedAccountType, approvedNote } =
             await prisma.$transaction(
                 async (tx) => {
                     const now = new Date();
@@ -243,6 +253,10 @@ export async function approveAccount(
                         server: matchedTa?.server,
                         broker: license.broker,
                     });
+                    const finalApprovedNote = formatApprovedLicenseNote({
+                        ...identity,
+                        accountType: sheetAcctType,
+                    });
 
                     await tx.eALicense.update({
                         where: { id: accountId },
@@ -254,7 +268,7 @@ export async function approveAccount(
                             approvedAt: now,
                             startDate: now,
                             expiryDate: effectiveExpiryDate,
-                            note: approvedNote,
+                            note: finalApprovedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -314,6 +328,7 @@ export async function approveAccount(
                     return {
                         licenseKey: ensured.licenseKey,
                         resolvedAccountType: sheetAcctType,
+                        approvedNote: finalApprovedNote,
                     };
                 },
                 { maxWait: 10_000, timeout: 20_000 }
@@ -329,7 +344,11 @@ export async function approveAccount(
                 startDay: DEFAULT_GSN_SHEET_START_DAY,
                 expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
                 note: approvedNote,
-                name: license.user?.name || license.user?.email || "Trader",
+                name: formatSheetDisplayName({
+                    telegramId: identity.telegramId,
+                    name: license.user?.name,
+                    email: license.user?.email,
+                }),
                 broker: license.broker,
             },
         });
@@ -838,9 +857,8 @@ export async function reactivateLicense(
             userId: license.userId,
             accountNumber: license.accountNumber,
         });
-        const approvedNote = formatApprovedLicenseNote(identity);
 
-        const { licenseKey, resolvedAccountType } =
+        const { licenseKey, resolvedAccountType, approvedNote } =
             await prisma.$transaction(
                 async (tx) => {
                     const now = new Date();
@@ -865,6 +883,10 @@ export async function reactivateLicense(
                         server: matchedTa?.server,
                         broker: license.broker,
                     });
+                    const finalApprovedNote = formatApprovedLicenseNote({
+                        ...identity,
+                        accountType: sheetAcctType,
+                    });
 
                     await tx.eALicense.update({
                         where: { id: accountId },
@@ -874,7 +896,7 @@ export async function reactivateLicense(
                             verifiedAt: now,
                             approvedBy: user.id,
                             approvedAt: now,
-                            note: approvedNote,
+                            note: finalApprovedNote,
                             rejectedBy: null,
                             rejectedAt: null,
                             rejectReason: null,
@@ -911,12 +933,14 @@ export async function reactivateLicense(
                     return {
                         licenseKey: ensured.licenseKey,
                         resolvedAccountType: sheetAcctType,
+                        approvedNote: finalApprovedNote,
                     };
                 },
                 { maxWait: 10_000, timeout: 20_000 }
             );
 
-        let ownerLabel = "Trader";
+        let ownerUser: { name: string | null; email: string | null } | null =
+            null;
         const userDelegate = (
             prisma as unknown as {
                 user?: {
@@ -928,12 +952,16 @@ export async function reactivateLicense(
             }
         ).user;
         if (typeof userDelegate?.findUnique === "function") {
-            const ownerUser = await userDelegate.findUnique({
+            ownerUser = await userDelegate.findUnique({
                 where: { id: license.userId },
                 select: { name: true, email: true },
             });
-            ownerLabel = ownerUser?.name || ownerUser?.email || "Trader";
         }
+        const ownerLabel = formatSheetDisplayName({
+            telegramId: identity.telegramId,
+            name: ownerUser?.name,
+            email: ownerUser?.email,
+        });
 
         const github = await syncLicenseBackupOrQueue({
             eventKey: buildSyncEventKey("reactivate", accountId),
@@ -1114,7 +1142,10 @@ export async function adminIssueLicense(
             userId: targetUser.id,
             accountNumber,
         });
-        const approvedNote = formatApprovedLicenseNote(identity);
+        const approvedNote = formatApprovedLicenseNote({
+            ...identity,
+            accountType: resolvedAccountType,
+        });
 
         const { licenseKey, licenseId } = await prisma.$transaction(
             async (tx) => {
@@ -1221,7 +1252,11 @@ export async function adminIssueLicense(
                 startDay: DEFAULT_GSN_SHEET_START_DAY,
                 expiryDate: formatSheetExpiryDate(effectiveExpiryDate),
                 note: approvedNote,
-                name: targetUser.name || targetUser.email || "Trader",
+                name: formatSheetDisplayName({
+                    telegramId: identity.telegramId,
+                    name: targetUser.name,
+                    email: targetUser.email,
+                }),
                 broker,
             },
         });

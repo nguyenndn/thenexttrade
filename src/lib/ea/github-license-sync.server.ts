@@ -10,6 +10,9 @@ import {
     formatApprovedLicenseNote,
     resolveLicenseUserIdentitiesMap,
 } from "@/lib/ea/license-note.server";
+import { resolveSheetAccountType } from "@/lib/ea/gsn-sheet-license-sync.server";
+
+export const DEFAULT_GITHUB_LICENSE_START_DATE = "2026-12-01";
 
 export interface GitHubSyncResult {
     success: boolean;
@@ -486,7 +489,7 @@ export async function syncLicensesToGitHubBackup(options?: {
 
         // 2. Fetch all EALicense records + IB-verified / ProEntitlement TradingAccounts from Web DB
         const now = new Date();
-        const [licenses, verifiedAccounts] = await Promise.all([
+        const [licenses, verifiedAccounts, allAccountTypes] = await Promise.all([
             prisma.eALicense.findMany({
                 include: {
                     user: {
@@ -527,6 +530,8 @@ export async function syncLicensesToGitHubBackup(options?: {
                     userId: true,
                     accountNumber: true,
                     broker: true,
+                    accountType: true,
+                    server: true,
                     createdAt: true,
                     user: {
                         select: {
@@ -550,7 +555,31 @@ export async function syncLicensesToGitHubBackup(options?: {
                     },
                 },
             }),
+            prisma.tradingAccount.findMany({
+                where: { accountNumber: { not: null } },
+                select: {
+                    accountNumber: true,
+                    broker: true,
+                    accountType: true,
+                    server: true,
+                },
+            }),
         ]);
+
+        const taByKey = new Map<
+            string,
+            { accountType: string | null; server: string | null }
+        >();
+        for (const ta of allAccountTypes) {
+            if (!ta.accountNumber) continue;
+            const key = buildCsvRowKey(ta.accountNumber, ta.broker);
+            if (!taByKey.has(key)) {
+                taByKey.set(key, {
+                    accountType: ta.accountType,
+                    server: ta.server,
+                });
+            }
+        }
 
         const identitiesMap = await resolveLicenseUserIdentitiesMap({
             users: [
@@ -565,8 +594,6 @@ export async function syncLicensesToGitHubBackup(options?: {
             ],
         });
 
-        const todayYmd = formatDateYmd(new Date(), "2026-01-01");
-
         // Merge EALicense records
         for (const lic of licenses) {
             const acct = lic.accountNumber.trim();
@@ -577,14 +604,23 @@ export async function syncLicensesToGitHubBackup(options?: {
                 lic.status === AccountStatus.APPROVED &&
                 (!lic.expiryDate || lic.expiryDate >= new Date());
 
-            const startDate = formatDateYmd(lic.startDate || lic.approvedAt || lic.createdAt, todayYmd);
+            const startDate = DEFAULT_GITHUB_LICENSE_START_DATE;
             const endDate = lic.expiryDate
                 ? formatDateYmd(lic.expiryDate, "2099-12-31")
                 : "2099-12-31";
             const userLabel = lic.user?.name || lic.user?.email || "TNT User";
+            const matchedTa = taByKey.get(buildCsvRowKey(acct, broker));
+            const resolvedAccountType = resolveSheetAccountType({
+                accountType: matchedTa?.accountType,
+                server: matchedTa?.server,
+                broker,
+            });
             const note = isApproved
                 ? sanitizeCsvField(
-                      formatApprovedLicenseNote(identitiesMap.get(lic.userId))
+                      formatApprovedLicenseNote({
+                          ...identitiesMap.get(lic.userId),
+                          accountType: resolvedAccountType,
+                      })
                   )
                 : sanitizeCsvField(
                       lic.rejectReason ||
@@ -628,18 +664,23 @@ export async function syncLicensesToGitHubBackup(options?: {
             const existingRow = rowsMap.get(rowKey);
             if (existingRow && existingRow.status === "active") continue;
 
-            const effectiveStartsAt =
-                va.proEntitlement?.startsAt ||
-                va.createdAt;
             const effectiveExpiresAt =
                 va.proEntitlement?.expiresAt || null;
 
-            const startDate = formatDateYmd(effectiveStartsAt, todayYmd);
+            const startDate = DEFAULT_GITHUB_LICENSE_START_DATE;
             const endDate = effectiveExpiresAt
                 ? formatDateYmd(effectiveExpiresAt, "2099-12-31")
                 : "2099-12-31";
+            const resolvedAccountType = resolveSheetAccountType({
+                accountType: va.accountType,
+                server: va.server,
+                broker,
+            });
             const note = sanitizeCsvField(
-                formatApprovedLicenseNote(identitiesMap.get(va.userId))
+                formatApprovedLicenseNote({
+                    ...identitiesMap.get(va.userId),
+                    accountType: resolvedAccountType,
+                })
             );
 
             // Upgrade a legacy broker-less row for this login.

@@ -5,6 +5,7 @@ import { buildCsvRowKey } from "@/lib/trading-account-identity";
 import {
     APPROVED_LICENSE_NOTE_PREFIX,
     formatApprovedLicenseNote,
+    formatSheetDisplayName,
     resolveLicenseUserIdentitiesMap,
 } from "@/lib/ea/license-note.server";
 
@@ -63,7 +64,7 @@ interface GasWebhookResponse {
 const REQUEST_TIMEOUT_MS = 15_000;
 const MAX_ATTEMPTS = 2;
 
-export const DEFAULT_GSN_SHEET_START_DAY = "2025-11-05";
+export const DEFAULT_GSN_SHEET_START_DAY = "2026-12-01";
 
 export function isGsnSheetSyncConfigured(): boolean {
     if (process.env.GSN_SHEET_AUTO_SYNC_ENABLED === "false") {
@@ -397,10 +398,12 @@ export async function syncAllLicensesToGsnSheet(options?: {
                     server: ta?.server,
                     broker: lic.broker,
                 });
-                const userLabel =
-                    lic.user?.name?.trim() ||
-                    lic.user?.email?.trim() ||
-                    "Trader";
+                const identity = identitiesMap.get(lic.userId);
+                const userLabel = formatSheetDisplayName({
+                    telegramId: identity?.telegramId,
+                    name: lic.user?.name,
+                    email: lic.user?.email,
+                });
 
                 items.push({
                     action: "upsert",
@@ -410,7 +413,10 @@ export async function syncAllLicensesToGsnSheet(options?: {
                     startDay: DEFAULT_GSN_SHEET_START_DAY,
                     expiryDate: formatSheetExpiryDate(lic.expiryDate),
                     note: sanitizeSheetCell(
-                        formatApprovedLicenseNote(identitiesMap.get(lic.userId))
+                        formatApprovedLicenseNote({
+                            ...identity,
+                            accountType,
+                        })
                     ),
                     name: sanitizeSheetCell(userLabel),
                     broker: sanitizeSheetCell(lic.broker),

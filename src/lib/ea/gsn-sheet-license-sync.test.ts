@@ -109,10 +109,10 @@ describe("gsn-sheet-license-sync.server", () => {
     });
 
     describe("formatSheetStartDay", () => {
-        it("keeps YYYY-MM-DD strings intact and defaults empty to 2025-11-05", () => {
+        it("keeps YYYY-MM-DD strings intact and defaults empty to 2026-12-01", () => {
             expect(formatSheetStartDay("2026-11-30")).toBe("2026-11-30");
-            expect(formatSheetStartDay(undefined)).toBe("2025-11-05");
-            expect(formatSheetStartDay(null)).toBe("2025-11-05");
+            expect(formatSheetStartDay(undefined)).toBe("2026-12-01");
+            expect(formatSheetStartDay(null)).toBe("2026-12-01");
         });
     });
 
@@ -156,7 +156,7 @@ describe("gsn-sheet-license-sync.server", () => {
                 type: "upsert",
                 accountNumber: "999999001",
                 accountType: "DEMO",
-                startDay: "2025-11-05",
+                startDay: "2026-12-01",
                 expiryDate: "",
                 note: "Approved via Web",
                 name: "@kee",
@@ -182,7 +182,7 @@ describe("gsn-sheet-license-sync.server", () => {
                 accountNumber: "999999001",
                 accountType: "DEMO",
                 status: true,
-                startDay: "2025-11-05",
+                startDay: "2026-12-01",
                 expiryDate: "",
                 broker: "EXNESS",
             });
@@ -334,7 +334,7 @@ describe("gsn-sheet-license-sync.server", () => {
     });
 
     describe("syncAllLicensesToGsnSheet", () => {
-        it("writes unified Approved via TheNextTrade note with TG and User while preserving name", async () => {
+        it("writes unified Approved via TheNextTrade note with REAL/DEMO and prioritizes @telegramId in Column F name", async () => {
             process.env.GSN_SHEET_AUTO_SYNC_ENABLED = "true";
             process.env.GSN_SHEET_WEBHOOK_URL =
                 "https://script.google.com/macros/s/test-deploy/exec";
@@ -377,6 +377,24 @@ describe("gsn-sheet-license-sync.server", () => {
                         },
                     },
                 },
+                {
+                    id: "lic-3",
+                    userId: "user-3",
+                    accountNumber: "253151101",
+                    broker: "Vantage",
+                    status: AccountStatus.APPROVED,
+                    expiryDate: null,
+                    note: null,
+                    rejectReason: null,
+                    user: {
+                        name: "Charlie NoTG",
+                        email: "charlie@example.com",
+                        profile: {
+                            telegramId: null,
+                            username: "charlie_web",
+                        },
+                    },
+                },
             ] as never);
 
             vi.mocked(prisma.tradingAccount.findMany).mockResolvedValueOnce([
@@ -394,6 +412,13 @@ describe("gsn-sheet-license-sync.server", () => {
                     accountType: "DEMO",
                     server: "Exness-MT5Trial",
                 },
+                {
+                    userId: "user-3",
+                    accountNumber: "253151101",
+                    broker: "Vantage",
+                    accountType: "REAL",
+                    server: "VantageInternational-Live",
+                },
             ] as never);
 
             vi.mocked(prisma.vipRequest.findMany).mockResolvedValueOnce([
@@ -409,7 +434,7 @@ describe("gsn-sheet-license-sync.server", () => {
                     JSON.stringify({
                         ok: true,
                         action: "batch_sync",
-                        inserted: 2,
+                        inserted: 3,
                     }),
             });
             vi.stubGlobal("fetch", fetchMock);
@@ -443,22 +468,33 @@ describe("gsn-sheet-license-sync.server", () => {
             };
 
             expect(payload.action).toBe("batch_sync");
-            expect(payload.items).toHaveLength(2);
+            expect(payload.items).toHaveLength(3);
             expect(payload.items[0]).toMatchObject({
                 action: "upsert",
                 accountNumber: "253151099",
                 accountType: "REAL",
-                name: "Alice Trader",
-                note: "Approved via TheNextTrade | TG: @alice_tg | User: @alice_handle",
+                startDay: "2026-12-01",
+                name: "'@alice_tg",
+                note: "Approved via TheNextTrade | REAL | TG: @alice_tg | User: @alice_handle",
                 broker: "Exness",
             });
             expect(payload.items[1]).toMatchObject({
                 action: "upsert",
                 accountNumber: "253151100",
                 accountType: "DEMO",
-                name: "bob@example.com",
-                note: "Approved via TheNextTrade | TG: @bob_from_vip | User: @bob_handle",
+                startDay: "2026-12-01",
+                name: "'@bob_from_vip",
+                note: "Approved via TheNextTrade | DEMO | TG: @bob_from_vip | User: @bob_handle",
                 broker: "Exness",
+            });
+            expect(payload.items[2]).toMatchObject({
+                action: "upsert",
+                accountNumber: "253151101",
+                accountType: "REAL",
+                startDay: "2026-12-01",
+                name: "Charlie NoTG",
+                note: "Approved via TheNextTrade | REAL | User: @charlie_web",
+                broker: "Vantage",
             });
         });
     });

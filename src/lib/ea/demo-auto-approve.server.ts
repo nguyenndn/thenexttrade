@@ -3,9 +3,11 @@ import { AccountStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
+import { DEFAULT_GSN_SHEET_START_DAY } from "@/lib/ea/gsn-sheet-license-sync.server";
 import { normalizeBrokerKey } from "@/lib/trading-account-identity";
 import {
     formatApprovedLicenseNote,
+    formatSheetDisplayName,
     resolveLicenseUserIdentity,
 } from "@/lib/ea/license-note.server";
 
@@ -277,7 +279,10 @@ export async function autoApproveVerifiedDemoAccount(
         userId: params.userId,
         accountNumber: cleanAccountNumber,
     });
-    const approvedNote = formatApprovedLicenseNote(identity);
+    const approvedNote = formatApprovedLicenseNote({
+        ...identity,
+        accountType: "DEMO",
+    });
 
     const savedLicense = existingLicense
         ? await prisma.eALicense.update({
@@ -332,8 +337,11 @@ export async function autoApproveVerifiedDemoAccount(
         },
     });
 
-    const userLabel =
-        params.userName?.trim() || params.userEmail?.trim() || "Trader";
+    const userLabel = formatSheetDisplayName({
+        telegramId: identity.telegramId,
+        name: params.userName,
+        email: params.userEmail,
+    });
     const syncOutcome = await syncLicenseBackupOrQueue({
         eventKey: `license-sync:demo-auto-approve:${params.userId}:${normalizeBrokerKey(cleanBroker)}:${cleanAccountNumber}:${now.getTime()}`,
         ...(/^\d{4,20}$/.test(cleanAccountNumber)
@@ -343,7 +351,7 @@ export async function autoApproveVerifiedDemoAccount(
                       accountNumber: cleanAccountNumber,
                       accountType: "DEMO",
                       status: true,
-                      startDay: now.toISOString().slice(0, 10),
+                      startDay: DEFAULT_GSN_SHEET_START_DAY,
                       expiryDate: "",
                       note: approvedNote,
                       name: userLabel,

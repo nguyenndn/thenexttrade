@@ -209,6 +209,7 @@ export async function updateTradingAccountIbAttribution(
             if (ibAttribution === "CONFIRMED") {
                 const {
                     formatApprovedLicenseNote,
+                    formatSheetDisplayName,
                     resolveLicenseUserIdentity,
                 } = await import("@/lib/ea/license-note.server");
                 const identity = await resolveLicenseUserIdentity({
@@ -216,12 +217,14 @@ export async function updateTradingAccountIbAttribution(
                     accountNumber: cleanAccountNumber,
                     profile: account.user?.profile,
                 });
-                const approvedNote = formatApprovedLicenseNote(identity);
-
                 const resolvedAcctType = resolveSheetAccountType({
                     accountType: account.accountType,
                     server: account.server,
                     broker: cleanBroker,
+                });
+                const approvedNote = formatApprovedLicenseNote({
+                    ...identity,
+                    accountType: resolvedAcctType,
                 });
                 await ensureTradingAccountLicenseKey({
                     userId: account.userId,
@@ -308,10 +311,11 @@ export async function updateTradingAccountIbAttribution(
                               startDay: DEFAULT_GSN_SHEET_START_DAY,
                               expiryDate: "",
                               note: approvedNote,
-                              name:
-                                  account.user?.name ||
-                                  account.user?.email ||
-                                  "Trader",
+                              name: formatSheetDisplayName({
+                                  telegramId: identity.telegramId,
+                                  name: account.user?.name,
+                                  email: account.user?.email,
+                              }),
                               broker: cleanBroker,
                           }
                         : undefined,

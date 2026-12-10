@@ -93,13 +93,13 @@ vi.mock("@/lib/ea/license-github-sync-outbox.server", () => ({
 }));
 
 vi.mock("@/lib/ea/gsn-sheet-license-sync.server", () => ({
-    DEFAULT_GSN_SHEET_START_DAY: "2025-11-05",
+    DEFAULT_GSN_SHEET_START_DAY: "2026-12-01",
     formatSheetExpiryDate: vi.fn((d?: Date | string | null) =>
         d && d instanceof Date && d.getUTCFullYear() < 2040
             ? d.toISOString().slice(0, 10)
             : ""
     ),
-    formatSheetStartDay: vi.fn(() => "2025-11-05"),
+    formatSheetStartDay: vi.fn(() => "2026-12-01"),
     resolveSheetAccountType: vi.fn(
         ({ explicitType }: { explicitType?: string | null }) =>
             explicitType === "DEMO" ? "DEMO" : "REAL"
@@ -448,7 +448,7 @@ describe("approveAccount - Adversarial Challenge & Verification", () => {
         });
 
         const expectedNote =
-            "Approved via TheNextTrade | TG: @alice_tg | User: @alice_trader";
+            "Approved via TheNextTrade | REAL | TG: @alice_tg | User: @alice_trader";
 
         expect(result.success).toBe(true);
         expect(mockPrisma._mockTx.eALicense.update).toHaveBeenCalledWith({
@@ -464,6 +464,7 @@ describe("approveAccount - Adversarial Challenge & Verification", () => {
                     type: "upsert",
                     accountNumber: "13131313",
                     note: expectedNote,
+                    name: "@alice_tg",
                 }),
             })
         );
@@ -553,7 +554,7 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
 
         const result = await reactivateLicense("lic-react-1");
         const expectedNote =
-            "Approved via TheNextTrade | TG: @react_tg | User: @react_user";
+            "Approved via TheNextTrade | REAL | TG: @react_tg | User: @react_user";
 
         expect(result.success).toBe(true);
         expect(result.dbUpdated).toBe(true);
@@ -572,6 +573,7 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
                     type: "upsert",
                     accountNumber: "98798798",
                     note: expectedNote,
+                    name: "@react_tg",
                 }),
             })
         );
@@ -606,7 +608,7 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
         });
 
         const expectedNote =
-            "Approved via TheNextTrade | TG: @vip_tg | User: @vip_trader";
+            "Approved via TheNextTrade | REAL | TG: @vip_tg | User: @vip_trader";
 
         expect(result.success).toBe(true);
         expect(result.dbUpdated).toBe(true);
@@ -628,9 +630,10 @@ describe("Existing Trading Systems Server Actions - Backward Compatibility", () 
                     type: "upsert",
                     accountNumber: "55667788",
                     accountType: "REAL",
-                    startDay: "2025-11-05",
+                    startDay: "2026-12-01",
                     expiryDate: "",
                     note: expectedNote,
+                    name: "@vip_tg",
                 }),
             })
         );

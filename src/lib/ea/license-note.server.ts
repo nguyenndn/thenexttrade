@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 export const APPROVED_LICENSE_NOTE_PREFIX = "Approved via TheNextTrade";
 
 export interface LicenseUserIdentity {
+    accountType?: "REAL" | "DEMO" | null;
     telegramId?: string | null;
     username?: string | null;
 }
@@ -29,12 +30,17 @@ export function normalizeHandle(raw?: string | null): string | null {
 
 /**
  * Formats the unified approved EA license note used across DB, CSV backup,
- * and Google Sheet syncs.
+ * and Google Sheet syncs:
+ * `Approved via TheNextTrade | REAL | TG: @... | User: @...`
  */
 export function formatApprovedLicenseNote(
     identity?: LicenseUserIdentity | null
 ): string {
     const parts: string[] = [APPROVED_LICENSE_NOTE_PREFIX];
+    if (identity?.accountType === "REAL" || identity?.accountType === "DEMO") {
+        parts.push(identity.accountType);
+    }
+
     const tg = normalizeHandle(identity?.telegramId);
     const user = normalizeHandle(identity?.username);
 
@@ -46,6 +52,29 @@ export function formatApprovedLicenseNote(
     }
 
     return parts.join(" | ");
+}
+
+/**
+ * Formats the Column F (`NAME`) display value on Google Sheet, preferring the
+ * user's normalized `@telegram` handle and falling back to display name/email.
+ */
+export function formatSheetDisplayName(params: {
+    telegramId?: string | null;
+    name?: string | null;
+    email?: string | null;
+    fallback?: string;
+}): string {
+    const tg = normalizeHandle(params.telegramId);
+    if (tg) {
+        return `@${tg}`;
+    }
+
+    return (
+        params.name?.trim() ||
+        params.email?.trim() ||
+        params.fallback ||
+        "Trader"
+    );
 }
 
 /**

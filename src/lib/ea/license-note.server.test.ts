@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import {
     APPROVED_LICENSE_NOTE_PREFIX,
     formatApprovedLicenseNote,
+    formatSheetDisplayName,
     normalizeHandle,
     resolveLicenseUserIdentitiesMap,
     resolveLicenseUserIdentity,
@@ -87,6 +88,69 @@ describe("license-note.server", () => {
             expect(formatApprovedLicenseNote({})).toBe(
                 APPROVED_LICENSE_NOTE_PREFIX
             );
+        });
+
+        it("includes REAL or DEMO directly after prefix when accountType is provided", () => {
+            expect(
+                formatApprovedLicenseNote({
+                    accountType: "REAL",
+                    telegramId: "@anaube",
+                    username: "jumbo",
+                })
+            ).toBe(
+                `${APPROVED_LICENSE_NOTE_PREFIX} | REAL | TG: @anaube | User: @jumbo`
+            );
+
+            expect(
+                formatApprovedLicenseNote({
+                    accountType: "DEMO",
+                    telegramId: "keeloren1",
+                    username: null,
+                })
+            ).toBe(`${APPROVED_LICENSE_NOTE_PREFIX} | DEMO | TG: @keeloren1`);
+
+            expect(
+                formatApprovedLicenseNote({
+                    accountType: "DEMO",
+                })
+            ).toBe(`${APPROVED_LICENSE_NOTE_PREFIX} | DEMO`);
+        });
+    });
+
+    describe("formatSheetDisplayName", () => {
+        it("prefers normalized @telegramId and falls back cleanly to name, email, or fallback", () => {
+            expect(
+                formatSheetDisplayName({
+                    telegramId: "https://t.me/@anaube/",
+                    name: "Ahmed Naushad",
+                    email: "ahmed@example.com",
+                })
+            ).toBe("@anaube");
+
+            expect(
+                formatSheetDisplayName({
+                    telegramId: null,
+                    name: "Ahmed Naushad",
+                    email: "ahmed@example.com",
+                })
+            ).toBe("Ahmed Naushad");
+
+            expect(
+                formatSheetDisplayName({
+                    telegramId: "",
+                    name: "   ",
+                    email: "trader@example.com",
+                })
+            ).toBe("trader@example.com");
+
+            expect(
+                formatSheetDisplayName({
+                    telegramId: null,
+                    name: null,
+                    email: null,
+                    fallback: "VIP Trader",
+                })
+            ).toBe("VIP Trader");
         });
     });
 
