@@ -9,20 +9,12 @@ import {
     useState,
 } from "react";
 import { usePathname } from "next/navigation";
-import {
-    type DashboardTourState,
-    shouldAutoStartDashboardTour,
-} from "@/lib/onboarding/tour-state";
+import { type DashboardTourState } from "@/lib/onboarding/tour-state";
 import {
     type ResolvedTourStep,
     resolveVisibleTourSteps,
 } from "./tour-steps";
-import {
-    hasShownTourInSession,
-    markTourShownInSession,
-    persistTourState,
-    readLocalTourState,
-} from "./tour-storage";
+import { persistTourState } from "./tour-storage";
 import { SpotlightOverlay } from "./SpotlightOverlay";
 
 interface DashboardTourContextValue {
@@ -68,44 +60,8 @@ export function DashboardTourProvider({
     useEffect(() => {
         if (pathname !== "/dashboard") {
             setIsOpen(false);
-            return;
         }
-        const merged = readLocalTourState(initialTourState);
-        setTourState(merged);
-        if (!shouldAutoStartDashboardTour(merged) || hasShownTourInSession()) {
-            return;
-        }
-
-        const attemptAutoStart = () => {
-            if (document.querySelector("[role='dialog']")) return false;
-            const visible = resolveVisibleTourSteps();
-            if (visible.length === 0) return false;
-
-            const updated: DashboardTourState = {
-                completed: merged.completed,
-                views: merged.views + 1,
-            };
-            setTourState(updated);
-            persistTourState(updated);
-            markTourShownInSession();
-            onEnsureSidebarExpanded?.();
-            setSteps(visible);
-            setStepIndex(0);
-            setIsOpen(true);
-            return true;
-        };
-
-        const timer = setTimeout(() => {
-            if (attemptAutoStart()) return;
-            const observer = new MutationObserver(() => {
-                if (attemptAutoStart()) observer.disconnect();
-            });
-            observer.observe(document.body, { childList: true, subtree: true });
-            setTimeout(() => observer.disconnect(), 15000);
-        }, 900);
-
-        return () => clearTimeout(timer);
-    }, [pathname, initialTourState, onEnsureSidebarExpanded]);
+    }, [pathname]);
 
     const markCompletedAndClose = useCallback(() => {
         setIsOpen(false);

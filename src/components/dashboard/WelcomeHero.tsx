@@ -8,8 +8,10 @@ import {
     BarChart3,
     GraduationCap,
     Cable,
+    BookOpen,
 } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import type { ActivationState } from "@/lib/activation/activation-types";
 import { trackEvent } from "@/lib/track";
 import { useFeatureFlags } from "@/lib/dashboard-context";
@@ -152,23 +154,35 @@ export function WelcomeHero({
                         </span>
                     </div>
 
-                    {/* Primary Next Best Action */}
-                    {nextStep && (
-                        <Link
-                            href={nextStep.ctaHref}
-                            onClick={() =>
-                                handleCtaClick(nextStep.id, nextStep.ctaHref)
-                            }
-                        >
-                            <Button
-                                variant="primary"
-                                className="gap-2 shadow-lg shadow-amber-500/25 px-6 py-3 text-sm"
+                    {/* Primary Next Best Action & Guide Link */}
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {nextStep && (
+                            <Link
+                                href={nextStep.ctaHref}
+                                onClick={() =>
+                                    handleCtaClick(nextStep.id, nextStep.ctaHref)
+                                }
                             >
-                                {nextStep.ctaLabel}
-                                <ArrowRight size={16} />
-                            </Button>
+                                <Button
+                                    variant="primary"
+                                    className="gap-2 shadow-lg shadow-amber-500/25 px-6 py-3 text-sm"
+                                >
+                                    {nextStep.ctaLabel}
+                                    <ArrowRight size={16} />
+                                </Button>
+                            </Link>
+                        )}
+                        <Link
+                            href="/dashboard/guide"
+                            className={cn(
+                                buttonVariants({ variant: "outline" }),
+                                "gap-2 px-5 py-3 text-sm rounded-lg inline-flex items-center"
+                            )}
+                        >
+                            <BookOpen size={15} />
+                            <span>Read User Guide</span>
                         </Link>
-                    )}
+                    </div>
                 </div>
             </div>
 

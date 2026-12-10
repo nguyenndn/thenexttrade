@@ -10,6 +10,10 @@ import {
     DEFAULT_DASHBOARD_TOUR_STATE,
     getDashboardTourState,
 } from "@/lib/onboarding/tour-state";
+import {
+    getWelcomeGuideModalState,
+    shouldShowWelcomeGuideModal,
+} from "@/lib/onboarding/welcome-guide-state";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +86,8 @@ export default async function DashboardLayout({
         getDisabledDashboardFlags(),
     ]);
 
+    let cachedDataState: Awaited<ReturnType<typeof getUserTradingDataState>> | null =
+        null;
     if (user && userBundle) {
         const [, , dbUser] = userBundle;
         const rawSettings =
@@ -91,10 +97,36 @@ export default async function DashboardLayout({
             onboarding.completedAt || onboarding.skippedAt
         );
         if (!onboardingDone) {
-            const dataState = await getUserTradingDataState(user.id);
-            if (dataState.accountCount === 0 && dataState.tradeCount === 0) {
+            cachedDataState = await getUserTradingDataState(user.id);
+            if (
+                cachedDataState.accountCount === 0 &&
+                cachedDataState.tradeCount === 0
+            ) {
                 redirect("/onboarding");
             }
+        }
+    }
+
+    let initialShowWelcomeGuideModal = false;
+    if (user && userBundle) {
+        const [, , dbUser] = userBundle;
+        const tourState = getDashboardTourState(dbUser?.settings);
+        const welcomeState = getWelcomeGuideModalState(dbUser?.settings);
+        if (
+            !user.isImpersonated &&
+            !welcomeState.seen &&
+            !tourState.completed &&
+            tourState.views === 0
+        ) {
+            const dataState =
+                cachedDataState ?? (await getUserTradingDataState(user.id));
+            initialShowWelcomeGuideModal = shouldShowWelcomeGuideModal({
+                welcomeState,
+                tourState,
+                accountCount: dataState.accountCount,
+                tradeCount: dataState.tradeCount,
+                isImpersonated: user.isImpersonated,
+            });
         }
     }
 
@@ -175,6 +207,7 @@ export default async function DashboardLayout({
             initialTourState={
                 userContext?.tourState ?? DEFAULT_DASHBOARD_TOUR_STATE
             }
+            initialShowWelcomeGuideModal={initialShowWelcomeGuideModal}
         >
             {children}
         </DashboardLayoutClient>

@@ -9,6 +9,7 @@ import {
 } from "@/lib/email/preferences";
 import { syncMarketingSuppressionForUserEmail } from "@/lib/email/unsubscribe";
 import { getDashboardTourState } from "@/lib/onboarding/tour-state";
+import { getWelcomeGuideModalState } from "@/lib/onboarding/welcome-guide-state";
 
 const EVM_ADDRESS_REGEX = /^0x[a-fA-F0-9]{40}$/;
 const TRON_ADDRESS_REGEX = /^T[1-9A-HJ-NP-Za-km-z]{33}$/;
@@ -67,6 +68,7 @@ export async function GET() {
 
     const emailPreferences = getEmailPreferences(dbUser?.settings);
     const dashboardTour = getDashboardTourState(dbUser?.settings);
+    const welcomeGuideModal = getWelcomeGuideModalState(dbUser?.settings);
     const payoutWallet =
         (userSettings?.payoutWallet as {
             network: "BEP20" | "TRC20" | "ERC20";
@@ -79,6 +81,7 @@ export async function GET() {
             showTradingStyle,
             emailPreferences,
             dashboardTour,
+            welcomeGuideModal,
             payoutWallet,
         });
     }
@@ -88,6 +91,7 @@ export async function GET() {
         showTradingStyle,
         emailPreferences,
         dashboardTour,
+        welcomeGuideModal,
         payoutWallet,
     });
 }
@@ -170,6 +174,42 @@ export async function PUT(request: Request) {
                         completed: nextCompleted,
                         views: nextViews,
                         updatedAt: new Date().toISOString(),
+                    },
+                },
+            },
+        });
+    }
+
+    // Persist welcome guide modal seen state inside User.settings.welcomeGuideModal
+    if (
+        body.welcomeGuideModal &&
+        typeof body.welcomeGuideModal === "object"
+    ) {
+        const dbUser = await prisma.user.findUnique({
+            where: { id: user.id },
+            select: { settings: true },
+        });
+        const settings = (dbUser?.settings as Record<string, unknown>) || {};
+        const existingWelcome = getWelcomeGuideModalState(dbUser?.settings);
+        const incomingWelcome = body.welcomeGuideModal as Record<
+            string,
+            unknown
+        >;
+        const nextSeen =
+            typeof incomingWelcome.seen === "boolean"
+                ? incomingWelcome.seen
+                : existingWelcome.seen;
+
+        await prisma.user.update({
+            where: { id: user.id },
+            data: {
+                settings: {
+                    ...settings,
+                    welcomeGuideModal: {
+                        seen: nextSeen,
+                        ...(nextSeen
+                            ? { seenAt: new Date().toISOString() }
+                            : {}),
                     },
                 },
             },

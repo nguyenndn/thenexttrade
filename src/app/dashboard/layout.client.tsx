@@ -19,6 +19,7 @@ import {
 } from "@/components/pro/ProProvider";
 import { LevelUpModal } from "@/components/dashboard/LevelUpModal";
 import { MilestoneCelebrationModal } from "@/components/dashboard/MilestoneCelebrationModal";
+import { WelcomeGuideModal } from "@/components/onboarding/WelcomeGuideModal";
 
 import { ImpersonationBanner } from "@/components/admin/ImpersonationBanner";
 import { DashboardButtonSizeProvider } from "@/components/providers/AdminButtonSizeProvider";
@@ -31,6 +32,7 @@ interface DashboardLayoutClientProps {
     initialProStatus?: InitialProStatus | null;
     initialDisabledFlags?: string[];
     initialTourState?: DashboardTourState;
+    initialShowWelcomeGuideModal?: boolean;
 }
 
 export function DashboardLayoutClient({
@@ -39,6 +41,7 @@ export function DashboardLayoutClient({
     initialProStatus,
     initialDisabledFlags,
     initialTourState = DEFAULT_DASHBOARD_TOUR_STATE,
+    initialShowWelcomeGuideModal = false,
 }: DashboardLayoutClientProps) {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [collapsed, setCollapsed] = useState(false);
@@ -100,6 +103,12 @@ export function DashboardLayoutClient({
 
                     {/* Milestone Celebration Modal */}
                     <MilestoneCelebrationModal />
+
+                    {/* First-Time Welcome Guide Modal */}
+                    <WelcomeGuideModal
+                        shouldShow={initialShowWelcomeGuideModal}
+                        userName={user?.name}
+                    />
                 </div>
                         </DashboardTourProvider>
                 </SampleModeProvider>
