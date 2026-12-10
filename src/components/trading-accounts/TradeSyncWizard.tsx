@@ -705,7 +705,7 @@ export function TradeSyncWizard({
                                                     , double-click the green <strong className="text-emerald-600 dark:text-emerald-400">+</strong> row (&quot;add new URL&quot;), add both our official <strong className="text-gray-700 dark:text-gray-200">Main Server</strong> and <strong className="text-gray-700 dark:text-gray-200">Backup Servers</strong> below, then click <strong className="text-gray-700 dark:text-gray-200">OK</strong>:
                                                 </p>
                                             </div>
-                                            <Mt5WebRequestUrlList compact />
+                                            <Mt5WebRequestUrlList compact columns={1} />
                                         </div>
                                     </div>
 

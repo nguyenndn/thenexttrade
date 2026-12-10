@@ -39,11 +39,16 @@ describe("EA detail documentation", () => {
         const goldAliasGuide = renderGuide("goldscalperninja-ea");
         const snrGuide = renderGuide("gsn-snr-system");
 
+        expect(goldGuide).toContain("Copy https://thenexttrade.app");
         expect(goldGuide).toContain("Copy https://script.google.com/");
         expect(goldGuide).toContain("Copy https://script.googleusercontent.com");
-        expect(goldGuide).not.toContain("Copy https://thenexttrade.app");
+        expect(goldGuide).toContain("Backup Server");
+        expect(goldGuide).not.toContain("GSN EA Only");
+        expect(goldGuide).not.toContain("Copy https://raw.githubusercontent.com/");
+        expect(goldAliasGuide).toContain("Copy https://thenexttrade.app");
         expect(goldAliasGuide).toContain("Copy https://script.google.com/");
         expect(goldAliasGuide).toContain("Copy https://script.googleusercontent.com");
+        expect(goldAliasGuide).not.toContain("Copy https://raw.githubusercontent.com/");
         expect(snrGuide).toContain("Copy https://thenexttrade.app");
         expect(snrGuide).not.toContain("Copy https://script.google.com");
         expect(snrGuide).toContain("no license key required");

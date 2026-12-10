@@ -71,13 +71,13 @@ export function getMt5WebRequestServers(): Mt5WebRequestServerEntry[] {
         {
             id: "backup-raw",
             role: "BACKUP",
-            label: "Backup Server 1 (GitHub Raw Failover)",
+            label: "Backup Server 1",
             url: CANONICAL_BACKUP_SERVER_URLS[0],
         },
         {
             id: "backup-api",
             role: "BACKUP",
-            label: "Backup Server 2 (GitHub API Failover)",
+            label: "Backup Server 2",
             url: CANONICAL_BACKUP_SERVER_URLS[1],
         },
     ];
@@ -88,13 +88,36 @@ export function getGsnEaWebRequestServers(): Mt5WebRequestServerEntry[] {
         {
             id: "gsn-ea-script",
             role: "GSN_EA",
-            label: "Google Apps Script License Endpoint",
+            label: "GSN EA Only",
             url: GSN_EA_WEBREQUEST_URLS[0],
         },
         {
             id: "gsn-ea-usercontent",
             role: "GSN_EA",
-            label: "Google License Redirect Endpoint",
+            label: "GSN EA Only",
+            url: GSN_EA_WEBREQUEST_URLS[1],
+        },
+    ];
+}
+
+export function getGsnEaFullWebRequestServers(): Mt5WebRequestServerEntry[] {
+    return [
+        {
+            id: "main",
+            role: "MAIN",
+            label: "Main Server (Primary License & Trade Sync)",
+            url: getSyncServerUrl(),
+        },
+        {
+            id: "gsn-ea-script",
+            role: "BACKUP",
+            label: "Backup Server 1",
+            url: GSN_EA_WEBREQUEST_URLS[0],
+        },
+        {
+            id: "gsn-ea-usercontent",
+            role: "BACKUP",
+            label: "Backup Server 2",
             url: GSN_EA_WEBREQUEST_URLS[1],
         },
     ];

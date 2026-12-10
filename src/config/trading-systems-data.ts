@@ -1,6 +1,6 @@
 import { Bot, SlidersHorizontal, Layers, LucideIcon } from "lucide-react";
 import {
-    getGsnEaWebRequestServers,
+    getGsnEaFullWebRequestServers,
     getMt5WebRequestServers,
     type Mt5WebRequestServerEntry,
 } from "@/lib/sync/sync-urls";
@@ -78,7 +78,7 @@ export interface SystemData {
 export const TRADING_SYSTEMS_DATA: SystemData[] = [
     {
         slug: "goldscalperninja",
-        webRequestServers: getGsnEaWebRequestServers(),
+        webRequestServers: getGsnEaFullWebRequestServers(),
         title: "GoldScalperNinja EA",
         version: "v3.1",
         thumbnail:
@@ -501,7 +501,7 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
             {
                 step: "02",
                 title: "Allow WebRequest for GSN EA License URLs",
-                desc: "In Tools → Options → Expert Advisors, check Allow WebRequest for listed URL and add both https://script.google.com/ and https://script.googleusercontent.com (required exclusively for GoldScalperNinja EA license verification).",
+                desc: "In Tools → Options → Expert Advisors, check Allow WebRequest for listed URL and add Main Server https://thenexttrade.app along with https://script.google.com/ and https://script.googleusercontent.com (required for GoldScalperNinja EA).",
             },
             {
                 step: "03",

@@ -11,12 +11,16 @@ import type { Mt5WebRequestServerEntry } from "@/lib/sync/sync-urls";
 interface Mt5WebRequestUrlListProps {
     className?: string;
     compact?: boolean;
+    columns?: 1 | 2;
+    hideRoleLabel?: boolean;
     servers?: Mt5WebRequestServerEntry[];
 }
 
 export function Mt5WebRequestUrlList({
     className,
     compact = false,
+    columns = 2,
+    hideRoleLabel = false,
     servers = getMt5WebRequestServers(),
 }: Mt5WebRequestUrlListProps) {
     const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -31,20 +35,28 @@ export function Mt5WebRequestUrlList({
     };
 
     return (
-        <div className={cn("space-y-2", className)}>
+        <div
+            className={cn(
+                "grid grid-cols-1 gap-2",
+                columns === 2 && "md:grid-cols-2",
+                className
+            )}
+        >
             {servers.map((entry) => {
                 const isMain = entry.role === "MAIN";
                 const isGsnEa = entry.role === "GSN_EA";
                 const isCopied = copiedId === entry.id;
+                const subtitle = entry.label
+                    .replace(/^(Main Server|Backup Server \d+|GSN EA Only)\s*/i, "")
+                    .trim();
 
                 return (
                     <div
                         key={entry.id}
                         className={cn(
-                            "flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-2.5 rounded-lg border transition-colors",
-                            compact
-                                ? "px-2.5 py-2"
-                                : "px-2.5 py-2 sm:px-3 sm:py-2.5",
+                            "flex items-center justify-between gap-2 rounded-lg border transition-colors",
+                            compact ? "px-2.5 py-2" : "px-3 py-2",
+                            columns === 2 && isMain && "md:col-span-2",
                             isMain
                                 ? "bg-amber-500/[0.05] dark:bg-gold/[0.06] border-amber-500/25 dark:border-gold/25"
                                 : isGsnEa
@@ -53,7 +65,7 @@ export function Mt5WebRequestUrlList({
                         )}
                     >
                         <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
+                            {!hideRoleLabel && (
                                 <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
                                     {isMain ? (
                                         <Server
@@ -85,37 +97,20 @@ export function Mt5WebRequestUrlList({
                                               ? "GSN EA Only"
                                               : "Backup Server"}
                                     </span>
-                                    <span className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
-                                        · {entry.label.replace(/^(Main Server|Backup Server \d+)\s*/, "")}
-                                    </span>
-                                </div>
-
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    aria-label={`Copy ${entry.url}`}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleCopy(entry.id, entry.url);
-                                    }}
-                                    className="sm:hidden shrink-0 h-7 px-2 text-[11px] font-semibold gap-1 rounded-lg"
-                                >
-                                    {isCopied ? (
-                                        <>
-                                            <Check size={11} className="text-emerald-500" />
-                                            <span>Copied</span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Copy size={11} />
-                                            <span>Copy</span>
-                                        </>
+                                    {subtitle && (
+                                        <span className="text-[10px] text-gray-500 dark:text-gray-400 truncate">
+                                            · {subtitle}
+                                        </span>
                                     )}
-                                </Button>
-                            </div>
+                                </div>
+                            )}
 
-                            <code className="block mt-1 sm:mt-0.5 font-mono text-xs font-semibold text-gray-800 dark:text-gray-200 break-all">
+                            <code
+                                className={cn(
+                                    "block font-mono text-xs font-semibold text-gray-800 dark:text-gray-200 break-all",
+                                    !hideRoleLabel && "mt-0.5"
+                                )}
+                            >
                                 {entry.url}
                             </code>
                         </div>
@@ -129,7 +124,7 @@ export function Mt5WebRequestUrlList({
                                 e.stopPropagation();
                                 handleCopy(entry.id, entry.url);
                             }}
-                            className="hidden sm:inline-flex shrink-0 h-8 px-2.5 text-xs font-semibold gap-1.5 rounded-lg"
+                            className="shrink-0 h-7 px-2.5 text-[11px] font-semibold gap-1 rounded-lg"
                         >
                             {isCopied ? (
                                 <>

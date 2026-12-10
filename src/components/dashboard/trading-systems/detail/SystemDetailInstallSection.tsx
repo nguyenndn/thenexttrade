@@ -27,7 +27,7 @@ export function SystemDetailInstallSection({
                     In MetaTrader 5 (Tools &rarr; Options &rarr; Expert Advisors),
                     enable &ldquo;Allow WebRequest for listed URL&rdquo; and add
                     {hasGsnEaOnlyUrls
-                        ? " the two URLs below — these endpoints are dedicated exclusively to GoldScalperNinja EA license verification:"
+                        ? " the Main Server and GoldScalperNinja EA URLs below:"
                         : " the URLs below for this EA release:"}
                 </p>
                 <Mt5WebRequestUrlList compact servers={webRequestServers} />

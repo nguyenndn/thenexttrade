@@ -374,7 +374,7 @@ export function LicenseAccountsPanel({
             </div>
 
             {showWebRequestGuide && (
-                <div className="p-4 rounded-lg bg-gold/5 dark:bg-gold/[0.06] border border-gold/20 space-y-3">
+                <div className="p-3.5 rounded-lg bg-gold/5 dark:bg-gold/[0.06] border border-gold/20 space-y-2.5">
                     <div className="flex items-center justify-between gap-2">
                         <h4 className="text-xs font-bold uppercase tracking-wider text-amber-700 dark:text-gold">
                             30-Second MetaTrader 5 WebRequest Configuration
@@ -390,7 +390,7 @@ export function LicenseAccountsPanel({
                             Close
                         </Button>
                     </div>
-                    <ol className="text-xs text-gray-700 dark:text-gray-300 space-y-1.5 list-decimal list-inside">
+                    <ol className="text-xs text-gray-700 dark:text-gray-300 space-y-1 list-decimal list-inside">
                         <li>
                             In MetaTrader 5, open{" "}
                             <span className="font-bold">Tools → Options</span>{" "}
@@ -434,6 +434,7 @@ export function LicenseAccountsPanel({
                         </div>
                         <Mt5WebRequestUrlList
                             compact
+                            hideRoleLabel
                             servers={getGsnEaWebRequestServers()}
                         />
                     </div>
