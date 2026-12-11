@@ -6,12 +6,20 @@ const {
     mockSystemSettingFindUnique,
     mockCompetitionFindFirst,
     mockCompetitionUpdateMany,
+    mockUserFindMany,
+    mockUserFindUnique,
+    mockUserFindFirst,
+    mockUserCount,
 } = vi.hoisted(() => ({
     mockQueryRaw: vi.fn(),
     mockProfileFindMany: vi.fn(),
     mockSystemSettingFindUnique: vi.fn(),
     mockCompetitionFindFirst: vi.fn(),
     mockCompetitionUpdateMany: vi.fn(),
+    mockUserFindMany: vi.fn(),
+    mockUserFindUnique: vi.fn(),
+    mockUserFindFirst: vi.fn(),
+    mockUserCount: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
@@ -23,6 +31,12 @@ vi.mock("@/lib/prisma", () => ({
         $queryRaw: mockQueryRaw,
         profile: {
             findMany: mockProfileFindMany,
+        },
+        user: {
+            findMany: mockUserFindMany,
+            findUnique: mockUserFindUnique,
+            findFirst: mockUserFindFirst,
+            count: mockUserCount,
         },
         tradingAccount: {
             findFirst: vi.fn().mockResolvedValue(null),
@@ -116,6 +130,14 @@ describe("loadLeaderboardForUser — trading SQL column mapping", () => {
         mockCompetitionFindFirst.mockReset();
         mockCompetitionUpdateMany.mockReset();
         mockCompetitionUpdateMany.mockResolvedValue({ count: 0 });
+        mockUserFindMany.mockReset();
+        mockUserFindMany.mockResolvedValue([]);
+        mockUserFindUnique.mockReset();
+        mockUserFindUnique.mockResolvedValue(null);
+        mockUserFindFirst.mockReset();
+        mockUserFindFirst.mockResolvedValue(null);
+        mockUserCount.mockReset();
+        mockUserCount.mockResolvedValue(0);
     });
 
     it("joins ea_licenses against mapped column ta.account_number instead of ta.\"accountNumber\"", async () => {
@@ -135,6 +157,10 @@ describe("loadLeaderboardForUser — trading SQL column mapping", () => {
         expect(sqlText).toContain('"endWindowSnapshotBalance"');
         expect(sqlText).toContain('"rawPriorPnl"');
         expect(sqlText).toContain('"rawAfterEndPnl"');
+        expect(sqlText).toContain("NOT EXISTS (");
+        expect(sqlText).toContain('FROM "profiles" p');
+        expect(sqlText).toContain('p."userId" = u.id');
+        expect(sqlText).toContain("p.role = 'ADMIN'");
     });
 
     it("uses mapped ta.account_number in sprint leaderboard mode as well", async () => {
@@ -162,6 +188,10 @@ describe("loadLeaderboardForUser — trading SQL column mapping", () => {
 
         expect(sqlText).toContain('el."accountNumber" = ta.account_number');
         expect(sqlText).not.toContain('ta."accountNumber"');
+        expect(sqlText).toContain("NOT EXISTS (");
+        expect(sqlText).toContain('FROM "profiles" p');
+        expect(sqlText).toContain('p."userId" = u.id');
+        expect(sqlText).toContain("p.role = 'ADMIN'");
     });
 
     it("ranks by Return % with USC cent normalization, missing initialBalance fallback, and null-last ordering", async () => {
@@ -542,5 +572,139 @@ describe("loadLeaderboardForUser — trading SQL column mapping", () => {
             { id: "user-withdraw", ret: 20 },
             { id: "user-snapshot", ret: 10 },
         ]);
+    });
+
+    it("excludes ADMIN accounts from streak leaderboard, total, rank, and rivals queries", async () => {
+        const expectedAdminFilter = {
+            NOT: {
+                profile: {
+                    is: {
+                        role: "ADMIN",
+                    },
+                },
+            },
+        };
+
+        mockUserFindMany.mockResolvedValueOnce([
+            {
+                id: "trader-1",
+                name: "Trader One",
+                image: null,
+                streak: 12,
+                xp: 500,
+                level: 3,
+            },
+        ]);
+        mockUserCount
+            .mockResolvedValueOnce(1) // total
+            .mockResolvedValueOnce(0) // myRank in getStreakLeaderboard
+            .mockResolvedValueOnce(0); // myRank in getRivals
+        mockUserFindUnique.mockResolvedValueOnce({
+            streak: 12,
+            xp: 500,
+            profile: { role: "USER" },
+        });
+
+        const res = await loadLeaderboardForUser(
+            "streak",
+            50,
+            "return",
+            "30D",
+            null,
+            "trader-1"
+        );
+
+        expect(res.data).toHaveLength(1);
+        expect(res.total).toBe(1);
+        expect(res.myRank?.rank).toBe(1);
+
+        expect(mockUserFindMany).toHaveBeenCalledWith(
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    showOnLeaderboard: true,
+                    streak: { gt: 0 },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+
+        expect(mockUserCount).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    streak: { gt: 0 },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+
+        expect(mockUserCount).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    streak: { gt: 12 },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+
+        expect(mockUserCount).toHaveBeenNthCalledWith(
+            3,
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    streak: { gt: 12 },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+
+        expect(mockUserFindFirst).toHaveBeenNthCalledWith(
+            1,
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    streak: { gt: 12 },
+                    showOnLeaderboard: true,
+                    id: { not: "trader-1" },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+
+        expect(mockUserFindFirst).toHaveBeenNthCalledWith(
+            2,
+            expect.objectContaining({
+                where: expect.objectContaining({
+                    streak: { lt: 12 },
+                    showOnLeaderboard: true,
+                    id: { not: "trader-1" },
+                    ...expectedAdminFilter,
+                }),
+            })
+        );
+    });
+
+    it("returns null myRank and rivals without querying rank/rivals when streak viewer is ADMIN", async () => {
+        mockUserFindMany.mockResolvedValueOnce([]);
+        mockUserCount.mockResolvedValueOnce(0);
+        mockUserFindUnique.mockResolvedValueOnce({
+            streak: 30,
+            xp: 9000,
+            profile: { role: "ADMIN" },
+        });
+
+        const res = await loadLeaderboardForUser(
+            "streak",
+            50,
+            "return",
+            "30D",
+            null,
+            "admin-user-id"
+        );
+
+        expect(res.data).toEqual([]);
+        expect(res.myRank).toBeNull();
+        expect(res.rivals).toBeNull();
+        expect(mockUserCount).toHaveBeenCalledTimes(1);
+        expect(mockUserFindFirst).not.toHaveBeenCalled();
     });
 });

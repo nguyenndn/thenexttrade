@@ -12,6 +12,16 @@ import {
     computeReturnPct,
 } from "./leaderboard-return-math";
 
+const EXCLUDE_ADMIN_USER_WHERE: Prisma.UserWhereInput = {
+    NOT: {
+        profile: {
+            is: {
+                role: "ADMIN",
+            },
+        },
+    },
+};
+
 export type LeaderboardType =
     | "sprint"
     | "trading"
@@ -539,7 +549,11 @@ async function getStreakLeaderboard(
     limit: number
 ): Promise<LeaderboardResponse> {
     const users = await prisma.user.findMany({
-        where: { showOnLeaderboard: true, streak: { gt: 0 } },
+        where: {
+            showOnLeaderboard: true,
+            streak: { gt: 0 },
+            ...EXCLUDE_ADMIN_USER_WHERE,
+        },
         orderBy: { streak: "desc" },
         take: limit,
         select: {
@@ -553,7 +567,10 @@ async function getStreakLeaderboard(
     });
 
     const total = await prisma.user.count({
-        where: { streak: { gt: 0 } },
+        where: {
+            streak: { gt: 0 },
+            ...EXCLUDE_ADMIN_USER_WHERE,
+        },
     });
 
     const userIds = users.map((u) => u.id);
@@ -590,13 +607,20 @@ async function getStreakLeaderboard(
     if (userId) {
         const currentUser = await prisma.user.findUnique({
             where: { id: userId },
-            select: { streak: true, xp: true },
+            select: {
+                streak: true,
+                xp: true,
+                profile: { select: { role: true } },
+            },
         });
 
-        if (currentUser) {
+        if (currentUser && currentUser.profile?.role !== "ADMIN") {
             const rank =
                 (await prisma.user.count({
-                    where: { streak: { gt: currentUser.streak } },
+                    where: {
+                        streak: { gt: currentUser.streak },
+                        ...EXCLUDE_ADMIN_USER_WHERE,
+                    },
                 })) + 1;
 
             myRank = {
@@ -830,6 +854,11 @@ async function getTradingLeaderboard(
    FROM "users" u
    ${sprintJoinSql}
    WHERE u."showOnLeaderboard" = true
+   AND NOT EXISTS (
+     SELECT 1 FROM "profiles" p
+     WHERE p."userId" = u.id
+       AND p.role = 'ADMIN'
+   )
    ${brokerFilterSql}
    AND je."exitDate" >= ${cutoffDate}
    AND je."exitDate" <= ${endDate}
@@ -1124,6 +1153,7 @@ async function getRivals(
             [field]: { gt: currentValue },
             showOnLeaderboard: true,
             id: { not: userId },
+            ...EXCLUDE_ADMIN_USER_WHERE,
         },
         orderBy: { [field]: "asc" },
         select: { id: true, name: true, image: true, xp: true, [field]: true },
@@ -1134,6 +1164,7 @@ async function getRivals(
             [field]: { lt: currentValue },
             showOnLeaderboard: true,
             id: { not: userId },
+            ...EXCLUDE_ADMIN_USER_WHERE,
         },
         orderBy: { [field]: "desc" },
         select: { id: true, name: true, image: true, xp: true, [field]: true },
@@ -1182,7 +1213,10 @@ async function getRivals(
 
     const myRank =
         (await prisma.user.count({
-            where: { [field]: { gt: currentValue } },
+            where: {
+                [field]: { gt: currentValue },
+                ...EXCLUDE_ADMIN_USER_WHERE,
+            },
         })) + 1;
 
     return {

@@ -413,7 +413,9 @@ export function SyncRequestsClient({
                                     </Button>
                                 </th>
                                 <th className="px-4 py-3.5">Trader</th>
-                                <th className="px-4 py-3.5">MT5 Account & Server</th>
+                                <th className="px-4 py-3.5 whitespace-nowrap">Account Number</th>
+                                <th className="px-4 py-3.5 whitespace-nowrap">Server</th>
+                                <th className="px-4 py-3.5 whitespace-nowrap">Account Type</th>
                                 <th className="px-4 py-3.5">MT5 Password</th>
                                 <th className="px-4 py-3.5">Sync Range</th>
                                 <th className="px-4 py-3.5">Status</th>
@@ -424,7 +426,7 @@ export function SyncRequestsClient({
                         <tbody className="divide-y divide-gray-100 dark:divide-white/5">
                             {initialData.items.length === 0 ? (
                                 <tr>
-                                    <td colSpan={8} className="py-16 text-center text-gray-400 dark:text-gray-500">
+                                    <td colSpan={10} className="py-16 text-center text-gray-400 dark:text-gray-500">
                                         <CloudSync className="h-10 w-10 mx-auto mb-2 opacity-30 text-primary" />
                                         <p className="text-sm font-bold text-gray-700 dark:text-gray-300">No Cloud Sync logs found</p>
                                         <p className="text-xs mt-1 text-gray-500 dark:text-gray-400">
@@ -526,25 +528,34 @@ export function SyncRequestsClient({
                                                 </div>
                                             </td>
 
-                                            {/* MT5 Account & Server */}
+                                            {/* Account Number */}
+                                            <td className="px-4 py-3.5 whitespace-nowrap">
+                                                <span className="tabular-nums text-xs font-bold px-2 py-0.5 rounded-md bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white select-all">
+                                                    #{item.account?.accountNumber || "N/A"}
+                                                </span>
+                                            </td>
+
+                                            {/* Server */}
                                             <td className="px-4 py-3.5">
-                                                <div className="flex flex-wrap items-center gap-1.5">
-                                                    <span className="font-mono tabular-nums text-xs font-bold px-2 py-0.5 rounded-lg bg-gray-100 dark:bg-white/10 text-gray-900 dark:text-white select-all">
-                                                        #{item.account?.accountNumber || "N/A"}
-                                                    </span>
-                                                    <AccountModeBadge isDemo={isDemo} />
-                                                    {item.account?.broker && (
-                                                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-lg bg-gold/10 text-amber-700 dark:text-gold border border-gold/20">
-                                                            {item.account.broker}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                                <div className="mt-1 flex items-center gap-1 text-[11px] text-gray-500 dark:text-gray-400">
-                                                    <Server className="h-3 w-3 shrink-0 opacity-60" />
-                                                    <span className="truncate max-w-[180px] select-all">
-                                                        {item.account?.server || item.account?.broker || "Server N/A"}
+                                                <div className="flex items-center gap-1.5 text-xs font-medium text-gray-700 dark:text-gray-300">
+                                                    <Server className="h-3.5 w-3.5 shrink-0 text-gray-400" />
+                                                    <span
+                                                        className="truncate max-w-[180px] select-all"
+                                                        title={item.account?.server || item.account?.broker || undefined}
+                                                    >
+                                                        {item.account?.server || "N/A"}
                                                     </span>
                                                 </div>
+                                                {item.account?.broker && (
+                                                    <span className="mt-1 inline-block text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-gold/10 text-amber-700 dark:text-gold border border-gold/20">
+                                                        {item.account.broker}
+                                                    </span>
+                                                )}
+                                            </td>
+
+                                            {/* Account Type */}
+                                            <td className="px-4 py-3.5 whitespace-nowrap">
+                                                <AccountModeBadge isDemo={isDemo} />
                                             </td>
 
                                             {/* MT5 Password */}
