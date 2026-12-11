@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import useSWR, { useSWRConfig } from "swr";
 
 export interface Notification {
@@ -104,19 +105,28 @@ export const localNotificationStore = {
 // ---------------------------------
 
 export function useNotifications(limit = 5) {
+    const pathname = usePathname();
+    const prevPathnameRef = useRef<string | null>(pathname);
     const { mutate: globalMutate } = useSWRConfig();
     const { data, error, isLoading, mutate } = useSWR<NotificationsResponse>(
         `/api/user/notifications?limit=${limit}`,
         fetcher,
         {
-            // Polling interval (every 60s)
-            refreshInterval: 60000,
-            // Deduplicate requests within 5 seconds (prevents spam on re-renders/focus)
+            // Fetch only on page load/refresh and URL navigation (no 60s background polling or focus spam)
+            refreshInterval: 0,
             dedupingInterval: 5000,
-            revalidateOnFocus: true,
+            revalidateOnFocus: false,
+            revalidateOnReconnect: false,
             shouldRetryOnError: false,
         }
     );
+
+    useEffect(() => {
+        if (prevPathnameRef.current !== pathname) {
+            prevPathnameRef.current = pathname;
+            mutate();
+        }
+    }, [pathname, mutate]);
 
     // Hydrate local notifications
     const [localNotifs, setLocalNotifs] =

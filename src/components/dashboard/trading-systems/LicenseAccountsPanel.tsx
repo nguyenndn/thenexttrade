@@ -30,7 +30,10 @@ import {
     removeAccount,
     updateTradingAccountLoginNumber,
 } from "@/app/dashboard/trading-systems/actions";
-import { getGsnEaWebRequestServers } from "@/lib/sync/sync-urls";
+import {
+    getGsnEaWebRequestServers,
+    getMt5WebRequestServers,
+} from "@/lib/sync/sync-urls";
 import { Mt5WebRequestUrlList } from "@/components/trading-accounts/Mt5WebRequestUrlList";
 
 export interface AccountLicenseItem {
@@ -419,25 +422,19 @@ export function LicenseAccountsPanel({
                             interruption:
                         </li>
                     </ol>
-                    <Mt5WebRequestUrlList compact />
-
-                    <div className="pt-2.5 border-t border-gold/20 space-y-2">
-                        <div className="flex items-center gap-2 flex-wrap">
-                            <span className="px-2 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-amber-500/15 text-amber-700 dark:text-gold border border-amber-500/25">
-                                GoldScalperNinja EA Only
-                            </span>
-                            <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
-                                Add these 2 URLs exclusively when running
-                                GoldScalperNinja EA (not required for other
-                                EAs):
-                            </p>
-                        </div>
-                        <Mt5WebRequestUrlList
-                            compact
-                            hideRoleLabel
-                            servers={getGsnEaWebRequestServers()}
-                        />
-                    </div>
+                    <Mt5WebRequestUrlList
+                        compact
+                        servers={[
+                            ...getMt5WebRequestServers(),
+                            ...getGsnEaWebRequestServers().map(
+                                (entry, idx) => ({
+                                    ...entry,
+                                    role: "BACKUP" as const,
+                                    label: `Backup Server ${idx + 3}`,
+                                })
+                            ),
+                        ]}
+                    />
                 </div>
             )}
 

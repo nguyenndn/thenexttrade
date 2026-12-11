@@ -23,6 +23,16 @@ import { Button, buttonVariants } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
 const WELCOME_GUIDE_STORAGE_KEY = "tnt_welcome_guide_modal_seen_v1";
+const WELCOME_GUIDE_SESSION_KEY = "tnt_welcome_guide_modal_dismissed_session";
+
+function isWelcomeGuidePreview(): boolean {
+    if (typeof window === "undefined") return false;
+    return (
+        new URLSearchParams(window.location.search).get(
+            "previewWelcomeGuide"
+        ) === "1"
+    );
+}
 
 interface WelcomeGuideModalProps {
     shouldShow: boolean;
@@ -34,7 +44,7 @@ const GUIDE_HIGHLIGHTS = [
         icon: PlayCircle,
         title: "2-Minute User Guide",
         description:
-            "Animated step-by-step previews showing what every screen and button does.",
+            "Animated previews showing what every screen and button does.",
         cardClass:
             "bg-amber-50/70 dark:bg-amber-500/[0.07] border-amber-200/80 dark:border-amber-500/20",
         iconBadgeClass:
@@ -44,7 +54,7 @@ const GUIDE_HIGHLIGHTS = [
         icon: Link2,
         title: "Works with Any MT5 Broker",
         description:
-            "Sync automatically via read-only Investor Password (Cloud Sync) or Trade Manager EA.",
+            "Sync via Cloud Sync (read-only password) or Trade Manager EA.",
         cardClass:
             "bg-emerald-50/70 dark:bg-emerald-500/[0.07] border-emerald-200/80 dark:border-emerald-500/20",
         iconBadgeClass:
@@ -54,7 +64,7 @@ const GUIDE_HIGHLIGHTS = [
         icon: FlaskConical,
         title: "Preview with Sample Data",
         description:
-            "Turn on Sample Data inside the guide to explore the dashboard with 25 sample trades.",
+            "Turn on Sample Data to test every chart with 25 sample trades.",
         cardClass:
             "bg-sky-50/70 dark:bg-sky-500/[0.07] border-sky-200/80 dark:border-sky-500/20",
         iconBadgeClass:
@@ -66,14 +76,9 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);
 
-    const markSeenAndClose = useCallback(() => {
+    const markPermanentlySeenAndClose = useCallback(() => {
         setOpen(false);
-        const isPreview =
-            typeof window !== "undefined" &&
-            new URLSearchParams(window.location.search).get(
-                "previewWelcomeGuide"
-            ) === "1";
-        if (isPreview) return;
+        if (isWelcomeGuidePreview()) return;
 
         try {
             localStorage.setItem(WELCOME_GUIDE_STORAGE_KEY, "1");
@@ -87,17 +92,24 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
         }).catch(() => {});
     }, []);
 
+    const dismissForSession = useCallback(() => {
+        setOpen(false);
+        if (isWelcomeGuidePreview()) return;
+
+        try {
+            sessionStorage.setItem(WELCOME_GUIDE_SESSION_KEY, "1");
+        } catch {
+            // Ignore storage errors
+        }
+    }, []);
+
     useEffect(() => {
         if (pathname !== "/dashboard") {
             setOpen(false);
             return;
         }
 
-        const isPreview =
-            new URLSearchParams(window.location.search).get(
-                "previewWelcomeGuide"
-            ) === "1";
-        if (isPreview) {
+        if (isWelcomeGuidePreview()) {
             setOpen(true);
             return;
         }
@@ -105,7 +117,10 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
         if (!shouldShow) return;
 
         try {
-            if (localStorage.getItem(WELCOME_GUIDE_STORAGE_KEY) === "1") {
+            if (
+                localStorage.getItem(WELCOME_GUIDE_STORAGE_KEY) === "1" ||
+                sessionStorage.getItem(WELCOME_GUIDE_SESSION_KEY) === "1"
+            ) {
                 return;
             }
         } catch {
@@ -125,7 +140,7 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
             open={open}
             onOpenChange={(nextOpen) => {
                 if (!nextOpen) {
-                    markSeenAndClose();
+                    dismissForSession();
                 }
             }}
         >
@@ -149,7 +164,7 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
                                 />
                             </div>
                             <div className="min-w-0 space-y-1">
-                                <span className="inline-flex w-fit items-center gap-1 px-2 py-0.5 rounded-sm bg-white/80 dark:bg-white/[0.07] border border-amber-500/25 text-[10px] font-extrabold uppercase tracking-wider text-gray-800 dark:text-gray-200 shadow-xs">
+                                <span className="inline-flex w-fit items-center px-2 py-0.5 rounded-sm bg-white/80 dark:bg-white/[0.07] border border-amber-500/25 text-[10px] font-extrabold uppercase tracking-wider text-gray-800 dark:text-gray-200 shadow-xs">
                                     <span>Welcome to TheNext</span>
                                     <span className="text-amber-600 dark:text-gold">
                                         Trade
@@ -166,10 +181,11 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
                         </div>
                         <DialogDescription className="text-[13px] leading-relaxed text-gray-700 dark:text-gray-300">
                             TheNextTrade brings your MT5 trade history, win
-                            rate, drawdown, and trading habits into one place so
-                            you can spot bad patterns early and protect your
-                            capital. Not ready to connect MT5 yet? You can test
-                            every chart first with Sample Data inside the guide.
+                            rate, profit factor, and trading habits into one
+                            place so you can spot bad patterns early and protect
+                            your capital. Not ready to connect MT5 yet? You can
+                            test every chart first with Sample Data inside the
+                            guide.
                         </DialogDescription>
                     </DialogHeader>
                 </div>
@@ -181,23 +197,23 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
                             <div
                                 key={item.title}
                                 className={cn(
-                                    "flex items-start gap-3 rounded-xl border p-3 transition-colors",
+                                    "flex items-center gap-3 rounded-xl border p-3 transition-colors",
                                     item.cardClass
                                 )}
                             >
                                 <div
                                     className={cn(
-                                        "p-2 rounded-lg shrink-0 mt-0.5",
+                                        "p-2 rounded-lg shrink-0",
                                         item.iconBadgeClass
                                     )}
                                 >
                                     <Icon size={15} />
                                 </div>
-                                <div className="min-w-0">
-                                    <p className="text-xs font-extrabold text-gray-900 dark:text-white">
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-extrabold text-gray-900 dark:text-white sm:truncate">
                                         {item.title}
                                     </p>
-                                    <p className="text-[11px] text-gray-600 dark:text-gray-300 leading-relaxed mt-0.5">
+                                    <p className="text-[11px] text-gray-600 dark:text-gray-300 leading-snug mt-0.5 sm:truncate">
                                         {item.description}
                                     </p>
                                 </div>
@@ -211,13 +227,13 @@ export function WelcomeGuideModal({ shouldShow }: WelcomeGuideModalProps) {
                         type="button"
                         variant="outline"
                         size="smd"
-                        onClick={markSeenAndClose}
+                        onClick={markPermanentlySeenAndClose}
                     >
-                        Skip, go to Dashboard
+                        Got it, don&apos;t show again
                     </Button>
                     <Link
                         href="/dashboard/guide"
-                        onClick={markSeenAndClose}
+                        onClick={markPermanentlySeenAndClose}
                         className={cn(
                             buttonVariants({ variant: "primary", size: "smd" }),
                             "inline-flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/25"
