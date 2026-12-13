@@ -8,6 +8,10 @@ import { maskAccountNumber, findOrMatchTradingAccount } from "@/lib/pro-access";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
 import { resolveIbDateFilter, type IbStatsFilter } from "@/lib/admin/ib/date-filter";
 import { escapeHtml } from "@/lib/sanitize";
+import { notifyAdminsOfExnessAutoApprove } from "@/lib/admin/admin-notification.server";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
+import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
 
 // ============================================================================
 // USER ACTIONS
@@ -1307,4 +1311,161 @@ export async function grantManualPro(
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard/trading-systems");
     return { success: true };
+}
+
+export interface VerifyExnessVipRequestAdminResult {
+    success: boolean;
+    outcome: "APPROVED" | "NOT_FOUND" | "SKIPPED" | "ERROR";
+    message: string;
+}
+
+export async function verifyExnessVipRequestAdmin(
+    requestId: string
+): Promise<VerifyExnessVipRequestAdminResult> {
+    try {
+        const adminCheck = await verifyAdminSession();
+        if (!adminCheck.ok) {
+            return {
+                success: false,
+                outcome: "ERROR",
+                message: adminCheck.error,
+            };
+        }
+
+        const vipRequest = await prisma.vipRequest.findUnique({
+            where: { id: requestId },
+            include: {
+                tradingAccount: {
+                    select: {
+                        id: true,
+                        broker: true,
+                        server: true,
+                        accountType: true,
+                    },
+                },
+            },
+        });
+
+        if (!vipRequest) {
+            return {
+                success: false,
+                outcome: "ERROR",
+                message: "VIP request not found.",
+            };
+        }
+
+        if (vipRequest.status !== "PENDING") {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message: `Cannot verify a request in status "${vipRequest.status}".`,
+            };
+        }
+
+        const linkedTa = vipRequest.tradingAccount;
+
+        if (!isExnessBroker(vipRequest.broker)) {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    "Only Exness accounts can be verified via the Exness Partner API.",
+            };
+        }
+
+        if (
+            isDemoTradingAccount({
+                accountType: linkedTa?.accountType,
+                server: linkedTa?.server,
+                broker: vipRequest.broker,
+            })
+        ) {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    "Demo accounts cannot be verified via the Exness Partner IB API.",
+            };
+        }
+
+        const result = await tryAutoApproveExnessRealAccount({
+            userId: vipRequest.userId,
+            accountNumber: vipRequest.accountNumber,
+            broker: vipRequest.broker,
+            server: linkedTa?.server,
+            accountType: linkedTa?.accountType || "REAL",
+            email: vipRequest.email,
+            fullName: vipRequest.fullName,
+            telegramId: vipRequest.telegramId,
+            tradingAccountId: vipRequest.tradingAccountId,
+            vipRequestId: vipRequest.id,
+            bypassRateLimit: true,
+            triggeredByAdminId: adminCheck.id,
+        });
+
+        revalidatePath("/admin/trading-systems");
+        revalidatePath("/admin/trading-systems/accounts");
+        revalidatePath("/admin/ib/pipeline");
+        revalidatePath("/admin/ib/traders");
+        revalidatePath("/dashboard/trading-systems");
+        revalidatePath("/dashboard/accounts");
+
+        if (result.outcome === "APPROVED") {
+            await notifyAdminsOfExnessAutoApprove({
+                userId: vipRequest.userId,
+                accountNumber: vipRequest.accountNumber,
+                broker: vipRequest.broker,
+                accountType:
+                    result.verification.clientAccountType ||
+                    linkedTa?.accountType ||
+                    "REAL",
+                userEmail: vipRequest.email,
+                userName: vipRequest.fullName,
+                partnerCode: result.verification.partnerCode ?? null,
+                clientUid: result.verification.clientUid ?? null,
+                volumeLots: result.verification.volumeLots ?? null,
+                rewardAmount: result.verification.rewardUsd ?? null,
+                vipRequestId: vipRequest.id,
+                licenseId: result.licenseId,
+                sourceFlow: "vip_request",
+                triggeredBy: "admin_verify",
+            });
+            return {
+                success: true,
+                outcome: "APPROVED",
+                message: `Account #${vipRequest.accountNumber} verified under Exness IB and approved.`,
+            };
+        }
+
+        if (result.outcome === "NOT_FOUND") {
+            return {
+                success: false,
+                outcome: "NOT_FOUND",
+                message: "Exness API: NOT FOUND — status kept as PENDING",
+            };
+        }
+
+        if (result.outcome === "SKIPPED") {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    result.message ||
+                    `Exness verification skipped (${result.reason}).`,
+            };
+        }
+
+        return {
+            success: false,
+            outcome: "ERROR",
+            message: result.error || "Failed to verify Exness account.",
+        };
+    } catch (error) {
+        console.error("verifyExnessVipRequestAdmin error:", error);
+        return {
+            success: false,
+            outcome: "ERROR",
+            message: "Failed to verify Exness account.",
+        };
+    }
 }

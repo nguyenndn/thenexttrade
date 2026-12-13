@@ -39,10 +39,14 @@ import {
 } from "@/lib/ea/license-note.server";
 import { generateApiKey } from "@/lib/utils/api-key";
 import { filterAccountsByBroker } from "@/lib/trading-account-identity";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
+import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
 import {
     sendEmailWithDetails,
     buildEALicenseEmailHtml,
 } from "@/lib/services/email.service";
+import { notifyAdminsOfExnessAutoApprove } from "@/lib/admin/admin-notification.server";
 
 export type LicenseMutationResult = {
     success: boolean;
@@ -1274,5 +1278,162 @@ export async function adminIssueLicense(
     } catch (error) {
         console.error("adminIssueLicense error:", error);
         return mutationFailure(ErrorCode.INTERNAL_ERROR);
+    }
+}
+
+export interface VerifyExnessLicenseAdminResult {
+    success: boolean;
+    outcome: "APPROVED" | "NOT_FOUND" | "SKIPPED" | "ERROR";
+    message: string;
+}
+
+export async function verifyExnessLicenseAdmin(
+    licenseId: string
+): Promise<VerifyExnessLicenseAdminResult> {
+    try {
+        const { isAuthorized, user } = await checkAdmin();
+        if (!isAuthorized || !user) {
+            return {
+                success: false,
+                outcome: "ERROR",
+                message: ErrorCode.NOT_ADMIN,
+            };
+        }
+
+        const license = await prisma.eALicense.findUnique({
+            where: { id: licenseId },
+            include: {
+                user: {
+                    select: {
+                        email: true,
+                        name: true,
+                    },
+                },
+            },
+        });
+
+        if (!license) {
+            return {
+                success: false,
+                outcome: "ERROR",
+                message: ErrorCode.ACCOUNT_NOT_FOUND,
+            };
+        }
+
+        const candidates = await prisma.tradingAccount.findMany({
+            where: {
+                userId: license.userId,
+                accountNumber: license.accountNumber.trim(),
+            },
+            select: {
+                id: true,
+                broker: true,
+                server: true,
+                accountType: true,
+            },
+        });
+        const matchedTa = filterAccountsByBroker(candidates, license.broker)[0];
+
+        if (!isExnessBroker(license.broker)) {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    "Only Exness accounts can be verified via the Exness Partner API.",
+            };
+        }
+
+        if (
+            isDemoTradingAccount({
+                accountType: matchedTa?.accountType,
+                server: matchedTa?.server,
+                broker: license.broker,
+            })
+        ) {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    "Demo accounts cannot be verified via the Exness Partner IB API.",
+            };
+        }
+
+        const result = await tryAutoApproveExnessRealAccount({
+            userId: license.userId,
+            accountNumber: license.accountNumber,
+            broker: license.broker,
+            server: matchedTa?.server,
+            accountType: matchedTa?.accountType || "REAL",
+            email: license.user?.email,
+            fullName: license.user?.name,
+            tradingAccountId: matchedTa?.id || null,
+            licenseId: license.id,
+            bypassRateLimit: true,
+            triggeredByAdminId: user.id,
+        });
+
+        revalidatePath("/admin/trading-systems");
+        revalidatePath("/admin/trading-systems/accounts");
+        revalidatePath("/admin/ib/pipeline");
+        revalidatePath("/admin/ib/traders");
+        revalidatePath("/dashboard/trading-systems");
+        revalidatePath("/dashboard/accounts");
+
+        if (result.outcome === "APPROVED") {
+            await notifyAdminsOfExnessAutoApprove({
+                userId: license.userId,
+                accountNumber: license.accountNumber,
+                broker: license.broker,
+                accountType:
+                    result.verification.clientAccountType ||
+                    matchedTa?.accountType ||
+                    "REAL",
+                userEmail: license.user?.email,
+                userName: license.user?.name,
+                partnerCode: result.verification.partnerCode ?? null,
+                clientUid: result.verification.clientUid ?? null,
+                volumeLots: result.verification.volumeLots ?? null,
+                rewardAmount: result.verification.rewardUsd ?? null,
+                licenseId: result.licenseId ?? license.id,
+                sourceFlow: "license_request",
+                triggeredBy: "admin_verify",
+            });
+            return {
+                success: true,
+                outcome: "APPROVED",
+                message: `Account #${license.accountNumber} verified under Exness IB and approved.`,
+            };
+        }
+
+        if (result.outcome === "NOT_FOUND") {
+            return {
+                success: false,
+                outcome: "NOT_FOUND",
+                message: "Exness API: NOT FOUND — status kept as PENDING",
+            };
+        }
+
+        if (result.outcome === "SKIPPED") {
+            return {
+                success: false,
+                outcome: "SKIPPED",
+                message:
+                    result.message ||
+                    `Exness verification skipped (${result.reason}).`,
+            };
+        }
+
+        return {
+            success: false,
+            outcome: "ERROR",
+            message: result.error || "Failed to verify Exness account.",
+        };
+    } catch (error) {
+        console.error("verifyExnessLicenseAdmin error:", error);
+        return {
+            success: false,
+            outcome: "ERROR",
+            message: ErrorCode.INTERNAL_ERROR,
+        };
     }
 }

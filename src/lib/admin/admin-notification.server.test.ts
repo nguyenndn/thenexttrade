@@ -6,7 +6,9 @@ import {
     notifyAdminsOfLoyaltyClaim,
     notifyAdminsOfContactMessage,
     notifyAdminsOfCompetitionJoin,
+    notifyAdminsOfExnessAutoApprove,
 } from "./admin-notification.server";
+import { sendAdminTelegramNotification } from "./admin-telegram.server";
 import { prisma } from "@/lib/prisma";
 import { NotificationType, NotificationPriority } from "@prisma/client";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
@@ -23,6 +25,13 @@ vi.mock("@/lib/prisma", () => ({
             create: vi.fn(),
         },
     },
+}));
+
+vi.mock("./admin-telegram.server", () => ({
+    sendAdminTelegramNotification: vi.fn().mockResolvedValue({
+        sent: true,
+        source: "security_alert_env",
+    }),
 }));
 
 describe("notifyAdminsOfVipRequest", () => {
@@ -280,5 +289,57 @@ describe("notifyAdminsOfCompetitionJoin", () => {
         expect(first.title).toBe("Competition Entry: 10-Trade Gold Sprint");
         expect(first.link).toBe("/admin/competitions");
         expect(first.dedupeKey).toBe("admin-comp-join-part-101-88990011-admin-1");
+    });
+});
+
+describe("notifyAdminsOfExnessAutoApprove", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+    });
+
+    it("dispatches HIGH priority Telegram and admin in-app notifications with Exness method and stats", async () => {
+        vi.mocked(prisma.profile.findMany).mockResolvedValueOnce([
+            { userId: "admin-1" },
+        ] as any);
+
+        await notifyAdminsOfExnessAutoApprove({
+            userId: "user-456",
+            accountNumber: "252774127",
+            broker: "EXNESS",
+            accountType: "REAL",
+            userEmail: "trader@example.com",
+            userName: "Ahmed Naushad",
+            partnerCode: "1ewjh1ww32",
+            volumeLots: "125.75",
+            rewardAmount: "781.17",
+            licenseId: "lic-1",
+            sourceFlow: "license_request",
+            triggeredBy: "admin_verify",
+        });
+
+        expect(sendAdminTelegramNotification).toHaveBeenCalledWith(
+            expect.objectContaining({
+                eventKey: "license_request",
+                priority: "HIGH",
+                title: "Exness IB Auto-Approved: EXNESS (252774127)",
+                fields: expect.arrayContaining([
+                    {
+                        label: "Method",
+                        value: "Exness Partner API (Admin Verify)",
+                    },
+                    { label: "Account", value: "#252774127 (REAL)" },
+                    { label: "Partner Code", value: "1ewjh1ww32" },
+                    { label: "Volume", value: "125.75 lots" },
+                    { label: "Reward", value: "$781.17" },
+                ]),
+            })
+        );
+
+        expect(prisma.notification.createMany).toHaveBeenCalledTimes(1);
+        const callArg = vi.mocked(prisma.notification.createMany).mock.calls[0][0];
+        const first = (callArg?.data as any[])[0];
+        expect(first.priority).toBe(NotificationPriority.HIGH);
+        expect(first.title).toBe("Exness IB Auto-Approved: EXNESS (252774127)");
+        expect(first.dedupeKey).toBe("admin-exness-auto-approve-lic-1-admin-1");
     });
 });

@@ -9,6 +9,8 @@ import {
     ExternalLink,
     Link as LinkIcon,
     MoreHorizontal,
+    RefreshCw,
+    ShieldCheck,
     Trash2,
     TrendingUp,
     Unlock,
@@ -24,11 +26,24 @@ import {
 import { VipRegistrationTypeBadge } from "@/components/admin/ib/VipRegistrationTypeBadge";
 import { IbPipelineItem, LifecycleStage } from "@/lib/admin/ib/ib-monitor.types";
 import { convertToUsdEquivalent, isCentAccount } from "@/lib/utils/cent-account";
+import { normalizeBrokerKey } from "@/lib/trading-account-identity";
+
+const EXNESS_NOT_FOUND_MARKER = "Exness API: NOT FOUND";
+
+function isExnessBrokerClient(broker: string | null | undefined): boolean {
+    return normalizeBrokerKey(broker) === "EXNESS";
+}
+
+function hasExnessNotFoundNoteClient(note: string | null | undefined): boolean {
+    return typeof note === "string" && note.includes(EXNESS_NOT_FOUND_MARKER);
+}
 
 interface PipelineTableProps {
     items: IbPipelineItem[];
     isPending: boolean;
+    verifyingExnessId?: string | null;
     onApprove: (requestId: string) => void;
+    onVerifyExness: (requestId: string) => void;
     onOpenReject: (requestId: string) => void;
     onOpenDelete: (requestId: string) => void;
 }
@@ -144,7 +159,9 @@ function LifecycleBadge({ stage }: { stage: LifecycleStage }) {
 export function PipelineTable({
     items,
     isPending,
+    verifyingExnessId,
     onApprove,
+    onVerifyExness,
     onOpenReject,
     onOpenDelete,
 }: PipelineTableProps) {
@@ -209,9 +226,19 @@ export function PipelineTable({
 
                                     {/* Lifecycle Stage */}
                                     <td className="py-3.5 px-4">
-                                        <LifecycleBadge
-                                            stage={req.lifecycleStage}
-                                        />
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            <LifecycleBadge
+                                                stage={req.lifecycleStage}
+                                            />
+                                            {req.vipStatus === "PENDING" &&
+                                                hasExnessNotFoundNoteClient(
+                                                    req.adminNote
+                                                ) && (
+                                                    <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">
+                                                        NOT FOUND
+                                                    </span>
+                                                )}
+                                        </div>
                                     </td>
 
                                     {/* Broker & Account */}
@@ -285,6 +312,43 @@ export function PipelineTable({
                                             )}
                                             {req.vipStatus === "PENDING" && (
                                                 <>
+                                                    {isExnessBrokerClient(
+                                                        req.broker
+                                                    ) && (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={
+                                                                isPending ||
+                                                                verifyingExnessId ===
+                                                                    req.requestId
+                                                            }
+                                                            onClick={() =>
+                                                                onVerifyExness(
+                                                                    req.requestId
+                                                                )
+                                                            }
+                                                            className="gap-1.5 rounded-md whitespace-nowrap"
+                                                        >
+                                                            {verifyingExnessId ===
+                                                            req.requestId ? (
+                                                                <RefreshCw
+                                                                    size={13}
+                                                                    className="animate-spin"
+                                                                    aria-hidden="true"
+                                                                />
+                                                            ) : (
+                                                                <ShieldCheck
+                                                                    size={13}
+                                                                    aria-hidden="true"
+                                                                />
+                                                            )}
+                                                            <span>
+                                                                Check Exness
+                                                            </span>
+                                                        </Button>
+                                                    )}
                                                     <Button
                                                         type="button"
                                                         size="sm"

@@ -165,6 +165,7 @@ interface NotifyVipRequestParams {
     userEmail?: string | null;
     userName?: string | null;
     registrationType?: string | null;
+    exnessStatusNote?: string | null;
 }
 
 /**
@@ -181,10 +182,12 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
                 : params.registrationType === "IB_TRANSFER"
                   ? "IB Transfer (Broker Processing)"
                   : null;
+        const exnessNote = params.exnessStatusNote?.trim() || null;
         const title = `New VIP Request: ${params.broker} (${params.accountNumber})`;
         const balanceStr = params.balance ? ` • Balance: $${params.balance}` : "";
         const typeStr = typeLabel ? ` • Type: ${typeLabel}` : "";
-        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}${typeStr}.`;
+        const exnessStr = exnessNote ? ` • ${exnessNote}` : "";
+        const message = `${traderIdentifier} requested VIP Partner Pro for ${params.broker} account ${params.accountNumber}${balanceStr}${typeStr}${exnessStr}.`;
         const link = `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=vip-broker`;
 
         scheduleTelegramDispatch({
@@ -204,6 +207,9 @@ export async function notifyAdminsOfVipRequest(params: NotifyVipRequestParams) {
                 ...(typeLabel ? [{ label: "Type", value: typeLabel }] : []),
                 ...(params.balance
                     ? [{ label: "Balance", value: `$${params.balance}` }]
+                    : []),
+                ...(exnessNote
+                    ? [{ label: "Exness API", value: exnessNote }]
                     : []),
             ],
         });
@@ -242,6 +248,7 @@ interface NotifyLicenseRequestParams {
     userEmail?: string | null;
     userName?: string | null;
     submittedAtMs?: number | null;
+    exnessStatusNote?: string | null;
 }
 
 /**
@@ -254,8 +261,10 @@ export async function notifyAdminsOfLicenseRequest(
     try {
         const traderIdentifier =
             params.userName || params.userEmail || "A trader";
+        const exnessNote = params.exnessStatusNote?.trim() || null;
+        const exnessStr = exnessNote ? ` • ${exnessNote}` : "";
         const title = `New License Request: ${params.broker} (${params.accountNumber})`;
-        const message = `${traderIdentifier} requested an EA license for ${params.broker} account ${params.accountNumber}.`;
+        const message = `${traderIdentifier} requested an EA license for ${params.broker} account ${params.accountNumber}${exnessStr}.`;
 
         scheduleTelegramDispatch({
             eventKey: "license_request",
@@ -271,6 +280,9 @@ export async function notifyAdminsOfLicenseRequest(
                     : []),
                 { label: "Broker", value: params.broker },
                 { label: "Account", value: `#${params.accountNumber}` },
+                ...(exnessNote
+                    ? [{ label: "Exness API", value: exnessNote }]
+                    : []),
             ],
         });
 
@@ -708,5 +720,124 @@ export async function notifyAdminsOfCompetitionJoin(
         );
     } catch (error) {
         console.error("[notifyAdminsOfCompetitionJoin error]:", error);
+    }
+}
+
+interface NotifyExnessAutoApproveParams {
+    userId: string;
+    accountNumber: string;
+    broker?: string | null;
+    accountType?: string | null;
+    userEmail?: string | null;
+    userName?: string | null;
+    partnerCode?: string | null;
+    clientUid?: string | null;
+    volumeLots?: number | string | null;
+    rewardAmount?: number | string | null;
+    licenseId?: string | null;
+    vipRequestId?: string | null;
+    sourceFlow?: "vip_request" | "license_request";
+    triggeredBy?: "user_submit" | "admin_verify";
+}
+
+/**
+ * Sends in-app notification + Telegram alert whenever a REAL Exness account
+ * is verified via the Exness Partner API and auto-approved for Pro/EA access.
+ */
+export async function notifyAdminsOfExnessAutoApprove(
+    params: NotifyExnessAutoApproveParams
+) {
+    try {
+        const traderIdentifier =
+            params.userName?.trim() || params.userEmail?.trim() || "A trader";
+        const brokerLabel = params.broker?.trim() || "EXNESS";
+        const accountTypeLabel = params.accountType?.trim() || "REAL";
+        const partnerCode = params.partnerCode?.trim() || null;
+        const clientUid = params.clientUid?.trim() || null;
+        const volumeStr =
+            params.volumeLots !== null &&
+            params.volumeLots !== undefined &&
+            String(params.volumeLots).trim() !== ""
+                ? `${params.volumeLots} lots`
+                : null;
+        const rewardStr =
+            params.rewardAmount !== null &&
+            params.rewardAmount !== undefined &&
+            String(params.rewardAmount).trim() !== ""
+                ? `$${params.rewardAmount}`
+                : null;
+
+        const title = `Exness IB Auto-Approved: ${brokerLabel} (${params.accountNumber})`;
+        const partnerPart = partnerCode ? ` · Partner: ${partnerCode}` : "";
+        const volumePart = volumeStr ? ` · Volume: ${volumeStr}` : "";
+        const rewardPart = rewardStr ? ` · Reward: ${rewardStr}` : "";
+        const message = `${traderIdentifier} auto-approved on ${brokerLabel} #${params.accountNumber} (${accountTypeLabel})${partnerPart}${volumePart}${rewardPart}.`;
+        const link =
+            params.sourceFlow === "vip_request"
+                ? `${NOTIFICATION_ROUTES.ADMIN_USERS}/${params.userId}?tab=vip-broker`
+                : "/admin/trading-systems/accounts";
+        const targetKey =
+            params.vipRequestId || params.licenseId || params.accountNumber;
+
+        const methodLabel =
+            params.triggeredBy === "admin_verify"
+                ? "Exness Partner API (Admin Verify)"
+                : "Exness Partner API (Auto)";
+
+        scheduleTelegramDispatch({
+            eventKey:
+                params.sourceFlow === "vip_request"
+                    ? "vip_request"
+                    : "license_request",
+            dedupeKey: `admin-exness-auto-approve-${targetKey}`,
+            priority: "HIGH",
+            title,
+            message,
+            link,
+            fields: [
+                { label: "Method", value: methodLabel },
+                { label: "Trader", value: traderIdentifier },
+                ...(params.userEmail?.trim()
+                    ? [{ label: "Email", value: params.userEmail.trim() }]
+                    : []),
+                { label: "Broker", value: brokerLabel },
+                {
+                    label: "Account",
+                    value: `#${params.accountNumber} (${accountTypeLabel})`,
+                },
+                ...(partnerCode
+                    ? [{ label: "Partner Code", value: partnerCode }]
+                    : []),
+                ...(clientUid
+                    ? [{ label: "Client UID", value: clientUid }]
+                    : []),
+                ...(volumeStr ? [{ label: "Volume", value: volumeStr }] : []),
+                ...(rewardStr ? [{ label: "Reward", value: rewardStr }] : []),
+            ],
+        });
+
+        const admins = await prisma.profile.findMany({
+            where: { role: "ADMIN" },
+            select: { userId: true },
+        });
+
+        if (!admins.length) return;
+
+        const notificationsData = admins.map((admin) => ({
+            userId: admin.userId,
+            type: NotificationType.ANNOUNCEMENT,
+            title,
+            message,
+            link,
+            priority: NotificationPriority.HIGH,
+            dedupeKey: `admin-exness-auto-approve-${targetKey}-${admin.userId}`,
+        }));
+
+        await persistAdminNotifications(
+            notificationsData,
+            "notifyAdminsOfExnessAutoApprove"
+        );
+    } catch (error) {
+        console.error("[notifyAdminsOfExnessAutoApprove error]:", error);
     }
 }

@@ -7,6 +7,7 @@ import {
     approveVipRequest,
     deleteVipRequest,
     rejectVipRequest,
+    verifyExnessVipRequestAdmin,
 } from "@/actions/vip-request";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { PaginationControl } from "@/components/ui/PaginationControl";
@@ -61,6 +62,9 @@ export function VipPipelineClient({
     const [rejectModalId, setRejectModalId] = useState<string | null>(null);
     const [rejectReason, setRejectReason] = useState("");
     const [deleteModalId, setDeleteModalId] = useState<string | null>(null);
+    const [verifyingExnessId, setVerifyingExnessId] = useState<string | null>(
+        null
+    );
 
     useEffect(() => {
         setSearchInputValue(currentParams.q || "");
@@ -113,6 +117,32 @@ export function VipPipelineClient({
                 toast.error(result.error || "Failed to approve request.");
             }
         });
+    };
+
+    const handleVerifyExness = async (requestId: string) => {
+        setVerifyingExnessId(requestId);
+        try {
+            const result = await verifyExnessVipRequestAdmin(requestId);
+            if (result.outcome === "APPROVED") {
+                toast.success(
+                    result.message ||
+                        "Exness IB verified — VIP request approved & Pro access granted"
+                );
+            } else if (result.outcome === "NOT_FOUND") {
+                toast.warning("Exness API: NOT FOUND — status kept as PENDING");
+            } else if (result.outcome === "SKIPPED") {
+                toast.warning(result.message || "Exness verification skipped.");
+            } else {
+                toast.error(
+                    result.message || "Failed to verify Exness account"
+                );
+            }
+            router.refresh();
+        } catch {
+            toast.error("Failed to verify Exness account");
+        } finally {
+            setVerifyingExnessId(null);
+        }
     };
 
     const handleCloseRejectModal = () => {
@@ -178,7 +208,9 @@ export function VipPipelineClient({
                 <PipelineTable
                     items={items}
                     isPending={isPending}
+                    verifyingExnessId={verifyingExnessId}
                     onApprove={handleApprove}
+                    onVerifyExness={handleVerifyExness}
                     onOpenReject={(id) => {
                         setRejectReason("");
                         setRejectModalId(id);

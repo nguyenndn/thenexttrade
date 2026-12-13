@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { format, formatDistanceToNow } from "date-fns";
 import {
     Trash2,
@@ -12,6 +13,8 @@ import {
     Ban,
     RotateCcw,
     Plus,
+    Copy,
+    ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EALicenseWithUser } from "@/types/ea-license";
@@ -86,8 +89,20 @@ import {
     syncAllLicensesToGitHub,
     suspendLicense,
     reactivateLicense,
+    verifyExnessLicenseAdmin,
 } from "@/app/admin/trading-systems/accounts/actions";
 import { AccountStatus } from "@prisma/client";
+import { normalizeBrokerKey } from "@/lib/trading-account-identity";
+
+const EXNESS_NOT_FOUND_MARKER = "Exness API: NOT FOUND";
+
+function isExnessBrokerClient(broker: string | null | undefined): boolean {
+    return normalizeBrokerKey(broker) === "EXNESS";
+}
+
+function hasExnessNotFoundNoteClient(note: string | null | undefined): boolean {
+    return typeof note === "string" && note.includes(EXNESS_NOT_FOUND_MARKER);
+}
 
 interface AccountsTableProps {
     licenses: EALicenseWithUser[];
@@ -107,6 +122,7 @@ export function AccountsTable({
     brokers = DEFAULT_BROKERS,
     initialStatus = "ALL",
 }: AccountsTableProps) {
+    const router = useRouter();
     const [searchTerm, setSearchTerm] = useState("");
     const [filterStatus, setFilterStatus] = useState<AccountStatus | "ALL">(
         initialStatus
@@ -134,7 +150,38 @@ export function AccountsTable({
     const [isSuspending, setIsSuspending] = useState(false);
 
     const [reactivatingId, setReactivatingId] = useState<string | null>(null);
+    const [verifyingExnessId, setVerifyingExnessId] = useState<string | null>(
+        null
+    );
     const [isSyncingGitHub, setIsSyncingGitHub] = useState(false);
+    const [copiedLicenseId, setCopiedLicenseId] = useState<string | null>(null);
+    const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => {
+        return () => {
+            if (copyTimeoutRef.current) {
+                clearTimeout(copyTimeoutRef.current);
+            }
+        };
+    }, []);
+
+    const handleCopyAccountNumber = async (license: EALicenseWithUser) => {
+        const value = license.accountNumber.trim();
+        if (!value) return;
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopiedLicenseId(license.id);
+            toast.success(`Copied account #${value}`);
+            if (copyTimeoutRef.current) {
+                clearTimeout(copyTimeoutRef.current);
+            }
+            copyTimeoutRef.current = setTimeout(() => {
+                setCopiedLicenseId(null);
+            }, 1800);
+        } catch {
+            toast.error("Failed to copy account number");
+        }
+    };
 
     const handleSyncGitHub = async () => {
         setIsSyncingGitHub(true);
@@ -168,6 +215,30 @@ export function AccountsTable({
     const handleReject = (license: EALicenseWithUser) => {
         setSelectedLicense(license);
         setModalType("REJECT");
+    };
+
+    const handleVerifyExness = async (license: EALicenseWithUser) => {
+        setVerifyingExnessId(license.id);
+        try {
+            const res = await verifyExnessLicenseAdmin(license.id);
+            if (res.outcome === "APPROVED") {
+                toast.success(
+                    res.message ||
+                        `Account #${license.accountNumber} verified under Exness IB and approved.`
+                );
+            } else if (res.outcome === "NOT_FOUND") {
+                toast.warning("Exness API: NOT FOUND — status kept as PENDING");
+            } else if (res.outcome === "SKIPPED") {
+                toast.warning(res.message || "Exness verification skipped.");
+            } else {
+                toast.error(res.message || "Failed to verify Exness account");
+            }
+            router.refresh();
+        } catch {
+            toast.error("Failed to verify Exness account");
+        } finally {
+            setVerifyingExnessId(null);
+        }
     };
 
     const handleReactivate = async (license: EALicenseWithUser) => {
@@ -384,7 +455,8 @@ export function AccountsTable({
                     <table className="w-full text-left text-sm">
                         <thead className="bg-gray-50 dark:bg-white/5 text-xs uppercase text-gray-500 font-bold tracking-wider">
                             <tr>
-                                <th className="px-5 py-4">Account & Broker</th>
+                                <th className="px-5 py-4 whitespace-nowrap">Broker</th>
+                                <th className="px-5 py-4 whitespace-nowrap">Account</th>
                                 <th className="px-5 py-4">Trader</th>
                                 <th className="px-5 py-4">
                                     Telemetry & Capital
@@ -411,45 +483,70 @@ export function AccountsTable({
                                         key={license.id}
                                         className="hover:bg-gray-50/50 dark:hover:bg-white/5 transition-colors group"
                                     >
-                                        {/* Account & Broker */}
-                                        <td className="px-5 py-4">
-                                            <div className="flex items-center gap-3">
+                                        {/* Broker */}
+                                        <td className="px-5 py-4 whitespace-nowrap">
+                                            <div className="flex items-center gap-2.5">
                                                 <div className="p-1.5 bg-white dark:bg-white/5 rounded-lg border border-gray-200 dark:border-white/10 shrink-0">
                                                     <BrokerLogo
                                                         broker={license.broker}
-                                                        size={24}
+                                                        size={22}
                                                     />
                                                 </div>
-                                                <div>
-                                                    <div className="flex items-center gap-1.5">
-                                                        <p className="font-bold text-gray-900 dark:text-white tabular-nums group-hover:text-primary transition-colors">
-                                                            #{license.accountNumber}
-                                                        </p>
-                                                        {license.accountType && (
-                                                            <span
-                                                                className={`px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
-                                                                    license.accountType
-                                                                        .toUpperCase()
-                                                                        .includes("DEMO")
-                                                                        ? "bg-amber-500/10 text-amber-600 dark:text-gold border-amber-500/20"
-                                                                        : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
-                                                                }`}
-                                                            >
-                                                                {license.accountType
-                                                                    .toUpperCase()
-                                                                    .includes("DEMO")
-                                                                    ? "DEMO"
-                                                                    : "REAL"}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <p className="text-xs text-gray-500 dark:text-gray-400 font-medium">
-                                                        {license.broker.replace(
-                                                            "_",
-                                                            " "
-                                                        )}
-                                                    </p>
-                                                </div>
+                                                <span className="text-xs font-bold text-gray-800 dark:text-gray-200">
+                                                    {license.broker.replace(
+                                                        /_/g,
+                                                        " "
+                                                    )}
+                                                </span>
+                                            </div>
+                                        </td>
+
+                                        {/* Account */}
+                                        <td className="px-5 py-4 whitespace-nowrap">
+                                            <div className="flex items-center gap-1.5">
+                                                <span className="font-bold text-gray-900 dark:text-white tabular-nums group-hover:text-primary transition-colors select-all">
+                                                    #{license.accountNumber}
+                                                </span>
+                                                <Button
+                                                    type="button"
+                                                    size="icon"
+                                                    variant="ghost"
+                                                    onClick={() =>
+                                                        handleCopyAccountNumber(
+                                                            license
+                                                        )
+                                                    }
+                                                    className="h-6 w-6 rounded-md text-gray-400 hover:text-primary hover:bg-gray-100 dark:hover:bg-white/10 shrink-0"
+                                                    aria-label={`Copy account number ${license.accountNumber}`}
+                                                    title="Copy account number"
+                                                >
+                                                    {copiedLicenseId ===
+                                                    license.id ? (
+                                                        <Check
+                                                            size={13}
+                                                            className="text-emerald-500"
+                                                        />
+                                                    ) : (
+                                                        <Copy size={13} />
+                                                    )}
+                                                </Button>
+                                                {license.accountType && (
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider border ${
+                                                            license.accountType
+                                                                .toUpperCase()
+                                                                .includes("DEMO")
+                                                                ? "bg-amber-500/10 text-amber-600 dark:text-gold border-amber-500/20"
+                                                                : "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20"
+                                                        }`}
+                                                    >
+                                                        {license.accountType
+                                                            .toUpperCase()
+                                                            .includes("DEMO")
+                                                            ? "DEMO"
+                                                            : "REAL"}
+                                                    </span>
+                                                )}
                                             </div>
                                         </td>
 
@@ -522,9 +619,20 @@ export function AccountsTable({
 
                                         {/* Status */}
                                         <td className="px-5 py-4">
-                                            <StatusBadge
-                                                status={license.status}
-                                            />
+                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                <StatusBadge
+                                                    status={license.status}
+                                                />
+                                                {license.status ===
+                                                    AccountStatus.PENDING &&
+                                                    hasExnessNotFoundNoteClient(
+                                                        license.note
+                                                    ) && (
+                                                        <span className="inline-flex items-center px-1.5 py-0.5 rounded-sm text-[10px] font-bold uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-500/10 dark:text-rose-400 dark:border-rose-500/20">
+                                                            NOT FOUND
+                                                        </span>
+                                                    )}
+                                            </div>
                                         </td>
 
                                         {/* Expiry / Note */}
@@ -554,6 +662,48 @@ export function AccountsTable({
                                                 {license.status ===
                                                     AccountStatus.PENDING && (
                                                     <>
+                                                        {isExnessBrokerClient(
+                                                            license.broker
+                                                        ) &&
+                                                            !license.accountType
+                                                                ?.toUpperCase()
+                                                                .includes(
+                                                                    "DEMO"
+                                                                ) && (
+                                                                <Button
+                                                                    type="button"
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    disabled={
+                                                                        verifyingExnessId ===
+                                                                        license.id
+                                                                    }
+                                                                    onClick={() =>
+                                                                        handleVerifyExness(
+                                                                            license
+                                                                        )
+                                                                    }
+                                                                    className="text-sky-600 hover:text-sky-700 hover:bg-sky-50 dark:text-sky-400 dark:hover:bg-sky-900/20 h-8 w-8 rounded-md transition-colors"
+                                                                    aria-label={`Verify Exness account ${license.accountNumber}`}
+                                                                    title="Verify Exness IB account"
+                                                                >
+                                                                    {verifyingExnessId ===
+                                                                    license.id ? (
+                                                                        <RefreshCw
+                                                                            size={
+                                                                                15
+                                                                            }
+                                                                            className="animate-spin"
+                                                                        />
+                                                                    ) : (
+                                                                        <ShieldCheck
+                                                                            size={
+                                                                                16
+                                                                            }
+                                                                        />
+                                                                    )}
+                                                                </Button>
+                                                            )}
                                                         <Button
                                                             size="icon"
                                                             variant="ghost"
@@ -652,7 +802,7 @@ export function AccountsTable({
                             {filteredLicenses.length === 0 && (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={7}
                                         className="px-6 py-12 text-center text-gray-600 dark:text-gray-300"
                                     >
                                         {searchTerm || filterStatus !== "ALL"

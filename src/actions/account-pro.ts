@@ -13,10 +13,13 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import { generateApiKey } from "@/lib/utils/api-key";
 import { linkIbLeadToVipRequest } from "@/actions/ib-lead";
 import {
+    notifyAdminsOfExnessAutoApprove,
     notifyAdminsOfNewAccount,
     notifyAdminsOfVipRequest,
 } from "@/lib/admin/admin-notification.server";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
+import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
 
 // ============================================================================
 // CREATE PARTNER PRO ACCOUNT — Unified flow for Account Hub
@@ -28,6 +31,126 @@ interface PartnerProResult {
     accountId?: string;
     apiKey?: string;
     isNewAccount?: boolean;
+    autoApproved?: boolean;
+    exnessStatus?: "APPROVED" | "NOT_FOUND" | "PENDING";
+}
+
+interface FinalizePartnerProNotificationParams {
+    userId: string;
+    tradingAccountId: string;
+    vipRequestId: string;
+    broker: string;
+    accountNumber: string;
+    server?: string | null;
+    accountType?: string | null;
+    balance: string;
+    email: string;
+    telegramId: string;
+    fullName?: string | null;
+    registrationType: ReturnType<typeof normalizeVipRegistrationType>;
+    apiKey?: string;
+    isNewAccount: boolean;
+}
+
+async function finalizePartnerProExnessAndNotify(
+    params: FinalizePartnerProNotificationParams
+): Promise<PartnerProResult> {
+    let exnessStatusNote: string | null = null;
+    let exnessStatus: "APPROVED" | "NOT_FOUND" | "PENDING" | undefined;
+
+    if (
+        isExnessBroker(params.broker) &&
+        !isDemoTradingAccount({
+            broker: params.broker,
+            server: params.server,
+            accountType: params.accountType,
+        })
+    ) {
+        const effectiveAccountType = params.accountType || "REAL";
+        const exnessRes = await tryAutoApproveExnessRealAccount({
+            userId: params.userId,
+            accountNumber: params.accountNumber,
+            broker: params.broker,
+            server: params.server,
+            accountType: effectiveAccountType,
+            email: params.email,
+            fullName: params.fullName || null,
+            telegramId: params.telegramId,
+            tradingAccountId: params.tradingAccountId,
+            vipRequestId: params.vipRequestId,
+        });
+
+        if (exnessRes.outcome === "APPROVED") {
+            await notifyAdminsOfExnessAutoApprove({
+                userId: params.userId,
+                accountNumber: params.accountNumber,
+                broker: params.broker,
+                accountType:
+                    exnessRes.verification.clientAccountType ||
+                    effectiveAccountType,
+                userEmail: params.email,
+                userName: params.fullName || null,
+                partnerCode: exnessRes.verification.partnerCode ?? null,
+                clientUid: exnessRes.verification.clientUid ?? null,
+                volumeLots: exnessRes.verification.volumeLots ?? null,
+                rewardAmount: exnessRes.verification.rewardUsd ?? null,
+                licenseId: exnessRes.licenseId,
+                vipRequestId: params.vipRequestId,
+                sourceFlow: "vip_request",
+            });
+
+            revalidatePath("/dashboard/accounts");
+            revalidatePath("/dashboard/trading-systems");
+            revalidatePath("/admin/ib");
+            revalidatePath("/admin/ib/pipeline");
+            revalidatePath("/admin/ib/traders");
+            revalidatePath("/admin/trading-systems");
+            revalidatePath("/admin/trading-systems/accounts");
+            revalidatePath("/admin");
+
+            return {
+                success: true,
+                accountId: params.tradingAccountId,
+                apiKey: params.isNewAccount ? params.apiKey : undefined,
+                isNewAccount: params.isNewAccount,
+                autoApproved: true,
+                exnessStatus: "APPROVED",
+            };
+        }
+
+        exnessStatusNote =
+            exnessRes.outcome === "NOT_FOUND" ? exnessRes.note : null;
+        exnessStatus =
+            exnessRes.outcome === "NOT_FOUND" ? "NOT_FOUND" : "PENDING";
+    }
+
+    // Notify Admins (awaited: a floating promise can be dropped once the
+    // serverless function freezes right after the response is sent)
+    await notifyAdminsOfVipRequest({
+        vipRequestId: params.vipRequestId,
+        userId: params.userId,
+        broker: params.broker,
+        accountNumber: params.accountNumber,
+        balance: params.balance,
+        userEmail: params.email,
+        userName: params.fullName || null,
+        registrationType: params.registrationType,
+        ...(exnessStatus ? { exnessStatusNote } : {}),
+    });
+
+    revalidatePath("/dashboard/accounts");
+    revalidatePath("/dashboard/trading-systems");
+    revalidatePath("/admin/ib");
+    revalidatePath("/admin/ib/pipeline");
+    revalidatePath("/admin");
+
+    return {
+        success: true,
+        accountId: params.tradingAccountId,
+        apiKey: params.isNewAccount ? params.apiKey : undefined,
+        isNewAccount: params.isNewAccount,
+        ...(exnessStatus ? { autoApproved: false, exnessStatus } : {}),
+    };
 }
 
 /**
@@ -118,7 +241,7 @@ export async function createPartnerProAccount(
                 broker: { equals: broker, mode: "insensitive" },
                 accountNumber,
             },
-            select: { id: true, server: true },
+            select: { id: true, server: true, accountType: true },
         });
 
         // 1. Check if this specific account already has an ACTIVE/GRACE entitlement
@@ -269,31 +392,23 @@ export async function createPartnerProAccount(
             });
         }
 
-        // Notify Admins (awaited: a floating promise can be dropped once the
-        // serverless function freezes right after the response is sent)
-        await notifyAdminsOfVipRequest({
-            vipRequestId: vipRequest.id,
+        return await finalizePartnerProExnessAndNotify({
             userId: user.id,
+            tradingAccountId,
+            vipRequestId: vipRequest.id,
             broker,
             accountNumber,
+            server: server || existingAccount?.server || null,
+            accountType:
+                verifiedAccountType || existingAccount?.accountType || null,
             balance,
-            userEmail: email,
-            userName: fullName || null,
+            email,
+            telegramId,
+            fullName: fullName || null,
             registrationType,
-        });
-
-        revalidatePath("/dashboard/accounts");
-        revalidatePath("/dashboard/trading-systems");
-        revalidatePath("/admin/ib");
-        revalidatePath("/admin/ib/pipeline");
-        revalidatePath("/admin");
-
-        return {
-            success: true,
-            accountId: tradingAccountId,
-            apiKey: isNewAccount ? apiKey : undefined,
+            apiKey,
             isNewAccount,
-        };
+        });
     } catch (error: any) {
         console.error("[createPartnerProAccount error]:", error);
         return { error: "Failed to create partner account. Please try again." };
@@ -358,6 +473,7 @@ export async function upgradeToPartnerPro(
             id: true,
             broker: true,
             server: true,
+            accountType: true,
             accountNumber: true,
             balance: true,
         },
@@ -498,35 +614,24 @@ export async function upgradeToPartnerPro(
         });
 
         // 6. Link latest IbLead (fire-and-forget)
-        linkIbLeadToVipRequest(normalizedBroker || account.broker || "").catch(
-            () => {}
-        );
+        const effectiveBroker = normalizedBroker || account.broker || "";
+        linkIbLeadToVipRequest(effectiveBroker).catch(() => {});
 
-        // 7. Notify Admins (awaited: a floating promise can be dropped once
-        // the serverless function freezes after the response is sent)
-        await notifyAdminsOfVipRequest({
-            vipRequestId: vipRequest.id,
+        return await finalizePartnerProExnessAndNotify({
             userId: user.id,
-            broker: normalizedBroker || account.broker || "",
+            tradingAccountId: account.id,
+            vipRequestId: vipRequest.id,
+            broker: effectiveBroker,
             accountNumber,
+            server: parsed.data.server || account.server || null,
+            accountType: account.accountType || null,
             balance: balanceStr,
-            userEmail: email,
-            userName: fullName || null,
+            email,
+            telegramId,
+            fullName: fullName || null,
             registrationType,
-        });
-
-        revalidatePath("/dashboard/accounts");
-        revalidatePath("/dashboard/trading-systems");
-        revalidatePath("/admin/ib");
-        revalidatePath("/admin/ib/pipeline");
-        revalidatePath("/admin");
-
-        return {
-            success: true,
-            accountId: account.id,
-            apiKey: undefined,
             isNewAccount: false,
-        };
+        });
     } catch (error: unknown) {
         console.error("[upgradeToPartnerPro error]:", error);
         return { error: "Failed to submit upgrade request. Please try again." };

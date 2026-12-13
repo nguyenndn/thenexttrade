@@ -7,7 +7,10 @@ import { prisma } from "@/lib/prisma";
 import { submitAccountSchema } from "@/lib/validations/ea-license";
 import { AccountStatus } from "@prisma/client";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
-import { notifyAdminsOfLicenseRequest } from "@/lib/admin/admin-notification.server";
+import {
+    notifyAdminsOfExnessAutoApprove,
+    notifyAdminsOfLicenseRequest,
+} from "@/lib/admin/admin-notification.server";
 import {
     filterAccountsByBroker,
     normalizeBrokerKey,
@@ -15,6 +18,108 @@ import {
 import { SUPPORTED_BROKERS } from "@/lib/validations/vip-request";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { autoApproveVerifiedDemoAccount } from "@/lib/ea/demo-auto-approve.server";
+import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
+import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
+
+function resolveUserDisplayName(user: {
+    user_metadata?: Record<string, unknown>;
+}): string | null {
+    if (typeof user.user_metadata?.full_name === "string") {
+        return user.user_metadata.full_name;
+    }
+    if (typeof user.user_metadata?.name === "string") {
+        return user.user_metadata.name;
+    }
+    return null;
+}
+
+async function finalizeRealLicenseExnessAndNotify(params: {
+    userId: string;
+    userEmail?: string | null;
+    userName?: string | null;
+    cleanBroker: string;
+    cleanAccountNumber: string;
+    matchedAcc: {
+        id: string;
+        server: string | null;
+        accountType: string | null;
+    } | null;
+    savedLicense: { id: string; updatedAt: Date };
+}): Promise<{
+    autoApproved: boolean;
+    exnessStatus?: "APPROVED" | "NOT_FOUND" | "PENDING";
+}> {
+    const isDemo = isDemoTradingAccount({
+        accountType: params.matchedAcc?.accountType,
+        server: params.matchedAcc?.server,
+        broker: params.cleanBroker,
+    });
+
+    if (isExnessBroker(params.cleanBroker) && !isDemo) {
+        const effectiveAccountType = params.matchedAcc?.accountType || "REAL";
+        const exnessRes = await tryAutoApproveExnessRealAccount({
+            userId: params.userId,
+            accountNumber: params.cleanAccountNumber,
+            broker: params.cleanBroker,
+            server: params.matchedAcc?.server,
+            accountType: effectiveAccountType,
+            email: params.userEmail,
+            fullName: params.userName,
+            tradingAccountId: params.matchedAcc?.id || null,
+            licenseId: params.savedLicense.id,
+        });
+
+        if (exnessRes.outcome === "APPROVED") {
+            await notifyAdminsOfExnessAutoApprove({
+                userId: params.userId,
+                accountNumber: params.cleanAccountNumber,
+                broker: params.cleanBroker,
+                accountType:
+                    exnessRes.verification.clientAccountType ||
+                    effectiveAccountType,
+                userEmail: params.userEmail,
+                userName: params.userName,
+                partnerCode: exnessRes.verification.partnerCode ?? null,
+                clientUid: exnessRes.verification.clientUid ?? null,
+                volumeLots: exnessRes.verification.volumeLots ?? null,
+                rewardAmount: exnessRes.verification.rewardUsd ?? null,
+                licenseId: exnessRes.licenseId,
+                sourceFlow: "license_request",
+            });
+            return { autoApproved: true, exnessStatus: "APPROVED" };
+        }
+
+        await notifyAdminsOfLicenseRequest({
+            licenseId: params.savedLicense.id,
+            userId: params.userId,
+            broker: params.cleanBroker,
+            accountNumber: params.cleanAccountNumber,
+            userEmail: params.userEmail,
+            userName: params.userName,
+            submittedAtMs: params.savedLicense.updatedAt.getTime(),
+            exnessStatusNote:
+                exnessRes.outcome === "NOT_FOUND" ? exnessRes.note : null,
+        });
+
+        return {
+            autoApproved: false,
+            exnessStatus:
+                exnessRes.outcome === "NOT_FOUND" ? "NOT_FOUND" : "PENDING",
+        };
+    }
+
+    await notifyAdminsOfLicenseRequest({
+        licenseId: params.savedLicense.id,
+        userId: params.userId,
+        broker: params.cleanBroker,
+        accountNumber: params.cleanAccountNumber,
+        userEmail: params.userEmail,
+        userName: params.userName,
+        submittedAtMs: params.savedLicense.updatedAt.getTime(),
+    });
+
+    return { autoApproved: false };
+}
 
 function resolveSupportedPartnerBroker(
     rawBroker: string | null | undefined,
@@ -126,8 +231,10 @@ export async function submitMultipleAccountRequests(
 
         let submittedCount = 0;
         let autoApprovedCount = 0;
+        let hasExnessAutoApproved = false;
         let missingBrokerCount = 0;
         let lastAutoApproveError: string | null = null;
+        const userFullName = resolveUserDisplayName(user);
 
         for (const acc of accounts) {
             const cleanAccountNumber = (acc.accountNumber || "").trim();
@@ -220,14 +327,19 @@ export async function submitMultipleAccountRequests(
             }
 
             if (savedLicense) {
-                await notifyAdminsOfLicenseRequest({
-                    licenseId: savedLicense.id,
+                const outcome = await finalizeRealLicenseExnessAndNotify({
                     userId: user.id,
-                    broker: cleanBroker,
-                    accountNumber: cleanAccountNumber,
                     userEmail: user.email,
-                    submittedAtMs: savedLicense.updatedAt.getTime(),
+                    userName: userFullName,
+                    cleanBroker,
+                    cleanAccountNumber,
+                    matchedAcc: acc,
+                    savedLicense,
                 });
+                if (outcome.autoApproved) {
+                    autoApprovedCount++;
+                    hasExnessAutoApproved = true;
+                }
             }
         }
 
@@ -250,6 +362,11 @@ export async function submitMultipleAccountRequests(
         revalidatePath("/admin/trading-systems");
         revalidatePath("/admin/trading-systems/accounts");
         revalidatePath("/admin/trading-systems/accounts/pending");
+        if (hasExnessAutoApproved) {
+            revalidatePath("/admin/ib");
+            revalidatePath("/admin/ib/pipeline");
+            revalidatePath("/admin/ib/traders");
+        }
 
         return {
             success: true,
@@ -262,9 +379,16 @@ export async function submitMultipleAccountRequests(
     }
 }
 
+export interface SubmitAccountRequestResult {
+    success?: boolean;
+    error?: string;
+    autoApproved?: boolean;
+    exnessStatus?: "APPROVED" | "NOT_FOUND" | "PENDING";
+}
+
 export async function submitAccountRequest(
     data: z.infer<typeof submitAccountSchema>
-) {
+): Promise<SubmitAccountRequestResult> {
     const supabase = await createClient();
     const {
         data: { user },
@@ -415,13 +539,20 @@ export async function submitAccountRequest(
             });
         }
 
-        await notifyAdminsOfLicenseRequest({
-            licenseId: savedLicense.id,
+        const matchedAcc =
+            matchedUserAccounts.find((a) => !isDemoTradingAccount(a)) ??
+            matchedUserAccounts[0] ??
+            null;
+        const userFullName = resolveUserDisplayName(user);
+
+        const outcome = await finalizeRealLicenseExnessAndNotify({
             userId: user.id,
-            broker: cleanBroker,
-            accountNumber: cleanAccountNumber,
             userEmail: user.email,
-            submittedAtMs: savedLicense.updatedAt.getTime(),
+            userName: userFullName,
+            cleanBroker,
+            cleanAccountNumber,
+            matchedAcc,
+            savedLicense,
         });
 
         revalidatePath("/dashboard/trading-systems");
@@ -429,7 +560,26 @@ export async function submitAccountRequest(
         revalidatePath("/admin/trading-systems");
         revalidatePath("/admin/trading-systems/accounts");
         revalidatePath("/admin/trading-systems/accounts/pending");
-        return { success: true };
+        if (outcome.autoApproved) {
+            revalidatePath("/admin/ib");
+            revalidatePath("/admin/ib/pipeline");
+            revalidatePath("/admin/ib/traders");
+            return {
+                success: true,
+                autoApproved: true,
+                exnessStatus: outcome.exnessStatus,
+            };
+        }
+
+        return {
+            success: true,
+            ...(outcome.exnessStatus
+                ? {
+                      autoApproved: false,
+                      exnessStatus: outcome.exnessStatus,
+                  }
+                : {}),
+        };
     } catch {
         return { error: "Failed to submit account request." };
     }
