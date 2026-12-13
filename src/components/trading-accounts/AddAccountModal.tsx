@@ -21,6 +21,7 @@ import {
     CloudSync,
     ShieldCheck,
     Crown,
+    CheckCircle2,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumInput } from "@/components/ui/PremiumInput";
@@ -229,7 +230,7 @@ export function AddAccountModal({
     const [selectedBroker, setSelectedBroker] =
         useState<SupportedBroker | null>(null);
     const [accountStatus, setAccountStatus] = useState<
-        "new" | "existing" | null
+        "registered_ib" | "new" | "ib_transfer" | null
     >(null);
     const [accountNumber, setAccountNumber] = useState("");
     const [balance, setBalance] = useState("");
@@ -422,9 +423,9 @@ export function AddAccountModal({
             formData.set("server", trimmedServer);
             formData.set(
                 "registrationType",
-                accountStatus === "new"
+                accountStatus === "registered_ib" || accountStatus === "new"
                     ? "NEW_ACCOUNT"
-                    : accountStatus === "existing"
+                    : accountStatus === "ib_transfer"
                       ? "IB_TRANSFER"
                       : "UNKNOWN"
             );
@@ -1469,75 +1470,170 @@ export function AddAccountModal({
                     <>
                         {renderHeader(
                             "Account Status",
-                            `Step 2 of 4: Do you already have a ${brokerInfo.name} account?`
+                            `Step 2 of 4: How is your ${brokerInfo.name} account set up?`
                         )}
                         <div className="p-4 sm:p-6 space-y-4">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() =>
+                                            setAccountStatus("registered_ib")
+                                        }
+                                        className={`h-auto flex flex-col items-center gap-3 p-5 rounded-lg border-2 transition-all text-center whitespace-normal ${accountStatus === "registered_ib"
+                                                ? "border-emerald-400 dark:border-emerald-500/50 bg-emerald-50 dark:bg-emerald-500/10"
+                                                : "border-dashboard hover:border-emerald-300 dark:hover:border-emerald-500/30 bg-white dark:bg-[#1E2028]"
+                                            }`}
+                                    >
+                                        <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-500/15 flex items-center justify-center">
+                                            <CheckCircle2
+                                                size={22}
+                                                className="text-emerald-600 dark:text-emerald-400"
+                                            />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-sm text-gray-800 dark:text-white">
+                                                Yes, I have an account
+                                            </p>
+                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
+                                                Registered via our Partner Link
+                                            </p>
+                                        </div>
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        onClick={() => setAccountStatus("new")}
+                                        className={`h-auto flex flex-col items-center gap-3 p-5 rounded-lg border-2 transition-all text-center whitespace-normal ${accountStatus === "new"
+                                                ? "border-amber-400 dark:border-amber-500/50 bg-amber-50 dark:bg-amber-500/10"
+                                                : "border-dashboard hover:border-amber-300 dark:hover:border-amber-500/30 bg-white dark:bg-[#1E2028]"
+                                            }`}
+                                    >
+                                        <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
+                                            <UserPlus
+                                                size={22}
+                                                className="text-amber-600 dark:text-amber-400"
+                                            />
+                                        </div>
+                                        <div>
+                                            <p className="font-bold text-sm text-gray-800 dark:text-white">
+                                                No, create a new account
+                                            </p>
+                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
+                                                Register via Partner Link (Min. ${brokerInfo.minDeposit})
+                                            </p>
+                                        </div>
+                                    </Button>
+                                </div>
+
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    onClick={() => {
-                                        setAccountStatus("new");
-                                        trackBrokerClick({
-                                            broker: selectedBroker,
-                                            affiliateUrl:
-                                                brokerInfo.affiliateUrl,
-                                            source: "DASHBOARD",
-                                            sessionId: sessionIdRef.current,
-                                        });
-                                        window.open(
-                                            brokerInfo.affiliateUrl,
-                                            "_blank"
-                                        );
-                                    }}
-                                    className={`h-auto flex flex-col items-center gap-3 p-5 rounded-lg border-2 transition-all text-center whitespace-normal ${accountStatus === "new"
-                                            ? "border-amber-400 dark:border-amber-500/40 bg-amber-50 dark:bg-amber-500/5"
-                                            : "border-dashboard hover:border-amber-300 dark:hover:border-amber-500/20 bg-white dark:bg-[#1E2028]"
+                                    onClick={() =>
+                                        setAccountStatus("ib_transfer")
+                                    }
+                                    className={`w-full h-auto flex items-center justify-between gap-3 px-4 py-3 rounded-lg border-2 transition-all text-left whitespace-normal ${accountStatus === "ib_transfer"
+                                            ? "border-blue-400 dark:border-blue-500/50 bg-blue-50 dark:bg-blue-500/10"
+                                            : "border-dashboard hover:border-blue-300 dark:hover:border-blue-500/30 bg-white dark:bg-[#1E2028]"
                                         }`}
                                 >
-                                    <div className="w-12 h-12 rounded-full bg-amber-100 dark:bg-amber-500/15 flex items-center justify-center">
-                                        <UserPlus
-                                            size={22}
-                                            className="text-amber-600 dark:text-amber-400"
-                                        />
+                                    <div className="flex items-center gap-3 min-w-0">
+                                        <div className="w-9 h-9 rounded-full bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center shrink-0">
+                                            <RefreshCw
+                                                size={17}
+                                                className="text-blue-600 dark:text-blue-400"
+                                            />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="font-bold text-xs sm:text-sm text-gray-800 dark:text-white">
+                                                Have an existing {brokerInfo.name} account not under our IB?
+                                            </p>
+                                            <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
+                                                See how to transfer IB to unlock Pro &amp; EA access
+                                            </p>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <p className="font-bold text-sm text-gray-800 dark:text-white">
-                                            No, create new account
-                                        </p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
-                                            Opens registration in new tab
-                                        </p>
-                                    </div>
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    onClick={() => setAccountStatus("existing")}
-                                    className={`h-auto flex flex-col items-center gap-3 p-5 rounded-lg border-2 transition-all text-center whitespace-normal ${accountStatus === "existing"
-                                            ? "border-blue-400 dark:border-blue-500/40 bg-blue-50 dark:bg-blue-500/5"
-                                            : "border-dashboard hover:border-blue-300 dark:hover:border-blue-500/20 bg-white dark:bg-[#1E2028]"
-                                        }`}
-                                >
-                                    <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-500/15 flex items-center justify-center">
-                                        <RefreshCw
-                                            size={22}
-                                            className="text-blue-600 dark:text-blue-400"
-                                        />
-                                    </div>
-                                    <div>
-                                        <p className="font-bold text-sm text-gray-800 dark:text-white">
-                                            Yes, I have an account
-                                        </p>
-                                        <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 font-normal">
-                                            Transfer IB to get VIP access
-                                        </p>
-                                    </div>
+                                    <ChevronDown
+                                        size={16}
+                                        className={`shrink-0 text-gray-400 transition-transform duration-200 ${accountStatus === "ib_transfer"
+                                                ? "rotate-180 text-blue-600 dark:text-blue-400"
+                                                : ""
+                                            }`}
+                                    />
                                 </Button>
                             </div>
 
-                            {accountStatus === "existing" && (
-                                <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-500/5 border border-blue-200 dark:border-blue-500/15 space-y-3">
+                            {accountStatus === "registered_ib" && (
+                                <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/5 border border-emerald-200 dark:border-emerald-500/20 space-y-2">
+                                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+                                        <CheckCircle2
+                                            size={15}
+                                            className="shrink-0"
+                                        />
+                                        Ready to connect your {brokerInfo.name} account
+                                    </p>
+                                    <p className="text-xs sm:text-sm text-emerald-700/90 dark:text-emerald-300/90 leading-relaxed">
+                                        Make sure your account was opened using our Partner Link (IB Code{" "}
+                                        <strong className="font-bold tabular-nums">
+                                            {brokerInfo.ibCode}
+                                        </strong>
+                                        ) with at least ${brokerInfo.minDeposit} USD funded.
+                                    </p>
+                                    <p className="text-xs text-emerald-700 dark:text-emerald-300 bg-white dark:bg-[#1E2028] border border-emerald-200 dark:border-emerald-500/15 rounded-lg p-2.5">
+                                        {selectedBroker === "EXNESS"
+                                            ? "Exness Real accounts under our Partner Link are verified and approved automatically right after you submit."
+                                            : "Click Continue below to enter your MT5 account details for verification."}
+                                    </p>
+                                </div>
+                            )}
+
+                            {accountStatus === "new" && (
+                                <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/20 space-y-3">
+                                    <p className="text-sm font-bold text-amber-700 dark:text-amber-400">
+                                        How to set up your {brokerInfo.name} account
+                                    </p>
+                                    <ol className="text-sm text-amber-600 dark:text-amber-300 space-y-1.5 list-decimal list-inside">
+                                        {brokerInfo.registerGuide.steps.map(
+                                            (s, i) => (
+                                                <li key={i}>{s}</li>
+                                            )
+                                        )}
+                                    </ol>
+                                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-white dark:bg-[#1E2028] border border-amber-200 dark:border-amber-500/15 rounded-lg p-3">
+                                        <p className="text-xs text-amber-700 dark:text-amber-400">
+                                            Open your account via our Partner Link, then click Continue once funded.
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => {
+                                                trackBrokerClick({
+                                                    broker: selectedBroker,
+                                                    affiliateUrl:
+                                                        brokerInfo.affiliateUrl,
+                                                    source: "DASHBOARD",
+                                                    sessionId:
+                                                        sessionIdRef.current,
+                                                });
+                                                window.open(
+                                                    brokerInfo.affiliateUrl,
+                                                    "_blank",
+                                                    "noopener,noreferrer"
+                                                );
+                                            }}
+                                            className="shrink-0 gap-1.5 font-bold text-amber-700 dark:text-amber-400 border-amber-300 dark:border-amber-500/30 hover:bg-amber-50 dark:hover:bg-amber-500/10"
+                                        >
+                                            Open {brokerInfo.name}
+                                            <ExternalLink size={13} />
+                                        </Button>
+                                    </div>
+                                </div>
+                            )}
+
+                            {accountStatus === "ib_transfer" && (
+                                <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-500/5 border border-blue-200 dark:border-blue-500/15 space-y-3">
                                     <p className="text-sm font-bold text-blue-700 dark:text-blue-400">
                                         How to transfer IB — {brokerInfo.name}
                                     </p>
@@ -1621,24 +1717,6 @@ export function AddAccountModal({
                                             </span>
                                         </div>
                                     )}
-                                </div>
-                            )}
-
-                            {accountStatus === "new" && (
-                                <div className="p-4 rounded-lg bg-amber-50 dark:bg-amber-500/5 border border-amber-200 dark:border-amber-500/15 space-y-3">
-                                    <p className="text-sm font-bold text-amber-700 dark:text-amber-400">
-                                        How to set up your {brokerInfo.name} account
-                                    </p>
-                                    <ol className="text-sm text-amber-600 dark:text-amber-300 space-y-1.5 list-decimal list-inside">
-                                        {brokerInfo.registerGuide.steps.map(
-                                            (s, i) => (
-                                                <li key={i}>{s}</li>
-                                            )
-                                        )}
-                                    </ol>
-                                    <p className="text-xs text-amber-700 dark:text-amber-400 bg-white dark:bg-[#1E2028] border border-amber-200 dark:border-amber-500/15 rounded-lg p-2.5">
-                                        <UserPlus size={13} className="inline-block mr-1 align-[-1px]" /> Registration link opened in a new tab — once your account is funded and verified, click Continue below.
-                                    </p>
                                 </div>
                             )}
 
