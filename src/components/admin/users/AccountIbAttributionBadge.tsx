@@ -154,13 +154,6 @@ export function AccountIbAttributionBadge({
                         <span className="h-2 w-2 rounded-full bg-amber-500" />
                         <span>External / Not Ours</span>
                     </DropdownMenuItem>
-                    <DropdownMenuItem
-                        onClick={() => handleSelect("UNKNOWN")}
-                        className="flex items-center gap-2 text-xs font-medium text-gray-500 dark:text-gray-400 cursor-pointer"
-                    >
-                        <span className="h-2 w-2 rounded-full bg-gray-400" />
-                        <span>Unknown (Default)</span>
-                    </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>

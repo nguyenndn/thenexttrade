@@ -1,10 +1,10 @@
 "use client";
 
-import { BROKERS } from "@/config/brokers";
+import { resolveBrokerLogoConfig } from "@/config/brokers";
 import { cn } from "@/lib/utils";
 
 interface BrokerLogoProps {
-    broker: string; // Broker slug: "EXNESS", "VANTAGE", etc.
+    broker: string; // Broker slug or name: "EXNESS", "RoboForex", etc.
     size?: number;
     className?: string;
     showName?: boolean;
@@ -16,7 +16,8 @@ export function BrokerLogo({
     className,
     showName = false,
 }: BrokerLogoProps) {
-    const brokerConfig = BROKERS[broker];
+    const brokerConfig = resolveBrokerLogoConfig(broker);
+    const fallbackLabel = (broker || "?").trim().substring(0, 2).toUpperCase();
 
     if (!brokerConfig) {
         // Fallback for unknown brokers
@@ -27,7 +28,7 @@ export function BrokerLogo({
                     style={{ width: size, height: size }}
                 >
                     <span className="text-xs font-bold text-gray-600 dark:text-gray-300">
-                        {broker.substring(0, 2)}
+                        {fallbackLabel}
                     </span>
                 </div>
                 {showName && (
