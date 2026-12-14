@@ -160,12 +160,12 @@ export function AccountListClient({
 
     const MAX_FREE_ACCOUNTS = 3;
     const MAX_DEMO_ACCOUNTS = 3;
-    const isPro = proAccess.isPro;
+    const isVerifiedPro = proAccess.isVerifiedPro;
     const totalConnected =
         accountQuota?.total ?? meta?.total ?? initialAccounts.length;
     const demoConnected =
         accountQuota?.demo ?? initialAccounts.filter(isDemoTradingAccount).length;
-    const isFreeLimitReached = !isPro && totalConnected >= MAX_FREE_ACCOUNTS;
+    const isFreeLimitReached = !isVerifiedPro && totalConnected >= MAX_FREE_ACCOUNTS;
 
     type ModalState =
         | { type: "NONE" }
@@ -790,7 +790,7 @@ export function AccountListClient({
                         </div>
 
                         <AccountQuotaStrip
-                            isPro={isPro}
+                            isPro={isVerifiedPro}
                             totalConnected={totalConnected}
                             demoConnected={demoConnected}
                             maxFreeAccounts={MAX_FREE_ACCOUNTS}
@@ -1096,7 +1096,12 @@ export function AccountListClient({
                                         pro: "Included",
                                     },
                                     {
-                                        name: "Discipline Radar / Risk Assessment",
+                                        name: "AI Weekly Coach",
+                                        free: "Locked",
+                                        pro: "Included",
+                                    },
+                                    {
+                                        name: "AI Cognitive Bias Profiler",
                                         free: "Locked",
                                         pro: "Included",
                                     },

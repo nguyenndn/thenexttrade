@@ -28,7 +28,7 @@ import {
     isCentCurrencyOrServer,
     isTradingAccountIdentityLocked,
 } from "@/lib/trading-account-lock.server";
-import { getUserProAccess } from "@/lib/pro-access";
+import { getUserProAccess, hasVerifiedPartnerPro } from "@/lib/pro-access";
 import { generateApiKey, generateSyncApiKey } from "@/lib/utils/api-key";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
@@ -1634,7 +1634,7 @@ export async function addAndVerifyTradingAccount(
     });
     if (existingCount >= 3) {
         const proAccess = await getUserProAccess(user.id);
-        if (!proAccess.isPro) {
+        if (!hasVerifiedPartnerPro(proAccess)) {
             return {
                 success: false,
                 code: "QUOTA_EXCEEDED",

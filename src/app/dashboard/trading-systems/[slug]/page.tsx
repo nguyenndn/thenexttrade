@@ -59,7 +59,7 @@ export default async function DashboardTradingSystemDetailPage({
     return (
         <DashboardSystemDetailView
             product={product}
-            isLocked={!hasApprovedLicense}
+            isLocked={!hasApprovedLicense && !product.isFree}
             initialTab={tab}
         />
     );

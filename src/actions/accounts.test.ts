@@ -83,9 +83,15 @@ vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
 }));
 
-vi.mock("@/lib/pro-access", () => ({
-    getUserProAccess: vi.fn(),
-}));
+vi.mock("@/lib/pro-access", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/pro-access")>(
+        "@/lib/pro-access"
+    );
+    return {
+        ...actual,
+        getUserProAccess: vi.fn(),
+    };
+});
 
 vi.mock("@/lib/admin/admin-notification.server", () => ({
     notifyAdminsOfNewAccount: vi.fn().mockResolvedValue(undefined),
@@ -125,6 +131,35 @@ describe("Trading Accounts Actions", () => {
                 broker: "IC Markets",
                 server: "ICMarketsSC-Demo",
                 accountNumber: "999888",
+                balance: 1000,
+                currency: "USD",
+            });
+
+            expect(result.error).toContain("Free tier is limited to 3 connected accounts");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
+        });
+
+        it("blocks creating a 4th account when user is on 7-Day Trial with 3 accounts", async () => {
+            vi.mocked(prisma.tradingAccount.count).mockResolvedValue(3);
+            vi.mocked(getUserProAccess).mockResolvedValue({
+                isPro: true,
+                status: "TRIAL",
+                source: "PROMO",
+                expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+                trialInfo: {
+                    isTrial: true,
+                    daysRemaining: 5,
+                    trialEndsAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+                },
+                activeAccountCount: 3,
+                accounts: [],
+            });
+
+            const result = await createTradingAccount({
+                name: "Fourth Trial Account",
+                broker: "IC Markets",
+                server: "ICMarketsSC-Live",
+                accountNumber: "999899",
                 balance: 1000,
                 currency: "USD",
             });

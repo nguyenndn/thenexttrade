@@ -1,7 +1,7 @@
 # Đặc tả Kỹ thuật: 7-Day Free Trial & Active Trader Retention Policy (VIP/Pro)
 
 > **Tài liệu đặc tả nghiệp vụ & kiến trúc cho TheNextTrade**
-> **Phiên bản:** 1.9.0 | **Ngày cập nhật:** 11/11/2026
+> **Phiên bản:** 2.0.0 | **Ngày cập nhật:** 14/12/2026
 > **Trạng thái:** Tài liệu đối chiếu với implementation hiện tại; kết quả kiểm thử được ghi riêng, không dùng trạng thái “100%” cố định.
 
 ---
@@ -22,9 +22,11 @@
 | Grandfather | Miễn trừ policy (cờ exempt) cho user cũ | **Bỏ** — chưa ra production, coi là VIP mới toàn hệ thống — §10 |
 | Xác minh vốn $200 | (v1.3) từng yêu cầu mức vốn cao hơn, không còn áp dụng | **Chỉ lúc CẤP lần đầu + kiểm tra lại định kỳ; keeper thật = 2.0 lots/30 ngày** — §3, §4 |
 | User không dùng EA | Chỉ duyệt thủ công `VipRequest` | **Thêm kênh Support-Sync (concierge)**: ticket + pass Investor, sync thứ 7 hằng tuần — §7.7 |
-| Sàn đối tác | Ghi "Exness/Vantage/XM/IC" | **Vantage, Exness, VTMarkets, Ultima Markets** (đúng code) — §7.6 |
+| Sàn đối tác | Ghi "Exness/Vantage/XM/IC" | **Exness, Vantage, VT Markets, Ultima Markets** (đúng code; Exness Real thuộc IB tự động xác minh & duyệt qua Exness Partner API) — §7.6 |
+| Tách biệt 3 Tier (Free / Trial / Partner IB Pro) | Trial từng ghi nhầm "không giới hạn tài khoản / mở toàn bộ Pro" | **Free & 7-Day Trial đều giữ giới hạn 3 tài khoản MT5** (tối đa 3 Demo tự duyệt test EA) và cho tải miễn phí **Trade Manager EA** (`product.isFree = true`); Trial chỉ mở Pro Intelligence & AI + AI Pro 50 req/ngày. **Chỉ Verified Partner IB Pro** (`hasVerifiedPartnerPro()` / `isVerifiedPro`) mới mở Unlimited Live accounts, Live EA `.ex5`, VIP Telegram, Loyalty USDT — §3, §6 |
+| Bảo vệ Entitlement hết hạn/thu hồi | Chỉ chặn `REVOKED` rơi về `TRIAL` | `getAccountProAccess()` & `getUserProAccess()` chặn **cả `REVOKED` lẫn `EXPIRED`** không rơi về `TRIAL` trong 7 ngày đầu — §5.1, §7.1 |
 | Tài khoản Cent (USC) | Không đề cập | **Phát hiện & Chuẩn hóa USD**: balance USC chia 100 — §4.2, §8 |
-| Trạng thái triển khai | Chờ duyệt | Code chính đã có; test/verification là nguồn xác nhận cuối cùng — §12, §14 |
+| Trạng thái triển khai | Chờ duyệt | Code chính đã có; hosting production chạy trên **VPS + Coolify (`https://thenexttrade.app`)** (không phải Vercel); test/verification là nguồn xác nhận cuối cùng — §9, §12, §14 |
 
 ---
 
@@ -32,7 +34,7 @@
 
 ### 1.1 Vấn đề thực tế
 
-TheNextTrade vận hành theo mô hình **Introducing Broker (IB)** hợp tác với các sàn đối tác được cấp phép (Vantage, Exness, VTMarkets, Ultima Markets). Người dùng không trả phí đăng ký/khóa học.
+TheNextTrade vận hành theo mô hình **Introducing Broker (IB)** hợp tác với 4 sàn đối tác được cấp phép (**Exness, Vantage, VT Markets, Ultima Markets**). Người dùng không trả phí đăng ký/khóa học.
 
 Nếu chỉ nạp $200 một lần là được VIP **vĩnh viễn** thì gặp các rủi ro:
 
@@ -41,8 +43,8 @@ Nếu chỉ nạp $200 một lần là được VIP **vĩnh viễn** thì gặp 
 
 ### 1.2 Giải pháp
 
-1. **7-Day Free Trial** (không cần thẻ tín dụng): mở gần như toàn bộ tính năng VIP để người dùng trải nghiệm MT5 Auto-Sync + AI Coach trước khi cam kết.
-2. **Active Trader Retention Policy**: giữ VIP miễn phí chừng nào tài khoản **thật, có vốn, và giao dịch chủ động** (≥ 2.0 lots/tháng qua dữ liệu EA đồng bộ). Ngừng giao dịch thì hạ tạm về Free cho tới khi giao dịch trở lại.
+1. **7-Day Free Trial** (không cần thẻ tín dụng): giữ nguyên **giới hạn 3 tài khoản MT5** (tối đa 3 Demo tự duyệt test EA) và cho tải miễn phí **Trade Manager EA** (`product.isFree = true`), đồng thời mở nhóm **Pro Intelligence & AI tools** (`EdgeLeakDetector`, `RuleViolationTracker`, `AiCoachCard`, `CognitiveBiasProfiler`, `AutoWeeklyPlan`) + AI Gateway Pro quota (50 req/ngày) trong 7 ngày để trải nghiệm trước khi cam kết. Trial **không** mở Unlimited Live accounts, Live EA `.ex5` licenses, VIP Telegram hay Loyalty USDT.
+2. **Active Trader Retention Policy (Verified Partner IB Pro)**: mở khóa toàn bộ quyền VIP (Unlimited Live accounts — Demo vẫn tối đa 3 active — cùng Live EA `.ex5` licenses, VIP Telegram, Loyalty USDT và toàn bộ Pro Intelligence & AI) và giữ miễn phí chừng nào tài khoản **thật, có vốn ($200+ REAL), và giao dịch chủ động** (≥ 2.0 lots/30 ngày sau 30 ngày starter grace). Ngừng giao dịch thì hạ tạm về Free cho tới khi giao dịch trở lại.
 
 > ⚠️ Mục tiêu cốt lõi: **lọc người dùng không tạo doanh thu IB** trước khi họ tiêu tốn chi phí AI. Doanh thu IB chỉ phát sinh khi tài khoản mở **qua link IB của mình** và giao dịch **thật** — mọi chính sách phải bám theo 2 điều kiện này.
 
@@ -67,25 +69,34 @@ Nếu chỉ nạp $200 một lần là được VIP **vĩnh viễn** thì gặp 
 ## 3. Thông Số Vận Hành Chuẩn (Official Parameters)
 
 ```
-1. Free Trial      : 7 ngày tính từ User.createdAt
-2. Vốn (cấp lần đầu) : tài khoản REAL + EA báo balance ≥ $200 + account đã qua trust gate
-                       (Admin/IB xác minh hoặc license APPROVED) → funding VERIFIED. KHÔNG
-                       đòi balance ≥ $200 liên tục giữa kỳ (user có thể SL) — chỉ kiểm tra
-                       lại định kỳ (mặc định 30 ngày) + grace 7 ngày (xem §4)
-3. Volume duy trì  : ≥ 2.0 Lots / rolling 30 ngày trên account sàn đối tác
-4. Ngưỡng nhắc     : 7 ngày liên tiếp không phát sinh lệnh mới (EA/Support-sync) → Policy WARNED
-5. Ân hạn          : từ ngày 8 → ngày 14 không trade             → Policy WARNED (vẫn Pro)
-6. Tạm khóa Pro    : > 14 ngày không trade HOẶC < 2.0 lots/30 ngày HOẶC funding hết hạn
+1. Free Tier       : tối đa 3 tài khoản MT5 kết nối (gồm tối đa 3 tài khoản Demo active tự
+                     duyệt để test EA); tải miễn phí Trade Manager EA (product.isFree = true);
+                     đủ 18 công cụ, Dashboard/Journal/Analytics/Calendar/Strategies/Academy/
+                     Leaderboard/Replay; AI Gateway Free quota (10 req/ngày).
+2. Free Trial      : 7 ngày tính từ User.createdAt (cùng giới hạn 3 tài khoản MT5, không
+                     mở Unlimited Live, Live EA .ex5, VIP Telegram hay Loyalty USDT). Mở
+                     Pro Intelligence & AI + AI Gateway Pro quota (50 req/ngày). Bị chặn nếu
+                     user đã có entitlement REVOKED hoặc EXPIRED.
+3. Vốn (cấp lần đầu) : tài khoản REAL + EA báo balance ≥ $200 + account đã qua trust gate
+                       (Exness Partner API tự động duyệt Exness Real thuộc IB, hoặc Admin/IB
+                       xác minh / EALicense APPROVED) → funding VERIFIED. Có 30-day starter grace
+                       (ONBOARDING_GRACE_DAYS = 30). KHÔNG đòi balance ≥ $200 liên tục giữa kỳ
+                       (user có thể SL) — chỉ kiểm tra lại định kỳ (30 ngày) + grace 7 ngày (xem §4)
+4. Volume duy trì  : ≥ 2.0 Lots / rolling 30 ngày trên account sàn đối tác (sau 30-day starter grace)
+5. Ngưỡng nhắc     : 7 ngày liên tiếp không phát sinh lệnh mới (EA/Support-sync) → Policy WARNED
+6. Ân hạn          : từ ngày 8 → ngày 14 không trade             → Policy WARNED (vẫn Pro)
+7. Tạm khóa Pro    : > 14 ngày không trade HOẶC < 2.0 lots/30 ngày HOẶC funding hết hạn
                       (hết grace vẫn < $200) → Policy PAUSED (về Free)
-7. Mở lại          : tự động khi đủ lại ≥ 2.0 lots/30 ngày; funding tự hồi khi balance ≥ $200
+8. Mở lại          : tự động khi đủ lại ≥ 2.0 lots/30 ngày; funding tự hồi khi balance ≥ $200
                       (xem §5.3)
-8. Nguồn volume    : CHỈ lệnh THẬT từ account sàn đối tác (syncSource ∈ {EA_SYNC,
+9. Nguồn volume    : CHỈ lệnh THẬT từ account sàn đối tác (syncSource ∈ {EA_SYNC,
                      EA_HISTORY, SUPPORT_SYNC, CLOUD_WORKER}, xem §7.7). Gồm: lệnh EA bắt (kể cả lệnh user
                      tự bấm tay trên MT5 — lệnh thật) + lệnh Support-sync (Support xác minh
                      bằng pass Investor) + lệnh MT5 Cloud Sync (`mt5-cloud-sync` giả lập app MT5 Android, ghi mã `CLOUD_WORKER`).
                      KHÔNG tính lệnh tự gõ khống trên web (MANUAL)
-9. Sàn đối tác chuẩn: Vantage, Exness, VTMarkets, Ultima Markets — nguồn chuẩn là cờ
-                     EABroker.isVipEligible trong DB, không hardcode (xem §7.6)
+10. Sàn đối tác chuẩn: Exness, Vantage, VT Markets, Ultima Markets — nguồn chuẩn là cờ
+                     EABroker.isVipEligible trong DB, không hardcode (xem §7.6). Tài khoản
+                     Exness Real thuộc Partner IB tự động xác minh & duyệt qua Exness Partner API.
 ```
 
 ---
@@ -115,7 +126,8 @@ Nếu chỉ nạp $200 một lần là được VIP **vĩnh viễn** thì gặp 
 - EA chỉ báo khi MT5 **đang mở**. Đây là hành vi chấp nhận được: để kích hoạt/giữ VIP user phải chạy EA — đúng vòng lặp sản phẩm muốn khuyến khích.
 - Người **chỉ log tay trên web** (Manual Journal) không có bằng chứng vốn → không đạt Active VIP qua đường EA. Họ có 2 lối: (a) cài EA để sync, hoặc (b) **kênh Support-Sync (concierge)** — mở ticket, cung cấp pass Investor, Support kiểm tra + sync positions định kỳ (xem §7.7). Owner duyệt thủ công qua `VipRequest` vẫn là phương án dự phòng cuối.
 - Thư viện MQL5 đang để trong **`public/Include/GSN_EA_Telemetry.mqh`** (bản standalone lịch sử `public/downloads/TheNextTrade_TradeSync.mq5` đã bị xóa). Việc phân phối bản **.ex5 đã ký** và không phát tán source là **kế hoạch, chưa implement** — hiện `public/downloads` không có file `.ex5`. Server đối chiếu chéo (broker hợp lệ, heartbeat ổn định, volume khớp tài khoản thật) vẫn là lớp phòng thủ hiện có.
-- **Demo/contest/evaluation/trial được phép chạy EA để đánh giá sản phẩm.** Đây là bypass có chủ đích, nhưng các account này luôn bị loại khỏi funding, VIP rolling volume, capital, eligible volume và commission metrics.
+- **Demo/contest/evaluation/trial được phép chạy EA để đánh giá sản phẩm (tối đa 3 tài khoản Demo active mỗi user, tự động duyệt test EA trên UI & API).** Đây là bypass có chủ đích, nhưng các account này luôn bị loại khỏi funding, VIP rolling volume, capital, eligible volume và commission metrics.
+- **Trade Manager EA** (`product.isFree = true`) được phép tải miễn phí cho mọi tier qua UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) và API (`/api/user/downloads/[productId]`), trong khi Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) yêu cầu Verified Partner IB Pro (`EALicense` APPROVED).
 
 ---
 
@@ -160,9 +172,10 @@ policyState (theo thứ tự ưu tiên):
 
 > **Nguồn volume cho `daysSinceLastTrade` / `rolling30dLots`:** chỉ lệnh **thật đã xác minh** từ account sàn đối tác — `syncSource ∈ {EA_SYNC, EA_HISTORY, SUPPORT_SYNC, CLOUD_WORKER}`. `SUPPORT_SYNC` là Support sync bằng pass Investor (xem §7.7); `CLOUD_WORKER` là mã nguồn ghi bởi module `mt5-cloud-sync` (giả lập ứng dụng MT5 Android trực tiếp trên server không cần VPS Windows, đăng nhập bằng credential MT5 đã mã hóa). Lệnh user **tự bấm tay trên MT5** vẫn được EA/Cloud Sync bắt và tính (lệnh thật, sinh hoa hồng IB); lệnh **tự gõ trên web journal** (`MANUAL`) không tính (khai khống được).
 
-- **`pro-access.ts`** là nơi duy nhất tính `effective isPro`:
-  `isPro_effective = entitlement.status ∈ {ACTIVE, GRACE} AND (source = MANUAL_ADMIN OR policyState ≠ PAUSED)`, kèm trả về `trialInfo` (khi user trong 7 ngày đầu & chưa có entitlement) và `activityInfo` (daysSinceLastTrade, rolling30dLots). `MANUAL_ADMIN` là quyền override của owner; volume/funding metrics vẫn được tính trung thực và không tự tăng chỉ vì override.
-- **Mọi feature gate** (quota AI, ProGate, route check) đọc qua `getAccountProAccess` / `getUserProAccess` → tự khớp policy mà không cần sửa từng nơi.
+- **`pro-access.ts`** là nơi duy nhất tính `effective isPro` và tách biệt quyền Verified Partner IB Pro:
+  - `isPro_effective = entitlement.status ∈ {ACTIVE, GRACE} AND (source = MANUAL_ADMIN OR policyState ≠ PAUSED)`, kèm trả về `trialInfo` (khi user trong 7 ngày đầu, chưa có entitlement và **không** có `REVOKED` hoặc `EXPIRED`) và `activityInfo` (daysSinceLastTrade, rolling30dLots). `MANUAL_ADMIN` là quyền override của owner; volume/funding metrics vẫn được tính trung thực và không tự tăng chỉ vì override.
+  - `hasVerifiedPartnerPro(proAccess)` trả `true` **chỉ khi** `proAccess.isPro && proAccess.status !== "TRIAL" && !proAccess.trialInfo?.isTrial` (tương ứng `isVerifiedPro` trong `ProProvider.tsx` ở client) để phân tách dứt khoát giữa 7-Day Trial và Verified Partner IB Pro.
+- **Mọi feature gate** (quota AI, ProGate, route check, account cap) đọc qua `getAccountProAccess` / `getUserProAccess` / `hasVerifiedPartnerPro` → tự khớp policy mà không cần sửa từng nơi. Riêng `RuleViolationTracker` (`src/actions/rule-violations.ts`) dùng `getAccountProAccess(user.id, account.id)` để Trial ngày 1–7 chạy đúng và khóa từ ngày 8.
 - **Funding** (cờ suy diễn riêng, §4): `funded = true` từ lúc được cấp lần đầu (REAL + balance ≥ $200) và duy trì qua **recheck định kỳ**; hết grace chưa nạp lại → `fundingInfo.expired = true` → cũng kéo `policyState = PAUSED`. **Giữa 2 lần recheck, chỉ volume quyết định** — balance tụt dưới $200 do SL không phạt.
 
 ### 5.3 Mở lại 0s (restore)
@@ -175,7 +188,7 @@ policyState (theo thứ tự ưu tiên):
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Trial: Đăng ký mới (7 ngày, mở toàn bộ Pro)
+    [*] --> Trial: Đăng ký mới (7 ngày, mở Pro Intelligence & AI, tối đa 3 tài khoản)
 
     state Trial {
         [*] --> TrialActive
@@ -206,20 +219,21 @@ stateDiagram-v2
 
 ## 6. Feature Matrix
 
-| Phân hệ | Trial (7 ngày) | Free | Active VIP (đã xác minh) |
+| Phân hệ | Free | Trial (7 ngày) | Verified Partner IB Pro (`isVerifiedPro = true`) |
 |---|---|---|---|
-| MT5 Auto-Sync EA | ✅ Không giới hạn tài khoản | ⚠️ Giới hạn 2 tài khoản | ✅ Không giới hạn |
-| AI Coach Insights | ✅ Theo quota Pro hiện hành (không có quota Trial riêng) | 10 req/ngày | ✅ **50 req/ngày** |
-| Weekly Review & Psychology | ✅ Đầy đủ | 🔒 Khóa | ✅ Đầy đủ |
-| Playbook Studio Pro Templates | ✅ Toàn bộ mẫu Pro | ⚠️ Mẫu cơ bản | ✅ Toàn bộ |
-| Academy Roadmap | ✅ 3 Levels | ⚠️ Level 1 | ✅ 3 Levels |
-| 18 Trading Calculators | ✅ Miễn phí | ✅ Miễn phí | ✅ Miễn phí |
+| Tài khoản MT5 kết nối | ⚠️ Tối đa **3 tài khoản** (gồm tối đa 3 Demo tự duyệt) | ⚠️ **Cùng giới hạn tối đa 3 tài khoản** (gồm tối đa 3 Demo tự duyệt) | ✅ **Unlimited Live accounts** (Demo vẫn tối đa 3 active) |
+| Trade Manager EA (`product.isFree = true`) | ✅ Tải miễn phí (`SystemsList`, `/dashboard/trading-systems/[slug]`, `/api/user/downloads/[productId]`) | ✅ Tải miễn phí | ✅ Tải miễn phí |
+| Live EA `.ex5` Licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) | 🔒 Khóa (chỉ test Demo trong quota 3 Demo) | 🔒 Khóa | ✅ Mở khóa qua Partner IB |
+| Pro Intelligence & AI (`EdgeLeakDetector`, `RuleViolationTracker`, `AiCoachCard`, `CognitiveBiasProfiler`, `AutoWeeklyPlan`) | 🔒 Khóa | ✅ Mở khóa (Ngày 1–7; khóa từ Ngày 8; cache 24h của `AiCoachCard` bị xóa khi `!isPro`) | ✅ Mở khóa |
+| AI Gateway Quota | 10 req/ngày (Free) | ✅ **50 req/ngày** (Pro quota) | ✅ **50 req/ngày** (Pro quota) |
+| VIP Telegram & Loyalty USDT Rewards | 🔒 Khóa | 🔒 Khóa | ✅ Mở khóa |
+| 18 Trading Tools & Core Workspace (Dashboard, Journal, Analytics, Calendar, Strategies, Academy, Leaderboard, Replay) | ✅ Đầy đủ miễn phí | ✅ Đầy đủ miễn phí | ✅ Đầy đủ miễn phí |
 
 **Quyết định phạm vi:**
 
-- VIP trial 7 ngày vẫn giữ nguyên.
-- **Không có quota AI riêng cho Trial.** Trial dùng quota Pro hiện hành của AI Gateway; sau Trial, user không đủ điều kiện VIP sẽ áp quota Free. Cấu hình quota không tham gia quyết định `isPro`, `status` hay `policyState`.
-- Khi rà soát gate (AI Coach, Weekly Review, Playbook, Academy, Intelligence…), phải bảo đảm: (a) Trial mở đúng phạm vi đã chốt, (b) policy `PAUSED` khóa đúng tính năng Pro, (c) **EA sync/journal/telemetry KHÔNG bị khóa** khi PAUSED vì đây là dữ liệu đầu vào.
+- **Tách biệt Trial vs Verified Partner IB Pro:** Trial chỉ mở lớp **Pro Intelligence & AI** + AI Gateway Pro quota (50 req/ngày) trong giới hạn **3 tài khoản MT5**. Unlimited Live accounts, Live EA `.ex5` licenses, VIP Telegram và Loyalty USDT chỉ mở khi `hasVerifiedPartnerPro()` / `isVerifiedPro = true`.
+- **Không có quota AI riêng cho Trial.** Trial dùng quota Pro hiện hành của AI Gateway (50 req/ngày); sau Trial, user không đủ điều kiện VIP sẽ áp quota Free (10 req/ngày). Cấu hình quota không tham gia quyết định `isPro`, `status` hay `policyState`.
+- Khi rà soát gate (AI Coach, Rule Violation Tracker, Cognitive Bias Profiler, Auto Weekly Plan, Edge Leak Detector, Playbook, Academy…), phải bảo đảm: (a) Trial mở đúng phạm vi Pro Intelligence & AI trong ngày 1–7 và khóa ở ngày 8, (b) user đã `REVOKED` hoặc `EXPIRED` không được rơi về `TRIAL` trong 7 ngày đầu, (c) policy `PAUSED` khóa đúng tính năng Pro, (d) **EA sync / journal / dữ liệu khớp lệnh KHÔNG bị khóa** khi PAUSED vì đây là dữ liệu đầu vào.
 
 ---
 
@@ -228,10 +242,16 @@ stateDiagram-v2
 ### 7.1 Backend — truy cập & chính sách
 
 1. **[src/lib/pro-access.ts](src/lib/pro-access.ts)**
-   - Thêm tính **Trial**: trong 7 ngày từ `User.createdAt` và user **chưa có entitlement** → trả `status: "TRIAL"` (tầng API/UI), `trialInfo { daysRemaining, trialEndsAt }`, đồng thời `isPro = true`.
-   - Thêm **policy layer** §5.2: tính `daysSinceLastTrade` + `rolling30dLots` từ `JournalEntry` (`status: CLOSED`, `syncSource ∈ {EA_SYNC, EA_HISTORY, SUPPORT_SYNC, CLOUD_WORKER}`, `exitDate` trong window) + cờ `funded` (§4 recheck), đổi `effective isPro`.
+   - Thêm tính **Trial**: trong 7 ngày từ `User.createdAt` và user **chưa có entitlement** (và **chặn cả `REVOKED` lẫn `EXPIRED`** không fallback về `TRIAL`) → trả `status: "TRIAL"` (tầng API/UI), `trialInfo { daysRemaining, trialEndsAt }`, đồng thời `isPro = true`.
+   - Export `hasVerifiedPartnerPro(proAccess)` trả `true` chỉ khi `isPro && status !== "TRIAL" && !trialInfo?.isTrial`, dùng chung để mở quota >3 tài khoản Live.
+   - Thêm **policy layer** §5.2: tính `daysSinceLastTrade` + `rolling30dLots` từ `JournalEntry` (`status: CLOSED`, `syncSource ∈ {EA_SYNC, EA_HISTORY, SUPPORT_SYNC, CLOUD_WORKER}`, `exitDate` trong window) + cờ `funded` (§4 recheck) + `ONBOARDING_GRACE_DAYS = 30`, đổi `effective isPro`.
    - Trả cấu trúc mở rộng: `trialInfo`, `activityInfo`, `funding { verified, lastVerifiedAt, graceUntil, balance }`.
-2. **AI Gateway quota** — Free/Pro quota là cấu hình riêng của AI Gateway, không phải một phần của chính sách VIP.
+2. **Quota tài khoản, Rule Violations, Download & Exness Auto-Approve**
+   - **Quota 3 tài khoản & 3 Demo active**: enforce đồng nhất `!hasVerifiedPartnerPro(proAccess)` tại `createTradingAccount` (`src/actions/accounts.ts`), `addAndVerifyTradingAccount` (`src/actions/cloud-sync.ts`), và `POST /api/trading-accounts` (`src/app/api/trading-accounts/route.ts` — enforce cả giới hạn 3 tài khoản tổng và 3 Demo active, trả HTTP `403`).
+   - **Rule Violation Tracker (`src/actions/rule-violations.ts`)**: dùng `getAccountProAccess(user.id, account.id)` để Trial ngày 1–7 chạy đúng và khóa từ ngày 8.
+   - **Tải EA (`src/app/api/user/downloads/[productId]/route.ts`, `/api/trading-systems/[id]/download`)**: tôn trọng `product.isFree` để **Trade Manager EA** tải miễn phí cho mọi tier; Live EA `.ex5` khác yêu cầu Verified Partner IB / `EALicense` APPROVED.
+   - **Exness Partner API Auto-Approval (`src/lib/ea/exness-auto-approve.server.ts`, `src/lib/ea/exness-partner-api.server.ts`)**: tài khoản Exness Real thuộc Partner IB tự động xác minh & duyệt `EALicense` / `ProEntitlement` ngay qua Exness Partner API.
+   - **AI Gateway quota** — Free (10 req/ngày) / Pro (50 req/ngày) là cấu hình riêng của AI Gateway, không tham gia quyết định `isPro`.
 3. **[src/lib/services/ib-snapshot.service.ts](src/lib/services/ib-snapshot.service.ts)** — **KHÔNG đổi ngưỡng** (giữ 30 lệnh / AT_RISK 14d / DORMANT 30d cho báo cáo). Policy tính riêng ở pro-access. Tránh làm lệch ý nghĩa dữ liệu lịch sử đã lưu.
 4. **[src/app/api/ea/heartbeat/route.ts](src/app/api/ea/heartbeat/route.ts)** — nhận `accountTradeMode`; chỉ khi REAL + broker VIP-eligible + `balance ≥ 200` + **trust gate** (`ibAttribution = VERIFIED/CONFIRMED` hoặc `EALicense` APPROVED khớp user/account/broker) và **chưa có** funding → ghi `fundingVerifiedAt`/`fundingAmount` (**1 lần, idempotent**). Heartbeat tự khai không thể tự xác lập funding hoặc ghi đè identity fields đã lưu. **KHÔNG clear khi balance tụt giữa kỳ** (SL bình thường) — thu hồi funding chỉ do cron recheck (#5).
 5. **MỚI — Activity policy cron** (`src/lib/services/vip-policy.service.ts` + route `/api/cron/vip-policy`, 1 lần/ngày): đối soát activity/funding và tạo notification khi cần. Cron **không** chuyển `ACTIVE → EXPIRED` chỉ vì `policyState = PAUSED`; gate real-time vẫn do `pro-access`. Ngoại lệ duy nhất là entitlement `GRACE` quá `expiresAt` được tự động chuyển thành `EXPIRED` khi đọc.
@@ -251,12 +271,18 @@ stateDiagram-v2
 
 ### 7.4 Frontend (UI — dùng component có sẵn, copy tiếng Anh, icon lucide, KHÔNG emoji)
 
-- **[src/components/dashboard/VipStatusWidget.tsx](src/components/dashboard/VipStatusWidget.tsx)** — component VIP thật (spec v1.0 ghi nhầm `AccountProStatusWidget.tsx` không tồn tại). Mở rộng để render thêm trạng thái:
-  - Trial: `VIP Trial — X days left` (amber, tooltip hướng dẫn kết nối EA + nạp $200).
+- **[src/components/pro/ProProvider.tsx](src/components/pro/ProProvider.tsx)** — expose thêm `isVerifiedPro` (`isPro && status !== "TRIAL" && !trialInfo?.isTrial`) cho toàn bộ UI client.
+- **[src/components/dashboard/VipStatusWidget.tsx](src/components/dashboard/VipStatusWidget.tsx)** — component VIP thật (spec v1.0 ghi nhầm `AccountProStatusWidget.tsx` không tồn tại). Hiển thị:
+  - Trial: `Partner Pro Trial` (`Xd left`) với mô tả `"Pro Intelligence & AI trial active"` và truyền `isPro={false}` vào `ProBenefitsModal` (vì Live EA `.ex5` & VIP Telegram chưa mở).
   - Active: giữ `VIP Active` (green/gold).
   - Policy WARNED: `Inactive 7d+ — trade to keep VIP` (orange).
-  - Policy PAUSED: trả về trạng thái Free kèm lý do + hướng dẫn mở lại.
-- **[src/components/pro/ProGate.tsx](src/components/pro/ProGate.tsx)** + `ProProvider` — fallback mới khi hết trial / bị PAUSED: modal/card "Your trial ended — connect a funded MT5 account to keep Pro free".
+  - Policy PAUSED: trả về trạng thái `Pro Paused` kèm lý do + hướng dẫn mở lại.
+- **[src/components/dashboard/trading-systems/VipTabSummary.tsx](src/components/dashboard/trading-systems/VipTabSummary.tsx)** — chỉ hiện `"VIP Active"` khi `isVerifiedPro`; user đang Trial thấy thông báo màu amber `"7-Day Pro Trial Active"` giải thích Trial mở Pro Intelligence & AI còn Live EA `.ex5` và VIP Telegram yêu cầu tài khoản Partner IB đã xác minh.
+- **[src/components/trading-accounts/AccountListClient.tsx](src/components/trading-accounts/AccountListClient.tsx)** — dùng `isVerifiedPro` cho `isFreeLimitReached` (mức 3 tài khoản) và `AccountQuotaStrip`; bảng so sánh Free vs Pro liệt kê `AI Weekly Coach` và `AI Cognitive Bias Profiler` (thay cho mục cũ không chính xác `"Discipline Radar / Risk Assessment"`).
+- **[src/components/analytics/AiCoachCard.tsx](src/components/analytics/AiCoachCard.tsx)** — cache `localStorage` 24h được gate theo `!proLoading && isPro` và tự xóa state insight khi `!isPro` để user hết Trial không xem được cache cũ.
+- **[src/components/dashboard/trading-systems/SystemsList.tsx](src/components/dashboard/trading-systems/SystemsList.tsx)** & `/dashboard/trading-systems/[slug]` — tôn trọng `product.isFree` để cho phép tải **Trade Manager EA** miễn phí.
+- **[src/components/pro/ProGate.tsx](src/components/pro/ProGate.tsx)** + User Guide mới tại `/dashboard/guide` (interactive walkthroughs + tab `Sync & Plans`).
+- **Dead code đã gỡ:** các module AI Chart Analysis cũ (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `chart-analysis-prompt.ts`, `server-chart-capture.ts`) đã bị xóa khỏi repo.
 - **[src/components/layout/PublicHeader.tsx](src/components/layout/PublicHeader.tsx)** & **UserMenu** — badge trạng thái nhỏ khi đăng nhập (trial/VIP/warning) bằng lucide, không emoji.
 - (Tùy chọn) Widget tiến độ volume `1.4 / 2.0 Lots (70%)` — tách thành component mới nếu cần; không đè lên widget cũ.
 
@@ -270,7 +296,7 @@ stateDiagram-v2
 
 - **Tính** (lệnh THẬT đã xác minh từ account sàn đối tác): `syncSource ∈ {EA_SYNC, EA_HISTORY, SUPPORT_SYNC, CLOUD_WORKER}` và account thuộc **sàn đối tác có IB**. Lệnh user **tự bấm tay trên MT5** vẫn được EA bắt → vẫn tính (lệnh thật, có hoa hồng IB). Lệnh **Support-sync** (Support xác minh bằng pass Investor) và **MT5 Cloud Sync** (`mt5-cloud-sync` giả lập app MT5 Android, lưu mã `CLOUD_WORKER`) → tính (xem §7.7).
 - **Không tính**: lệnh tự gõ trên web journal (`syncSource = MANUAL` — tự khai, không kiểm chứng được), và account ở sàn **không có IB** với mình (giao dịch thật nhưng mình $0).
-- **Sàn đối tác chuẩn (User chốt 02/09/2026): Vantage, Exness, VTMarkets, Ultima Markets** — nguồn chuẩn là cờ `EABroker.isVipEligible` trong DB (admin thêm/bớt sàn tại đó), không hardcode danh sách.
+- **Sàn đối tác chuẩn (4 sàn): Exness, Vantage, VT Markets, Ultima Markets** — nguồn chuẩn là cờ `EABroker.isVipEligible` trong DB (admin thêm/bớt sàn tại đó), không hardcode danh sách. Tài khoản **Exness Real** dưới Partner IB được tự động xác minh & duyệt qua **Exness Partner API** (`src/lib/ea/exness-auto-approve.server.ts`).
 - Cách lọc: `JournalEntry.syncSource` + `JournalEntry.accountId → TradingAccount.broker` → đối chiếu `EABroker.isVipEligible`.
 
 ### 7.7 Kênh MỚI — Support-Sync (concierge) cho user không tự chạy EA
@@ -314,8 +340,8 @@ stateDiagram-v2
 
 ## 9. Vận Hành & Giám Sát
 
-- **Cron**: job `/api/cron/vip-policy` được schedule trong `vercel.json` lúc **00:20 UTC hằng ngày**. Kết quả mỗi lần chạy được ghi last-run vào `SystemSetting` key `cron:last-run:vip-policy` (`src/lib/cron/cron-health.server.ts`). Response trả số account scan/paused/rechecked/grace. **Chưa có lock/idempotency chống chạy đè lên user đang sync** — không nên khẳng định điều này; nếu cần, phải implement lock riêng. Cron không đổi entitlement `ACTIVE → EXPIRED` chỉ vì PAUSED.
-- **Funding recheck** nằm trong cùng cron. `FUNDING_RECHECK_DAYS` hiện là **constant hard-code 30** tại `src/lib/pro-access.ts:23-24`, **không có env override** — không phải tunable runtime.
+- **Hạ tầng & Cron**: Production chạy trên **VPS + Coolify (`https://thenexttrade.app`)**, không deploy trên Vercel (`vercel.json` chỉ còn giữ danh sách schedule tham chiếu). Job `/api/cron/vip-policy` chạy lúc **00:20 UTC hằng ngày**. Kết quả mỗi lần chạy được ghi last-run vào `SystemSetting` key `cron:last-run:vip-policy` (`src/lib/cron/cron-health.server.ts`). Response trả số account scan/paused/rechecked/grace. **Chưa có lock/idempotency chống chạy đè lên user đang sync** — không nên khẳng định điều này; nếu cần, phải implement lock riêng. Cron không đổi entitlement `ACTIVE → EXPIRED` chỉ vì PAUSED.
+- **Funding recheck** nằm trong cùng cron. `FUNDING_RECHECK_DAYS` hiện là **constant hard-code 30** tại `src/lib/pro-access.ts:20`, **không có env override** — không phải tunable runtime.
 - **Batch Support-sync**: cron `/api/cron/support-sync` schedule **thứ 7 10:00 UTC**. Job duyệt ticket `PENDING` tới hạn và tạo `Mt5ImportJob`; trạng thái được theo dõi qua ticket + job rows. **Chưa có persisted audit log riêng** cho "ai sync" ngoài dữ liệu ticket/job hiện có (§7.7).
 - **Admin monitor**: danh sách user vừa bị hạ (để xử lý khiếu nại), tỷ lệ active-ngoài-IB, tỷ lệ trial→funded, hàng đợi Support-sync.
 - **Kill-switch**: env flag `VIP_POLICY_ENABLED` — tắt tự động hạ khi cần (vd bug job / chính sách tạm dừng).
@@ -359,7 +385,7 @@ Bộ test mục tiêu nằm trong `src/lib/pro-access.test.ts` và `src/lib/serv
 - [x] **Test 6** — Account vừa sync lệnh EA mới đưa rolling 30d ≥ 2.0 lots sau khi PAUSED → tự phục hồi `policy = ACTIVE`.
 - [x] **Test 7** — Lệnh tự gõ khống trên web (`syncSource = MANUAL`) không được tính vào rolling30dLots.
 - [x] **Test 8** — Lệnh user **tự bấm tay trên MT5** nhưng được EA capture (`syncSource = EA_SYNC`/`EA_HISTORY`) trên **sàn đối tác** → được tính.
-- [x] **Test 9** — Lệnh EA trên account sàn **ngoài 4 sàn đối tác** (Vantage/Exness/VTMarkets/Ultima Markets / `isVipEligible = false`) → không tính (mình không có doanh thu).
+- [x] **Test 9** — Lệnh EA trên account sàn **ngoài 4 sàn đối tác** (Exness / Vantage / VT Markets / Ultima Markets / `isVipEligible = false`) → không tính (mình không có doanh thu).
 - [x] **Test 10** — Account demo/contest/evaluation/trial đã lưu trong DB không bao giờ đạt funding hoặc VIP volume.
 - [x] **Test 11** — Balance tụt xuống < $200 giữa kỳ (vd do SL) nhưng vẫn ≥ 2.0 lots/30d và trade gần → **KHÔNG** bị clear funding; vẫn ACTIVE.
 - [x] **Test 12** — Cron funding-recheck tới hạn: balance < $200 → vào grace 7 ngày; hết grace chưa nạp → funding hết hạn → PAUSED. Một account **đã trusted** heartbeat báo lại ≥ $200 → funding tự hồi → ACTIVE.
@@ -390,7 +416,7 @@ node prisma/test-vip-lifecycle.cjs
 | Q1 | Grandfather | **Không grandfather** — feature chưa ra production (toàn bộ dev/local), coi là VIP mới **toàn hệ thống** | §10 |
 | Q2 | Ngưỡng vốn $200 | Chỉ **lúc CẤP lần đầu** ≥ $200; giữa kỳ **SL là bình thường** (không đòi balance liên tục); **keeper = ≥ 2.0 lots/30 ngày**; kiểm tra lại mức vốn **định kỳ** (hard-code 30 ngày tại `src/lib/pro-access.ts`; tên constant `FUNDING_RECHECK_DAYS`, chưa có env override) + grace 7 ngày | §3, §4, §5.2 |
 | Q3 | User không dùng EA | **Vừa EA vừa manual đều được** — thêm kênh **Support-Sync (concierge)**: ticket + pass Investor (chỉ đọc), Support sync **thứ 7 hằng tuần** | §7.7, §7.6 |
-| Q4 | Sàn đối tác chuẩn | **Vantage, Exness, VTMarkets, Ultima Markets** (đúng code đang có; bỏ XM/IC). Nguồn chuẩn = `EABroker.isVipEligible` | §7.6, §3 |
+| Q4 | Sàn đối tác chuẩn | **Exness, Vantage, VT Markets, Ultima Markets** (đúng code đang có; bỏ XM/IC; Exness Real auto-verify qua Exness Partner API). Nguồn chuẩn = `EABroker.isVipEligible` | §7.6, §3 |
 
 > Mọi quyết định **nghiệp vụ** đã chốt. Còn 2 lựa chọn **kỹ thuật nhỏ** (recheck 30 vs 60 ngày; phương án A/B hạ tầng Support-sync) sẽ chốt trong lúc lập plan implement — không chặn duyệt doc.
 
@@ -400,9 +426,9 @@ node prisma/test-vip-lifecycle.cjs
 
 Tài liệu đối chiếu với code hiện tại. Các thành phần đã có trong repository:
 
-1. **Backend & Architecture**: Triển khai trọn vẹn mô hình 2 lớp `ProEntitlement` + `ActivityPolicy` tại `src/lib/pro-access.ts`, cấp vốn 1 lần kèm cron recheck 30 ngày tại `src/lib/services/vip-policy.service.ts` & `/api/cron/vip-policy`.
-2. **Feature Gating**: quyền truy cập tính từ `ProEntitlement` + `ActivityPolicy`; cấu hình quota AI không tham gia quyết định quyền VIP.
-3. **Anti-Bypass Protection**: Chặn triệt để tài khoản Cent (`normalizeUsdBalance`), lọc bỏ hoàn toàn lệnh ngoài window 30 ngày và lệnh nhập tay.
+1. **Backend & Architecture**: Triển khai mô hình 2 lớp `ProEntitlement` + `ActivityPolicy` tại `src/lib/pro-access.ts` (kèm `hasVerifiedPartnerPro()`, chặn cả `REVOKED` lẫn `EXPIRED` rơi về `TRIAL`, `ONBOARDING_GRACE_DAYS = 30`, quota 3 tài khoản / 3 Demo tại `accounts.ts`, `cloud-sync.ts`, `POST /api/trading-accounts`), `RuleViolationTracker` dùng `getAccountProAccess()`, `Trade Manager EA` (`product.isFree = true`) tải miễn phí, Exness Partner API auto-approval cho Exness Real, và cron recheck 30 ngày tại `src/lib/services/vip-policy.service.ts` & `/api/cron/vip-policy` trên VPS + Coolify (`https://thenexttrade.app`).
+2. **Feature Gating**: tách biệt dứt khoát 7-Day Trial (3 tài khoản, mở Pro Intelligence & AI + AI Gateway Pro 50 req/ngày) vs Verified Partner IB Pro (Unlimited Live accounts, Live EA `.ex5` licenses, VIP Telegram, Loyalty USDT); cấu hình quota AI không tham gia quyết định quyền VIP.
+3. **Anti-Bypass Protection**: Chặn triệt để tài khoản Cent (`normalizeUsdBalance`), lọc bỏ hoàn toàn lệnh ngoài window 30 ngày và lệnh nhập tay, xóa cache `localStorage` của `AiCoachCard` khi `!isPro`.
 4. **MT5 Cloud Sync & Kênh Concierge Support-Sync**: Đồng bộ tự động đa nền tảng qua `mt5-cloud-sync/` (giả lập MT5 Android trực tiếp trên server không cần VPS Windows, mã hóa mật khẩu AES-256-GCM `v1`), kèm Server Action `support-sync.ts`, lịch batch thứ 7 10:00 UTC và cập nhật `Mt5ImportJob` làm kênh dự phòng.
-5. **Frontend UI & Email Lab**: Cập nhật `VipStatusWidget.tsx` (có thẻ riêng cho `VIP Paused`), tích hợp 7 template HTML chuẩn Breek Gold vào `admin/email-lab`.
+5. **Frontend UI, Guide & Email Lab**: Cập nhật `ProProvider.tsx` (`isVerifiedPro`), `VipStatusWidget.tsx`, `VipTabSummary.tsx`, `AccountListClient.tsx`, `SystemsList.tsx`, trang User Guide `/dashboard/guide` (interactive walkthroughs + tab `Sync & Plans`), loại bỏ dead code AI Chart Analysis, và tích hợp 7 template HTML chuẩn TheNextTrade Gold vào `admin/email-lab`.
 6. **Kiểm thử**: Chạy lại các lệnh trong §12. Kết quả pass/fail và các phần bị chặn (ví dụ compile MQL5 nếu không có MetaEditor) phải được lấy từ execution report mới nhất, không hard-code trong tài liệu.

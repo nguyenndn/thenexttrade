@@ -145,6 +145,22 @@ export interface UserProAccessResult extends ProAccessResult {
     accounts: AccountProStatus[];
 }
 
+/**
+ * Returns true only for verified Partner IB / Admin Pro access,
+ * excluding 7-Day Free Trial accounts.
+ */
+export function hasVerifiedPartnerPro(proAccess: {
+    isPro: boolean;
+    status?: string | null;
+    trialInfo?: { isTrial?: boolean } | null;
+}): boolean {
+    return Boolean(
+        proAccess.isPro &&
+            proAccess.status !== "TRIAL" &&
+            !proAccess.trialInfo?.isTrial
+    );
+}
+
 // ============================================================================
 // BROKER HELPERS
 // ============================================================================
@@ -413,9 +429,9 @@ export async function getAccountProAccess(
         entitlement?.status === "ACTIVE" || entitlement?.status === "GRACE";
     const isManualAdminGrant = entitlement?.source === "MANUAL_ADMIN";
 
-    // 1. If no active entitlement, check if user is within 7-day trial (unless explicitly REVOKED by Admin)
+    // 1. If no active entitlement, check if user is within 7-day trial (unless explicitly REVOKED or EXPIRED)
     if (!hasEntitlement) {
-        if (entitlement?.status !== "REVOKED") {
+        if (entitlement?.status !== "REVOKED" && entitlement?.status !== "EXPIRED") {
             const user = await prisma.user.findUnique({
                 where: { id: userId },
                 select: { createdAt: true },
@@ -886,9 +902,17 @@ export async function getUserProAccess(
     const hasRevokedEntitlement = entitlements.some(
         (e) => e.status === "REVOKED"
     );
+    const hasExpiredEntitlement = entitlements.some(
+        (e) => e.status === "EXPIRED"
+    );
 
-    // 1. Handle 7-Day Free Trial if user has NO active entitlement and has NOT been explicitly revoked by Admin
-    if (!hasAnyEntitlement && !hasRevokedEntitlement && user) {
+    // 1. Handle 7-Day Free Trial if user has NO active entitlement and has NOT been explicitly revoked or expired
+    if (
+        !hasAnyEntitlement &&
+        !hasRevokedEntitlement &&
+        !hasExpiredEntitlement &&
+        user
+    ) {
         const trialDurationMs = TRIAL_DURATION_DAYS * 24 * 60 * 60 * 1000;
         const trialEndsAt = new Date(user.createdAt.getTime() + trialDurationMs);
 

@@ -3,7 +3,8 @@ import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { generateApiKey } from "@/lib/utils/api-key";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
-import { getUserProAccess } from "@/lib/pro-access";
+import { getUserProAccess, hasVerifiedPartnerPro } from "@/lib/pro-access";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 // GET - List user's trading accounts
 export async function GET(request: NextRequest) {
@@ -111,7 +112,7 @@ export async function POST(request: NextRequest) {
         }
 
         const body = await request.json();
-        const { name, platform, broker, accountNumber, color } = body;
+        const { name, platform, broker, accountNumber, color, server } = body;
 
         // Validate platform
         const validPlatforms = ["MT5", "CTRADER"];
@@ -132,10 +133,35 @@ export async function POST(request: NextRequest) {
 
         if (existingCount >= 3) {
             const proAccess = await getUserProAccess(user.id);
-            if (!proAccess.isPro) {
+            if (!hasVerifiedPartnerPro(proAccess)) {
                 return NextResponse.json(
                     {
                         error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                    },
+                    { status: 403 }
+                );
+            }
+        }
+
+        // Enforce active Demo account cap (max 3 per user, regardless of Free/Pro tier)
+        if (isDemoTradingAccount({ server, broker })) {
+            const demoCount = await prisma.tradingAccount.count({
+                where: {
+                    userId: user.id,
+                    OR: [
+                        { accountType: { equals: "DEMO", mode: "insensitive" } },
+                        { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                        { server: { contains: "demo", mode: "insensitive" } },
+                        { server: { contains: "trial", mode: "insensitive" } },
+                        { server: { contains: "contest", mode: "insensitive" } },
+                        { server: { contains: "evaluation", mode: "insensitive" } },
+                    ],
+                },
+            });
+            if (demoCount >= 3) {
+                return NextResponse.json(
+                    {
+                        error: "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.",
                     },
                     { status: 403 }
                 );

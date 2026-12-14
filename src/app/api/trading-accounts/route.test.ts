@@ -28,9 +28,15 @@ vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
 }));
 
-vi.mock("@/lib/pro-access", () => ({
-    getUserProAccess: vi.fn(),
-}));
+vi.mock("@/lib/pro-access", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/pro-access")>(
+        "@/lib/pro-access"
+    );
+    return {
+        ...actual,
+        getUserProAccess: vi.fn(),
+    };
+});
 
 vi.mock("@/lib/admin/admin-notification.server", () => ({
     notifyAdminsOfNewAccount: vi.fn().mockResolvedValue(undefined),
@@ -131,6 +137,69 @@ describe("Trading Accounts API Route", () => {
 
             expect(res.status).toBe(403);
             expect(json.error).toContain("Free tier is limited to 3 connected accounts");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
+        });
+
+        it("returns 403 when 7-Day Trial user already has 3 accounts", async () => {
+            vi.mocked(prisma.tradingAccount.count).mockResolvedValue(3);
+            vi.mocked(getUserProAccess).mockResolvedValue({
+                isPro: true,
+                status: "TRIAL",
+                source: "PROMO",
+                expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+                trialInfo: {
+                    isTrial: true,
+                    daysRemaining: 5,
+                    trialEndsAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+                },
+                activeAccountCount: 3,
+                accounts: [],
+            });
+
+            const req = new NextRequest("http://localhost:3000/api/trading-accounts", {
+                method: "POST",
+                body: JSON.stringify({
+                    platform: "MT5",
+                    broker: "Exness",
+                    accountNumber: "998878",
+                }),
+            });
+            const res = await POST(req);
+            const json = await res.json();
+
+            expect(res.status).toBe(403);
+            expect(json.error).toContain("Free tier is limited to 3 connected accounts");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
+        });
+
+        it("returns 403 when user already has 3 active Demo accounts even with Pro access", async () => {
+            vi.mocked(prisma.tradingAccount.count)
+                .mockResolvedValueOnce(3)
+                .mockResolvedValueOnce(3);
+            vi.mocked(getUserProAccess).mockResolvedValue({
+                isPro: true,
+                status: "ACTIVE",
+                source: "IB_VERIFIED",
+                expiresAt: null,
+                trialInfo: null,
+                activeAccountCount: 3,
+                accounts: [],
+            });
+
+            const req = new NextRequest("http://localhost:3000/api/trading-accounts", {
+                method: "POST",
+                body: JSON.stringify({
+                    platform: "MT5",
+                    broker: "Exness",
+                    server: "Exness-Demo",
+                    accountNumber: "998879",
+                }),
+            });
+            const res = await POST(req);
+            const json = await res.json();
+
+            expect(res.status).toBe(403);
+            expect(json.error).toContain("3 active Demo accounts");
             expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
         });
 

@@ -1,6 +1,6 @@
 # System
 
-Last reviewed: 2026-11-11
+Last reviewed: 2026-12-14
 
 TheNextTrade is a trader operating system: Trade Manager EA/manual/cloud trade capture, remote EA execution control, journal, analytics, Academy, Edge missions, Partner Pro/VIP operations, AI Gateway, trading-system access, and admin reporting in one Next.js app. For the complete Vietnamese Business Analyst / SRS specification across all 10 modules, read [MASTER_BA_SPECIFICATION.md](MASTER_BA_SPECIFICATION.md). For route-level behavior specs, use [FEATURE_SPECS.md](FEATURE_SPECS.md).
 
@@ -16,7 +16,7 @@ TheNextTrade is a trader operating system: Trade Manager EA/manual/cloud trade c
 | Storage | Cloudflare R2 through `src/lib/storage/object-storage.ts` |
 | Email | SMTP through `src/lib/services/email.service.ts` |
 | Analytics | Internal Postgres analytics plus optional GA4 |
-| Deploy | Linux Cloud Server / VPS (Coolify or Railway Docker) behind Cloudflare — no Windows VPS needed |
+| Deploy | Linux Cloud Server / VPS + Coolify (`https://thenexttrade.app`) behind Cloudflare — no Windows VPS, not Vercel |
 
 ## Data Flow
 
@@ -67,7 +67,7 @@ Source of truth: `src/app`.
 
 - Public: `/`, `/get-started`, `/about`, `/contact`, `/edge`, `/faq`, `/legal/*`, `/articles`, `/academy`, `/brokers`, `/tools/*`, `/trading-style`, `/community`, `/trading-systems`, `/trader/[username]`, `/share/[id]`, `/certificate/*`.
 - Auth: `/auth/login`, `/auth/signup`, `/auth/verify-email`, `/auth/verify-2fa`, `/auth/forgot-password`, `/auth/update-password`, `/onboarding`.
-- User dashboard: `/dashboard`, `/dashboard/accounts`, `/dashboard/journal`, `/dashboard/sessions`, `/dashboard/analytics`, `/dashboard/intelligence`, `/dashboard/reports/*`, `/dashboard/rules`, `/dashboard/strategies`, `/dashboard/trade-manager`, `/dashboard/trading-systems`, `/dashboard/learning`, `/dashboard/loyalty`, `/dashboard/leaderboard`, `/dashboard/academy/*`, `/dashboard/settings/*`.
+- User dashboard: `/dashboard`, `/dashboard/accounts`, `/dashboard/journal`, `/dashboard/sessions`, `/dashboard/analytics`, `/dashboard/intelligence`, `/dashboard/reports/*`, `/dashboard/rules`, `/dashboard/strategies`, `/dashboard/trade-manager`, `/dashboard/trading-systems`, `/dashboard/learning`, `/dashboard/loyalty`, `/dashboard/leaderboard`, `/dashboard/guide`, `/dashboard/academy/*`, `/dashboard/settings/*`.
 - Admin: `/admin`, `/admin/reports`, `/admin/analytics`, `/admin/release-health`, `/admin/users`, `/admin/users/behavior`, `/admin/users/[id]`, `/admin/ib/*`, `/admin/trading-systems/*`, `/admin/articles/*`, `/admin/academy/*`, `/admin/competitions`, `/admin/loyalty`, `/admin/notifications/*`, `/admin/messages`, `/admin/feedback`, `/admin/ai/*`, `/admin/email-lab`, `/admin/security`, `/admin/settings`.
 - APIs: `/api/sync/*`, `/api/ea/*`, `/api/remote/*`, `/api/mt5/brokers/search`, `/api/v1/ai/*`, `/api/analytics/*`, `/api/admin/*`, `/api/articles/*`, `/api/academy/*`, `/api/cron/*`, `/api/trade-plans/*`, `/api/trading-accounts/*` (plus legacy `/api/worker/jobs/*`).
 
@@ -82,9 +82,10 @@ Use this table when assigning bugs or feature work.
 | Public pages | `/`, `/about`, `/contact`, `/edge`, `/legal/*` | `src/app/(public)`, public page files under `src/app` | SEO helpers, analytics tracking |
 | Articles/CMS | `/articles`, `/admin/articles`, `/admin/articles/ops` | `src/app/articles`, `src/app/admin/articles`, article components | Article models, image storage, SEO checks |
 | Auth & OTP Verification | `/auth/login`, `/auth/signup`, `/auth/verify-email`, `/auth/verify-2fa` | `src/app/auth`, `src/app/auth/actions.ts`, middleware/proxy | Supabase Auth (`generateLink` 8-digit OTP + SMTP fallback), `User`, `Profile`, sessions, security logs |
-| Dashboard shell | `/dashboard/*` | `src/app/dashboard/layout.client.tsx`, `src/components/dashboard`, `src/config/navigation.ts` | Auth session, profile, navigation |
+| Dashboard shell | `/dashboard/*` | `src/app/dashboard/layout.client.tsx`, `src/components/dashboard`, `src/components/pro/ProProvider.tsx`, `src/components/dashboard/VipStatusWidget.tsx`, `src/config/navigation.ts` | Auth session, profile, navigation, `isVerifiedPro` client context, `VipStatusWidget` (`"Pro Intelligence & AI trial active"` during Trial; passes `isPro={false}` to `ProBenefitsModal`) |
 | Main dashboard | `/dashboard` | `src/app/dashboard/page.tsx`, `src/app/dashboard/DashboardClient.tsx` | dashboard stats, chart queries, performance helpers, first-session activation state |
-| Account hub & Main Account | `/dashboard/accounts` | `src/components/trading-accounts/AccountListClient.tsx`, `AddAccountModal.tsx`, `TradeSyncWizard.tsx`, `src/actions/main-account.ts`, `src/lib/sync/sync-urls.ts` | `TradingAccount`, Pro eligibility, 4-tier default account hierarchy (`resolveDefaultAccountId`), 1-yr cookie persistence, 2-account Free quota |
+| Account hub & Main Account | `/dashboard/accounts` | `src/components/trading-accounts/AccountListClient.tsx`, `AddAccountModal.tsx`, `TradeSyncWizard.tsx`, `src/actions/accounts.ts`, `src/actions/cloud-sync.ts`, `src/app/api/trading-accounts/route.ts`, `src/actions/main-account.ts`, `src/lib/sync/sync-urls.ts` | `TradingAccount`, `hasVerifiedPartnerPro()` / `isVerifiedPro`, 4-tier default account hierarchy (`resolveDefaultAccountId`), 1-yr cookie persistence, 3-account cap shared by Free & 7-Day Trial (max 3 active Demo cap via `isDemoTradingAccount`), Free vs Pro modal (`AI Weekly Coach`, `AI Cognitive Bias Profiler`) |
+| User Guide | `/dashboard/guide` | `src/app/dashboard/guide/page.tsx`, `src/components/guide/*` | Interactive in-dashboard User Guide (guided setup walkthroughs, menu explorer, FAQ, and Sync & Plans comparison tab) |
 | Sync Health Center | `/dashboard/accounts?health=sync` | `src/components/trading-accounts/SyncHealthCenter.tsx`, `SyncHealthSummaryCard.tsx`, `SyncHealthAccountRow.tsx`, `SyncRecoveryAction.tsx` | `TradingAccount`, `SyncHistory`, `ImportHistory`, `src/lib/sync-health.ts` |
 | Trade Manager EA sync | account setup, EA APIs | `src/app/api/ea/*`, `src/app/api/sync/*`, trading-system download/config surfaces | API key auth, commands, account heartbeat, first-data sync |
 | Trade Manager Remote Control (Hybrid) | `/dashboard/trade-manager`, `/api/remote/*`, `/api/ea/commands/*` | `src/app/dashboard/trade-manager/*`, `src/app/api/remote/*`, `src/app/api/ea/commands/*` | Hybrid execution: Primary .NET MT5 Socket Bridge microservice (Port 5055, 10-50ms TCP) + Secondary `EaCommand` polling fallback |
@@ -92,16 +93,16 @@ Use this table when assigning bugs or feature work.
 | Legacy sync compatibility | old sync APIs/app artifacts | `src/app/api/sync`, `src/app/api/app/version` | backwards-compatible import handling only; do not promote in new UI |
 | Journal & Strategies | `/dashboard/journal`, `/dashboard/strategies`, `/api/cron/journal-autopilot` | journal pages/components/actions, `src/app/dashboard/strategies/*`, `src/lib/journal/autopilot.server.ts` | `JournalEntry`, `Strategy`, `TradingDayNote`, imports, manual trades, AI gateway journal autopilot |
 | Trade plans | `/dashboard/journal?tab=plans` | `src/components/journal/TradePlanList.tsx`, `TradePlanCard.tsx`, `TradePlanModal.tsx`, `PlanVsActualPanel.tsx`, `src/actions/trade-plans.ts` | `TradePlan`, `JournalEntry`, account/symbol matching |
-| Rulebook and goals | `/dashboard/rules` | `src/app/dashboard/rules/page.tsx`, `src/components/rules/*`, `src/actions/rulebook.ts` | `TradingRule`, `TradeRuleCheck`, `TraderGoal` |
+| Rulebook and goals | `/dashboard/rules`, `/dashboard/intelligence` | `src/app/dashboard/rules/page.tsx`, `src/components/rules/*`, `src/actions/rulebook.ts`, `src/actions/rule-violations.ts` | `TradingRule`, `TradeRuleCheck`, `TraderGoal`, Rule Violation Tracker (`getAccountProAccess(user.id, account.id)` enables Trial Days 1–7 and locks Day 8) |
 | Trading Style Assessment | `/trading-style`, `/dashboard/settings/trading-style`, `/dashboard/settings/profile` | `src/app/trading-style`, `src/components/trading-style/*`, `src/lib/trading-style/*`, `src/actions/trading-style.ts` | `User.settings.tradingStyle`, 8 Archetypes, 6 Dimensions, scoring engine |
 | Privacy and public sharing | `/dashboard/settings/profile`, `/trader/[username]`, `/share/[id]`, `/api/og/trader/[username]` | `src/lib/profile/privacy-presets.ts`, profile settings, public profile/share/OG routes | `Profile`, public stats queries, privacy flags, verified archetype badge |
 | Reports/analytics | `/dashboard/analytics`, `/dashboard/reports`, `/admin/reports`, `/admin/analytics` | dashboard/admin report pages, `src/lib/analytics.ts`, `src/lib/track.ts` | `PageView`, `AnalyticsEvent`, trade/account/user aggregates |
 | Edge missions, Loyalty & Leaderboard | `/dashboard/learning`, `/dashboard/loyalty`, `/dashboard/leaderboard`, `/admin/loyalty`, `/admin/competitions` | learning/loyalty/leaderboard pages, `src/actions/edge-missions.ts`, `src/lib/gamification.ts` | `EdgeEvent`, `UserMissionProgress`, `LoyaltyTier`, `LoyaltyClaim`, `Competition` |
 | Academy | `/academy`, `/dashboard/academy`, `/admin/academy`, `/certificate/[id]`, `/certificate/master/[userId]` | academy routes/components/actions, `src/lib/certificates/certificate-share.server.ts`, `src/components/academy/CertificateShareModal.tsx`, `CertificateShareScale.tsx` | levels, modules, lessons, quizzes, progress, certificates, public share-cards |
 | Certificate OG images | `/api/og/certificate/[id]`, `/api/og/certificate/master/[userId]` | `src/app/api/og/certificate/[id]/route.tsx`, `src/app/api/og/certificate/master/[userId]/route.tsx` | `next/og` dynamic preview cards for certificate share links |
-| Trading systems & Unified Licensing | `/trading-systems`, `/dashboard/trading-systems`, `/admin/trading-systems` | trading system public, user, and admin pages, `src/lib/ea/github-license-sync.server.ts` | `EAProduct`, `EALicense`, `ProEntitlement`, `LicenseGitHubSyncJob` (1 License Key unlocks all 3 EAs + GitHub Backup) |
+| Trading systems & Unified Licensing | `/trading-systems`, `/dashboard/trading-systems`, `/admin/trading-systems` | trading system public, user, and admin pages, `src/components/dashboard/trading-systems/SystemsList.tsx`, `src/app/dashboard/trading-systems/[slug]/page.tsx`, `src/components/dashboard/trading-systems/VipTabSummary.tsx`, `src/app/api/user/downloads/[productId]/route.ts`, `src/lib/ea/github-license-sync.server.ts`, `src/lib/ea/exness-partner-api.server.ts`, `src/lib/ea/exness-auto-approve.server.ts` | `EAProduct`, `EALicense`, `ProEntitlement`, `LicenseGitHubSyncJob`; Trade Manager EA (`product.isFree = true`) downloadable free on UI & API; Live EAs & VIP Telegram across 4 Partner Brokers (**Exness**, **Vantage**, **VT Markets**, **Ultima Markets**) with Exness Partner API auto-verification/auto-approval |
 | Community / GoldScalperNinja | `/community` | `src/app/community/page.tsx`, `src/components/community/*`, `src/config/telegram.ts` | Telegram/community funnel, broker setup guidance |
-| AI Gateway | `/admin/ai`, `/dashboard/intelligence` | `src/actions/admin/ai-gateway.ts`, `src/actions/ai-coach.ts`, `src/lib/ai-gateway/*`, `src/components/admin/ai/*` | providers, models, routing, request logs, audit |
+| AI Gateway | `/admin/ai`, `/dashboard/intelligence` | `src/actions/admin/ai-gateway.ts`, `src/actions/ai-coach.ts`, `src/components/analytics/AiCoachCard.tsx`, `src/lib/ai-gateway/*`, `src/components/admin/ai/*` | providers, models, routing, request logs, audit; `AiCoachCard` gates 24h `localStorage` cache hydration on `!proLoading && isPro` (clearing insight when `!isPro`) |
 | Economic calendar | `/tools/economic-calendar` | `src/app/tools/economic-calendar`, `src/lib/services/economic-calendar.ts` | configured calendar provider data |
 | Email Lab | `/admin/email-lab` | `src/app/admin/email-lab`, `src/lib/services/email.service.ts`, `src/lib/emails/*` | SMTP/Mailtrap template testing |
 | Admin users & 3-Tab CRM | `/admin/users`, `/admin/users/[id]`, `/admin/users/behavior` | `src/app/admin/users/[id]/page.tsx`, `UserDetailTabsWrapper.tsx`, `UserOverviewTab.tsx`, `UserVipProTab.tsx`, `UserAccountsList.tsx`, `UserLicensesList.tsx`, `UserCoachingAnalyticsTab.tsx`, `src/actions/admin-impersonate.ts` | 3-Tab CRM (`Overview`, `Accounts & Plan` [value="accounts"] bundling VIP/Pro + Accounts + Licenses, `Coaching & Analytics`), 1-click IB `CONFIRMED` unlock, Impersonate Trader |
@@ -259,3 +260,22 @@ Rules:
 - Development-only bypasses must stay development-only.
 - Security/admin events should be logged to `AuditLog`, `SecurityLog`, and `BlockedIP`.
 - Never send email, full name, Telegram, MT5 account number, broker account number, raw P/L details, Supabase user ID, or secrets to GA4.
+
+## Tier & Entitlement Architecture
+
+Server and client layers explicitly separate 7-Day Free Trial software access from Verified Partner IB VIP access:
+
+- **Server & client gates**: `hasVerifiedPartnerPro()` in `src/lib/pro-access.ts` (server) and `isVerifiedPro` in `src/components/pro/ProProvider.tsx` (client) return `true` only for verified Partner IB / Admin Pro access (`status` `ACTIVE` or `GRACE`, excluding `TRIAL`).
+- **3-account cap on Free & 7-Day Trial**: Both the Free Tier and 7-Day Pro Trial share the **3 connected MT5 account cap**, enforced in `src/actions/accounts.ts`, `src/actions/cloud-sync.ts`, `POST /api/trading-accounts`, and `src/components/trading-accounts/AccountListClient.tsx`. Unlimited Live accounts require Verified Partner IB Pro (`isVerifiedPro = true`).
+- **3 active Demo account cap**: Regardless of tier, `POST /api/trading-accounts` (as well as `src/actions/accounts.ts` and `src/actions/cloud-sync.ts`) enforces a max **3 active Demo account cap** via `isDemoTradingAccount()` (returning HTTP `403` on the REST API).
+- **Revoked & expired trial guard**: Both `getAccountProAccess()` and `getUserProAccess()` in `src/lib/pro-access.ts` block `REVOKED` and `EXPIRED` entitlements from falling back to `TRIAL` during the first 7 days after signup.
+- **Account-scoped Trial gating & AI cache guard**:
+  - `src/actions/rule-violations.ts` calls `getAccountProAccess(user.id, account.id)` so Rule Violation Tracker works on Trial Days 1–7 and locks on Day 8.
+  - `src/components/analytics/AiCoachCard.tsx` gates 24-hour `localStorage` cache hydration on `!proLoading && isPro`, clearing the cached insight state whenever `!isPro`.
+- **Free Trade Manager EA**: `Trade Manager EA` (`product.isFree = true`) is downloadable free on the UI (`SystemsList.tsx`, `/dashboard/trading-systems/[slug]/page.tsx`) and API (`/api/user/downloads/[productId]`), while Live EA `.ex5` downloads and VIP Telegram require Verified Partner IB Pro.
+- **UI consistency**:
+  - `VipTabSummary` (`src/components/dashboard/trading-systems/VipTabSummary.tsx`) gates `"VIP Active"` on `isVerifiedPro` and shows an amber `"7-Day Pro Trial Active"` notice for Trial users.
+  - `VipStatusWidget` (`src/components/dashboard/VipStatusWidget.tsx`) displays `"Pro Intelligence & AI trial active"` during Trial and passes `isPro={false}` to `ProBenefitsModal`.
+  - `AccountListClient` (`src/components/trading-accounts/AccountListClient.tsx`) Free vs Pro modal lists `AI Weekly Coach` and `AI Cognitive Bias Profiler`.
+- **Partner Brokers & Exness auto-approval**: Eligible Partner Brokers (`VIP_ELIGIBLE_BROKERS`) are **Exness**, **Vantage**, **VT Markets**, and **Ultima Markets**. Real Exness accounts under our Partner IB are auto-verified and auto-approved via `src/lib/ea/exness-partner-api.server.ts` and `src/lib/ea/exness-auto-approve.server.ts` (configured via env vars `EXN_API_BASE_URL`, `EXN_API_FALLBACK_URL`, `EXN_API_KEY`, `EXN_PRIVATE_KEY`).
+- **Removed dead code**: Legacy AI Chart Analysis modules (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `src/lib/ai-gateway/chart-analysis-prompt.ts`, `src/lib/ai-gateway/server-chart-capture.ts`) have been removed from the codebase.

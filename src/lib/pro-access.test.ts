@@ -15,6 +15,7 @@ import {
     VIP_ELIGIBLE_BROKERS,
     getAccountProAccess,
     getUserProAccess,
+    hasVerifiedPartnerPro,
     isCentAccount,
     isCentSymbol,
     normalizeLotSize,
@@ -1035,6 +1036,127 @@ describe("User-level Pro Access aggregation", () => {
         const accResult = await getAccountProAccess("user-revoked-trial", "acc-single", now);
         expect(accResult.isPro).toBe(false);
         expect(accResult.status).toBe("REVOKED");
+    });
+
+    it("does NOT fall back to 7-day TRIAL when entitlement is EXPIRED within 7 days", async () => {
+        const now = new Date("2026-09-02T12:00:00Z");
+        const createdOneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+        const tradingAccount = {
+            id: "acc-expired-ent",
+            name: "Main MT5",
+            broker: "Vantage",
+            accountNumber: "7777",
+            balance: 500,
+            currency: "USD",
+            server: "Vantage-Live",
+            accountType: "REAL",
+            status: "CONNECTED",
+            fundingVerifiedAt: null,
+            fundingAmount: null,
+            fundingLastVerifiedAt: null,
+            fundingGraceUntil: null,
+        };
+
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            tradingAccount,
+        ] as never);
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({
+            createdAt: createdOneDayAgo,
+        } as never);
+        vi.mocked(prisma.proEntitlement.findMany).mockResolvedValue([
+            {
+                id: "ent-expired",
+                status: "EXPIRED",
+                source: "IB_VERIFIED",
+                tradingAccountId: "acc-expired-ent",
+                accountNumber: "7777",
+                broker: "Vantage",
+                expiresAt: now,
+                tradingAccount,
+            },
+        ] as never);
+        vi.mocked(prisma.journalEntry.aggregate).mockResolvedValue({
+            _sum: { lotSize: 0 },
+        } as never);
+        vi.mocked(prisma.journalEntry.findFirst).mockResolvedValue(null);
+
+        const userResult = await getUserProAccess("user-expired-trial-window");
+        expect(userResult.isPro).toBe(false);
+        expect(userResult.status).toBe("EXPIRED");
+        expect(userResult.trialInfo).toBeNull();
+
+        vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValue(
+            tradingAccount as never
+        );
+        vi.mocked(prisma.proEntitlement.findUnique).mockResolvedValue({
+            id: "ent-expired",
+            status: "EXPIRED",
+            source: "IB_VERIFIED",
+            expiresAt: now,
+        } as never);
+        vi.mocked(prisma.proEntitlement.findFirst).mockResolvedValue(null);
+
+        const accResult = await getAccountProAccess(
+            "user-expired-trial-window",
+            "acc-expired-ent",
+            now
+        );
+        expect(accResult.isPro).toBe(false);
+        expect(accResult.status).toBe("EXPIRED");
+        expect(accResult.trialInfo).toBeNull();
+    });
+
+    describe("hasVerifiedPartnerPro", () => {
+        it("returns false for non-Pro and TRIAL access", () => {
+            expect(
+                hasVerifiedPartnerPro({ isPro: false, status: "NONE" })
+            ).toBe(false);
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "TRIAL",
+                    trialInfo: { isTrial: true },
+                })
+            ).toBe(false);
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "TRIAL",
+                    trialInfo: null,
+                })
+            ).toBe(false);
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "ACTIVE",
+                    trialInfo: { isTrial: true },
+                })
+            ).toBe(false);
+        });
+
+        it("returns true for ACTIVE, GRACE, and MANUAL_ADMIN verified Pro access", () => {
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "ACTIVE",
+                    trialInfo: null,
+                })
+            ).toBe(true);
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "GRACE",
+                    trialInfo: null,
+                })
+            ).toBe(true);
+            expect(
+                hasVerifiedPartnerPro({
+                    isPro: true,
+                    status: "ACTIVE",
+                    trialInfo: { isTrial: false },
+                })
+            ).toBe(true);
+        });
     });
 
     it("propagates 7-day TRIAL status and isPro=true to all linked trading accounts in getUserProAccess().accounts", async () => {

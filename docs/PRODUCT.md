@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-Last reviewed: 2026-11-11
+Last reviewed: 2026-12-14
 
 This file describes the current product behavior at a practical level. For the complete Vietnamese Business Analyst / SRS specification across all 10 system modules, read [MASTER_BA_SPECIFICATION.md](MASTER_BA_SPECIFICATION.md). For detailed URL/query-param behavior and QA checklists, use [FEATURE_SPECS.md](FEATURE_SPECS.md).
 
@@ -12,7 +12,7 @@ For the scope decision behind each feature group, use [FEATURE_CATALOG.md](FEATU
 
 web
 
-Next.js App Router web app, responsive down to mobile web. MT5 integration runs through Expert Advisors on the trader's desktop/VPS or cross-platform **MT5 Cloud Sync** (`mt5-cloud-sync/` Android client emulation on the web server), without requiring a native mobile app or a Windows worker server.
+Next.js App Router web app hosted on **VPS + Coolify (`https://thenexttrade.app`)** (not Vercel), responsive down to mobile web. MT5 integration runs through Expert Advisors on the trader's desktop/VPS or cross-platform **MT5 Cloud Sync** (`mt5-cloud-sync/` Android client emulation on the web server), without requiring a native mobile app or a Windows worker server.
 
 ## Users
 
@@ -21,7 +21,7 @@ Retail traders worldwide (Southeast Asia plus international), working mostly on 
 - **New traders** who need structured education (Academy) and discipline before they blow an account.
 - **Experienced traders and scalpers** who want a journal and behavioral analysis of their real MT5 history.
 - **Prop-firm traders** preparing for or running challenges. They are an audience, not a product line: prop-firm features and partner blocks stay out of scope (see Current Product Decisions).
-- **Automation users** who want to run the GoldScalperNinja ecosystem EAs (Trade Manager, GoldScalperNinja, Apex Gold Sentinel).
+- **Automation users** who want to run the GoldScalperNinja ecosystem EAs (`Trade Manager EA`, `GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`).
 
 Their job: turn a raw trade history into an honest picture of what they are doing wrong, and get one next action that protects capital.
 
@@ -32,30 +32,33 @@ TheNextTrade connects to a trader's MT5 account (Trade Manager EA sync or Manual
 ## Positioning
 
 - **$0 to traders.** Revenue comes from IB rebates paid by partner brokers per traded lot, not subscriptions. Partner Pro and EA access are unlocked by trading through an IB-verified account, not by paying.
-- **Built on real MT5 execution data.** Live telemetry from Trade Manager EA, not screenshots or self-reported numbers.
+- **Built on real MT5 execution data.** Live trade sync from Trade Manager EA and MT5 Cloud Sync, not screenshots or self-reported numbers.
 - **One next action, not a dashboard wall.** The loop is `Connect/log trades -> Understand what happened -> Take one next action -> Improve`.
-- **Owned EA ecosystem.** One IB-verified trading account = one License Key that unlocks all three GoldScalperNinja EAs.
+- **Owned EA ecosystem.** `Trade Manager EA` (`product.isFree = true`) is free for all users; one IB-verified live trading account unlocks Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`).
 
 ## Membership Tiers & Access Quotas
 
-The platform operates on a 100% free-to-trader model powered by broker IB rebates:
+The platform operates on a 100% free-to-trader model powered by broker IB rebates, with strict tier separation enforced in `src/lib/pro-access.ts` (`hasVerifiedPartnerPro()`) and `src/components/pro/ProProvider.tsx` (`isVerifiedPro`):
 
-- **7-Day Free Trial**: Every newly registered user automatically starts with a **7-Day Free Trial** (`TRIAL_DURATION_DAYS = 7` calculated from `User.createdAt` in `src/lib/pro-access.ts`). During these 7 days, users enjoy full Partner Pro privileges with no limit on connected trading accounts, all 3 EAs unlocked on Live and Demo, and full AI analytics without requiring a credit card.
-- **Free Tier (Post-Trial)**: If a user does not link an approved partner broker account within 7 days, they revert to the Free Tier:
-  - Capped at **2 connected trading accounts** (`existingCount >= 2` limit in `src/actions/accounts.ts:270`).
-  - Includes manual journaling, basic EA trade syncing, personal rulebook, and dashboard analytics.
-  - Live EA execution is locked (demo testing remains supported).
-- **Partner Pro Tier**: Unlocked when a trader opens or links a live account with a supported partner broker (**Vantage Markets, VT Markets, Ultima Markets, Exness**) under our official IB referral code and receives admin confirmation (`ibAttribution = CONFIRMED`) or an admin manual grant:
-  - **Unlimited connected accounts** (no 2-account cap).
-  - **1 unified License Key unlocks all 3 EAs** (`Trade Manager EA`, `GoldScalperNinja EA`, `GSN - Apex Gold Sentinel / Phoenix Grid`) on live accounts.
-  - Full mobile remote trade management (SL-to-BE, partial close, close all).
-  - Deep AI behavioral leak radar and personalized weekly coaching.
-  - **Two-Layer Retention Policy**: Requires maintaining a minimum $200 funded balance (with 7-day funding grace), 2.0 lots rolling 30-day trading volume on live accounts, and no more than 14 market trading days of inactivity before privileges are paused.
+- **Free Tier**:
+  - Up to **3 connected MT5 accounts** total (enforced across `createTradingAccount`, `addAndVerifyTradingAccount`, and `POST /api/trading-accounts`), including up to **3 active Demo accounts** auto-approved for EA testing.
+  - **Trade Manager EA** (`product.isFree = true`) is free to download on the UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) and API (`/api/user/downloads/[productId]`).
+  - Includes all 18 trading tools, core Dashboard, Journal, Analytics, Calendar, Strategies, Academy, Leaderboard, Replay, and **AI Gateway Free quota (10 req/day)**.
+  - Live EA `.ex5` licenses and Pro Intelligence & AI tools are locked (Demo EA testing remains supported within the 3-Demo cap).
+- **7-Day Pro Trial**: Every newly registered user automatically starts with a **7-Day Pro Trial** (`TRIAL_DURATION_DAYS = 7` from `User.createdAt` in `src/lib/pro-access.ts`), unless blocked by a `REVOKED` or `EXPIRED` entitlement (`getAccountProAccess()` and `getUserProAccess()` block both from falling back to `TRIAL` within the first 7 days):
+  - Keeps the **same 3 connected MT5 account cap** (including up to 3 active Demo accounts auto-approved for EA testing) — **not** unlimited accounts.
+  - Unlocks **Pro Intelligence & AI tools** (`EdgeLeakDetector`, `RuleViolationTracker` via `getAccountProAccess(user.id, account.id)` on Days 1–7 and locked Day 8, `AiCoachCard` with 24h `localStorage` cache gated on `!proLoading && isPro` and cleared when `!isPro`, `CognitiveBiasProfiler`, and `AutoWeeklyPlan`) plus **AI Gateway Pro quota (50 req/day)**.
+  - **Does NOT unlock** Unlimited Live accounts, Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, or Loyalty USDT rewards.
+  - UI consistency: `VipTabSummary` displays an amber `"7-Day Pro Trial Active"` notice (only `"VIP Active"` when `isVerifiedPro`); `VipStatusWidget` displays `"Pro Intelligence & AI trial active"` and passes `isPro={false}` to `ProBenefitsModal`.
+- **Verified Partner IB Pro (`isVerifiedPro = true`)**: Unlocked when a trader connects a live account with one of the 4 Partner Brokers (**Exness, Vantage, VT Markets, Ultima Markets**) under our official IB code (Exness Real accounts under Partner IB auto-verify & auto-approve via Exness Partner API; other partner brokers via admin IB confirmation or manual grant):
+  - Removes the 3-account cap (**Unlimited Live accounts**; Demo accounts remain capped at **3 active**).
+  - Unlocks **Live EA `.ex5` licenses** (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`, plus free `Trade Manager EA`), **VIP Telegram**, **Loyalty USDT rewards**, and all Pro Intelligence & AI tools + AI Gateway Pro quota (50 req/day).
+  - **Two-Layer Retention Policy**: Maintained with **$200+ REAL balance** (with 7-day funding grace) and **2.0 verified lots / 30 days** on live partner accounts (after the **30-day starter grace** period `ONBOARDING_GRACE_DAYS = 30`), with up to 14 trading days of inactivity before privileges are paused.
 
 ## Operating Context
 
 - Traders work in MT5 on desktop/VPS or on mobile. Mobile-only traders can sync real MT5 trade history via **MT5 Cloud Sync** (`mt5-cloud-sync/`, emulating the MT5 Android client via Investor/Master password), while live EA execution runs on desktop or VPS.
-- Accounts live at partner brokers (Vantage Markets, VT Markets, Ultima Markets, Exness). Broker choice decides IB eligibility and Partner Pro access.
+- Accounts live at 4 partner brokers (**Exness, Vantage, VT Markets, Ultima Markets**). Broker choice decides IB eligibility and Partner Pro access; Exness Real accounts under Partner IB auto-verify & auto-approve via Exness Partner API.
 - Community and support happen largely through Telegram.
 - Admins run IB attribution, VIP/Partner Pro approval, EA license issuance, and sync support from `/admin`.
 
@@ -72,7 +75,7 @@ See Feature Inventory below for the full map. Durable constraints:
 
 - **TheNextTrade** is the platform identity in global navigation and headers. The old name "Breek" never appears in user-facing copy.
 - **GoldScalperNinja** is the community and MT5-system ecosystem name, used on `/community`, trading-system pages, and EA copy. Do not mix both brands in one heading without explaining the relationship.
-- Voice: plain, honest, domain-real trading language ("protect your capital", "hard stop-loss", "drawdown control", "cold risk math"). Banned: generic AI marketing phrasing such as "unlock your potential", "elevate your trading journey", "game-changing". Full list in `.agents/rules/GEMINI.md`.
+- Voice: plain, honest, domain-real trading language ("protect your capital", "hard stop-loss", "risk math"). Banned: generic AI marketing phrasing such as "unlock your potential", "elevate your trading journey", "game-changing". Full list in `.agents/rules/GEMINI.md`.
 
 ## Evidence on Hand
 
@@ -87,7 +90,7 @@ See Feature Inventory below for the full map. Durable constraints:
 1. **Capital preservation first.** Every surface should help a trader avoid avoidable losses before it helps them chase gains.
 2. **One next action per context.** Promote the single most useful step; never the whole feature catalog.
 3. **Honest numbers only.** No inflated counts, no overclaimed EA performance, no confusing raw metrics without explanation.
-4. **Real execution data over self-report.** Prefer what MT5 telemetry proves.
+4. **Real execution data over self-report.** Prefer what MT5 execution data proves.
 5. **Free to the trader, transparent about why.** The IB model is the reason access is free; say so plainly.
 
 ## Accessibility & Inclusion
@@ -151,20 +154,21 @@ The product becomes confusing when acquisition pages, community, brokers, tools,
 | First Session Wizard | Helps a new user know exactly what to do after first login | Active, with fresh-user fixture hardening still open | `/dashboard`, `/dashboard/accounts`, `/dashboard/journal` |
 | User country reporting | Show registered user geography | Active | `/admin/users`, `/admin/analytics` |
 | Main dashboard | Trading performance overview | Active | `/dashboard` |
-| Account hub | Manage MT5 accounts and sync setup | Active | `/dashboard/accounts` |
-| Free vs Pro comparison | Explain access limits clearly | Active modal | `/dashboard/accounts` |
-| Partner Pro request | Upgrade eligible accounts | Active with eligibility rules | `/dashboard/accounts` |
+| Account hub | Manage MT5 accounts (3-account cap on Free & Trial; Unlimited Live for Verified Partner IB; max 3 active Demo) | Active (`AccountListClient` gated on `isVerifiedPro`) | `/dashboard/accounts` |
+| Free vs Pro comparison | Explain access limits clearly (includes `AI Weekly Coach` and `AI Cognitive Bias Profiler`) | Active modal | `/dashboard/accounts` |
+| Partner Pro request | Upgrade eligible accounts (`Exness`, `Vantage`, `VT Markets`, `Ultima Markets`; Exness Real auto-approves via Exness Partner API) | Active with eligibility rules | `/dashboard/accounts` |
+| User Guide | Interactive walkthroughs + `Sync & Plans` tab covering Free, Trial, and Partner IB Pro | Active | `/dashboard/guide` |
 | Trade Manager EA Sync | MT5 chart/VPS sync and execution helper | Active, current recommended sync path | `/dashboard/accounts`, `/api/ea/*` |
 | Trade Manager Remote Control | Web/mobile remote position control, SL-to-breakeven, partial close, Telegram alerts | Active | `/dashboard/trade-manager`, `/api/remote/*`, `/api/ea/commands/*` |
 | Manual Journal | No-install fallback for users who are not ready to connect MT5 | Active | `/dashboard/journal` |
 | Trading journal | Manual/imported trade review | Active | `/dashboard/journal` |
 | Strategies & Playbooks | Define setups, tag trades, and compare strategy win rate / profit factor | Active | `/dashboard/strategies` |
 | Performance analytics | User trading insights | Active | `/dashboard/analytics`, `/dashboard/reports` |
-| Mistake & behavioral leak tracking | Behavioral review inside Analytics & Journal | Active | `/dashboard/analytics`, `/dashboard/journal` |
-| Intelligence/Pro analytics | Premium insight layer | Active/Pro-gated where applicable | `/dashboard/intelligence` |
+| Mistake & pattern tracking | Rule compliance and mistake review inside Analytics & Journal | Active | `/dashboard/analytics`, `/dashboard/journal` |
+| Intelligence/Pro analytics | `EdgeLeakDetector`, `RuleViolationTracker` (via `getAccountProAccess`), `AiCoachCard` (24h cache gated on `!proLoading && isPro`), `CognitiveBiasProfiler`, `AutoWeeklyPlan` | Active/Pro-gated (Days 1–7 Trial + Partner Pro) | `/dashboard/intelligence` |
 | Edge missions & daily check-in | Retention, streak, and habit loop | Active | `/dashboard/learning`, `/dashboard/settings/streak` |
-| Leaderboard & Loyalty | Trader discipline leaderboard and IB lot-based loyalty rewards | Active | `/dashboard/leaderboard`, `/dashboard/loyalty`, `/admin/loyalty`, `/admin/competitions` |
-| Trading systems/downloads | Unlock and manage GoldScalperNinja, Trade Manager, and GSN - Apex Gold Sentinel (1 License Key unlocks all 3 EAs) | Active | `/trading-systems`, `/dashboard/trading-systems`, `/admin/trading-systems` |
+| Leaderboard & Loyalty | Trader discipline leaderboard and Partner IB Loyalty USDT rewards | Active | `/dashboard/leaderboard`, `/dashboard/loyalty`, `/admin/loyalty`, `/admin/competitions` |
+| Trading systems/downloads | Free `Trade Manager EA` (`product.isFree = true` in `SystemsList` & `/api/user/downloads/[productId]`); Partner IB `.ex5` licenses for `GoldScalperNinja EA`, `GSN Shadow Matrix`, and `GSN SNR System` (legacy AI Chart Analysis dead code removed) | Active | `/trading-systems`, `/dashboard/trading-systems`, `/dashboard/trading-systems/[slug]`, `/admin/trading-systems` |
 | MT5 Cloud Sync | Cross-platform MT5 Android client emulation (`mt5-cloud-sync/`) for no-PC automated trade history sync & broker server search | Active | `/dashboard/accounts`, `/admin/ib/sync-requests`, `/api/mt5/brokers/search` |
 | Admin reports | System health and business reporting | Active | `/admin/reports` |
 | Admin analytics | Traffic, country, campaign, event analysis | Active | `/admin/analytics` |
@@ -391,8 +395,8 @@ Admin-facing:
 - `/admin/analytics` shows traffic, countries, registered user countries, referrers, devices, campaigns, and events.
 - `/admin/users` shows country, activity, user detail, accounts, sessions, notes, and admin actions (including 1-click **Impersonate Trader** from row actions).
 - `/admin/users/behavior` is the segmentation console: **Needs Attention** (urgency, risk signals, one-click impersonation) and **Value Radar** (high-IB-value traders, trading tempo, product adoption).
-- `/admin/users/[id]` is structured into a high-density left identity column + **3 right-hand tabs** (`Overview`, `Accounts & Plan` [value="accounts"] bundling VIP/Pro status, connected trading accounts with 1-click IB attribution, and EA license oversight, and `Coaching & Analytics`) and opens with a **narrative summary** — a template-generated behavioural synopsis at the top of the page (behaviour status, trading cadence, risk and value indicators). It is computed from existing telemetry, never written by AI, and performs zero database writes on view.
-- `/admin/trading-systems/[id]` is the dual-tab EA product detail console: **Product Configuration** (binary upload, versioning, release announcements) and **Telemetry & Accounts** (live MT4/MT5 accounts, pulsing heartbeat status, and EA Farm Capital telemetry aggregating `confirmedFarmBalanceUSD` vs `userPoolBalanceUSD`).
+- `/admin/users/[id]` is structured into a high-density left identity column + **3 right-hand tabs** (`Overview`, `Accounts & Plan` [value="accounts"] bundling VIP/Pro status, connected trading accounts with 1-click IB attribution, and EA license oversight, and `Coaching & Analytics`) and opens with a **narrative summary** — a template-generated behavioural synopsis at the top of the page (behaviour status, trading cadence, risk and value indicators). It is computed from existing trade data, never written by AI, and performs zero database writes on view.
+- `/admin/trading-systems/[id]` is the dual-tab EA product detail console: **Product Configuration** (binary upload, versioning, release announcements) and **Telemetry & Accounts** (live MT4/MT5 accounts, pulsing heartbeat status, and EA Farm Capital data aggregating `confirmedFarmBalanceUSD` vs `userPoolBalanceUSD`).
 - `/admin/trading-systems/brokers` owns per-broker, per-symbol **commission rates** (with a wildcard `*` fallback). These rates drive estimated IB gross revenue.
 - `/admin/messages` is the customer inquiry triage console: 4-status lifecycle (`new`, `read`, `replied`, `archived`), auto-read on click, client-side `mailto:` reply link, internal triage notes, and multi-field search.
 - `/admin/ib/sync-requests` covers in-process **MT5 Cloud Sync jobs** (`mt5-cloud-sync/` Android client emulation), **Manual Sync Support Tickets**, and audited MT5 credential reveal/copy (`ADMIN_VIEW_CREDENTIAL`).
@@ -405,19 +409,19 @@ Partner brokers (VIP-eligible) and current rebate on gold:
 
 | Broker | Rebate per lot (XAUUSD) |
 | --- | --- |
-| Vantage Markets | $17 |
+| Exness | $6 (auto-verifies & auto-approves Real IB accounts via Exness Partner API) |
+| Vantage | $17 |
 | VT Markets | $17 |
 | Ultima Markets | $17 |
-| Exness | $6 |
 
 Rates live in `BrokerCommissionRate` (per broker + symbol, with a `*` wildcard fallback of `0`). Edit them at `/admin/trading-systems/brokers`.
 
-**IB attribution is the gate that decides whether an account earns rebate and unlocks Partner Pro + all 3 EAs.** Every trading account carries an `ibAttribution` value:
+**IB attribution is the gate that decides whether an account earns rebate and unlocks Verified Partner IB Pro + Live EA `.ex5` licenses.** Every trading account carries an `ibAttribution` value:
 
-- `CONFIRMED` — verified as belonging to this IB. Counts toward revenue and eligible volume. Setting an account to `CONFIRMED` in `/admin/users/[id]` (`updateTradingAccountIbAttribution`) automatically:
+- `CONFIRMED` — verified as belonging to this IB (automatically via Exness Partner API for Exness Real accounts, or manually in `/admin/users/[id]` via `updateTradingAccountIbAttribution`). Counts toward revenue and eligible volume, and automatically:
   1. Issues/activates the account's unified `TradingAccount.licenseKey`,
   2. Upserts `ProEntitlement` to `ACTIVE` (`IB_VERIFIED`),
-  3. Upserts `EALicense` to `APPROVED` (unlocking all 3 EAs: Trade Manager, GoldScalperNinja, and GSN - Apex Gold Sentinel / Phoenix Grid), and
+  3. Upserts `EALicense` to `APPROVED` (unlocking Live EA `.ex5` licenses: `GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`, alongside free `Trade Manager EA`), and
   4. Syncs the updated license list to the GitHub backup repository (`syncLicensesToGitHubBackup`).
 - `NOT_OURS` — verified as *not* this IB. Never counts toward revenue, suspends matching `EALicense` records, and removes `IB_VERIFIED` `ProEntitlement`.
 - `UNKNOWN` — the default, meaning nobody has verified it yet. Never counts.
@@ -441,7 +445,7 @@ Admin modules:
 - Articles and article ops, including SEO/image fixes.
 - Academy management (`/admin/academy`).
 - IB/VIP pipeline, trader monitor, and the sync request console (`/admin/ib/*`).
-- EA products, accounts, brokers (including commission rates), settings, and live telemetry fleet stats (`/admin/trading-systems/*`).
+- EA products, accounts, brokers (including commission rates), settings, and live EA fleet stats (`/admin/trading-systems/*`).
 - Security logs and blocked IPs (`/admin/security`).
 
 Admin screens should be action-oriented: each report should make the next action obvious.

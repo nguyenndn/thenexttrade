@@ -76,7 +76,7 @@ export function SystemsList({ products, isLocked }: SystemsListProps) {
                     <SystemDetailCard
                         key={product.id}
                         product={product}
-                        isLocked={isLocked}
+                        isLocked={isLocked && !product.isFree}
                     />
                 ))
             )}

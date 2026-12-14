@@ -22,19 +22,19 @@ const UNLOCK_STEPS: UnlockStep[] = [
         step: "01",
         icon: KeyRound,
         title: "Create a free account",
-        desc: "Sign up to open your dashboard with a 7-Day Pro Trial, up to 3 connected accounts on Free, and up to 3 Demo accounts auto-approved immediately for testing EAs on Demo.",
+        desc: "Sign up to unlock a 7-Day Trial for Pro Intelligence & AI tools, download Trade Manager EA free, connect up to 3 MT5 accounts (on both Free and 7-Day Trial), and get up to 3 Demo accounts auto-approved immediately for testing EAs on Demo.",
     },
     {
         step: "02",
         icon: Link2,
         title: "Connect a partner broker",
-        desc: "Open or link an MT5 account with one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets) under our Partner IB.",
+        desc: "Open or link an MT5 account with one of our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets) under our Partner IB.",
     },
     {
         step: "03",
         icon: Unlock,
         title: "Verify & unlock Pro",
-        desc: "Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API; other brokers and manual requests are verified cleanly. Keep Pro, Live EA .ex5 licenses, and Loyalty USDT rewards active with $200+ balance and 2.0 lots per 30 days after the 30-day starter grace.",
+        desc: "Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API; Vantage, VT Markets, and Ultima Markets accounts are verified cleanly. Verified Partner IB Real removes the 3-account cap and keeps Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and Loyalty USDT rewards active with $200+ balance and 2.0 lots per 30 days after the 30-day starter grace.",
     },
 ];
 

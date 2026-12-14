@@ -18,6 +18,7 @@ import { generateAiCoachInsights } from "@/actions/ai-coach";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import { AI_COACH_PROMPT_VERSION, type AiCoachInsight } from "@/lib/ai-coach";
+import { useProAccess } from "@/components/pro/ProProvider";
 
 interface AiCoachCardProps {
     accountId?: string;
@@ -32,6 +33,7 @@ export function AiCoachCard({
     dateFrom,
     dateTo,
 }: AiCoachCardProps) {
+    const { isPro, loading: proLoading } = useProAccess();
     const [isLoading, setIsLoading] = useState(false);
     const [insight, setInsight] = useState<AiCoachInsight | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -60,6 +62,11 @@ export function AiCoachCard({
     const cacheKey = `ai_coach_insight_v${AI_COACH_PROMPT_VERSION}_${accountId || "all"}_${dateFrom || "all"}_${dateTo || "all"}_${timezone || "UTC"}`;
 
     useEffect(() => {
+        if (proLoading) return;
+        if (!isPro) {
+            setInsight(null);
+            return;
+        }
         // Load from cache on mount
         const cached = localStorage.getItem(cacheKey);
         if (cached) {
@@ -74,7 +81,7 @@ export function AiCoachCard({
                 localStorage.removeItem(cacheKey);
             }
         }
-    }, [cacheKey]);
+    }, [cacheKey, isPro, proLoading]);
 
     const handleGenerate = async (forceRefresh = false) => {
         setIsLoading(true);

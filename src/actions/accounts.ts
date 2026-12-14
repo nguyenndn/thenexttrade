@@ -7,7 +7,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { cookies } from "next/headers";
 import { z } from "zod";
 import { getAccountsProEligibility } from "@/lib/pro-eligibility";
-import { getUserProAccess } from "@/lib/pro-access";
+import { getUserProAccess, hasVerifiedPartnerPro } from "@/lib/pro-access";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
@@ -349,7 +349,7 @@ export async function createTradingAccount(
 
         if (existingCount >= 3) {
             const proAccess = await getUserProAccess(user.id);
-            if (!proAccess.isPro) {
+            if (!hasVerifiedPartnerPro(proAccess)) {
                 return {
                     error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
                 };

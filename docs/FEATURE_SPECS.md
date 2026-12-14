@@ -1,6 +1,6 @@
 # Feature Specs
 
-Last reviewed: 2026-10-26
+Last reviewed: 2026-12-14
 
 This file is the developer handoff layer. Use it when fixing bugs or continuing feature work. For the complete Vietnamese Business Analyst / SRS specification across all 10 system modules, read [MASTER_BA_SPECIFICATION.md](MASTER_BA_SPECIFICATION.md). `PRODUCT.md` explains what exists at a high level; this file explains what each important URL/function must do.
 
@@ -362,7 +362,7 @@ QA checklist:
 
 Purpose:
 
-- Provide public trading calculators and market tools.
+- Provide all 18 public trading calculators, market utilities, and tool directory (`/tools` index + 17 dedicated subroutes).
 
 Key routes:
 
@@ -510,7 +510,7 @@ Users:
 Expected behavior:
 
 - Step 1 (Identity): Username (required), Avatar (optional), Bio (optional). Profile persisted to `Profile` model.
-- Country prefill priority: `Profile.country` -> Supabase `user_metadata.country` captured at signup -> request geo header (`cf-ipcountry`/Vercel geo) -> local dev fallback `VN` / production fallback `US`.
+- Country prefill priority: `Profile.country` -> Supabase `user_metadata.country` captured at signup -> request geo header (`cf-ipcountry` / reverse-proxy geo headers) -> local dev fallback `VN` / production fallback `US`.
 - Step 2 (Trading Goal): Select one goal. Stored in `User.settings.onboarding.tradingGoal`.
 - Step 3 (Sync Path): Choose Trade Manager EA or Manual Journal. Stored in `User.settings.onboarding.preferredSyncMethod`.
 - Step 4 (Next Action): Dynamic CTA based on sync choice + shows unlocked features.
@@ -771,10 +771,19 @@ Query param support:
 
 Expected behavior:
 
-- **Membership Tiers & Account Quotas**:
-  - **7-Day Free Trial**: Every newly registered user automatically starts with a **7-Day Free Trial** (`TRIAL_DURATION_DAYS = 7` calculated from `User.createdAt` in `src/lib/pro-access.ts`). During these 7 days, users enjoy full Partner Pro privileges with no limit on connected trading accounts, all 3 EAs unlocked, and full AI analytics.
-  - **Free Tier (Post-Trial Quota)**: Once the 7-day trial expires without an approved IB link, users operate on the Free Tier, which is capped at a maximum of **2 connected trading accounts** (`src/actions/accounts.ts:270` checks `existingCount >= 2`). Adding a 3rd account is strictly blocked with a quota limit error, prompting the user to upgrade to Partner Pro or archive an existing account.
-  - **Partner Pro Tier**: Users who link an account under our partner broker IB codes (Vantage, VT Markets, Ultima Markets, Exness) and receive `CONFIRMED` attribution (or an administrative manual override) receive permanent Partner Pro access (`ProEntitlement.status = ACTIVE`), removing all connected account limits.
+- **Tier Separation & Account Quotas (`hasVerifiedPartnerPro()` in `src/lib/pro-access.ts`; `isVerifiedPro` in `src/components/pro/ProProvider.tsx`)**:
+  - **Free Tier**: Capped at **3 connected MT5 accounts** total (including up to **3 active Demo accounts** auto-approved for EA testing), enforced in `createTradingAccount` (`src/actions/accounts.ts`), `addAndVerifyTradingAccount` (`src/actions/cloud-sync.ts`), and `POST /api/trading-accounts` (`src/app/api/trading-accounts/route.ts`, returning HTTP 403 for both the 3-account limit via `!hasVerifiedPartnerPro` and the 3 active Demo account cap). Includes free **Trade Manager EA** (`product.isFree = true`) download, all 18 tools, core Dashboard/Journal/Analytics/Calendar/Strategies/Academy/Leaderboard/Replay, and AI Gateway Free quota (**10 req/day**).
+  - **7-Day Pro Trial**: Shares the **exact same 3 connected MT5 account cap** (NOT unlimited accounts) and up to 3 active Demo accounts. Unlocks **Pro Intelligence & AI tools** (`EdgeLeakDetector`, `RuleViolationTracker` via `getAccountProAccess` on Days 1-7 and locked on Day 8, `AiCoachCard` with 24h `localStorage` cache gated on `!proLoading && isPro`, Cognitive Bias Profiler, Weekly Coach Action Plan) plus AI Gateway Pro quota (**50 req/day**). Does **NOT** unlock Unlimited Live accounts, Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, or Loyalty USDT.
+  - **Verified Partner IB Pro (`isVerifiedPro = true`)**: Removes the 3-account cap (**Unlimited Live accounts**; Demo remains capped at 3 active), unlocks Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, Loyalty USDT rewards, and all Pro Intelligence & AI tools. Maintained with **$200+ REAL balance + 2.0 verified lots / 30 days** (after 30-day starter grace).
+- **Entitlement & Security Guards (`src/lib/pro-access.ts`)**:
+  - `getAccountProAccess()` and `getUserProAccess()` block **both `REVOKED` and `EXPIRED`** entitlements from falling back to `TRIAL` during the first 7 days.
+- **4 Partner Brokers & Exness Auto-Approval**:
+  - Official Partner Brokers: **Exness, Vantage, VT Markets, Ultima Markets**.
+  - **Exness Real accounts** under Partner IB auto-verify & auto-approve via the **Exness Partner API** (`tryAutoApproveExnessRealAccount`).
+- **UI Consistency (`AccountListClient`, `VipStatusWidget`, `VipTabSummary`)**:
+  - `AccountListClient` uses `isVerifiedPro` for `isFreeLimitReached` and `AccountQuotaStrip`, and its Free vs Pro modal lists **AI Weekly Coach** and **AI Cognitive Bias Profiler**.
+  - `VipStatusWidget` displays `"Pro Intelligence & AI trial active"` during Trial and passes `isPro={false}` to `ProBenefitsModal`.
+  - `VipTabSummary` only shows `"VIP Active"` when `isVerifiedPro`; Trial users see an amber `"7-Day Pro Trial Active"` notice explaining Trial covers Intelligence & AI while Live EA `.ex5` and VIP Telegram require Verified Partner IB.
 - **Unified Main Account Resolution Architecture (`src/actions/main-account.ts`)**:
   - All dashboard routes (`/dashboard`, `/dashboard/journal`, `/dashboard/sessions`, `/dashboard/analytics`, `/dashboard/intelligence`, `/dashboard/accounts`) resolve the active trading account via `resolveDefaultAccountId(userId, cookieAccountId?)` using a deterministic **4-Tier Fallback Hierarchy**:
     1. **Priority 1 (`Profile.mainTradingAccountId`)**: The explicitly designated main account in the user's profile, checked against the user's active accounts to guarantee it has not been deleted or transferred.
@@ -1058,6 +1067,13 @@ Expected behavior:
 - Mistake data should come from journal trade annotations.
 - Psychology/intelligence pages should handle insufficient data.
 - Pro-only blocks should explain what is locked and where to upgrade.
+- **Pro Intelligence & AI Tools (Unlocked on 7-Day Trial Days 1-7 and Verified Partner IB Pro)**:
+  - `EdgeLeakDetector` (`src/components/pro/EdgeLeakDetector.tsx`).
+  - `RuleViolationTracker` (`src/actions/rule-violations.ts`) gates via `getAccountProAccess(user.id, account.id)` so 7-Day Trial works on Days 1-7 and locks on Day 8.
+  - `AiCoachCard` (`src/components/analytics/AiCoachCard.tsx`) gates its 24h `localStorage` insight cache on `!proLoading && isPro` and clears cached insight when `!isPro` so expired Trial users cannot view stale cached insights.
+  - AI Cognitive Bias Profiler (`BiasProfileWidget` / `src/actions/cognitive-bias.ts`) and Weekly Coach Action Plan.
+  - Internal AI Gateway (`src/lib/ai-gateway/quota-service.ts`) enforces **10 req/day** for Free Tier and **50 req/day** for Trial/Pro.
+- **Removed Feature — AI Chart Analysis**: AI Chart Analysis has been completely removed from the codebase (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `src/lib/ai-gateway/chart-analysis-prompt.ts`, and `src/lib/ai-gateway/server-chart-capture.ts` deleted). Do not reference or document AI Chart Analysis as active.
 - `/dashboard/psychology` hides its date filter until the user has at least one `JournalEntry`; once trade data exists, date filter returns.
 - `/dashboard/intelligence` hides account/date filters until the user has at least one `JournalEntry`; once trade data exists, both filters return.
 - Insufficient-data states should guide users toward logging/syncing trades, not show empty KPI shells.
@@ -1173,54 +1189,58 @@ QA checklist:
 - Passed quiz.
 - Certificate available/unavailable.
 
-### `/dashboard/trading-systems` — EA Ecosystem & Unified License Keys Hub
+### `/dashboard/trading-systems` & `/dashboard/trading-systems/[slug]` — EA Ecosystem & Unified License Keys Hub
 
 Purpose:
 
-- User-facing download center and unified licensing management console for all three algorithmic trading systems in the GoldScalperNinja ecosystem.
-- Enable traders to generate license keys, bind MT4/MT5 accounts, edit login credentials, copy activation credentials, and download production `.ex5` files and PDF manuals.
+- User-facing download center and unified licensing management console for the GoldScalperNinja MT5 trading systems ecosystem.
+- Enable traders to download **Trade Manager EA** (`product.isFree = true`) for free, manage Demo EA testing (up to 3 active Demo accounts auto-approved), bind Live MT4/MT5 accounts under Partner IB, copy credentials, and download production `.ex5` files and guides.
 
 Users:
 
-- Registered traders (Free tier, 7-Day Trial, and Partner Pro).
+- Registered traders (Free tier, 7-Day Pro Trial, and Verified Partner IB Pro).
 
 Expected behavior:
 
-- **1 Unified License Key Unlocks All 3 EAs**:
-  - The system utilizes a unified licensing architecture (`GSN_EA_License.mqh`). A single verified license key (`TradingAccount.licenseKey`, format `TNT-XXXX-XXXX-XXXX`) activates all three production systems without requiring separate purchases or individual keys:
-    1. **Trade Manager EA (`trade-manager`)**
-    2. **GoldScalperNinja EA (`goldscalperninja`)**
-    3. **GSN - Apex Gold Sentinel / Phoenix Grid (`gsn-phoenix-grid`)**
-- **Interactive License Keys Panel (`LicenseAccountsPanel.tsx`)**:
+- **4 Production MT5 Systems & Tier Access**:
+  1. **Trade Manager EA (`trade-manager`)** — `product.isFree = true`. Downloadable **free** for all tiers (Free, Trial, Verified Partner IB Pro) on both UI (`SystemsList.tsx`, `/dashboard/trading-systems/[slug]/page.tsx`) and API (`/api/user/downloads/[productId]/route.ts`).
+  2. **GoldScalperNinja EA (`goldscalperninja`)** — Live EA `.ex5` license requires **Verified Partner IB Pro** (`isVerifiedPro = true`).
+  3. **GSN Shadow Matrix (`shadow-matrix`)** — Live EA `.ex5` license requires **Verified Partner IB Pro** (`isVerifiedPro = true`).
+  4. **GSN SNR System (`snr-system` / `gsn-snr-system`)** — Live EA `.ex5` license requires **Verified Partner IB Pro** (`isVerifiedPro = true`).
+- **Interactive License Keys Panel (`LicenseAccountsPanel.tsx`) & VIP Tab Summary (`VipTabSummary.tsx`)**:
   - **Batch Account Selection & Submission (`submitMultipleAccountRequests`)**: Users can check multiple registered MT4/MT5 accounts from their portfolio and request licenses in a single batch operation rather than one-by-one.
   - **In-Place Numeric Login ID Editing (`updateTradingAccountLoginNumber`)**: If an account was registered with a missing, placeholder, or incorrect login number, users can edit the numeric MT4/MT5 account ID directly inside the table row without deleting and re-creating the account. Validates that the input is strictly numeric.
-  - **Strict 1-to-1 Live Account Binding**: On live trading accounts (`isDemo: false`), license activation strictly validates that the terminal's `AccountNumber()` matches the exact registered account number in the database/GitHub whitelist. For demo accounts (`isDemo: true`), binding verification is bypassed to allow frictionless testing across any demo account number.
+  - **Strict 1-to-1 Live Account Binding**: On live trading accounts (`isDemo: false`), license activation strictly validates that the terminal's `AccountNumber()` matches the exact registered account number in the database/GitHub whitelist. Demo accounts (up to 3 active per user) are auto-approved for EA testing.
   - **Masked Key Display & Clipboard Copy**: License keys are rendered with a mask toggle (`••••••••` vs plain text) and a 1-click clipboard copy button with transient toast/tooltip confirmation.
   - **3 Required MT5 WebRequest URLs**: To prevent MetaTrader runtime errors `4014` (ERR_WEBREQUEST_CANNOT_CONNECT) and `4060` (ERR_WEBREQUEST_URL_NOT_ALLOWED), the panel explicitly displays the 3 mandatory URLs that must be whitelisted in MT5 (`Tools -> Options -> Expert Advisors -> Allow WebRequest for listed URL`):
-    1. `https://thenexttrade.app` (Primary API license verification & telemetry heartbeat)
+    1. `https://thenexttrade.app` (Primary API license verification & heartbeat)
     2. `https://api.github.com` (Secondary high-availability GitHub license backup check)
     3. `https://raw.githubusercontent.com` (Secondary raw content fallback verification)
-- **Pro Gating & Access Control**:
-  - During the **7-Day Free Trial**, users have unrestricted download and live license privileges.
-  - After trial expiration on the **Free Tier**, live accounts show an upgrade CTA guiding the user to open/verify an IB account or upgrade existing accounts via `upgradeToPartnerPro`. Demo accounts remain usable.
-  - Partner Pro traders retain perpetual download and active live execution privileges.
+- **Pro Gating & Access Control (`isVerifiedPro` / `hasVerifiedPartnerPro`)**:
+  - **Free Tier & 7-Day Pro Trial**: Can download **Trade Manager EA** (`product.isFree = true`) and run EA tests on up to 3 active auto-approved Demo accounts. **7-Day Pro Trial does NOT unlock Live EA `.ex5` licenses** (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, or Loyalty USDT. `VipTabSummary` displays an amber `"7-Day Pro Trial Active"` notice during Trial explaining this boundary and only displays `"VIP Active"` when `isVerifiedPro = true`.
+  - **Verified Partner IB Pro (`isVerifiedPro = true`)**: Linking a Live account under any of the **4 Partner Brokers** (**Exness, Vantage, VT Markets, Ultima Markets**) — with **Exness Real accounts auto-verified and auto-approved via the Exness Partner API** — unlocks Live EA `.ex5` licenses and downloads across all systems, VIP Telegram, and Loyalty USDT rewards (maintained with `$200+` REAL balance + `2.0` verified lots / 30 days after 30-day starter grace).
 
 Code paths:
 
 - `src/app/dashboard/trading-systems/page.tsx`
+- `src/app/dashboard/trading-systems/[slug]/page.tsx`
 - `src/components/dashboard/trading-systems/TradingSystemsClient.tsx`
 - `src/components/dashboard/trading-systems/LicenseAccountsPanel.tsx`
 - `src/components/dashboard/trading-systems/SystemsList.tsx`
+- `src/components/dashboard/trading-systems/VipTabSummary.tsx`
 - `src/components/dashboard/trading-systems/SystemDetailModal.tsx`
+- `src/components/dashboard/trading-systems/detail/DashboardSystemDetailView.tsx`
 - `src/app/dashboard/trading-systems/actions.ts` (`submitMultipleAccountRequests`, `updateTradingAccountLoginNumber`, `cancelLicenseRequest`)
 - `src/app/api/ea/license/verify/route.ts`
+- `src/lib/ea/exness-auto-approve.server.ts`
 - `src/lib/ea/github-license-sync.server.ts`
 - `src/app/api/user/downloads/[productId]/route.ts`
 
 QA checklist:
 
-- Free user after trial sees locked state on live license generation with Partner Pro upgrade path.
-- Trial user (within 7 days) and Partner Pro user can generate and view license keys.
+- Free and 7-Day Trial users can download Trade Manager EA (`product.isFree = true`) on both UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) and `/api/user/downloads/[productId]`.
+- 7-Day Trial users see amber `"7-Day Pro Trial Active"` notice in `VipTabSummary` (NOT `"VIP Active"`), and Live EA `.ex5` downloads (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) remain locked until Verified Partner IB Pro.
+- Verified Partner IB Pro (`isVerifiedPro = true`) unlocks Live EA `.ex5` downloads and VIP Telegram; Exness Real accounts under Partner IB auto-approve via Exness Partner API.
 - Batch selecting multiple accounts and clicking "Request Licenses" creates pending requests in one action.
 - In-place editing of MT4/MT5 login number updates database and persists on refresh.
 - Copy button copies exact `TNT-XXXX-XXXX-XXXX` string to clipboard.
@@ -1265,6 +1285,47 @@ QA checklist:
 - Feedback submit.
 - Referral display.
 - Streak state.
+
+### `/dashboard/guide` — Interactive In-Dashboard User Guide
+
+Purpose:
+
+- In-dashboard User Guide helping traders understand the platform workflow, configure MT5 sync, explore each dashboard screen, and compare Free, 7-Day Pro Trial, and Partner IB Pro plans.
+
+Users:
+
+- Authenticated traders (accessible from the header guide button and `?tab=` / `?module=` deep links).
+
+Inputs & Query params:
+
+- `tab`: `overview` (`How It Works`), `menus` (`Screens & Buttons`), `sync-plans` (`MT5 Sync & Plans`), `faq` (`FAQ & Support`).
+- `module`: `GuideModuleId` deep link opening `Screens & Buttons` scrolled to the selected screen.
+
+Expected behavior:
+
+- Displays a live **Your Setup Checklist** (Set Username, Connect MT5, Sync First Trades, Add First Strategy) with plan status badge (`PRO Active`, `PRO Trial · Xd left`, or `Free Plan`) and a **Sample Data** toggle (25 sample trades).
+- `How It Works` (`GuideOverviewTab`) provides interactive walkthroughs and step-by-step system flow replays (`GuideInteractiveReplay`, `GuideSystemFlowMap`).
+- `Screens & Buttons` (`GuideMenusTab`) documents every dashboard section and interactive button.
+- `MT5 Sync & Plans` (`GuideSyncPlansTab`) compares Cloud Sync vs Trade Manager EA setup and displays the accurate plan matrix: 3 connected MT5 accounts on Free & 7-Day Trial, Unlimited Live on Partner IB Pro, up to 3 active Demo auto-approved, Trade Manager EA free `.ex5` download, Pro Intelligence & AI on Trial + Partner IB Pro, and Live EA `.ex5` / VIP Telegram / Loyalty USDT on Partner IB Pro only.
+
+Code paths:
+
+- `src/app/dashboard/guide/page.tsx`
+- `src/components/guide/GuidePageClient.tsx`
+- `src/components/guide/GuideOverviewTab.tsx`
+- `src/components/guide/GuideMenusTab.tsx`
+- `src/components/guide/GuideSyncPlansTab.tsx`
+- `src/components/guide/GuideFaqTab.tsx`
+- `src/components/guide/GuideInteractiveReplay.tsx`
+- `src/components/guide/HeaderGuideButton.tsx`
+- `src/lib/guide/dashboard-guide-data.ts`
+- `src/lib/guide/guide-progress.server.ts`
+
+QA checklist:
+
+- Checklist reflects real account/trade/strategy progress.
+- Deep links `?tab=sync-plans` and `?module=dashboard` select the matching tab/module.
+- Plan comparison table matches Free (3 accounts), 7-Day Trial (3 accounts + Pro Intelligence & AI), and Partner IB Pro (Unlimited Live + Live EA `.ex5` + VIP Telegram + Loyalty USDT).
 
 ## Admin Routes
 
@@ -1495,10 +1556,11 @@ QA checklist:
 Purpose:
 
 - Administrative control plane for the GoldScalperNinja EA ecosystem: manage algorithm products, software versions, binary file uploads (`.ex5`), pending license requests, broker eligibility rules, and live telemetry.
-- Current product catalog covers exactly 3 production MT5 algorithmic systems:
-  1. **Trade Manager EA (`trade-manager`)**
+- Current product catalog covers the 4 production MT5 algorithmic systems:
+  1. **Trade Manager EA (`trade-manager`)** — `product.isFree = true`
   2. **GoldScalperNinja EA (`goldscalperninja`)**
-  3. **GSN - Apex Gold Sentinel / Phoenix Grid (`gsn-phoenix-grid`)**
+  3. **GSN Shadow Matrix (`shadow-matrix`)**
+  4. **GSN SNR System (`snr-system` / `gsn-snr-system`)**
 
 #### Product Detail & Telemetry Console: `/admin/trading-systems/[id]`
 
@@ -1524,7 +1586,7 @@ Each trading system detail page implements a specialized **2-Tab Operational Arc
 #### Domain Scoping & Boundaries:
 
 - **EA Telemetry Is Live MT4/MT5 Only**: Telemetry ingestion is strictly limited to live/demo execution streams originating from `GSN_EA_Telemetry.mqh` attached to MetaTrader terminals. There is **no backtest telemetry ingestion pipeline, database schema, or admin dashboard**. Strategy Tester compatibility is purely static user documentation.
-- **Drawdown Radar Belongs to Trader Psychology**: "Drawdown Radar", "Tilt Index", and behavioral risk radars do **not** belong to the EA Trading Systems admin portal. In TheNextTrade, these belong exclusively to the **Trader Psychology & Behavioral Leak Radar Engine** (`BehavioralRadarChart.tsx`, `BiasProfileWidget.tsx`, `IntelligenceDashboard.tsx`) for trader discipline and risk assessment.
+- **Behavioral Risk Panels Belong to Trader Intelligence**: Behavioral risk radars and bias profiling (`BehavioralRadarChart.tsx`, `BiasProfileWidget.tsx`, `IntelligenceDashboard.tsx`) do **not** belong to the EA Trading Systems admin portal. In TheNextTrade, these belong exclusively to the trader-facing Intelligence dashboard.
 
 Code paths:
 
@@ -2065,6 +2127,8 @@ Recurring checks:
 - Create/use a true fresh-user E2E fixture for onboarding regression instead of testing with an old data-rich QA account.
 - Legacy sync source values must not leak into current UI copy. New UI should say Trade Manager EA or Manual Journal.
 - Dashboard/homepage changes must preserve the one-next-action rule.
+- Production hosting infrastructure is **VPS + Coolify** (`https://thenexttrade.app`), not Vercel.
+- Deleted AI Chart Analysis files (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `src/lib/ai-gateway/chart-analysis-prompt.ts`, `src/lib/ai-gateway/server-chart-capture.ts`) must not be reintroduced in route specs.
 
 ### Personalized Trading Improvement Loop & Growth Orchestrator
 
@@ -2201,7 +2265,7 @@ Components & Tabs:
      - **`UserAccountsList.tsx` (Connected MT4/MT5 Trading Accounts)**: Broker, server, platform, live balance, equity, and per-account EA allocations. Features `AccountIbAttributionBadge` (`CONFIRMED`, `NOT_OURS`, `UNKNOWN`). Selecting **`CONFIRMED`** (`updateTradingAccountIbAttribution` in `src/app/admin/users/[id]/actions.ts`) automatically executes 4 unified actions:
        1. Issues/activates the account's unified `TradingAccount.licenseKey`,
        2. Upserts `ProEntitlement` to `ACTIVE` (`IB_VERIFIED`),
-       3. Upserts `EALicense` to `APPROVED` (unlocking all 3 EAs: Trade Manager, GoldScalperNinja, and GSN - Apex Gold Sentinel / Phoenix Grid),
+       3. Upserts `EALicense` to `APPROVED` (unlocking Live EA `.ex5` licenses for GoldScalperNinja EA, GSN Shadow Matrix, and GSN SNR System alongside Trade Manager EA),
        4. Triggers `syncLicensesToGitHubBackup()` to maintain high-availability license whitelisting on GitHub.
        *(Selecting `NOT_OURS` suspends matching `EALicense` records and revokes `IB_VERIFIED` `ProEntitlement`).*
      - **`UserLicensesList.tsx` (EA Licenses Table)**: Direct oversight of all licenses assigned to the user across brokers, account login numbers, approval status (`PENDING`, `APPROVED`, `REJECTED`, `SUSPENDED`), with 1-click approve/reject actions.

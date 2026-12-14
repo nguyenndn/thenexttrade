@@ -1,6 +1,6 @@
 # TheNextTrade Docs
 
-Last reviewed: 2026-11-11
+Last reviewed: 2026-12-14
 
 This folder is the active source of truth for the product, system, operations, design, and email behavior. Old sprint plans, completed QA reports, and stale implementation notes should not live here.
 
@@ -26,7 +26,7 @@ This folder is the active source of truth for the product, system, operations, d
 
 ## Admin Growth & Revenue Docs
 
-These four specs cover the admin tooling that turns user telemetry into revenue and support decisions. All are shipped; treat them as reference, not as pending work.
+These four specs cover the admin tooling that turns user trading activity into revenue and support decisions. All are shipped; treat them as reference, not as pending work.
 
 | File | Covers |
 | --- | --- |
@@ -40,7 +40,7 @@ These four specs cover the admin tooling that turns user telemetry into revenue 
 - App: Next.js App Router, React, TypeScript, Tailwind CSS, Lucide icons.
 - Database: PostgreSQL through Prisma.
 - Auth: Supabase Auth plus app-owned `User`, `Profile`, role, session, and security records. Supports custom 8-digit OTP signup verification via `supabaseAdmin.auth.admin.generateLink` + SMTP/Mailtrap delivery.
-- Deploy target: Linux Cloud Server / VPS (Coolify or Docker on Railway) with Node.js + OpenJDK 17+ JRE behind Cloudflare (no Windows VPS required).
+- Deploy target: VPS + Coolify (`https://thenexttrade.app`) with Node.js + OpenJDK 17+ JRE behind Cloudflare (not Vercel; no Windows VPS required).
 - Storage: Cloudflare R2 for generated assets, uploads, article media, and backups.
 - Email: SMTP-compatible service (`SMTP_HOST` / Mailtrap in local dev; Brevo or Postmark recommended for production).
 - Analytics: internal Postgres analytics plus optional GA4.
@@ -50,9 +50,12 @@ These four specs cover the admin tooling that turns user telemetry into revenue 
 - Community Hub: Telegram signal showcase (`/community`) with 10 curated posts/tab, randomizer, and image lightbox.
 - AI Gateway: Centralized provider routing (Google Gemini + OpenRouter), per-record AES-256 salt encryption for credentials, and stale request sweeping.
 - Brand & UI System: Breek Premium Design System with solid Gold `#E5A50A`, transparent 3D Brain Logo, and responsive mobile-first layouts.
-- TraderWaves-inspired product loop is active in code: Sync Health Center, Privacy Presets, Rulebook & Goals, Trade Plans, Plan vs Actual, Weekly Coach action loop, safe public profile/share behavior, first insight, and measurable improvement experiments.
-- Admin revenue & growth tooling: behaviour segmentation (`/admin/users/behavior`), streamlined **3-Tab CRM User Detail** (`/admin/users/[id]`: `Overview`, `Accounts & Plan`, `Coaching & Analytics`) with narrative summary, 1-click IB `CONFIRMED` attribution that automatically unlocks all 3 EAs (`licenseKey` + `ProEntitlement=ACTIVE` + `EALicense=APPROVED` + GitHub backup sync), customer inquiries triage console (`/admin/messages`), per-broker commission rates (`/admin/trading-systems/brokers`), and the sync request console (`/admin/ib/sync-requests`).
-- Membership tiers & IB model: traders pay **$0**; new accounts start with a **7-Day Free Trial** (unlimited accounts, all 3 EAs unlocked). Post-trial Free Tier is capped at **2 connected trading accounts**. Partner Pro is unlocked permanently by opening a live account with a partner broker (Vantage / VT Markets / Ultima Markets at $17 per XAUUSD lot, Exness at $6) under our IB. Rebate only accrues on accounts marked `CONFIRMED` whose broker exists in the broker table. See [PRODUCT.md](PRODUCT.md#ib-business-model).
+- TraderWaves-inspired product loop is active in code: Sync Health Center, Privacy Presets, Rulebook & Goals, Trade Plans, Plan vs Actual, Weekly Coach action loop, safe public profile/share behavior, first insight, measurable improvement experiments, and interactive User Guide (`/dashboard/guide` with walkthroughs + `Sync & Plans` tab). Legacy AI Chart Analysis dead code (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `chart-analysis-prompt.ts`, `server-chart-capture.ts`) has been removed.
+- Admin revenue & growth tooling: behaviour segmentation (`/admin/users/behavior`), streamlined **3-Tab CRM User Detail** (`/admin/users/[id]`: `Overview`, `Accounts & Plan`, `Coaching & Analytics`) with narrative summary, 1-click IB `CONFIRMED` attribution (and automatic Exness Partner API verification/approval for Exness Real accounts under Partner IB) that activates `licenseKey` + `ProEntitlement=ACTIVE` + `EALicense=APPROVED` for Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) + GitHub backup sync, customer inquiries triage console (`/admin/messages`), per-broker commission rates (`/admin/trading-systems/brokers`), and the sync request console (`/admin/ib/sync-requests`).
+- Membership tiers & IB model (enforced via `hasVerifiedPartnerPro()` in `src/lib/pro-access.ts` and `isVerifiedPro` in `src/components/pro/ProProvider.tsx`):
+  - **Free Tier**: up to **3 connected MT5 accounts** total (including up to **3 active Demo accounts** auto-approved for EA testing across `createTradingAccount`, `addAndVerifyTradingAccount`, and `POST /api/trading-accounts`), free **Trade Manager EA** download (`product.isFree = true` on `SystemsList`, `/dashboard/trading-systems/[slug]`, and `/api/user/downloads/[productId]`), all 18 tools, core Dashboard/Journal/Analytics/Calendar/Strategies/Academy/Leaderboard/Replay, and AI Gateway Free quota (10 req/day).
+  - **7-Day Pro Trial**: keeps the **same 3 connected MT5 account cap** (not unlimited); unlocks Pro Intelligence & AI tools (`EdgeLeakDetector`, `RuleViolationTracker` via `getAccountProAccess` on Days 1–7 and locked Day 8, `AiCoachCard` with 24h `localStorage` cache gated on `!proLoading && isPro`, `CognitiveBiasProfiler`, `AutoWeeklyPlan`) + AI Gateway Pro quota (50 req/day). Excludes Unlimited Live accounts, Live EA `.ex5` licenses, VIP Telegram, and Loyalty USDT; blocked if user has an `EXPIRED` or `REVOKED` entitlement.
+  - **Verified Partner IB Pro (`isVerifiedPro = true`)**: removes the 3-account cap (**Unlimited Live accounts**; Demo remains capped at 3 active), unlocks Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, Loyalty USDT rewards, and all Pro Intelligence & AI tools. Supported Partner Brokers: **Exness ($6/XAUUSD lot, Real IB auto-approved via Exness Partner API), Vantage ($17), VT Markets ($17), Ultima Markets ($17)**. Maintained with **$200+ REAL balance + 2.0 verified lots / 30 days** (after 30-day starter grace). Rebate only accrues on accounts marked `CONFIRMED` whose broker exists in the broker table. See [PRODUCT.md](PRODUCT.md#ib-business-model).
 
 ## New Developer Handoff
 

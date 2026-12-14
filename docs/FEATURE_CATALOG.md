@@ -1,6 +1,6 @@
 # Feature Catalog And Scope Control
 
-Last reviewed: 2026-11-11
+Last reviewed: 2026-12-14
 
 This file answers two questions:
 
@@ -50,9 +50,9 @@ Any feature that supports this loop is justified. Any feature that competes with
 | Keep central | First Session Wizard | Yes | Prevents new users from asking "what do I do now?" | New users only. Never interrupt active traders. |
 | Keep supporting | Homepage | Yes, simplified | Needs to explain and convert, not list every module. | One primary CTA, proof, then selected paths. |
 | Keep supporting | Community | Yes | GoldScalperNinja Telegram community drives trust and IB/VIP funnel. | Public `/community`, not app dashboard noise. |
-| Keep supporting | Trading Systems | Yes | Explains EAs and unlock path. | Public product page plus dashboard downloads. No unverified backtest claims. |
-| Keep supporting | Brokers | Yes | Supports partner/VIP account setup. | Public route and account upgrade flow. |
-| Keep supporting | Tools | Yes | SEO and utility value. | Public utility section, do not over-prioritize on homepage. |
+| Keep supporting | Trading Systems | Yes | Explains EAs and unlock path (`Trade Manager EA` free via `product.isFree = true`; Live EA `.ex5` via Verified Partner IB). | Public product page plus dashboard downloads. No unverified backtest claims. |
+| Keep supporting | Brokers | Yes | Supports partner/VIP account setup across 4 Partner Brokers (Exness, Vantage, VT Markets, Ultima Markets). | Public route and account upgrade flow (Exness Real auto-approves via Exness Partner API). |
+| Keep supporting | Tools | Yes | SEO and trader utility across all 18 public tools. | Public utility section, do not over-prioritize on homepage. |
 | Keep supporting | Public Trader Card | Yes | Social proof and safe sharing. | Respect privacy presets and data reliability copy. |
 | Keep secondary | Edge Missions | Yes | Habit and retention layer. | Secondary after setup/trade data. |
 | Keep secondary | Leaderboard | Yes | Social/competitive loop. | Do not make it the primary onboarding goal. |
@@ -76,10 +76,10 @@ Any feature that supports this loop is justified. Any feature that competes with
 | `/faq` | Answer common objections | 4 key homepage FAQs plus full FAQ page | Overlong homepage FAQ |
 | `/trading-style` | Self-diagnose trading personality | Welcome screen first, 14 questions, in-memory state, archetype diagnosis, CTA to save/signup | Auto-jumping to Q1 on refresh, stale localStorage, raw percentage leakage |
 | `/community` | Sell GoldScalperNinja Telegram/community | 10 curated posts/tab (Forex, Crypto, Indices, Commodities), Randomizer, Media Lightbox, broker setup | Rebranding whole platform to GoldScalperNinja |
-| `/trading-systems` | Sell EA/tool ecosystem responsibly | GoldScalperNinja, Trade Manager, GSN - Apex Gold Sentinel, unlock path, guides | Fake performance simulator/backtest claims |
+| `/trading-systems` | Sell EA/tool ecosystem responsibly | Trade Manager EA (free), GoldScalperNinja EA, GSN Shadow Matrix, GSN SNR System, unlock path, guides | Fake performance simulator/backtest claims |
 | `/trading-systems/[slug]` | Explain one system deeply | Mockup, features, setup, risk controls, docs/download path | Unsupported products like Partner Toolkit |
-| `/brokers` | Compare trusted broker/exchange/VPS options | Broker cards, reviews, affiliate context | Prop firm tab |
-| `/tools` and `/tools/*` | SEO and trader utility | Small calculator set, focused tool pages, economic calendar | Letting tools dominate homepage |
+| `/brokers` | Compare trusted broker/exchange/VPS options | All 4 Partner Brokers (Exness, Vantage, VT Markets, Ultima Markets), reviews, IB auto-verify notes | Prop firm tab |
+| `/tools` and `/tools/*` | SEO and trader utility | All 18 tools (calculator suite, converters, heat map, correlation, market hours, economic calendar) | Letting tools dominate homepage |
 | `/trader/[username]`, `/share/[id]` | Public proof and share cards | Safe stats, privacy presets, verified trading archetype, reliability context | Leaking sensitive account or P/L details, card overlap covering CTA |
 
 ### Auth And New User
@@ -96,11 +96,13 @@ Any feature that supports this loop is justified. Any feature that competes with
 | Route | Job | Must show | Must avoid |
 | --- | --- | --- | --- |
 | `/dashboard` | Trading status and next action | KPIs when data exists, one action plan, first-value guidance | Duplicate banners, empty filters before first trade |
-| `/dashboard/accounts` | Account setup and sync health | Add account, Trade Manager EA setup, Free vs Pro, Sync Health Center | Duplicate status chips, generic empty dashboard CTAs |
+| `/dashboard/accounts` | Account setup and sync health | Add account (3-account cap on Free & Trial; Unlimited Live on `isVerifiedPro`; max 3 active Demo auto-approved), Trade Manager EA setup, Free vs Pro modal (AI Weekly Coach, AI Cognitive Bias Profiler), Sync Health Center | Duplicate status chips, generic empty dashboard CTAs |
 | `/dashboard/journal` | Review trades and log manually | Trade list, detail sheet, plans, manual log | Confusing no-trade filters |
 | `/dashboard/sessions` | Session-level review | Session patterns after data exists | Empty analytics before data |
 | `/dashboard/analytics` | Pattern diagnosis | Day/session/symbol/risk diagnostics | Repeating the same insight already shown in Intelligence |
-| `/dashboard/intelligence` | AI/risk assessment | Analyze action through internal AI Gateway, one clear brief/action | Direct client-to-OpenRouter calls, duplicate brief blocks |
+| `/dashboard/intelligence` | AI & Pro behavioral intelligence | `EdgeLeakDetector`, `RuleViolationTracker` (account-scoped Trial Days 1-7, locked Day 8), `AiCoachCard` (24h `localStorage` cache gated on `!proLoading && isPro`), Cognitive Bias Profiler (`BiasProfileWidget`), Weekly Coach Action Plan via internal AI Gateway (Free 10 req/day, Trial/Pro 50 req/day) | Direct client-to-OpenRouter calls, duplicate brief blocks, deleted AI Chart Analysis (`chart-analysis` dead code) |
+| `/dashboard/trading-systems` & `/dashboard/trading-systems/[slug]` | EA downloads & license keys | Free `Trade Manager EA` (`product.isFree = true`) download on UI (`SystemsList`, slug page) & API (`/api/user/downloads/[productId]`); Live EA `.ex5` (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) gated on Verified Partner IB (`isVerifiedPro`); `VipTabSummary` amber Trial notice vs `VIP Active` | Unlocking Live EA `.ex5` or VIP Telegram during 7-Day Trial |
+| `/dashboard/guide` | Interactive in-dashboard User Guide | Live setup checklist, Sample Data toggle, 4 tabs (`How It Works` interactive walkthroughs, `Screens & Buttons`, `MT5 Sync & Plans`, `FAQ & Support`) | Outdated plan quotas or legacy sync instructions |
 | `/dashboard/reports` | Weekly/monthly review hub | Weekly review readiness, coach action plan | Showing weekly review before enough data/time |
 | `/dashboard/reports/weekly` | One weekly action | Keep doing, fix next, checklist | Extra Weekly Focus block if it duplicates action plan |
 | `/dashboard/rules` | Rulebook and goals | Rules, goals, compliance, promote successful experiments | Hidden route/menu |
@@ -138,16 +140,17 @@ Any feature that supports this loop is justified. Any feature that competes with
 
 ## Plan Matrix & Access Quotas
 
-| Dimension / Tier | Free Tier (Post-Trial) | 7-Day Free Trial | Partner Pro Tier |
+Server source of truth: `hasVerifiedPartnerPro()` in `src/lib/pro-access.ts`. Client context: `isVerifiedPro` in `src/components/pro/ProProvider.tsx`. Both `getAccountProAccess()` and `getUserProAccess()` block **both `REVOKED` and `EXPIRED`** entitlements from falling back to `TRIAL` during the first 7 days.
+
+| Dimension / Tier | Free Tier (Post-Trial) | 7-Day Pro Trial | Verified Partner IB Pro (`isVerifiedPro = true`) |
 | --- | --- | --- | --- |
-| **Eligibility / Trigger** | Default state after 7-day trial expires without approved IB link | Auto-activated upon account registration (`User.createdAt`) | Live MT4/MT5 account linked under partner broker IB (Vantage, VT Markets, Ultima Markets, Exness) + Admin `CONFIRMED` attribution |
-| **Duration** | Perpetual | **Exactly 7 calendar days** (`TRIAL_DURATION_DAYS = 7` in `src/lib/pro-access.ts`) | Perpetual while active under verified IB retention policy |
-| **Connected Accounts Quota** | **Max 2 connected accounts** (`existingCount >= 2` limit in `src/actions/accounts.ts:270`) | **Unlimited** connected accounts | **Unlimited** connected accounts |
-| **EA Ecosystem Access** | Demo accounts only (Live execution locked) | **All 3 EAs unlocked** on Live & Demo (`trade-manager`, `goldscalperninja`, `gsn-phoenix-grid`) | **All 3 EAs unlocked** on Live & Demo via 1 unified license key |
-| **Trade Sync & Journaling** | Trade Manager EA + Manual Journal | Trade Manager EA + Manual Journal | Trade Manager EA + Manual Journal + MT5 Cloud Sync |
-| **Mobile Remote Control** | Read-only open position telemetry | Full remote execution (SL-to-BE, partial close, close all) | Full remote execution (SL-to-BE, partial close, close all) |
-| **AI Analytics & Intelligence** | Standard metrics & basic journal review | Full AI Intelligence & Behavioral Radar | Full AI Intelligence, Behavioral Radar & Weekly Coach |
-| **Pricing / Cost** | **$0** (Free forever) | **$0** (No credit card required) | **$0** (Funded via partner broker IB rebate commissions) |
+| **Eligibility / Trigger** | Default state after 7-day trial expires without Verified Partner IB Pro (or `REVOKED` / `EXPIRED` entitlement) | Auto-activated upon registration (`User.createdAt`, unless `REVOKED` or `EXPIRED`) | Live MT4/MT5 account under a Partner Broker IB (**Exness, Vantage, VT Markets, Ultima Markets**): Exness Real accounts auto-verify & auto-approve via Exness Partner API; others via Admin `CONFIRMED` attribution |
+| **Duration & Retention** | Perpetual | **Exactly 7 calendar days** (`TRIAL_DURATION_DAYS = 7` in `src/lib/pro-access.ts`) | Perpetual while maintained with **$200+ REAL balance + 2.0 verified lots / 30 days** (after 30-day starter grace) |
+| **Connected Accounts Quota** | **Up to 3 connected MT5 accounts** total (including up to **3 active Demo accounts** auto-approved for EA testing; enforced in `createTradingAccount`, `addAndVerifyTradingAccount`, and `POST /api/trading-accounts`) | **Same 3 connected MT5 account cap** (up to 3 total, including up to 3 active Demo) — NOT unlimited | **Unlimited Live accounts** (`isVerifiedPro = true` removes the 3-account cap; Demo remains capped at 3 active) |
+| **EA Ecosystem Access** | **Trade Manager EA** (`product.isFree = true`) free `.ex5` download (UI `SystemsList`, `/dashboard/trading-systems/[slug]` & API `/api/user/downloads/[productId]`) + up to 3 Demo accounts auto-approved for EA testing | **Trade Manager EA** free download + Demo EA testing (up to 3 Demo). **Does NOT unlock** Live EA `.ex5` licenses (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) | **All EAs unlocked** on Live & Demo (`Trade Manager EA`, `GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) via unified license |
+| **Core App, Tools & Community** | All **18 tools**, core Dashboard, Journal, Analytics, Calendar, Strategies, Academy, Leaderboard, Replay | Same core app & 18 tools; **does NOT unlock** VIP Telegram or Loyalty USDT | Core app & 18 tools + **VIP Telegram** + **Loyalty USDT rewards** |
+| **Pro Intelligence & AI Quota** | Standard metrics & basic journal review; **AI Gateway Free quota (10 req/day)** | Unlocks **Pro Intelligence & AI tools** (`EdgeLeakDetector`, `RuleViolationTracker` Day 1-7 & locked Day 8, `AiCoachCard` 24h cache gated on `!proLoading && isPro`, Cognitive Bias Profiler, Weekly Coach Action Plan) + **AI Gateway Pro quota (50 req/day)** | Full Pro Intelligence & AI tools + **AI Gateway Pro quota (50 req/day)** |
+| **Pricing / Cost** | **$0** (Free forever) | **$0** (No credit card required) | **$0** (Funded via Partner Broker IB commissions) |
 
 ## Visibility Rules By User State
 
@@ -199,7 +202,8 @@ Instead, reduce visible complexity:
 - Homepage: simplify to Trade Journal, Academy, Tools/Brokers, Community/Trading Systems as supporting proof.
 - Dashboard: one next action based on user state.
 - Admin: one action queue per page.
-- Trading Systems: product functions and unlock path, no fake performance/backtest framing.
-- AI: every user-facing call must appear in Admin AI Gateway request logs.
+- Trading Systems: product functions and unlock path, no fake performance/backtest framing; no dead AI Chart Analysis references (`src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `chart-analysis-prompt.ts`, and `server-chart-capture.ts` are removed).
+- AI: every user-facing call must appear in Admin AI Gateway request logs (Free: 10 req/day; Trial/Pro: 50 req/day).
+- Infrastructure: production runs on **VPS + Coolify** (`https://thenexttrade.app`), not Vercel.
 
 The product is strongest when it feels like a guided improvement loop, not a catalog of unrelated trading utilities.

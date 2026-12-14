@@ -66,6 +66,7 @@ interface ProState {
 }
 
 interface ProContextValue extends ProState {
+    isVerifiedPro: boolean;
     refetch: (force?: boolean) => void;
     getAccountStatus: (accountId: string) => AccountProStatus | null;
 }
@@ -86,6 +87,7 @@ export interface InitialProStatus {
 
 const ProContext = createContext<ProContextValue>({
     isPro: false,
+    isVerifiedPro: false,
     status: "NONE",
     source: null,
     expiresAt: null,
@@ -296,8 +298,13 @@ export function ProProvider({ children, initialProStatus }: ProProviderProps) {
         [state.accounts]
     );
 
+    const isVerifiedPro = Boolean(
+        state.isPro && state.status !== "TRIAL" && !state.trialInfo?.isTrial
+    );
+
     const value: ProContextValue = {
         ...state,
+        isVerifiedPro,
         refetch,
         getAccountStatus,
     };

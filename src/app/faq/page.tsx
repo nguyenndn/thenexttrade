@@ -57,7 +57,7 @@ const FAQ_GROUPS = [
             },
             {
                 question: "Is the platform free to use?",
-                answer: "Yes. All 18 tools (Market Hours, Economic Calendar, calculators), plus all core dashboard features (analytics, journal, calendar, leaderboard, challenges, and replay) and up to 3 connected accounts work on the Free plan, with up to 3 Demo accounts auto-approved immediately for testing EAs on Demo. New users also get a 7-Day Pro Trial. Pro unlocks EdgeLeakDetector, RuleViolationTracker, unlimited live accounts, Live EA .ex5 licenses, and Loyalty USDT rewards ($200+ balance and 2.0 lots per 30 days after the 30-day starter grace) at $0 subscription with a verified account under one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets).",
+                answer: "Yes. All 18 tools (Market Hours, Economic Calendar, calculators), Trade Manager EA download, and all core dashboard features (analytics, journal, calendar, leaderboard, challenges, and replay) work on the Free plan, with up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved immediately for testing EAs on Demo). New users also get a 7-Day Trial with the same 3-account cap that unlocks Pro Intelligence & AI tools (Edge Leak Detector, Rule Violation Tracker, AI Weekly Coach, and Cognitive Bias Profiler). Verified Partner IB Real removes the 3-account cap and unlocks Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and Loyalty USDT rewards ($200+ balance and 2.0 lots per 30 days after the 30-day starter grace) at $0 subscription under one of our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets).",
             },
             {
                 question: "Why does an IB-funded platform push strict stop-losses instead of overtrading?",
@@ -119,11 +119,11 @@ const FAQ_GROUPS = [
             },
             {
                 question: "Can I connect multiple MT5 accounts?",
-                answer: "Yes. The Free plan supports up to 3 connected accounts plus up to 3 Demo accounts auto-approved immediately for testing EAs on Demo. Upgrading to Pro unlocks unlimited live accounts so you can track multiple brokers and strategies in one workspace.",
+                answer: "Yes. Both the Free plan and 7-Day Trial support up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved immediately for testing EAs on Demo). Connecting a verified Partner IB Real account under Exness, Vantage, VT Markets, or Ultima Markets removes the 3-account cap and unlocks unlimited live accounts so you can track multiple brokers and strategies in one workspace.",
             },
             {
                 question: "How do I get GoldScalperNinja EA, GSN Trade Manager, and GSN Shadow Matrix for free?",
-                answer: "All MT5 trading systems unlock at $0 subscription through our 3 Partner Brokers (Exness, Vantage, or Ultima Markets). Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, and Vantage or Ultima Markets accounts are verified cleanly. Maintain $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace) to keep Pro, Live EA .ex5 licenses, and Loyalty USDT rewards active.",
+                answer: "Trade Manager EA (GSN Trade Manager) is free to download for all users. Live EA .ex5 licenses for GoldScalperNinja EA and GSN Shadow Matrix, along with unlimited live accounts, VIP Telegram, and Loyalty USDT rewards, unlock at $0 subscription through our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets). Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, and Vantage, VT Markets, or Ultima Markets accounts are verified cleanly. Maintain $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace) to keep Partner IB Pro active.",
             },
             {
                 question: "Do I need a VPS for MT5 automation?",
@@ -135,7 +135,7 @@ const FAQ_GROUPS = [
             },
             {
                 question: "Can I test the Expert Advisors on Demo first?",
-                answer: "Yes. Up to 3 Demo accounts are auto-approved immediately so you can test every EA on a demo account for 1-2 weeks before trading live capital.",
+                answer: "Yes. Up to 3 Demo accounts are auto-approved immediately (within the 3-account limit on Free and 7-Day Trial) so you can test every EA on a demo account for 1-2 weeks before trading live capital.",
             },
             {
                 question: "Do these EAs pause during high-impact news?",

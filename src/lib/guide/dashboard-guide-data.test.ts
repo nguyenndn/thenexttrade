@@ -243,6 +243,8 @@ describe("dashboard-guide-data", () => {
         expect(guideTextLower).not.toContain("mt5 expert advisors");
         expect(guideTextLower).not.toContain("up to 3 trading accounts");
         expect(guideTextLower).not.toContain("up to 3 connected accounts");
+        expect(guideTextLower).not.toContain("removes the 3-account free cap");
+        expect(guideTextLower).not.toContain("remove the 3-account free cap");
 
         const tradingSystemsText = JSON.stringify(
             DASHBOARD_GUIDE_MAP["trading-systems"]
@@ -281,8 +283,32 @@ describe("dashboard-guide-data", () => {
         );
         expect(partnerFaq).toBeDefined();
         expect(partnerFaq?.answer.toLowerCase()).toContain("exness");
+        expect(partnerFaq?.answer.toLowerCase()).toContain("vantage");
+        expect(partnerFaq?.answer.toLowerCase()).toContain("vt markets");
+        expect(partnerFaq?.answer.toLowerCase()).toContain("ultima markets");
         expect(partnerFaq?.answer.toLowerCase()).toContain("automatic approval");
         expect(partnerFaq?.answer.toLowerCase()).toContain("partner api");
+
+        const trialFaq = DASHBOARD_GUIDE_FAQS.find(
+            (faq) => faq.id === "faq-7-day-trial"
+        );
+        expect(trialFaq).toBeDefined();
+        const trialAnswerLower = trialFaq?.answer.toLowerCase() ?? "";
+        expect(trialAnswerLower).toContain("3 connected mt5 account");
+        expect(trialAnswerLower).toContain("trade manager ea");
+        expect(trialAnswerLower).toContain("edge leak detector");
+        expect(trialAnswerLower).toContain("rule violation tracker");
+        expect(trialAnswerLower).toContain("ai weekly coach");
+        expect(trialAnswerLower).toContain("cognitive bias profiler");
+        expect(trialAnswerLower).toContain("vip telegram");
+
+        const freeLimitFaq = DASHBOARD_GUIDE_FAQS.find(
+            (faq) => faq.id === "faq-free-account-limit"
+        );
+        expect(freeLimitFaq).toBeDefined();
+        const freeLimitAnswerLower = freeLimitFaq?.answer.toLowerCase() ?? "";
+        expect(freeLimitAnswerLower).toContain("free & 7-day trial both support up to 3 connected mt5 accounts");
+        expect(freeLimitAnswerLower).toContain("unlimited live accounts");
 
         const zeroTradesFaq = DASHBOARD_GUIDE_FAQS.find(
             (faq) => faq.id === "faq-zero-trades-sync"
@@ -291,5 +317,38 @@ describe("dashboard-guide-data", () => {
         expect(zeroTradesFaq?.category).toBe("sync");
         expect(zeroTradesFaq?.answer.toLowerCase()).toContain("last 30 days");
         expect(zeroTradesFaq?.answer.toLowerCase()).toContain("all time");
+    });
+
+    it("matches real top toolbar order and compact button widths across all 11 replayScenes", () => {
+        const accountsPanels = DASHBOARD_GUIDE_MAP.accounts.replayScene.panels;
+        const tradeSync = accountsPanels.find((p) => p.id === "trade-sync-btn");
+        const syncHealth = accountsPanels.find((p) => p.id === "sync-health-btn");
+        const addAccount = accountsPanels.find((p) => p.id === "add-account");
+        expect(tradeSync).toBeDefined();
+        expect(syncHealth).toBeDefined();
+        expect(addAccount).toBeDefined();
+        expect(tradeSync!.x).toBeLessThan(syncHealth!.x);
+        expect(syncHealth!.x).toBeLessThan(addAccount!.x);
+
+        const dashboardPanels = DASHBOARD_GUIDE_MAP.dashboard.replayScene.panels;
+        const editGrid = dashboardPanels.find((p) => p.id === "edit-grid");
+        const accountFilter = dashboardPanels.find((p) => p.id === "account-filter");
+        const dateFilter = dashboardPanels.find((p) => p.id === "date-filter");
+        expect(editGrid).toBeDefined();
+        expect(accountFilter).toBeDefined();
+        expect(dateFilter).toBeDefined();
+        expect(editGrid!.x).toBeLessThan(accountFilter!.x);
+        expect(accountFilter!.x).toBeLessThan(dateFilter!.x);
+
+        for (const mod of DASHBOARD_GUIDE_MODULES) {
+            for (const panel of mod.replayScene.panels) {
+                if (panel.kind === "button") {
+                    expect(panel.w).toBeLessThanOrEqual(72);
+                }
+                if (panel.kind === "input") {
+                    expect(panel.w).toBeLessThanOrEqual(124);
+                }
+            }
+        }
     });
 });

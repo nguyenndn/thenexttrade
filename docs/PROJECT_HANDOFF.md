@@ -1,6 +1,6 @@
 # Project Handoff
 
-Last reviewed: 2026-11-11
+Last reviewed: 2026-12-14
 
 This file is the practical handoff for a new developer or AI agent. It explains what the product is, which features matter, and where to work without reading every historical plan.
 
@@ -36,11 +36,11 @@ Do not replace the global platform identity with GoldScalperNinja. Treat GoldSca
 | Core | Trade Manager Remote Control | `/dashboard/trade-manager`, `/api/remote/*` | Yes | Enables web/mobile position monitoring, SL-to-breakeven, and remote execution. |
 | Core | Trading Style Assessment | `/trading-style`, `/dashboard/settings/trading-style` | Yes | 14-question profiling engine mapping 8 archetypes across 6 dimensions to diagnose behavior. |
 | Core | Academy | `/academy`, `/dashboard/academy` | Yes | Provides lessons/articles tied to user weaknesses. |
-| Core | New-user activation | `/onboarding`, `/dashboard` first-session wizard | Yes | Prevents new users from not knowing what to do. |
+| Core | New-user activation & User Guide | `/onboarding`, `/dashboard` first-session wizard, `/dashboard/guide` | Yes | Prevents new users from not knowing what to do; `/dashboard/guide` provides interactive walkthroughs and the Sync & Plans comparison tab. |
 | Supporting | Homepage/public conversion | `/`, `/get-started`, `/faq` | Yes, but simplified | Should guide users into signup or useful public learning. |
 | Supporting | Community | `/community` | Yes | Builds trust and VIP/IB funnel around GoldScalperNinja. |
-| Supporting | Trading systems | `/trading-systems`, `/trading-systems/[slug]`, `/dashboard/trading-systems` | Yes | Explains EA products and partner unlock path (1 License Key unlocks all 3 EAs). |
-| Supporting | Brokers | `/brokers`, broker detail pages | Yes | Supports partner account/VIP eligibility. |
+| Supporting | Trading systems | `/trading-systems`, `/trading-systems/[slug]`, `/dashboard/trading-systems` | Yes | Explains EA products and partner unlock path: Trade Manager EA (`product.isFree = true`) is downloadable free on UI & API; Live EA `.ex5` licenses (1 License Key unlocks all 3 EAs) and VIP Telegram require Verified Partner IB Pro (`isVerifiedPro = true`). |
+| Supporting | Brokers | `/brokers`, broker detail pages | Yes | Supports partner account/VIP eligibility across all 4 Partner Brokers (**Exness**, **Vantage**, **VT Markets**, **Ultima Markets**), with Exness Real IB auto-verification/auto-approval via Exness Partner API. |
 | Supporting | Tools | `/tools`, `/tools/*` | Yes | SEO and trader utility, but not the main app journey. |
 | Supporting | Public trader card | `/trader/[username]`, `/share/[id]` | Yes | Social proof and safe sharing. |
 | Retention | Edge missions, loyalty, leaderboard, check-ins | `/dashboard/learning`, `/dashboard/loyalty`, `/dashboard/leaderboard` | Yes, but secondary | Good retention, but should not block first value. |
@@ -51,6 +51,7 @@ Do not replace the global platform identity with GoldScalperNinja. Treat GoldSca
 | Hidden/legacy | Retired sync client (previously "TNT Connect"), legacy sync copy | legacy files/APIs only | Compatibility only | Current user-facing sync paths are Trade Manager EA, MT5 Cloud Sync, and Manual Journal. |
 | Removed/avoid | Prop firm/funded challenge direction | removed routes/blocks | No | Not aligned with the current product direction. |
 | Removed/avoid | EA backtest/performance simulator claims | old plans only | No | We do not have validated public backtest presentation for this flow. |
+| Removed/avoid | AI Chart Analysis | deleted `src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `src/lib/ai-gateway/chart-analysis-prompt.ts`, `src/lib/ai-gateway/server-chart-capture.ts` | No | Dead code removed from the codebase; do not reference or re-enable in UI/docs. |
 
 ## Current User Journey
 
@@ -142,3 +143,17 @@ Completed implementation plans and QA reports should be removed after their cont
 - Trading-system pages should explain product function, setup, access, and risk clearly.
 - Economic calendar and broker/tool pages are supporting SEO utilities, not core app navigation.
 - If a feature does not help activation, review quality, retention, trust, or admin support, it should be hidden, simplified, or removed.
+
+## Tier, Entitlement & Infrastructure Rules
+
+- **Trial vs. Verified Partner Pro separation**: `hasVerifiedPartnerPro()` (`src/lib/pro-access.ts`) and `isVerifiedPro` (`src/components/pro/ProProvider.tsx`) separate 7-Day Trial software access from Verified Partner IB VIP access.
+- **Account connection caps**: Free Tier and 7-Day Pro Trial both share the **3 connected MT5 account cap** (enforced in `src/actions/accounts.ts`, `src/actions/cloud-sync.ts`, `POST /api/trading-accounts`, and `AccountListClient.tsx`). Unlimited Live accounts require Verified Partner IB Pro (`isVerifiedPro = true`). Demo accounts are capped at **3 active** across all tiers (`POST /api/trading-accounts` returns HTTP `403` via `isDemoTradingAccount`).
+- **Entitlement & cache guards**:
+  - `getAccountProAccess()` and `getUserProAccess()` block both `REVOKED` and `EXPIRED` entitlements from falling back to `TRIAL` during the first 7 days.
+  - `src/actions/rule-violations.ts` uses `getAccountProAccess(user.id, account.id)` so Rule Violation Tracker works on Trial Days 1–7 and locks Day 8.
+  - `AiCoachCard` gates 24h `localStorage` cache hydration on `!proLoading && isPro` and clears cached insights when `!isPro`.
+- **UI & Free EA consistency**:
+  - `Trade Manager EA` (`product.isFree = true`) is downloadable free on UI (`SystemsList.tsx`, `/dashboard/trading-systems/[slug]/page.tsx`) and API (`/api/user/downloads/[productId]`).
+  - `VipTabSummary` gates `"VIP Active"` on `isVerifiedPro` and shows an amber `"7-Day Pro Trial Active"` notice during Trial; `VipStatusWidget` shows `"Pro Intelligence & AI trial active"` during Trial and passes `isPro={false}` to `ProBenefitsModal`.
+  - `AccountListClient` Free vs Pro modal lists `AI Weekly Coach` and `AI Cognitive Bias Profiler`.
+- **Production hosting**: Hosted on **VPS + Coolify** (`https://thenexttrade.app`), not Vercel. See `docs/DEPLOYMENT.md` for rebuild steps and env variable names.

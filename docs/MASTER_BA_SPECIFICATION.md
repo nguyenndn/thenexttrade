@@ -1,8 +1,8 @@
 # TÀI LIỆU ĐẶC TẢ NGHIỆP VỤ TỔNG THỂ (MASTER BA SPECIFICATION / SRS)
 **Dự án:** TheNextTrade (Hệ sinh thái Quản trị Giao dịch, Phân tích Hành vi & Tự động hóa MT5 — GoldScalperNinja Ecosystem)  
-**Phiên bản:** 3.6 (World-Class BA Specification — Fully Codebase-Aligned & BDD-Ready)  
-**Cập nhật lần cuối:** 2026-11-11  
-**Stack công nghệ:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Prisma ORM (PostgreSQL / Supabase), Supabase Auth, Nodemailer (SMTP/Mailtrap), OpenRouter AI Gateway, `mt5-cloud-sync` (Node.js + Java UniDBG MT5 Android APK Emulation), .NET MT5 Direct Socket Bridge microservice (Port 5055).
+**Phiên bản:** 3.7 (World-Class BA Specification — Fully Codebase-Aligned & BDD-Ready)  
+**Cập nhật lần cuối:** 2026-12-14  
+**Hạ tầng & Stack công nghệ:** Production chạy trên **VPS + Coolify** (`https://thenexttrade.app`, không sử dụng Vercel); Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS v4, Prisma ORM (PostgreSQL / Supabase), Supabase Auth, Nodemailer (SMTP/Mailtrap), OpenRouter AI Gateway, `mt5-cloud-sync` (Node.js + Java UniDBG MT5 Android APK Emulation), .NET MT5 Direct Socket Bridge microservice (Port 5055).
 
 ---
 
@@ -29,17 +29,23 @@
 - **Thương hiệu nền tảng (Global Platform Brand):** `TheNextTrade`
 - **Thương hiệu Cộng đồng & Hệ thống EA (Community & EA Ecosystem Brand):** `GoldScalperNinja`
 
-### 1.2. Mô hình Kinh doanh & Hạn ngạch Phân tầng (IB Business Model & Tier Quotas)
+### 1.2. Mô hình Kinh doanh & Tách bạch Tầng Quyền lợi (IB Business Model & Tier Separation)
 Khác với các phần mềm SaaS thu phí thuê bao tháng, **TheNextTrade miễn phí 100% ($0) cho Trader**:
-- **Nguồn thu chính:** Hoa hồng IB (Introducing Broker Rebate / Commission per lot) từ các sàn đối tác chiến lược (**Exness, Vantage Markets, VT Markets, Ultima Markets**).
-- **Cơ chế Mở khóa Đặc quyền (Partner Pro & EA Unlock):**
-  - Khi Trader mở tài khoản giao dịch thực (Live Account) dưới mã IB của hệ thống và được Admin xác thực (`ibAttribution = CONFIRMED`), tài khoản đó tự động được cấp **Partner Pro (`ProEntitlement.status = ACTIVE`)** và cấp **1 License Key duy nhất mở khóa toàn bộ 3 sản phẩm EA** (`Trade Manager EA`, `GoldScalperNinja EA`, `GSN - Apex Gold Sentinel / Phoenix Grid`).
-- **Chính sách Dùng thử & Hạn ngạch Gói Miễn phí (Trial & Free Tier Quotas):**
-  - **7-Day Free Trial (Dùng thử 7 ngày):** Mọi tài khoản mới đăng ký đều tự động được kích hoạt dùng thử Partner Pro trong **chính xác 7 ngày theo lịch** kể từ thời điểm tạo tài khoản (`TRIAL_DURATION_DAYS = 7` trong `src/lib/pro-access.ts:16` tính từ `User.createdAt`). Trong 7 ngày này, người dùng trải nghiệm không giới hạn toàn bộ bộ 3 EA, AI Intelligence và không bị giới hạn số tài khoản.
-  - **Free Tier (Hạn ngạch gói miễn phí sau Trial):** Sau khi hết 7 ngày dùng thử mà chưa liên kết tài khoản IB hợp lệ, tài khoản chuyển về Free Tier:
-    - **Hạn ngạch tài khoản kết nối:** Được kết nối tối đa **2 tài khoản giao dịch đồng thời** (`src/actions/accounts.ts:270` kiểm tra `existingCount >= 2`).
-    - **Tính năng khả dụng:** Nhật ký giao dịch thủ công và đồng bộ cơ bản, xem thống kê Dashboard, cá nhân hóa Rules.
-    - **Giới hạn:** Bị giới hạn mở khóa EA tự động (chỉ cho phép dùng thử Demo), giới hạn phân tích AI chuyên sâu.
+- **Nguồn thu chính:** Hoa hồng IB (Introducing Broker Rebate / Commission per lot) từ đủ **4 sàn đối tác chiến lược: Exness, Vantage, VT Markets, Ultima Markets**.
+- **Cơ chế Mở khóa Đặc quyền (`hasVerifiedPartnerPro()` trong `src/lib/pro-access.ts`; `isVerifiedPro` trong `src/components/pro/ProProvider.tsx`):**
+  - **Free Tier:**
+    - Kết nối tối đa **3 tài khoản MT5** (bao gồm tối đa **3 tài khoản Demo hoạt động** tự động duyệt để kiểm thử EA; kiểm soát đồng bộ tại `createTradingAccount`, `addAndVerifyTradingAccount`, và `POST /api/trading-accounts`).
+    - Tải miễn phí **Trade Manager EA** (`product.isFree = true`) trên cả UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) và API (`/api/user/downloads/[productId]`).
+    - Sử dụng toàn bộ **18 công cụ** (`/tools/*`), Dashboard/Journal/Analytics/Calendar/Strategies/Academy/Leaderboard/Replay, và hạn mức **AI Gateway Free (10 req/ngày)**.
+  - **7-Day Pro Trial (Dùng thử 7 ngày):**
+    - Tự động kích hoạt trong **7 ngày theo lịch** từ `User.createdAt` (`TRIAL_DURATION_DAYS = 7`), trừ khi bị chặn bởi trạng thái `REVOKED` hoặc `EXPIRED` (`getAccountProAccess()` & `getUserProAccess()` chặn cả `REVOKED` và `EXPIRED` không cho fallback về `TRIAL` trong 7 ngày đầu).
+    - **Giữ nguyên giới hạn tối đa 3 tài khoản MT5 kết nối** (KHÔNG phải không giới hạn!) và tối đa 3 tài khoản Demo hoạt động.
+    - Mở khóa **Pro Intelligence & AI tools** (`EdgeLeakDetector`, `RuleViolationTracker` qua `getAccountProAccess` vào Ngày 1–7 và khóa ở Ngày 8, `AiCoachCard` với bộ nhớ đệm 24h `localStorage` gắn điều kiện `!proLoading && isPro` và tự xóa cache khi `!isPro`, Cognitive Bias Profiler, Weekly Coach Action Plan) + hạn mức **AI Gateway Pro (50 req/ngày)**.
+    - **KHÔNG mở khóa** không giới hạn tài khoản Live, bản quyền Live EA `.ex5` (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, hay Loyalty USDT.
+  - **Verified Partner IB Pro (`isVerifiedPro = true`):**
+    - Khi Trader mở/liên kết tài khoản Live dưới mã IB của một trong **4 sàn đối tác (Exness, Vantage, VT Markets, Ultima Markets)** — trong đó tài khoản **Exness Real** thuộc Partner IB được **tự động xác thực & phê duyệt tức thì qua Exness Partner API**, còn các sàn đối tác khác qua Admin xác nhận `CONFIRMED` — hệ thống cấp **Partner Pro (`ProEntitlement.status = ACTIVE`)**.
+    - Gỡ bỏ giới hạn 3 tài khoản (**Không giới hạn tài khoản Live**; tài khoản Demo vẫn giới hạn tối đa 3 hoạt động), mở khóa bản quyền Live EA `.ex5` (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`), VIP Telegram, Loyalty USDT rewards, cùng toàn bộ Pro Intelligence & AI (50 req/ngày).
+    - Điều kiện duy trì: số dư tài khoản REAL $\ge \$200$ + khối lượng xác thực $\ge 2.0\text{ lots} / 30\text{ ngày}$ (sau 30 ngày ân hạn ban đầu — starter grace).
 
 ### 1.3. Kiến trúc Giữ chân Trader 2 Lớp (Two-Layer Active Retention Architecture)
 Để đảm bảo Trader duy trì giao dịch thực chất dưới IB và hệ thống không phải chịu chi phí vận hành cho các tài khoản không hoạt động, TheNextTrade áp dụng mô hình đánh giá 2 lớp độc lập (`src/lib/pro-access.ts`):
@@ -58,10 +64,10 @@ Khác với các phần mềm SaaS thu phí thuê bao tháng, **TheNextTrade mi�
 
 | Vai trò (Role / Tier) | Định danh trong Cơ sở Dữ liệu | Quyền hạn & Phạm vi Truy cập |
 | :--- | :--- | :--- |
-| **Anonymous (Khách vãng lai)** | Chưa có phiên đăng nhập | Truy cập các route công khai (`/`, `/about`, `/tools/*`, `/trading-style`, `/community`, `/articles/*`, `/legal/*`). Sử dụng 16 công cụ tính toán, làm trắc nghiệm tâm lý 14 câu, xem thẻ hồ sơ công khai (`/trader/[username]`, `/share/[id]`). |
-| **Free Trader (`USER`)** | `Profile.role = USER`, không có `ProEntitlement` ACTIVE, đã hết 7 ngày Trial | Kết nối tối đa **2 tài khoản giao dịch** (`src/actions/accounts.ts:270`), đồng bộ lệnh qua Trade Manager EA cơ bản hoặc ghi lệnh thủ công, xem Dashboard, Journal, Rules, Academy, Missions. |
-| **Trial Trader (`USER`)** | `Profile.role = USER`, trong vòng 7 ngày kể từ `User.createdAt` | Trải nghiệm toàn bộ quyền lợi Partner Pro: không giới hạn tài khoản, mở khóa 3 EA trên môi trường Demo/Live, truy cập AI Intelligence, không yêu cầu thẻ tín dụng. |
-| **Partner Pro Trader (`USER`)** | `Profile.role = USER` + `ProEntitlement.status = ACTIVE` (được xác thực IB hoặc Admin cấp thủ công) | Không giới hạn số tài khoản kết nối, 1 License Key mở khóa cả 3 EA, điều khiển từ xa qua Mobile Remote, phân tích AI chuyên sâu, tham gia Loyalty Rewards. |
+| **Anonymous (Khách vãng lai)** | Chưa có phiên đăng nhập | Truy cập các route công khai (`/`, `/about`, `/tools/*`, `/trading-style`, `/community`, `/articles/*`, `/legal/*`). Sử dụng toàn bộ 18 công cụ (`/tools/*`), làm trắc nghiệm tâm lý 14 câu, xem thẻ hồ sơ công khai (`/trader/[username]`, `/share/[id]`). |
+| **Free Trader (`USER`)** | `Profile.role = USER`, không có `ProEntitlement` ACTIVE, hết Trial hoặc bị `REVOKED`/`EXPIRED` | Kết nối tối đa **3 tài khoản MT5** (bao gồm tối đa 3 Demo tự động duyệt), tải miễn phí **Trade Manager EA** (`product.isFree = true`), dùng 18 công cụ, Dashboard/Journal/Analytics/Calendar/Strategies/Academy/Leaderboard/Replay, AI Gateway Free (10 req/ngày). |
+| **Trial Trader (`USER`)** | `Profile.role = USER`, trong vòng 7 ngày kể từ `User.createdAt` (chưa bị `REVOKED`/`EXPIRED`) | **Cùng giới hạn tối đa 3 tài khoản MT5** (tối đa 3 Demo). Mở khóa Pro Intelligence & AI (`EdgeLeakDetector`, `RuleViolationTracker` Ngày 1–7, `AiCoachCard`, Cognitive Bias Profiler, Weekly Coach) + AI Gateway Pro (50 req/ngày). **Không mở khóa** Unlimited Live, Live EA `.ex5`, VIP Telegram, hay Loyalty USDT. |
+| **Partner Pro Trader (`USER`)** | `Profile.role = USER` + `ProEntitlement.status = ACTIVE` (`isVerifiedPro = true` qua Exness API hoặc Admin `CONFIRMED`) | **Không giới hạn tài khoản Live** (Demo tối đa 3 hoạt động), mở khóa bản quyền Live EA `.ex5` (`GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System`) cùng Trade Manager EA, điều khiển từ xa, Pro Intelligence & AI (50 req/ngày), VIP Telegram và Loyalty USDT. |
 | **Content Editor (`EDITOR`)** | `Profile.role = EDITOR` (thuộc enum `UserRole { USER, EDITOR, ADMIN }`) | Quản lý biên tập bài viết chuẩn SEO (`/admin/articles/*`), danh mục, thẻ phân loại (`/admin/taxonomy`) và tài liệu học viện. |
 | **Administrator (`ADMIN`)** | `Profile.role = ADMIN` (bảo vệ bởi `requireAdminPageAccess()`) | Toàn quyền kiểm soát `/admin/*`: Quản lý người dùng, đóng vai Trader (Impersonate), duyệt IB/VIP, cấp/thu hồi EA License, kiểm tra tin nhắn khách hàng (`/admin/messages`), giám sát MT5 Cloud Sync (`/admin/ib/sync-requests`), AI Gateway, Security Logs. |
 
@@ -93,17 +99,18 @@ Khác với các phần mềm SaaS thu phí thuê bao tháng, **TheNextTrade mi�
 - Hỗ trợ xem ảnh phóng to (Media Lightbox), thả cảm xúc tương tác (`/api/community/reactions`) và khối điều hướng đăng ký tài khoản sàn nhận đặc quyền.
 
 ### 2.4. Danh mục Hệ thống EA (`/trading-systems`, `/trading-systems/[slug]`)
-- Giới thiệu 3 sản phẩm thuật toán MT5:
-  1. **Trade Manager EA (`trade-manager`):** Quản lý lệnh bán tự động, tính lot rủi ro %, dời SL hòa vốn, điều khiển từ xa qua điện thoại và đồng bộ lịch sử.
-  2. **GoldScalperNinja EA (`goldscalperninja`):** Giao dịch tự động XAUUSD với bộ lọc phiên và kiểm soát sụt giảm tài khoản.
-  3. **GSN - Apex Gold Sentinel / Phoenix Grid (`gsn-phoenix-grid`):** Giao dịch lưới thuật toán thông minh với cơ chế thoát lệnh bảo vệ tài khoản cứng.
+- Giới thiệu 4 sản phẩm thuật toán MT5:
+  1. **Trade Manager EA (`trade-manager`):** `product.isFree = true` — tải miễn phí cho mọi tier trên UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) và API (`/api/user/downloads/[productId]`). Quản lý lệnh bán tự động, tính lot rủi ro %, dời SL hòa vốn, điều khiển từ xa và đồng bộ lịch sử.
+  2. **GoldScalperNinja EA (`goldscalperninja`):** Live EA `.ex5` yêu cầu Verified Partner IB Pro (`isVerifiedPro = true`). Giao dịch tự động XAUUSD với bộ lọc phiên và kiểm soát rủi ro.
+  3. **GSN Shadow Matrix (`shadow-matrix`):** Live EA `.ex5` yêu cầu Verified Partner IB Pro (`isVerifiedPro = true`). Chiến lược giao dịch đa tầng có bảng điều khiển trực quan trên chart MT5.
+  4. **GSN SNR System (`snr-system` / `gsn-snr-system`):** Live EA `.ex5` yêu cầu Verified Partner IB Pro (`isVerifiedPro = true`). Giao dịch theo vùng Supply/Demand & SNR kèm SL/TP từng lệnh.
 - Ràng buộc: Không sử dụng simulator giả lập lợi nhuận; công khai thông số kiểm soát rủi ro và hướng dẫn cài đặt.
 
 ### 2.5. Danh mục Sàn Đối tác (`/brokers`)
 - Hiển thị thông tin các sàn đối tác chiến lược (**Exness, Vantage, VT Markets, Ultima Markets**), ưu đãi hoàn phí, spread, đòn bẩy, link đăng ký IB (`EABroker.affiliateUrl`) và hướng dẫn chuyển đổi mã IB.
 
-### 2.6. Bộ 16 Công cụ Tính toán Giao dịch (`/tools/*`)
-Hỗ trợ tính toán quản trị vốn và phục vụ SEO tự nhiên (theo dõi qua `ToolView` và `/api/tools/views`):
+### 2.6. Hệ sinh thái 18 Công cụ Giao dịch (`/tools` & 17 trang công cụ `/tools/*`)
+Hỗ trợ tính toán quản trị vốn và phục vụ SEO tự nhiên (theo dõi qua `ToolView` và `/api/tools/views`; tổng cộng **18 công cụ** gồm trang tổng hợp `/tools` và 17 công cụ chuyên biệt):
 1. `/tools/position-size-calculator` — Tính Lot chuẩn xác theo % rủi ro và khoảng cách SL.
 2. `/tools/pip-value-calculator` — Giá trị mỗi Pip theo cặp tiền và khối lượng.
 3. `/tools/margin-calculator` — Ký quỹ yêu cầu theo đòn bẩy.
@@ -209,13 +216,15 @@ Khi người dùng bấm chọn tài khoản chính tại `/dashboard/accounts`,
 
 ### 4.2. Luồng Thêm Mới & Nâng cấp Tài khoản (`AddAccountModal.tsx`, `src/actions/account-pro.ts`)
 
-#### A. Luồng Tạo Tài khoản Free (`createTradingAccount`):
-- Cho phép kết nối tối đa **2 tài khoản** đối với người dùng Free Tier (`src/actions/accounts.ts:270`). Nếu người dùng cố tình thêm tài khoản thứ 3 khi chưa có Partner Pro, hệ thống từ chối với thông báo yêu cầu nâng cấp.
+#### A. Luồng Tạo Tài khoản Free/Trial & Kiểm soát Trần Kết nối (`createTradingAccount`, `addAndVerifyTradingAccount`, `POST /api/trading-accounts`):
+- Cả **Free Tier** và **7-Day Pro Trial** đều bị giới hạn tối đa **3 tài khoản MT5 kết nối** (chỉ `hasVerifiedPartnerPro` / `isVerifiedPro = true` mới mở khóa không giới hạn tài khoản Live).
+- **Trần tài khoản Demo:** Tối đa **3 tài khoản Demo hoạt động** trên mỗi người dùng (tự động duyệt để kiểm thử EA); vượt quá ngưỡng sẽ bị từ chối (HTTP `403` tại `POST /api/trading-accounts`).
 - Tự động sinh `User.syncApiKey` (chuỗi bảo mật 64 ký tự) nếu chưa có.
 
 #### B. Luồng Tạo Tài khoản Partner Pro Mới (`createPartnerProAccount`):
 - Xác thực Cloudflare Turnstile, kiểm tra schema thông tin tài khoản MT5.
 - Kiểm tra trùng lặp: Ngăn chặn số tài khoản đã đăng ký bởi người dùng khác hoặc đã có yêu cầu `PENDING` cho cùng cặp broker + account number.
+- **Tự động xác thực & phê duyệt Exness Real:** Nếu là tài khoản Real của **Exness** thuộc Partner IB, hệ thống gọi **Exness Partner API** (`tryAutoApproveExnessRealAccount`) để tự động xác thực và phê duyệt tức thì mà không cần chờ Admin duyệt tay.
 - **Tự động liên kết (Auto-linking):** Nếu tài khoản đã tồn tại bản ghi `ProEntitlement` được duyệt trước đó, hệ thống lập tức liên kết và mở khóa quyền lợi mà không cần chờ duyệt lại.
 - Tạo bản ghi `TradingAccount` và `VipRequest`, đồng thời kích hoạt `linkIbLeadToVipRequest` để gắn kết hoa hồng IB.
 
@@ -223,8 +232,13 @@ Khi người dùng bấm chọn tài khoản chính tại `/dashboard/accounts`,
 - Giải quyết bài toán Trader đã tạo tài khoản Free trước đó và sau này chuyển đổi mã IB thành công:
   - Hàm `upgradeToPartnerPro(accountId, formData)` (`src/actions/account-pro.ts:311`) sử dụng chính bản ghi `TradingAccount` hiện có làm nguồn chân lý về Broker và Số tài khoản.
   - **Không tạo bản ghi tài khoản trùng lặp** gây rác dữ liệu.
-  - Kiểm tra sàn giao dịch thuộc danh mục hợp lệ (`EXNESS`, `VANTAGE`, `VTMARKETS`, `ULTIMAMARKETS`).
-  - Tạo bản ghi `VipRequest` gắn trực tiếp với `TradingAccount.id` và gửi thông báo tới đội ngũ Admin để thẩm định đối soát.
+  - Kiểm tra sàn giao dịch thuộc danh mục 4 sàn đối tác hợp lệ (**Exness, Vantage, VT Markets, Ultima Markets** — `EXNESS`, `VANTAGE`, `VTMARKETS`, `ULTIMAMARKETS`).
+  - Đối với Exness Real thuộc Partner IB, kích hoạt tự động xác thực & duyệt qua Exness Partner API; các sàn đối tác khác tạo bản ghi `VipRequest` gắn trực tiếp với `TradingAccount.id` để Admin thẩm định đối soát.
+
+#### D. Chuẩn hóa Giao diện Trạng thái Tier (`AccountListClient`, `VipTabSummary`, `VipStatusWidget`):
+- **`AccountListClient`:** Sử dụng `isVerifiedPro` cho `isFreeLimitReached` và `AccountQuotaStrip`; modal Free vs Pro liệt kê **AI Weekly Coach** và **AI Cognitive Bias Profiler**.
+- **`VipTabSummary`:** Chỉ hiển thị `"VIP Active"` khi `isVerifiedPro = true`; trong giai đoạn Trial hiển thị thông báo màu hổ phách **`"7-Day Pro Trial Active"`** giải thích Trial chỉ mở Intelligence & AI, còn Live EA `.ex5` và VIP Telegram yêu cầu Verified Partner IB.
+- **`VipStatusWidget`:** Hiển thị `"Pro Intelligence & AI trial active"` trong thời gian Trial và truyền `isPro={false}` vào `ProBenefitsModal`.
 
 ### 4.3. Trình Hướng dẫn Đồng bộ TradeSyncWizard 3 bước (`TradeSyncWizard.tsx`)
 - **Step 1 — Sync API Key & Registered Accounts:** Hiển thị Sync API Key 64 ký tự kèm nút copy 1-click; danh sách tài khoản đã đăng ký và link tải `GoldScalperNinja_Sync.ex5`. Phát hiện thiết bị di động để cung cấp nút "Gửi link cài đặt về Email".
@@ -252,11 +266,13 @@ Khi người dùng bấm chọn tài khoản chính tại `/dashboard/accounts`,
 - **Phân tích Rò rỉ Hành vi (Behavioral Leak Radar):** Đánh giá các lỗi kỷ luật giao dịch (Gồng lỗ quá mức, Bỏ Stop Loss, Giao dịch trả thù, Đánh quá khối lượng) và quy đổi trực tiếp thành số tiền thiệt hại cụ thể.
 
 ### 5.4. Trung tâm Phân tích Trí tuệ Nhân tạo — AI Intelligence (`/dashboard/intelligence`)
-- Kết nối thông qua **Internal AI Gateway (`/api/v1/ai/analyze`)**, tuyệt đối không gọi trực tiếp từ client ra OpenRouter.
-- Tổng hợp dữ liệu lệnh và tín hiệu `TraderSignal` để trả về 3 phần phân tích thực chiến:
-  1. Rủi ro hành vi nguy hiểm nhất cần chặn đứng.
-  2. Lợi thế giao dịch đang mang lại lợi nhuận cao nhất.
-  3. Kế hoạch hành động 10 lệnh tiếp theo (**10-Trade Sprint**).
+- Kết nối thông qua **Internal AI Gateway (`/api/v1/ai/analyze`)** với hạn mức theo tier (`src/lib/ai-gateway/quota-service.ts`): **Free Tier = 10 req/ngày**, **7-Day Trial & Verified Partner IB Pro = 50 req/ngày**; tuyệt đối không gọi trực tiếp từ client ra OpenRouter.
+- Các module Pro Intelligence & AI (mở khóa trên 7-Day Trial Ngày 1–7 và Verified Partner IB Pro):
+  1. **`EdgeLeakDetector`:** Phát hiện điểm yếu và thế mạnh thực thi từ lịch sử giao dịch.
+  2. **`RuleViolationTracker` (`src/actions/rule-violations.ts`):** Kiểm tra quyền qua `getAccountProAccess(user.id, account.id)` để hoạt động trong Trial Ngày 1–7 và tự khóa vào Ngày 8.
+  3. **`AiCoachCard`:** Dùng bộ nhớ đệm 24h trên `localStorage` nhưng chỉ khôi phục khi `!proLoading && isPro` và **tự động xóa insight đã cache khi `!isPro`**, ngăn người dùng hết hạn Trial xem lại dữ liệu cũ.
+  4. **AI Cognitive Bias Profiler (`BiasProfileWidget`) & Weekly Coach Action Plan:** Phân tích thiên kiến nhận thức và kế hoạch hành động 10 lệnh tiếp theo.
+- **Tính năng đã loại bỏ (Dead Code Removed):** **AI Chart Analysis** đã bị gỡ bỏ hoàn toàn khỏi hệ thống (đã xóa `src/components/trading-systems/ai/*`, `src/actions/chart-analysis.ts`, `src/lib/ai-gateway/chart-analysis-prompt.ts`, và `src/lib/ai-gateway/server-chart-capture.ts`).
 
 ### 5.5. Báo cáo Tuần & Kế hoạch Huấn luyện (`/dashboard/reports/weekly`)
 - **Signal Engine (`src/lib/coach/signal-engine.server.ts`):** Quét phát hiện các thói quen xấu (nhồi lệnh khi lỗ, giao dịch quá nhiều sau chuỗi thua).
@@ -267,18 +283,26 @@ Khi người dùng bấm chọn tài khoản chính tại `/dashboard/accounts`,
 - Quản lý bộ quy tắc giao dịch cá nhân (`TradingRule`), thiết lập mục tiêu định lượng (`TraderGoal`), kiểm tra tuân thủ quy tắc trước khi vào lệnh (`TradePlan` & `TradeRuleCheck`).
 - Quản lý danh mục chiến lược (Playbook/Setups) và đo lường hiệu suất riêng cho từng chiến lược.
 
+### 5.7. Hướng dẫn Sử dụng Trong Dashboard (`/dashboard/guide`)
+- Trung tâm hướng dẫn tương tác ngay trong Dashboard (`src/app/dashboard/guide/page.tsx`, `GuidePageClient.tsx`):
+  - **Checklist thiết lập trực tiếp:** Theo dõi tiến độ Set Username, Connect MT5, Sync First Trades, Add First Strategy kèm nút bật **Sample Data** (25 lệnh mẫu).
+  - **4 Tab chuyên biệt:** `How It Works` (`GuideOverviewTab` + `GuideInteractiveReplay` walkthrough tương tác), `Screens & Buttons` (`GuideMenusTab`), `MT5 Sync & Plans` (`GuideSyncPlansTab` đối chiếu Free / 7-Day Trial / Partner IB Pro), và `FAQ & Support` (`GuideFaqTab`).
+
 ---
 
 ## PHẦN 6: PHÂN HỆ HỆ SINH THÁI EA, TRADE MANAGER REMOTE & MT5 CLOUD SYNC
 
 ### 6.1. Bảng Quản lý Bản quyền EA — License Accounts Panel (`LicenseAccountsPanel.tsx`)
-Nằm tại `/dashboard/trading-systems`, quản lý quyền sử dụng bộ 3 EA với các quy tắc kỹ thuật chuẩn hóa:
+Nằm tại `/dashboard/trading-systems`, quản lý quyền sử dụng hệ sinh thái 4 sản phẩm EA với các quy tắc kỹ thuật chuẩn hóa:
 
-#### A. Cơ chế 1 License Mở khóa Cả 3 EA:
-Mỗi tài khoản MT5 được phê duyệt sẽ sở hữu **1 mã License Key duy nhất** (lưu tại `TradingAccount.apiKey`), đồng thời mở khóa:
-1. `trade-manager` (Trade Manager EA)
-2. `goldscalperninja` (GoldScalperNinja EA)
-3. `gsn-phoenix-grid` (GSN Phoenix Grid / Apex Gold Sentinel)
+#### A. Phân tách Miễn phí vs Bản quyền Live EA `.ex5`:
+- **Trade Manager EA (`trade-manager`, `product.isFree = true`):** Tải miễn phí cho tất cả người dùng (Free, Trial, Partner IB Pro) trên UI (`SystemsList`, `/dashboard/trading-systems/[slug]`) và API (`/api/user/downloads/[productId]`).
+- **Live EA `.ex5` (`goldscalperninja`, `shadow-matrix`, `snr-system`):** Yêu cầu **Verified Partner IB Pro** (`isVerifiedPro = true`) để tải và kích hoạt trên tài khoản Live (tài khoản Demo tối đa 3 tài khoản hoạt động được tự động duyệt kiểm thử).
+Mỗi tài khoản MT5 Live được phê duyệt sở hữu **1 mã License Key duy nhất** (lưu tại `TradingAccount.apiKey`) dùng chung trong hệ sinh thái EA được cấp phép:
+1. `trade-manager` (Trade Manager EA — miễn phí)
+2. `goldscalperninja` (GoldScalperNinja EA — Live `.ex5`)
+3. `shadow-matrix` (GSN Shadow Matrix — Live `.ex5`)
+4. `snr-system` / `gsn-snr-system` (GSN SNR System — Live `.ex5`)
 
 #### B. Đăng ký Bản quyền Hàng loạt (Batch License Requests):
 - Hàm `submitMultipleAccountRequests(selectedAccountIds: string[])`:
@@ -399,7 +423,7 @@ Giao diện chi tiết người dùng được chuẩn hóa thành **3 Tab Nghi�
 Khi Admin chọn trạng thái **`CONFIRMED (Under Our IB)`** cho một tài khoản giao dịch tại CRM, hệ thống thực thi **giao dịch nguyên tử 4 bước (Atomic 4-Step Cascade)**:
 1. Tạo hoặc kích hoạt `TradingAccount.apiKey` với mã bản quyền chuẩn `TNT-XXXX-XXXX-XXXX`.
 2. Khởi tạo hoặc cập nhật `ProEntitlement` sang trạng thái `ACTIVE` (nguồn `IB_VERIFIED`).
-3. Khởi tạo hoặc cập nhật `EALicense` sang trạng thái `APPROVED` (mở khóa toàn bộ 3 EA).
+3. Khởi tạo hoặc cập nhật `EALicense` sang trạng thái `APPROVED` (mở khóa Live EA `.ex5`: `GoldScalperNinja EA`, `GSN Shadow Matrix`, `GSN SNR System` cùng `Trade Manager EA`).
 4. Đẩy tác vụ vào hàng đợi `LicenseGitHubSyncJob` để đồng bộ danh sách hợp lệ lên GitHub Backup.
 *(Ngược lại, nếu chọn `NOT_OURS`, hệ thống đình chỉ `EALicense` sang `SUSPENDED` và thu hồi `ProEntitlement` nguồn IB).*
 
@@ -551,7 +575,7 @@ stateDiagram-v2
 | **Partner Pro Entitlement**| `ProEntitlement` | `ProEntitlement` | `id (UUID)`, `userId`, `tradingAccountId` (Unique), `status` (`ProStatus`: `NONE`, `GRACE`, `ACTIVE`, `EXPIRED`, `REVOKED`), `source` (`ProSource`), `expiresAt`. |
 | **VIP Request** | `VipRequest` | `VipRequest` | `id (UUID)`, `userId`, `tradingAccountId`, `broker`, `accountNumber`, `status` (`VipRequestStatus`: `PENDING`, `APPROVED`, `REJECTED`), `rejectReason`. |
 | **EA License** | `EALicense` | `EALicense` | `id (UUID)`, `userId`, `broker`, `accountNumber`, `status` (`AccountStatus`: `PENDING`, `APPROVED`, `REJECTED`, `EXPIRED`, `SUSPENDED`), `isVerified`, `expiryDate`. Khóa duy nhất: `@@unique([broker, accountNumber])`. |
-| **EA Product** | `EAProduct` | `EAProduct` | `id (UUID)`, `name`, `slug` (`trade-manager`, `goldscalperninja`, `gsn-phoenix-grid`), `type` (`EAType`), `platform` (`PlatformType`), `fileMT5`, `version`, `isActive`. |
+| **EA Product** | `EAProduct` | `EAProduct` | `id (UUID)`, `name`, `slug` (`trade-manager`, `goldscalperninja`, `shadow-matrix`, `snr-system`), `type` (`EAType`), `platform` (`PlatformType`), `fileMT5`, `version`, `isActive`, `isFree`. |
 | **Product Usage Event**| `EAProductUsageEvent` | `ea_product_usage_events` | `id (UUID)`, `userId`, `productId`, `tradingAccountId`, `eventType` (`ToolUsageEventType`: `HEARTBEAT`, `SYNC`, `DOWNLOAD`), `occurredAt`, `productVersion`. (Chống trùng lặp nhịp tim 15 phút). |
 | **Capital Snapshot** | `TradingAccountCapitalSnapshot`| `trading_account_capital_snapshots`| `id (UUID)`, `tradingAccountId`, `balance`, `equity`, `currency`, `source`, `capturedAt`. |
 | **Contact Message** | `ContactMessage` | `contact_messages` | `id (UUID)`, `name`, `email`, `subject`, `message`, `status` (`new`, `read`, `replied`, `archived`), `notes`, `createdAt`, `updatedAt`. |
@@ -566,38 +590,37 @@ Nhằm đảm bảo tài liệu đáp ứng tiêu chuẩn kiểm thử tự đ�
 
 ### 11.1. Kịch bản BDD cho 10 Tính năng Cốt lõi
 
-#### Feature 1: Kích hoạt & Hết hạn 7-Day Free Trial
+#### Feature 1: Kích hoạt, Phạm vi & Hết hạn 7-Day Pro Trial
 ```gherkin
-Feature: 7-Day Free Trial Lifecycle
-  Scenario: Tài khoản mới đăng ký nhận tự động 7 ngày dùng thử đầy đủ
+Feature: 7-Day Pro Trial Lifecycle & Tier Separation
+  Scenario: Tài khoản mới đăng ký nhận 7 ngày dùng thử Pro Intelligence & AI
     Given Người dùng hoàn tất xác thực OTP tại "/auth/verify-email" lúc "2026-10-01 10:00:00 UTC"
-    When Bản ghi "User" được tạo với "createdAt = 2026-10-01 10:00:00 UTC"
+    When Bản ghi "User" được tạo với "createdAt = 2026-10-01 10:00:00 UTC" và không có entitlement "REVOKED" hay "EXPIRED"
     Then Hàm "getTrialDaysRemaining()" tính toán chính xác số ngày còn lại là 7
-    And Người dùng có quyền truy cập đầy đủ vào bộ 3 EA và AI Intelligence mà không cần nhập thẻ
+    And Người dùng mở khóa Pro Intelligence & AI ("EdgeLeakDetector", "RuleViolationTracker" qua "getAccountProAccess", "AiCoachCard", Cognitive Bias Profiler, Weekly Coach) + AI Gateway 50 req/ngày
+    And Hạn mức tài khoản kết nối vẫn giữ nguyên tối đa 3 tài khoản MT5 ("hasVerifiedPartnerPro()" trả về false)
+    And Live EA ".ex5" ("GoldScalperNinja EA", "GSN Shadow Matrix", "GSN SNR System"), VIP Telegram và Loyalty USDT vẫn bị khóa
 
-  Scenario: Hết hạn 7 ngày dùng thử mà chưa xác thực IB
-    Given Người dùng đăng ký vào lúc "2026-10-01 10:00:00 UTC"
-    And Thời điểm hiện tại là "2026-10-08 10:00:01 UTC" (Quá 7 ngày theo lịch)
-    And Người dùng không có bản ghi "ProEntitlement" với trạng thái "ACTIVE"
-    When Người dùng truy cập "/dashboard"
-    Then Hàm "getTrialDaysRemaining()" trả về 0
-    And Quyền truy cập tự động chuyển về Free Tier (Tối đa 2 tài khoản kết nối)
-    And Hệ thống hiển thị thanh thông báo nâng cấp Partner Pro qua liên kết sàn IB
+  Scenario: Hết hạn 7 ngày dùng thử (Ngày 8) hoặc có entitlement REVOKED / EXPIRED
+    Given Người dùng đăng ký quá 7 ngày theo lịch HOẶC có bản ghi "ProEntitlement" trạng thái "REVOKED" hay "EXPIRED"
+    When Người dùng truy cập "/dashboard/intelligence" hoặc "/dashboard"
+    Then "getAccountProAccess()" và "getUserProAccess()" không fallback về "TRIAL"
+    And "RuleViolationTracker" khóa tính năng Pro và "AiCoachCard" xóa insight đã cache trên "localStorage" khi "!isPro"
+    And Quyền truy cập vận hành theo Free Tier (Tối đa 3 tài khoản MT5, tải miễn phí Trade Manager EA, AI Gateway 10 req/ngày)
 ```
 
-#### Feature 2: Giới hạn Hạn ngạch 2 Tài khoản trên Free Tier
+#### Feature 2: Giới hạn Hạn ngạch 3 Tài khoản MT5 & Trần 3 Tài khoản Demo
 ```gherkin
-Feature: Free Tier Connected Accounts Quota
-  Scenario: Người dùng Free Tier tạo tài khoản thứ 2 thành công
-    Given Người dùng đang ở gói Free Tier và đã có 1 tài khoản trong "TradingAccount"
-    When Người dùng mở "AddAccountModal" và nhập thông tin tài khoản thứ 2
-    Then Tài khoản thứ 2 được lưu thành công vào cơ sở dữ liệu
-    And Danh sách tài khoản hiển thị cả 2 tài khoản với trạng thái "CONNECTED"
+Feature: Connected Accounts Quota & Demo Cap Enforcement
+  Scenario: Người dùng Free hoặc Trial tạo tối đa 3 tài khoản MT5 (bao gồm tối đa 3 Demo)
+    Given Người dùng ở Free Tier hoặc 7-Day Trial và đang có 2 tài khoản trong "TradingAccount"
+    When Người dùng gửi yêu cầu tạo tài khoản thứ 3 qua "createTradingAccount", "addAndVerifyTradingAccount", hoặc "POST /api/trading-accounts"
+    Then Tài khoản thứ 3 được lưu thành công vào cơ sở dữ liệu
 
-  Scenario: Người dùng Free Tier bị chặn khi cố tạo tài khoản thứ 3
-    Given Người dùng đang ở gói Free Tier và đã có 2 tài khoản trong "TradingAccount"
-    When Người dùng gửi form tạo tài khoản thứ 3 tại "createTradingAccount"
-    Then Hành động trả về lỗi "Free tier is limited to 2 connected accounts. Upgrade to Partner Pro for unlimited accounts."
+  Scenario: Người dùng chưa có Verified Partner IB bị chặn khi tạo tài khoản thứ 4 hoặc Demo thứ 4
+    Given Người dùng có "!hasVerifiedPartnerPro(proAccess)" và đã có 3 tài khoản trong "TradingAccount" (hoặc 3 tài khoản Demo hoạt động)
+    When Người dùng gọi "POST /api/trading-accounts" (hoặc "createTradingAccount" / "addAndVerifyTradingAccount")
+    Then Máy chủ trả về HTTP 403 Forbidden (hoặc lỗi quota tương ứng)
     And Không có bản ghi mới nào được tạo trong bảng "TradingAccount"
 ```
 
@@ -734,7 +757,7 @@ Feature: EA Farm Capital Calculation & Telemetry Boundary
 
 | Trường hợp | Nguồn cấp (`source`) | Sàn giao dịch | Số dư vốn thực | Khối lượng 30 ngày | Số ngày không giao dịch (Thứ 2–6) | Trạng thái Chính sách | Quyền lợi Thực tế |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **1** | `PROMO` (Trong 7 ngày Trial) | Bất kỳ | Bất kỳ (Miễn trừ) | Bất kỳ (Miễn trừ) | Bất kỳ | `ACTIVE` | Toàn quyền Partner Pro (Trải nghiệm dùng thử 7 ngày) |
+| **1** | `PROMO` (Trong 7 ngày Trial, không bị `REVOKED`/`EXPIRED`) | Bất kỳ | Bất kỳ (Miễn trừ) | Bất kỳ (Miễn trừ) | Bất kỳ | `ACTIVE` (`TRIAL`) | Mở Pro Intelligence & AI (50 req/ngày); giữ trần 3 tài khoản MT5; khóa Live EA `.ex5`, VIP Telegram, Loyalty USDT |
 | **2** | `MANUAL_ADMIN` | Bất kỳ | Bất kỳ | Bất kỳ | Bất kỳ | `ACTIVE` | Toàn quyền Partner Pro (Ghi đè quản trị) |
 | **3** | `IB_VERIFIED` | Ngoài đối tác | Bất kỳ | Bất kỳ | Bất kỳ | `PAUSED` | Về Free Tier (Sàn không đủ điều kiện) |
 | **4** | `IB_VERIFIED` | Đối tác hợp lệ | $< \$200$ (Hết ân hạn 7d) | $\ge 2.0\text{ lots}$ | $\le 7\text{ ngày}$ | `PAUSED` | Về Free Tier (Không đủ vốn tối thiểu) |

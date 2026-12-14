@@ -278,7 +278,7 @@ export function VipStatusWidget() {
                                     </span>
                                 </div>
                                 <p className="text-[10px] text-gray-500 dark:text-gray-400 mt-0.5 leading-snug truncate">
-                                    All Partner Pro features available
+                                    Pro Intelligence & AI trial active
                                 </p>
                             </div>
                         </div>
@@ -313,7 +313,7 @@ export function VipStatusWidget() {
                 <ProBenefitsModal
                     isOpen={showBenefits}
                     onClose={() => setShowBenefits(false)}
-                    isPro={true}
+                    isPro={false}
                     vipLink={vipLink}
                 />
             </>

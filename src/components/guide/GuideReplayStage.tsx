@@ -48,9 +48,12 @@ const CUSTOM_PANEL_IDS = new Set([
     "kpi-strip",
     "equity-widgets",
     "account-card",
+    "quota-free-pro",
     "trade-table",
+    "share-trade",
     "knowledge-tree",
     "lb-podium",
+    "my-rank-card",
     "loyalty-ladder",
     "analytics-chart",
     "ea-catalog",
@@ -187,37 +190,84 @@ function CustomPanelBody({
                 <text x={innerX + 8} y={topY + 14} fontSize={7.2} fontWeight={800} fill="var(--stage-text)" className="tabular-nums">
                     #452052665
                 </text>
-                <rect x={innerX + 64} y={topY + 5.5} width={30} height={12} rx={2.5} fill="rgba(8, 153, 129, 0.15)" stroke="#089981" strokeWidth={0.6} />
-                <text x={innerX + 79} y={topY + 13.5} textAnchor="middle" fontSize={5.8} fontWeight={800} fill="#089981">
+                <rect x={innerX + 60} y={topY + 6.5} width={18} height={8} rx={1.8} fill="rgba(8, 153, 129, 0.15)" stroke="#089981" strokeWidth={0.55} />
+                <text x={innerX + 69} y={topY + 11.9} textAnchor="middle" fontSize={4.2} fontWeight={800} fill="#089981">
                     REAL
                 </text>
-                <text x={innerX + 8} y={topY + 25.5} fontSize={6} fontWeight={600} fill="var(--stage-muted)">
+                <text x={innerX + 8} y={topY + 25} fontSize={5.8} fontWeight={600} fill="var(--stage-muted)">
                     Exness-MT5Real48
                 </text>
 
                 {/* 2x2 Matrix Specs */}
-                <rect x={innerX + 8} y={topY + 33} width={innerW - 16} height={58} rx={3.5} fill="var(--stage-surface)" stroke="var(--stage-border)" strokeWidth={0.55} />
-                <line x1={innerX + innerW / 2} x2={innerX + innerW / 2} y1={topY + 33} y2={topY + 91} stroke="var(--stage-border)" strokeWidth={0.5} />
-                <line x1={innerX + 8} x2={innerX + innerW - 8} y1={topY + 62} y2={topY + 62} stroke="var(--stage-border)" strokeWidth={0.5} />
+                <rect x={innerX + 8} y={topY + 32} width={innerW - 16} height={56} rx={3.5} fill="var(--stage-surface)" stroke="var(--stage-border)" strokeWidth={0.55} />
+                <line x1={innerX + innerW / 2} x2={innerX + innerW / 2} y1={topY + 32} y2={topY + 88} stroke="var(--stage-border)" strokeWidth={0.5} />
+                <line x1={innerX + 8} x2={innerX + innerW - 8} y1={topY + 60} y2={topY + 60} stroke="var(--stage-border)" strokeWidth={0.5} />
 
-                <text x={innerX + 14} y={topY + 44} fontSize={5.8} fontWeight={600} fill="var(--stage-muted)">Balance</text>
-                <text x={innerX + 14} y={topY + 57} fontSize={7.2} fontWeight={800} fill="var(--stage-text)" className="tabular-nums">$4,820.00</text>
-                <text x={innerX + innerW / 2 + 8} y={topY + 44} fontSize={5.8} fontWeight={600} fill="var(--stage-muted)">Equity</text>
-                <text x={innerX + innerW / 2 + 8} y={topY + 57} fontSize={7.2} fontWeight={800} fill="#089981" className="tabular-nums">$4,915.40</text>
+                <text x={innerX + 14} y={topY + 42.5} fontSize={5.6} fontWeight={600} fill="var(--stage-muted)">Balance</text>
+                <text x={innerX + 14} y={topY + 55} fontSize={7.1} fontWeight={800} fill="var(--stage-text)" className="tabular-nums">$4,820.00</text>
+                <text x={innerX + innerW / 2 + 8} y={topY + 42.5} fontSize={5.6} fontWeight={600} fill="var(--stage-muted)">Equity</text>
+                <text x={innerX + innerW / 2 + 8} y={topY + 55} fontSize={7.1} fontWeight={800} fill="#089981" className="tabular-nums">$4,915.40</text>
 
-                <text x={innerX + 14} y={topY + 73} fontSize={5.8} fontWeight={600} fill="var(--stage-muted)">Platform</text>
-                <text x={innerX + 14} y={topY + 85.5} fontSize={6.6} fontWeight={700} fill="var(--stage-text)">MT5 Cloud</text>
-                <text x={innerX + innerW / 2 + 8} y={topY + 73} fontSize={5.8} fontWeight={600} fill="var(--stage-muted)">Last Sync</text>
-                <text x={innerX + innerW / 2 + 8} y={topY + 85.5} fontSize={6.6} fontWeight={700} fill="#089981">2m ago</text>
+                <text x={innerX + 14} y={topY + 71} fontSize={5.6} fontWeight={600} fill="var(--stage-muted)">Platform</text>
+                <text x={innerX + 14} y={topY + 83} fontSize={6.4} fontWeight={700} fill="var(--stage-text)">MT5 Cloud</text>
+                <text x={innerX + innerW / 2 + 8} y={topY + 71} fontSize={5.6} fontWeight={600} fill="var(--stage-muted)">Last Sync</text>
+                <text x={innerX + innerW / 2 + 8} y={topY + 83} fontSize={6.4} fontWeight={700} fill="#089981">2m ago</text>
 
-                {/* Action pills: Verify + Sync */}
-                <rect x={innerX + 8} y={botY - 24} width={64} height={16} rx={3.5} fill="var(--stage-surface-alt)" stroke="var(--stage-border)" strokeWidth={0.7} />
-                <text x={innerX + 40} y={botY - 13.8} textAnchor="middle" fontSize={6.2} fontWeight={700} fill="var(--stage-text)">
+                {/* Action buttons: Verify + Sync */}
+                <rect x={innerX + 8} y={botY - 15} width={30} height={9.5} rx={2} fill="var(--stage-surface)" stroke="var(--stage-border)" strokeWidth={0.6} />
+                <text x={innerX + 23} y={botY - 8.7} textAnchor="middle" fontSize={4.5} fontWeight={700} fill="var(--stage-text)">
                     Verify
                 </text>
-                <rect x={innerX + 78} y={botY - 24} width={64} height={16} rx={3.5} fill="#089981" />
-                <text x={innerX + 110} y={botY - 13.8} textAnchor="middle" fontSize={6.2} fontWeight={700} fill="#FFFFFF">
+                <rect x={innerX + 42} y={botY - 15} width={30} height={9.5} rx={2} fill="#089981" />
+                <text x={innerX + 57} y={botY - 8.7} textAnchor="middle" fontSize={4.5} fontWeight={700} fill="#FFFFFF">
                     Sync
+                </text>
+            </g>
+        );
+    }
+
+    if (id === "quota-free-pro") {
+        const innerX = x + 8;
+        const innerW = w - 16;
+        const rowGap = 6;
+        const rowH = Math.min(44, (bodyH - rowGap * 2) / 3);
+        const r1Y = topY;
+        const r2Y = topY + rowH + rowGap;
+        const r3Y = topY + (rowH + rowGap) * 2;
+        const barW = innerW - 12;
+
+        return (
+            <g>
+                <rect x={innerX} y={r1Y} width={innerW} height={rowH} rx={3.5} fill="var(--stage-bg)" stroke="var(--stage-border)" strokeWidth={0.55} />
+                <text x={innerX + 6} y={r1Y + 12} fontSize={5.2} fontWeight={700} fill="var(--stage-text)">
+                    Free Tier
+                </text>
+                <text x={innerX + innerW - 6} y={r1Y + 12} textAnchor="end" fontSize={4.8} fontWeight={700} fill="#D97706" className="tabular-nums">
+                    2 / 3 Accounts
+                </text>
+                <rect x={innerX + 6} y={r1Y + 21} width={barW} height={5} rx={2.5} fill="var(--stage-surface-alt)" />
+                <rect x={innerX + 6} y={r1Y + 21} width={barW * 0.66} height={5} rx={2.5} fill="#F59E0B" />
+
+                <rect x={innerX} y={r2Y} width={innerW} height={rowH} rx={3.5} fill="var(--stage-bg)" stroke="var(--stage-border)" strokeWidth={0.55} />
+                <text x={innerX + 6} y={r2Y + 12} fontSize={5.2} fontWeight={700} fill="var(--stage-text)">
+                    Demo Auto-Approve
+                </text>
+                <text x={innerX + innerW - 6} y={r2Y + 12} textAnchor="end" fontSize={4.8} fontWeight={700} fill="#089981" className="tabular-nums">
+                    1 / 3 Demo
+                </text>
+                <rect x={innerX + 6} y={r2Y + 21} width={barW} height={5} rx={2.5} fill="var(--stage-surface-alt)" />
+                <rect x={innerX + 6} y={r2Y + 21} width={barW * 0.34} height={5} rx={2.5} fill="#089981" />
+
+                <rect x={innerX} y={r3Y} width={innerW} height={rowH} rx={3.5} fill="var(--stage-bg)" stroke="var(--stage-border)" strokeWidth={0.55} />
+                <text x={innerX + 6} y={r3Y + 12} fontSize={5.2} fontWeight={700} fill="var(--stage-text)">
+                    Partner IB Pro
+                </text>
+                <rect x={innerX + innerW - 46} y={r3Y + 5.5} width={40} height={9.5} rx={2} fill="rgba(8, 153, 129, 0.14)" stroke="#089981" strokeWidth={0.5} />
+                <text x={innerX + innerW - 26} y={r3Y + 11.9} textAnchor="middle" fontSize={4.4} fontWeight={800} fill="#089981">
+                    Exness Auto
+                </text>
+                <text x={innerX + 6} y={r3Y + 24.5} fontSize={4.8} fontWeight={600} fill="var(--stage-muted)">
+                    Unlimited Live + .ex5
                 </text>
             </g>
         );
@@ -254,6 +304,50 @@ function CustomPanelBody({
                         </g>
                     );
                 })}
+            </g>
+        );
+    }
+
+    if (id === "share-trade") {
+        const innerX = x + 8;
+        const innerW = w - 16;
+        const cardH = Math.max(44, bodyH - 14.5);
+        const chartBaseY = topY + 24;
+        const candles = [
+            { x: innerX + 18, wickTop: chartBaseY + 14, wickBot: chartBaseY + 34, bodyY: chartBaseY + 18, bodyH: 10, bull: false },
+            { x: innerX + 40, wickTop: chartBaseY + 12, wickBot: chartBaseY + 32, bodyY: chartBaseY + 15, bodyH: 12, bull: true, dot: "#2563EB" },
+            { x: innerX + 62, wickTop: chartBaseY + 6, wickBot: chartBaseY + 26, bodyY: chartBaseY + 9, bodyH: 11, bull: true },
+            { x: innerX + 84, wickTop: chartBaseY + 8, wickBot: chartBaseY + 24, bodyY: chartBaseY + 11, bodyH: 8, bull: false },
+            { x: innerX + 106, wickTop: chartBaseY + 2, wickBot: chartBaseY + 20, bodyY: chartBaseY + 4, bodyH: 11, bull: true, dot: "#089981" },
+        ];
+
+        return (
+            <g>
+                <rect x={innerX} y={topY} width={innerW} height={cardH} rx={3.5} fill="var(--stage-bg)" stroke="var(--stage-border)" strokeWidth={0.6} />
+                <text x={innerX + 7} y={topY + 13} fontSize={5.4} fontWeight={800} fill="var(--stage-text)">
+                    XAUUSD BUY
+                </text>
+                <text x={innerX + innerW - 7} y={topY + 13} textAnchor="end" fontSize={6.1} fontWeight={800} fill="#089981" className="tabular-nums">
+                    +$142
+                </text>
+                <line x1={innerX + 8} x2={innerX + innerW - 8} y1={chartBaseY + 21} y2={chartBaseY + 21} stroke="var(--stage-border)" strokeDasharray="2 2" strokeWidth={0.5} />
+                <line x1={innerX + 40} y1={chartBaseY + 21} x2={innerX + 106} y2={chartBaseY + 6} stroke="#089981" strokeDasharray="1.8 1.8" strokeWidth={0.7} strokeOpacity={0.7} />
+                {candles.map((c, idx) => {
+                    const color = c.bull ? "#089981" : "#E11D48";
+                    return (
+                        <g key={idx}>
+                            <line x1={c.x} x2={c.x} y1={c.wickTop} y2={c.wickBot} stroke={color} strokeWidth={0.9} />
+                            <rect x={c.x - 3} y={c.bodyY} width={6} height={c.bodyH} rx={1} fill={color} />
+                            {c.dot && (
+                                <circle cx={c.x} cy={c.dot === "#2563EB" ? chartBaseY + 21 : chartBaseY + 6} r={2.2} fill={c.dot} stroke="#FFFFFF" strokeWidth={0.7} />
+                            )}
+                        </g>
+                    );
+                })}
+                <rect x={innerX + (innerW - 46) / 2} y={botY - 11.5} width={46} height={9.5} rx={2} fill="#F59E0B" />
+                <text x={innerX + innerW / 2} y={botY - 5.2} textAnchor="middle" fontSize={4.4} fontWeight={700} fill="#FFFFFF">
+                    Download PNG
+                </text>
             </g>
         );
     }
@@ -333,6 +427,27 @@ function CustomPanelBody({
                 </text>
                 <text x={x + 234} y={topY + 24.5} fontSize={5.8} fontWeight={600} fill="#089981">
                     Live MT5 ROI % · Sprint Active
+                </text>
+            </g>
+        );
+    }
+
+    if (id === "my-rank-card") {
+        const innerX = x + 8;
+        const innerW = w - 16;
+        return (
+            <g>
+                <rect x={innerX} y={topY} width={innerW} height={bodyH} rx={3.5} fill="var(--stage-bg)" stroke="var(--stage-border)" strokeWidth={0.6} />
+                <text x={innerX + 8} y={topY + 17} fontSize={8.2} fontWeight={800} fill="var(--stage-text)" className="tabular-nums">
+                    #12 Your Rank
+                </text>
+                <text x={innerX + 8} y={topY + 34} fontSize={7.6} fontWeight={800} fill="#089981" className="tabular-nums">
+                    +18.4% ROI
+                </text>
+                <rect x={innerX + 8} y={botY - 21} width={54} height={12} rx={2} fill="rgba(8, 153, 129, 0.14)" stroke="#089981" strokeWidth={0.55} />
+                <circle cx={innerX + 14.5} cy={botY - 15} r={1.7} fill="#089981" />
+                <text x={innerX + 36} y={botY - 13.3} textAnchor="middle" fontSize={4.8} fontWeight={800} fill="#089981">
+                    Opt-in ON
                 </text>
             </g>
         );
@@ -482,33 +597,45 @@ function PanelNode({ panel, isTarget, clipId }: { panel: GuideReplayPanel; isTar
     const tone = TONE_MAP[panel.tone ?? "slate"];
     const { id, x, y, w, h, kind, label, sublabel } = panel;
     const isToned = Boolean(panel.tone && panel.tone !== "slate");
-    const isSolidBtn = kind === "button" && isToned;
+    const isSolidBtn = kind === "button" && panel.tone === "gold";
+    const isOutlineBtn = kind === "button" && !isSolidBtn;
     const isControl = kind === "button" || kind === "input" || kind === "tab" || kind === "badge";
-    const visualH = isControl ? Math.min(h, 17) : h;
+    const visualH = kind === "badge" ? Math.min(h, 8.8) : isControl ? Math.min(h, 10) : h;
     const visualY = y + (h - visualH) / 2;
     const fill = isSolidBtn
         ? tone.solid
-        : kind === "badge" || kind === "tab"
-          ? tone.soft
-          : kind === "input"
-            ? "var(--stage-surface-alt)"
-            : "var(--stage-surface)";
-    const rx =
-        kind === "badge"
-            ? Math.min(visualH / 2, 6)
-            : kind === "tab"
-              ? 3
-              : kind === "button" || kind === "input"
-                ? 4
-                : 5;
+        : isOutlineBtn
+          ? "var(--stage-surface)"
+          : kind === "tab"
+            ? isTarget
+                ? tone.soft
+                : "var(--stage-surface)"
+            : kind === "badge"
+              ? tone.soft
+              : kind === "input"
+                ? "var(--stage-surface)"
+                : "var(--stage-surface)";
+    const rx = kind === "badge" ? 1.8 : isControl ? 2 : 4.5;
     const strokeColor = isTarget
         ? "#F59E0B"
         : isSolidBtn
           ? tone.solid
-          : isControl && isToned
-            ? tone.stroke
-            : "var(--stage-border)";
-    const textFill = isSolidBtn ? "#FFFFFF" : isToned ? tone.text : "var(--stage-text)";
+          : isOutlineBtn || kind === "tab"
+            ? "var(--stage-border)"
+            : kind === "badge" && isToned
+              ? tone.stroke
+              : "var(--stage-border)";
+    const textFill = isSolidBtn
+        ? "#FFFFFF"
+        : isOutlineBtn
+          ? "var(--stage-text)"
+          : kind === "tab"
+            ? isTarget && isToned
+                ? tone.text
+                : "var(--stage-text)"
+            : isToned
+              ? tone.text
+              : "var(--stage-text)";
     const isCentered = kind === "button" || kind === "badge" || kind === "tab";
     const hasCustomBody = !isCentered && CUSTOM_PANEL_IDS.has(id);
 
@@ -535,14 +662,14 @@ function PanelNode({ panel, isTarget, clipId }: { panel: GuideReplayPanel; isTar
         <g>
             {isTarget && (
                 <rect
-                    x={x - 2}
-                    y={visualY - 2}
-                    width={w + 4}
-                    height={visualH + 4}
-                    rx={rx + 1.5}
+                    x={x - 1}
+                    y={visualY - 1}
+                    width={w + 2}
+                    height={visualH + 2}
+                    rx={rx + 0.8}
                     fill="rgba(245, 158, 11, 0.08)"
                     stroke="#F59E0B"
-                    strokeWidth={1.2}
+                    strokeWidth={0.85}
                     className="animate-pulse"
                 />
             )}
@@ -562,19 +689,22 @@ function PanelNode({ panel, isTarget, clipId }: { panel: GuideReplayPanel; isTar
             <g clipPath={`url(#${clipId})`}>
                 {isCentered ? (
                     <>
+                        {isOutlineBtn && isToned && (
+                            <circle cx={x + 5} cy={visualY + visualH / 2} r={1.3} fill={tone.stroke} />
+                        )}
                         <text
-                            x={x + w / 2}
-                            y={visualY + visualH / 2 + 2.2}
+                            x={x + w / 2 + (isOutlineBtn && isToned ? 2 : 0)}
+                            y={visualY + visualH / 2 + 1.55}
                             textAnchor="middle"
-                            fontSize={kind === "badge" ? 6 : 6.4}
+                            fontSize={kind === "badge" ? 4.3 : 4.6}
                             fontWeight={700}
                             fill={textFill}
                             className="tabular-nums"
                         >
                             {label}
                         </text>
-                        {kind === "tab" && (isTarget || isToned) && (
-                            <rect x={x + 6} y={visualY + visualH - 2} width={Math.max(8, w - 12)} height={1.5} rx={0.75} fill={tone.stroke} />
+                        {kind === "tab" && isTarget && (
+                            <rect x={x + 6} y={visualY + visualH - 1.5} width={Math.max(8, w - 12)} height={1.1} rx={0.55} fill={isToned ? tone.stroke : "#F59E0B"} />
                         )}
                     </>
                 ) : (
@@ -583,15 +713,25 @@ function PanelNode({ panel, isTarget, clipId }: { panel: GuideReplayPanel; isTar
                             <circle cx={x + 9.5} cy={visualY + 9.5} r={2} fill={tone.stroke} />
                         )}
                         <text
-                            x={x + (kind !== "input" && isToned ? 14.5 : 8)}
-                            y={visualY + (kind === "input" ? visualH / 2 + 2.3 : 12)}
-                            fontSize={kind === "input" ? 6.4 : 6.8}
-                            fontWeight={700}
+                            x={x + (kind === "input" ? 5.5 : isToned ? 14.5 : 8)}
+                            y={visualY + (kind === "input" ? visualH / 2 + 1.55 : 12)}
+                            fontSize={kind === "input" ? 4.6 : 6.8}
+                            fontWeight={kind === "input" ? 600 : 700}
                             fill={kind === "input" ? "var(--stage-muted)" : "var(--stage-text)"}
                             className="tabular-nums"
                         >
                             {label}
                         </text>
+                        {kind === "input" && (
+                            <path
+                                d={`M ${x + w - 7.5} ${visualY + visualH / 2 - 1} L ${x + w - 5.5} ${visualY + visualH / 2 + 1} L ${x + w - 3.5} ${visualY + visualH / 2 - 1}`}
+                                fill="none"
+                                stroke="var(--stage-muted)"
+                                strokeWidth={0.7}
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        )}
                         {sublabel && kind !== "input" && (
                             <text
                                 x={x + 8}
@@ -690,11 +830,11 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
             | { kind: "section"; label: string; y: number }
             | { kind: "item"; label: string; targetModuleId: GuideModuleId | undefined; y: number }
         > = [];
-        let cursorY = 33;
+        let cursorY = 30;
         sidebarGroups.forEach((group, groupIdx) => {
-            if (groupIdx > 0) cursorY += 4;
+            if (groupIdx > 0) cursorY += 7;
             rows.push({ kind: "section", label: group.section, y: cursorY });
-            cursorY += 10;
+            cursorY += 7.5;
             for (const item of group.items) {
                 rows.push({
                     kind: "item",
@@ -702,16 +842,19 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
                     targetModuleId: HREF_TO_MODULE_ID[item.href],
                     y: cursorY,
                 });
-                cursorY += 15;
+                cursorY += 13.5;
             }
         });
         return rows;
     }, [sidebarGroups]);
 
+    const topRowPanels = panels.filter((p) => p.y <= 22);
+    const minTopX = topRowPanels.length > 0 ? Math.min(...topRowPanels.map((p) => p.x)) : 0;
+
     const cx = clamp(activeStep.cursorX, 14, 546);
     const cy = clamp(activeStep.cursorY, 14, 232);
-    const badgeW = clamp(activeStep.calloutText.length * 3.9 + 16, 66, 168);
-    const badgeH = 15.5;
+    const badgeW = clamp(activeStep.calloutText.length * 2.8 + 12, 46, 124);
+    const badgeH = 10.5;
     const badgeX = clamp(cx + 11 + badgeW > 550 ? cx - badgeW - 9 : cx + 11, 8, 552 - badgeW);
     const badgeY = clamp(cy + 10 + badgeH > 236 ? cy - badgeH - 7 : cy + 10, 8, 238 - badgeH);
     const sidebarClipId = `sidebar-clip-${uid}`;
@@ -738,7 +881,7 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
                     </span>
                     <span className="text-[11px] font-bold text-[#131722] dark:text-[#E2E8F0] truncate">{topBarTitle}</span>
                 </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-sm bg-amber-500/12 text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
+                <span className="text-[9px] font-bold tracking-wider px-1.5 py-0.5 rounded-sm bg-amber-500/12 text-amber-700 dark:text-amber-300 tabular-nums shrink-0">
                     {topBarBadge}
                 </span>
             </div>
@@ -751,13 +894,22 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
                         <rect x={8} y={10} width={86} height={226} rx={4} />
                     </clipPath>
                     <g clipPath={`url(#${sidebarClipId})`}>
-                        <circle cx={17} cy={19} r={3.2} fill="#F59E0B" />
-                        <text x={24} y={21.8} fontSize={7.2} fontWeight={800} fill="var(--stage-text)">TheNextTrade</text>
+                        <circle cx={16} cy={18} r={2.3} fill="#F59E0B" />
+                        <text x={22} y={20.2} fontSize={6.1} fontWeight={800} fill="var(--stage-text)">TheNextTrade</text>
 
                         {sidebarRows.map((row) => {
                             if (row.kind === "section") {
                                 return (
-                                    <text key={`sec-${row.label}`} x={14} y={row.y + 4.5} fontSize={5.8} fontWeight={800} letterSpacing={0.5} fill="var(--stage-muted)">
+                                    <text
+                                        key={`sec-${row.label}`}
+                                        x={14}
+                                        y={row.y + 4.5}
+                                        fontSize={4.1}
+                                        fontWeight={700}
+                                        letterSpacing={0.55}
+                                        fill="var(--stage-muted)"
+                                        fillOpacity={0.62}
+                                    >
                                         {row.label}
                                     </text>
                                 );
@@ -767,12 +919,12 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
                                 <g key={row.label}>
                                     {active && (
                                         <>
-                                            <rect x={10} y={row.y} width={82} height={13} rx={3} fill="rgba(245, 158, 11, 0.16)" />
-                                            <rect x={10} y={row.y + 2} width={2} height={9} rx={1} fill="#F59E0B" />
+                                            <rect x={10} y={row.y} width={82} height={11.5} rx={3} fill="rgba(245, 158, 11, 0.16)" />
+                                            <rect x={10} y={row.y + 2} width={2} height={7.5} rx={1} fill="#F59E0B" />
                                         </>
                                     )}
-                                    <rect x={15} y={row.y + 4} width={5} height={5} rx={1.2} fill={active ? "#F59E0B" : "var(--stage-muted)"} fillOpacity={active ? 1 : 0.45} />
-                                    <text x={23} y={row.y + 8.6} fontSize={6.1} fontWeight={active ? 700 : 600} fill={active ? "#D97706" : "var(--stage-muted)"}>
+                                    <rect x={15} y={row.y + 3.65} width={4.2} height={4.2} rx={1} fill={active ? "#F59E0B" : "var(--stage-muted)"} fillOpacity={active ? 1 : 0.45} />
+                                    <text x={22.5} y={row.y + 7.7} fontSize={5.8} fontWeight={active ? 700 : 500} fill={active ? "#D97706" : "var(--stage-muted)"}>
                                         {row.label}
                                     </text>
                                 </g>
@@ -780,25 +932,31 @@ export function GuideReplayStage({ moduleId, topBarTitle, topBarBadge, panels, a
                         })}
 
                         <line x1={12} x2={90} y1={214} y2={214} stroke="var(--stage-border)" strokeWidth={0.8} />
-                        <rect x={15} y={221} width={5} height={5} rx={1.2} fill="var(--stage-muted)" fillOpacity={0.55} />
-                        <text x={23} y={225.5} fontSize={6.1} fontWeight={600} fill="var(--stage-muted)">User Guide</text>
+                        <rect x={15} y={221.4} width={4.2} height={4.2} rx={1} fill="var(--stage-muted)" fillOpacity={0.55} />
+                        <text x={22.5} y={225.4} fontSize={5.7} fontWeight={600} fill="var(--stage-muted)">User Guide</text>
                     </g>
+
+                    {minTopX >= 200 && (
+                        <text x={110} y={23} fontSize={6.8} fontWeight={800} fill="var(--stage-text)">
+                            {topBarTitle}
+                        </text>
+                    )}
 
                     {panels.map((panel) => (
                         <PanelNode key={panel.id} panel={panel} isTarget={panel.id === activeStep.targetId} clipId={`clip-${uid}-${panel.id}`} />
                     ))}
 
                     <g style={{ transform: `translate(${badgeX}px, ${badgeY}px)` }} className="transition-all duration-500 ease-out pointer-events-none">
-                        <rect x={0} y={0} width={badgeW} height={badgeH} rx={3.5} fill="#0F172A" stroke="#F59E0B" strokeWidth={0.85} />
-                        <text x={badgeW / 2} y={10} textAnchor="middle" fontSize={6.2} fontWeight={700} fill="#F8FAFC" className="tabular-nums">
+                        <rect x={0} y={0} width={badgeW} height={badgeH} rx={2.5} fill="#0F172A" stroke="#F59E0B" strokeWidth={0.85} />
+                        <text x={badgeW / 2} y={7.1} textAnchor="middle" fontSize={4.6} fontWeight={700} fill="#F8FAFC" className="tabular-nums">
                             {activeStep.calloutText}
                         </text>
                     </g>
 
                     <g style={{ transform: `translate(${cx}px, ${cy}px)` }} className="transition-all duration-500 ease-out pointer-events-none">
-                        <circle r={7.5} fill="none" stroke="#F59E0B" strokeWidth={1.1} className="animate-ping" style={{ animationDuration: "1.8s" }} />
-                        <circle r={3} fill="rgba(245, 158, 11, 0.25)" stroke="#F59E0B" strokeWidth={0.95} />
-                        <path transform="scale(0.75)" d="M 0 0 L 0 13.5 L 3.4 10.2 L 6.2 15.2 L 8.2 14.1 L 5.4 9.1 L 10.2 9.1 Z" fill="#0F172A" stroke="#FFFFFF" strokeWidth={1.1} strokeLinejoin="round" />
+                        <circle r={4.8} fill="none" stroke="#F59E0B" strokeWidth={1} className="animate-ping" style={{ animationDuration: "1.8s" }} />
+                        <circle r={2} fill="rgba(245, 158, 11, 0.25)" stroke="#F59E0B" strokeWidth={0.9} />
+                        <path transform="scale(0.55)" d="M 0 0 L 0 13.5 L 3.4 10.2 L 6.2 15.2 L 8.2 14.1 L 5.4 9.1 L 10.2 9.1 Z" fill="#0F172A" stroke="#FFFFFF" strokeWidth={1.1} strokeLinejoin="round" />
                     </g>
                 </svg>
             </div>

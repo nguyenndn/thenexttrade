@@ -7,6 +7,7 @@ import {
     Loader2,
     ExternalLink,
     Send,
+    Timer,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ const PRO_BENEFITS = [
 ];
 
 export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
-    const { isPro, status, loading } = useProAccess();
+    const { isVerifiedPro, status, trialInfo, loading } = useProAccess();
 
     if (loading) {
         return (
@@ -39,7 +40,7 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
         );
     }
 
-    if (isPro) {
+    if (isVerifiedPro) {
         return (
             <div className="space-y-4 p-2">
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
@@ -82,9 +83,32 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
         );
     }
 
+    const isTrial = status === "TRIAL" && !isVerifiedPro;
+    const daysRemaining = trialInfo?.daysRemaining ?? 7;
+
+    const trialNotice = isTrial ? (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
+            <Timer className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-bold text-amber-700 dark:text-amber-400">
+                        7-Day Pro Trial Active
+                    </p>
+                    <span className="rounded-sm bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 border border-amber-500/25 tabular-nums">
+                        {daysRemaining} {daysRemaining === 1 ? "day" : "days"} remaining
+                    </span>
+                </div>
+                <p className="text-sm text-amber-700/90 dark:text-amber-300/80">
+                    Your trial unlocks Pro Intelligence and AI tools. Live EA .ex5 downloads and VIP Telegram access require a verified Partner IB account.
+                </p>
+            </div>
+        </div>
+    ) : null;
+
     if (vipRequest?.status === "PENDING") {
         return (
             <div className="space-y-4 p-2">
+                {trialNotice}
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20">
                     <Crown className="h-6 w-6 text-amber-500 shrink-0" />
                     <div>
@@ -103,6 +127,7 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
 
     return (
         <div className="space-y-6 p-2">
+            {trialNotice}
             {/* Header */}
             <div className="flex items-start gap-4">
                 <div className="w-12 h-12 rounded-lg bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg shadow-amber-500/20 shrink-0">

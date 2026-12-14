@@ -2,6 +2,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
+import { getAccountProAccess } from "@/lib/pro-access";
 import { getPairConfig } from "@/lib/calculators";
 import {
     convertToUsdEquivalent,
@@ -155,19 +156,9 @@ export async function getRuleViolations(
     if (!account) return { error: "No trading account found" };
 
     // Account-scoped Pro gate — rule violations are an account-specific feature.
-    // Grant access if THIS account is Pro/GRACE (unexpired) OR the user holds a
-    // legacy user-level entitlement (tradingAccountId null). This prevents a Pro
-    // account-A user from running violations on a fresh un-entitled account B.
-    const now = new Date();
-    const proEntitlement = await prisma.proEntitlement.findFirst({
-        where: {
-            userId: user.id,
-            status: { in: ["ACTIVE", "GRACE"] },
-            OR: [{ tradingAccountId: account.id }, { tradingAccountId: null }],
-            AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gte: now } }] }],
-        },
-    });
-    if (!proEntitlement) return { error: "Pro required" };
+    // Uses getAccountProAccess so 7-Day Trial works on Day 1-7 and locks on Day 8.
+    const proAccess = await getAccountProAccess(user.id, account.id);
+    if (!proAccess.isPro) return { error: "Pro required" };
 
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);

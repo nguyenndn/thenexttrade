@@ -1,6 +1,6 @@
 # Deployment & Disaster Recovery
 
-Last reviewed: 2026-12-03 · verified against production VPS (Contabo Tokyo, Coolify 4.7.6, application uuid `<coolify-app-uuid>`):
+Last reviewed: 2026-12-14 · Production hosting: **VPS + Coolify (`https://thenexttrade.app`)**, not Vercel (infra snapshot verified against Contabo Tokyo, Coolify 4.7.6, application uuid `<coolify-app-uuid>`):
 - **Cloudflare Origin (`AAAA`):** `<vps-ipv6>` (native APNIC IPv6 — `@` and `www` route here; **no `A` record on `@`/`www`**)
 - **Direct SSH / Coolify Admin Tunnel only (`IPv4`):** `<vps-ipv4>` (out-of-region RIPE IPv4 — never put in Cloudflare web DNS `@`/`www`)
 
@@ -20,7 +20,7 @@ does not destroy the deployment.
 | Application code | GitHub `nguyenndn/thenexttrade` (public, branch `main`) | ✅ | clone |
 | `Dockerfile`, `.env.example`, this doc | repo | ✅ | clone |
 | Coolify app settings (build pack, domains, volumes, `custom_docker_run_options`) | Coolify DB on the VPS | ❌ | re-enter from [§2](#2-coolify-application-settings) |
-| 51 production env var **values** | Coolify DB (Laravel-encrypted) | ❌ | re-enter from your secrets vault ([§6](#6-what-must-be-archived-outside-the-vps)) |
+| `51+` production env var **values** (51 baseline + 4 Exness Partner API keys) | Coolify DB (Laravel-encrypted) | ❌ | re-enter from your secrets vault ([§6](#6-what-must-be-archived-outside-the-vps)) |
 | Coolify's own `APP_KEY`, DB/Redis/root passwords | `/data/coolify/source/.env` on the VPS | ❌ | archive the file ([§6](#6-what-must-be-archived-outside-the-vps)) |
 | Postgres application data | **Coolify-managed `postgres:16-alpine` container on the same VPS** (`thenexttrade-db`) | ⚠️ only via the scheduled backup | Coolify → Database → Backups → restore from R2 (every 6 h, 30-day retention) |
 | Redis (rate limit / cache) | Coolify-managed `redis:7-alpine` on the same VPS (`thenexttrade-redis`) | ❌ (by design) | recreated empty |
@@ -232,8 +232,7 @@ Because the repository is public and `thenexttrade.app` sits behind Cloudflare, 
 
 ### 4.2 Production inventory
 
-51 keys are managed by Coolify, plus 2 injected by the image/compose. `Src` = where the value
-comes from when rebuilding.
+51 baseline keys were captured in the 2026-11-23 Coolify snapshot, plus 4 Exness Partner API keys (env var names only below; never store values in git) and 2 injected by the image/compose. `Src` = where the value comes from when rebuilding.
 
 #### Core runtime
 
@@ -297,6 +296,19 @@ comes from when rebuilding.
 | `GSN_SHEET_WEBHOOK_URL` | ✅ | Standalone Google Apps Script Web App (`/exec`) URL | `https://script.google.com/macros/s/AKfycbxs5Nk0pz8EA_wkkKlBuzzMDQdw4_MITtxDWWrlnfIocKPBu7E1jpDfPQvxHiq-qA1W/exec` (`script.google.com` project `GSN_EA_Sheet_Webhook`, Script ID `1Y9f4IrC3RnxfydyJ6PJssW89RjNzJxQE6b0ThjnCU8FJjPIzb5qyDaZ1`; see `docs/DOCS_AUTO_KEY_GSN_EA_GOOGLE_SHEET.md`) |
 | `GSN_SHEET_WEBHOOK_SECRET` | ✅ | shared webhook secret verified by `Code.gs` | Google Apps Script → Project Settings → Script Properties → `WEBHOOK_SECRET` (vaulted in `PRODUCTION-SECRETS.local.md`) |
 | `SECURITY_ALERT_TELEGRAM_BOT_TOKEN` / `_CHAT_ID` | – | security alerting (no-op when unset) | @BotFather |
+
+#### Partner Broker Auto-Verification (Exness Partner API)
+
+Supported Partner Brokers for VIP / Partner Pro eligibility are **Exness**, **Vantage**, **VT Markets**, and **Ultima Markets**. Real Exness accounts under our Partner IB support automated verification and approval via `src/lib/ea/exness-partner-api.server.ts` and `src/lib/ea/exness-auto-approve.server.ts`.
+
+> ⚠️ **Names only:** store real Exness API keys and private keys only in Coolify Environment Variables and your private vault (`PRODUCTION-SECRETS.local.md`), never in git.
+
+| Key | Req | Purpose | Src / notes |
+| --- | --- | --- | --- |
+| `EXN_API_BASE_URL` | ✅ | primary Exness Partner API base URL (`https://api.exness.com`) | Exness Partner API docs / non-secret URL |
+| `EXN_API_FALLBACK_URL` | – | failover Exness Partner API base URL (`https://api.exness-api.com`) | used on `502`/`503`/`504` |
+| `EXN_API_KEY` | ✅ | Exness Partner API key | Exness Partner Portal (vaulted secret — never commit value) |
+| `EXN_PRIVATE_KEY` | ✅ | Ed25519 signing private key for Partner API requests | Exness Partner Portal (vaulted secret — never commit value) |
 
 #### App URLs & public feature flags
 
@@ -386,7 +398,7 @@ Assumes a fresh Ubuntu/Debian VPS with ≥ 4 vCPU / ≥ 8 GB RAM / ≥ 80 GB dis
    Copy its URL into `REDIS_URL`.
 9. **New resource → Dockerfile application** from `https://github.com/nguyenndn/thenexttrade`,
    branch `main`; set base directory `/`, port `3000`, **disable the health check**.
-10. **Add the 51 env vars** from your vault (§4.2). Production scope only.
+10. **Add the production env vars** from your vault (§4.2 — 51 baseline + 4 `EXN_*` Exness Partner API keys). Production scope only.
     Make sure `NEXT_PUBLIC_*` are present **before** the first build.
 11. **Advanced → Custom Docker Options:**
     `--tmpfs /app/mt5-cloud-sync/unidbg-workdir:size=2g,mode=1777`
@@ -470,3 +482,4 @@ into git.
     nsenter -t $(docker inspect -f '{{.State.Pid}}' coolify-proxy) -n ss -tin state established '( sport = :443 )'
     nslookup thenexttrade.app 1.1.1.1
     ```
+12. Confirm Exness Partner API env vars (`EXN_API_BASE_URL`, `EXN_API_FALLBACK_URL`, `EXN_API_KEY`, `EXN_PRIVATE_KEY`) are set in Coolify so `isExnessPartnerApiConfigured()` is active for Exness Real IB auto-verification.

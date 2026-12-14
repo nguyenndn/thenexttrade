@@ -51,6 +51,12 @@ const PLAN_COMPARISON_ROWS: PlanFeatureRow[] = [
         partnerIbPro: true,
     },
     {
+        feature: "Trade Manager EA Download (.ex5)",
+        freePlan: true,
+        trialPlan: true,
+        partnerIbPro: true,
+    },
+    {
         feature: "Demo EA Testing (up to 3 Demo accounts, auto-approved)",
         freePlan: true,
         trialPlan: true,
@@ -59,11 +65,11 @@ const PLAN_COMPARISON_ROWS: PlanFeatureRow[] = [
     {
         feature: "Connected MT5 Accounts",
         freePlan: "Up to 3",
-        trialPlan: "Unlimited",
-        partnerIbPro: "Unlimited",
+        trialPlan: "Up to 3",
+        partnerIbPro: "Unlimited Live",
     },
     {
-        feature: "Edge Leak & Rule Violation Checks (Intelligence)",
+        feature: "Pro Intelligence & AI (Edge Leak Detector, Rule Violation Tracker, AI Weekly Coach, Cognitive Bias Profiler)",
         freePlan: false,
         trialPlan: true,
         partnerIbPro: true,
@@ -75,7 +81,7 @@ const PLAN_COMPARISON_ROWS: PlanFeatureRow[] = [
         partnerIbPro: true,
     },
     {
-        feature: "Loyalty USDT Volume Rewards (XAUUSD Real IB)",
+        feature: "VIP Telegram & Loyalty USDT Rewards (XAUUSD Real IB)",
         freePlan: false,
         trialPlan: false,
         partnerIbPro: true,
@@ -206,6 +212,10 @@ export function GuideSyncPlansTab() {
                             </li>
                             <li className="flex items-start gap-2">
                                 <CheckCircle2 size={14} className="text-emerald-500 shrink-0 mt-1" />
+                                <span>Free to download for all users, with up to 3 Demo accounts auto-approved for EA testing.</span>
+                            </li>
+                            <li className="flex items-start gap-2">
+                                <CheckCircle2 size={14} className="text-emerald-500 shrink-0 mt-1" />
                                 <span>Works with any MT5 broker (Demo, Live, Standard, Cent, or Prop Firms).</span>
                             </li>
                         </ul>
@@ -267,7 +277,7 @@ export function GuideSyncPlansTab() {
                                 Free vs 7-Day PRO Trial vs Partner IB PRO
                             </h3>
                             <p className="text-xs text-gray-500 dark:text-gray-400">
-                                Choose your MT5 path to test EAs on Demo or unlock full Live EA licenses and USDT rewards for $0/mo.
+                                Free and 7-Day Trial both support up to 3 connected MT5 accounts and free Trade Manager EA download, while Partner IB PRO unlocks Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and USDT rewards for $0/mo.
                             </p>
                         </div>
                     </div>
@@ -317,8 +327,9 @@ export function GuideSyncPlansTab() {
                     <Info size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                     <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed tabular-nums">
                         <strong className="font-bold text-gray-800 dark:text-white">Partner IB PRO Maintenance:</strong>{" "}
-                        Keep a $200+ balance &amp; trade 2.0 verified lots every 30 days on your Partner IB Real account
-                        (includes a 30-day starter grace period).
+                        Supported Partner Brokers: Exness, Vantage, VT Markets, and Ultima Markets. Keep a $200+ balance
+                        &amp; trade 2.0 verified lots every 30 days on your Partner IB Real account (includes a 30-day
+                        starter grace period).
                     </p>
                 </div>
             </section>
