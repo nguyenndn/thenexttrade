@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     openGraph: {
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
+            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
         url: "/trading-systems",
         siteName: "TheNextTrade",
         type: "website",
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "Institutional MetaTrader 5 Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
+            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
     },
 };
 
@@ -79,11 +79,11 @@ function mapPublicTradingSystems(
 const SETUP_OPERATION_FAQS = [
     {
         question: "Do I need coding skills or complex configuration to use these EAs?",
-        answer: "No coding is required. Submit your MT5 account number for approval in your dashboard, copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest URLs, and attach the EA to an XAUUSD chart — no license key required. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
+        answer: "No coding is required. Submit your MT5 account number for approval in your dashboard, copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest URLs, and attach the EA to an XAUUSD chart, with no license key required. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
     },
     {
         question: "What is the recommended minimum account balance?",
-        answer: "To qualify for partner unlock and maintain healthy 1–2% position risk, an initial deposit of $200 USD is required on standard or cent accounts. This provides the necessary margin cushion to handle sequence recovery and drawdown management safely.",
+        answer: "To qualify for partner unlock and maintain healthy 1-2% position risk, an initial deposit of $200 USD is required on standard or cent accounts. This provides the necessary margin cushion to handle sequence recovery and risk & lot sizing safely.",
     },
     {
         question: "Can I run these Expert Advisors on MT5 Mobile (iOS / Android)?",
@@ -91,7 +91,7 @@ const SETUP_OPERATION_FAQS = [
     },
     {
         question: "What happens during power outages, internet drops, or if I turn off my PC?",
-        answer: "Protection depends on the system. GSN SNR System attaches an individual Stop Loss and Take Profit to every limit order on the broker's server, and Trade Manager attaches SL/TP levels you configure on manual entries. By contrast, GoldScalperNinja EA, GSN Shadow Matrix, and Trade Manager SEMI DCA rely on EA-managed pruning, recovery, and basket Take Profit targets (unless you enable a global/trailing stop) — so keeping MT5 running 24/5 on a Windows VPS is essential.",
+        answer: "Protection depends on the system. GSN SNR System attaches an individual Stop Loss and Take Profit to every limit order on the broker's server, and Trade Manager attaches SL/TP levels you configure on manual entries. By contrast, GoldScalperNinja EA, GSN Shadow Matrix, and Trade Manager SEMI DCA rely on EA-managed pruning, recovery, and basket Take Profit targets (unless you enable a global/trailing stop), so keeping MT5 running 24/5 on a Windows VPS is essential.",
     },
     {
         question: "Does GSN Trade Manager conflict with other EAs running on the same account?",
@@ -106,27 +106,27 @@ const SETUP_OPERATION_FAQS = [
 const LICENSING_RISK_FAQS = [
     {
         question: "How does the 100% free ($0) partner unlock model work?",
-        answer: "You can unlock full access to all our MT5 Expert Advisors and Trade Manager by opening or linking an account with one of our verified broker partners (Exness, Vantage, VT Markets, or Ultima Markets). Once your partner account with a minimum deposit of $200 USD is verified, your MT5 account number is authorized automatically (no license key required) and download links unlock in your dashboard with zero subscription fees. Only Trade Manager EA uses your single personal Sync Key if you want to sync trades to the Web Journal.",
+        answer: "You can unlock Pro, Live EA .ex5 licenses, and Loyalty USDT rewards by opening or linking an account with one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets) under our Partner IB. Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, while other partner broker or manual requests are verified cleanly. With a $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace), downloads unlock in your dashboard with zero subscription fees. Only Trade Manager EA uses your personal Sync Key if you want to sync trades to the Web Journal.",
     },
     {
         question: "Is my trading capital safe? Does TheNextTrade hold my funds?",
-        answer: "Your capital is 100% safe with your broker. TheNextTrade is an educational and technology platform—we never hold your funds, accept deposits, or have withdrawal permissions. Your money stays entirely in your own regulated broker account.",
+        answer: "Your capital is 100% safe with your broker. TheNextTrade is an educational and technology platform, and we never hold your funds, accept deposits, or have withdrawal permissions. Your money stays entirely in your own regulated broker account.",
     },
     {
         question: "Can I connect and bind multiple MT5 accounts to my license?",
-        answer: "Yes! You can connect multiple MT5 accounts in your dashboard to allocate different strategies (e.g., one account for automated gold scalping, one for grid recovery, and one for manual trading).",
+        answer: "Yes. The Free plan supports up to 3 connected accounts plus up to 3 Demo accounts auto-approved immediately for testing EAs on Demo, while Pro unlocks unlimited live accounts so you can allocate different strategies across accounts.",
     },
     {
         question: "Can I test the Expert Advisors on a Demo account first?",
-        answer: "Absolutely. We strongly encourage all traders to test every EA on a demo account for at least 1–2 weeks to familiarize themselves with trade execution frequency, drawdown behavior, and risk settings before risking real capital.",
+        answer: "Absolutely. Up to 3 Demo accounts are auto-approved immediately so you can test every EA on Demo for at least 1-2 weeks to learn trade execution frequency, risk & lot sizing, and settings before risking real capital.",
     },
     {
         question: "Do these EAs automatically filter high-impact economic news?",
         answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar news filter that pauses starting new cycles around high-impact USD events (open chains stay managed). GSN Shadow Matrix uses session windows and an on-chart [ LAST ROUND ] button before news rather than an automatic calendar filter, while GSN SNR System v2.00 does not block orders around news releases.",
     },
     {
-        question: "What returns and drawdown levels should I expect?",
-        answer: "Performance depends on your risk configuration (Conservative 0.5–1% risk per trade vs Moderate 1–2%). Our trading systems prioritize long-term consistency and capital preservation over reckless, high-risk gambling.",
+        question: "What returns and account risk should I expect?",
+        answer: "Performance depends on your risk configuration (Conservative 0.5-1% risk per trade vs Moderate 1-2%). Our trading systems prioritize long-term consistency and capital preservation over reckless, high-risk gambling.",
     },
 ];
 

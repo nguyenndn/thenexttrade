@@ -21,14 +21,14 @@ export const revalidate = 86400;
 export const metadata: Metadata = {
     title: "Frequently Asked Questions (FAQ)",
     description:
-        "Find answers to all your questions about TheNextTrade platform, MT5 EA sync, Trading Journal, AI coach, 17 free calculators, and risk management.",
+        "Find answers to all your questions about TheNextTrade platform, 1-Click Cloud Sync, Trade Manager EA, Trading Journal, AI coach, 18 free calculators, and risk management.",
     alternates: {
         canonical: "/faq",
     },
     openGraph: {
         title: "Frequently Asked Questions (FAQ) | TheNextTrade",
         description:
-            "Find answers about TheNextTrade platform, MT5 EA sync, Trading Journal, AI coach, and free tools.",
+            "Find answers about TheNextTrade platform, 1-Click Cloud Sync, Trade Manager EA, Trading Journal, AI coach, and free tools.",
         url: "/faq",
         siteName: "TheNextTrade",
         type: "website",
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "Frequently Asked Questions | TheNextTrade",
         description:
-            "Questions and answers on MT5 EA sync, Journal analytics, and free Forex tools.",
+            "Questions and answers on 1-Click Cloud Sync, Trade Manager EA, Journal analytics, and free Forex tools.",
     },
 };
 
@@ -53,19 +53,19 @@ const FAQ_GROUPS = [
         items: [
             {
                 question: "What is TheNextTrade?",
-                answer: "TheNextTrade is a trading journal and execution discipline platform. It helps you follow your own rules by showing you where you break them. We provide automated MT5 trade telemetry via EA, an AI Behavioral Leak Radar, and 17 targeted risk calculators to protect your capital and build consistent discipline.",
+                answer: "TheNextTrade is a trading journal and rule-tracking platform. It helps you follow your own rules by showing you where you break them. We provide automated MT5 trade sync via 1-Click Cloud Sync or Trade Manager EA, EdgeLeakDetector and RuleViolationTracker analytics, and 18 free risk calculators to protect your capital and build consistent habits.",
             },
             {
                 question: "Is the platform free to use?",
-                answer: "Yes! Our 18 live tools (Market Hours, Economic Calendar, calculators), manual journal, and core analytics are 100% free with a 7-day VIP trial (no card required). Ongoing VIP features (AI Coach, Automated MT5 Sync, and MT5 EAs) cost $0 subscription when you maintain $200+ in a verified partner MT5 account (Standard or Raw/ECN at Exness, Vantage, VT Markets, or Ultima Markets) and trade 2.0+ lots per rolling 30 days after a 30-day grace window. If you take a break and VIP pauses, your data remains safe and access auto-restores when you resume.",
+                answer: "Yes. All 18 tools (Market Hours, Economic Calendar, calculators), plus all core dashboard features (analytics, journal, calendar, leaderboard, challenges, and replay) and up to 3 connected accounts work on the Free plan, with up to 3 Demo accounts auto-approved immediately for testing EAs on Demo. New users also get a 7-Day Pro Trial. Pro unlocks EdgeLeakDetector, RuleViolationTracker, unlimited live accounts, Live EA .ex5 licenses, and Loyalty USDT rewards ($200+ balance and 2.0 lots per 30 days after the 30-day starter grace) at $0 subscription with a verified account under one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets).",
             },
             {
                 question: "Why does an IB-funded platform push strict stop-losses instead of overtrading?",
-                answer: "Because blown accounts hurt both of us. A reckless trader who ignores risk blows $200 in one week and quits forever, whereas a disciplined trader protecting capital stays active for years — creating sustainable standard-spread IB compensation with zero extra markup to you.",
+                answer: "Because blown accounts hurt both of us. A reckless trader who ignores risk blows $200 in one week and quits forever, whereas a disciplined trader protecting capital stays active for years, creating sustainable standard-spread IB compensation with zero extra markup to you.",
             },
             {
                 question: "Is my trading data secure and private?",
-                answer: "Yes. Your Sync Keys, API tokens, and journal history are protected with enterprise-grade encryption. We never ask for your MT5 password and never have access to your broker funds or withdrawal permissions—your money stays 100% with your regulated broker.",
+                answer: "Yes. Your Sync Keys, read-only Investor Passwords, and journal history are protected with strong encryption. We never ask for your MT5 master trading password and never have access to your broker funds or withdrawal permissions, so your money stays 100% with your regulated broker.",
             },
             {
                 question: "What is Edge?",
@@ -91,8 +91,8 @@ const FAQ_GROUPS = [
                 answer: "The Weekly AI Coach analyzes your real trading performance across sessions, symbols, and risk habits. It flags discipline leaks (such as revenge trading or early exits) and generates a concrete 10-trade improvement experiment so you always know exactly what to focus on next week.",
             },
             {
-                question: "How does the Behavioral Leak Radar detect mistakes?",
-                answer: "Our analytics engine tracks behavioral metrics like the Tilt Index, Disposition Effect, lot size variations after loss streaks, and session deviations. When an emotional pattern is recognized, it immediately alerts you with actionable remediation advice.",
+                question: "How do EdgeLeakDetector and RuleViolationTracker detect mistakes?",
+                answer: "Our analytics engine tracks patterns such as tilt after losses, holding losing trades too long, lot size jumps after loss streaks, and broken session or risk rules. When an emotional pattern or rule violation shows up, EdgeLeakDetector and RuleViolationTracker flag it in your dashboard so you can fix it quickly.",
             },
             {
                 question: "How is win rate calculated?",
@@ -115,15 +115,15 @@ const FAQ_GROUPS = [
         items: [
             {
                 question: "How do I sync MT5 trades automatically? Is my MT5 master password required?",
-                answer: "No MT5 master password is required. Use Live EA Sync via GSN Trade Manager EA on your own PC/VPS with a Sync Key (outbound telemetry only, zero password required), or use 1-Click Cloud Sync from mobile/web with your read-only Investor Password.",
+                answer: "No MT5 master password is required. Use 1-Click Cloud Sync (Recommended): enter your MT5 Account #, read-only Investor Password, and Server, click Verify Login, then Sync Last 30 Days or All Time. Or run Trade Manager EA on your PC or VPS: open Tools -> Options -> Expert Advisors, enable Allow WebRequest for listed URL, and add https://thenexttrade.app plus the Backup Servers in Settings -> Sync Settings (only WebRequest is required).",
             },
             {
                 question: "Can I connect multiple MT5 accounts?",
-                answer: "Yes! You can connect and manage multiple Demo, Cent, and Live MT5 trading accounts under a single TheNextTrade workspace, allowing you to track different brokers and strategies separately or aggregated.",
+                answer: "Yes. The Free plan supports up to 3 connected accounts plus up to 3 Demo accounts auto-approved immediately for testing EAs on Demo. Upgrading to Pro unlocks unlimited live accounts so you can track multiple brokers and strategies in one workspace.",
             },
             {
                 question: "How do I get GoldScalperNinja EA, GSN Trade Manager, and GSN Shadow Matrix for free?",
-                answer: "All MT5 trading systems cost $0 upfront through our verified partner broker path ($200+ personal balance on Standard or Raw/ECN + 2.0+ verified lots per rolling 30 days active policy). Once your account qualifies, license keys and downloads activate directly inside your dashboard.",
+                answer: "All MT5 trading systems unlock at $0 subscription through our 3 Partner Brokers (Exness, Vantage, or Ultima Markets). Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, and Vantage or Ultima Markets accounts are verified cleanly. Maintain $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace) to keep Pro, Live EA .ex5 licenses, and Loyalty USDT rewards active.",
             },
             {
                 question: "Do I need a VPS for MT5 automation?",
@@ -131,11 +131,11 @@ const FAQ_GROUPS = [
             },
             {
                 question: "What is the recommended minimum balance to run the EAs?",
-                answer: "We recommend $500–$1,000 for Standard/Raw accounts to maintain 1–2% risk per trade. For Cent or Micro accounts, you can start with as little as $50–$100.",
+                answer: "A minimum deposit of $200 USD is required for partner unlock on Standard or Cent accounts to maintain healthy 1-2% risk per trade. Higher balances give extra margin cushion depending on your lot size and strategy.",
             },
             {
                 question: "Can I test the Expert Advisors on Demo first?",
-                answer: "Yes, we strongly encourage all traders to test every EA on a demo account for at least 1–2 weeks before deploying live capital.",
+                answer: "Yes. Up to 3 Demo accounts are auto-approved immediately so you can test every EA on a demo account for 1-2 weeks before trading live capital.",
             },
             {
                 question: "Do these EAs pause during high-impact news?",
@@ -232,7 +232,7 @@ export default async function FAQPage() {
                             <span className="text-amber-600 dark:text-gold">Questions</span>
                         </h1>
                         <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto font-medium tabular-nums">
-                            Direct answers on MT5 trade telemetry, 10-Trade action sprints, 18 free risk calculators, and 24/7 execution discipline.
+                            Direct answers on 1-Click Cloud Sync, Trade Manager EA, account limits, 18 free risk calculators, and Partner IB Pro unlock.
                         </p>
                     </div>
 
@@ -258,7 +258,7 @@ export default async function FAQPage() {
                                                 />
                                                 <span className="truncate">{group.title}</span>
                                             </span>
-                                            <span className="px-2 py-0.5 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-[11px] font-mono tabular-nums text-gray-500 dark:text-gray-400 shrink-0">
+                                            <span className="px-2 py-0.5 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-[11px] tabular-nums text-gray-500 dark:text-gray-400 shrink-0">
                                                 {group.items.length}
                                             </span>
                                         </a>
@@ -266,39 +266,39 @@ export default async function FAQPage() {
                                 </nav>
                             </div>
 
-                            {/* Quick Telemetry Specs Matrix */}
+                            {/* Quick Platform Specs Matrix */}
                             <div className="rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 overflow-hidden shadow-sm">
                                 <div className="grid grid-cols-2 divide-x divide-y divide-gray-200 dark:divide-white/10 text-left">
                                     <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">
                                         <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                             Calculators
                                         </div>
-                                        <div className="text-sm font-black font-mono tabular-nums text-gray-900 dark:text-white mt-0.5">
+                                        <div className="text-sm font-black tabular-nums text-gray-900 dark:text-white mt-0.5">
                                             18 Free
                                         </div>
                                     </div>
                                     <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">
                                         <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                            AI Sprint
+                                            Free Plan
                                         </div>
-                                        <div className="text-sm font-black font-mono tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
-                                            10-Trade
-                                        </div>
-                                    </div>
-                                    <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">
-                                        <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                            EA Sync
-                                        </div>
-                                        <div className="text-sm font-black font-mono tabular-nums text-amber-600 dark:text-gold mt-0.5">
-                                            Zero Pass
+                                        <div className="text-sm font-black tabular-nums text-emerald-600 dark:text-emerald-400 mt-0.5">
+                                            3 Accounts
                                         </div>
                                     </div>
                                     <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">
                                         <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                            MT5 Sync
+                                            Cloud Sync
                                         </div>
-                                        <div className="text-sm font-black font-mono tabular-nums text-gray-900 dark:text-white mt-0.5">
-                                            24/7 Live
+                                        <div className="text-sm font-black tabular-nums text-amber-600 dark:text-gold mt-0.5">
+                                            1-Click
+                                        </div>
+                                    </div>
+                                    <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">
+                                        <div className="text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                                            Pro Trial
+                                        </div>
+                                        <div className="text-sm font-black tabular-nums text-gray-900 dark:text-white mt-0.5">
+                                            7 Days
                                         </div>
                                     </div>
                                 </div>
@@ -326,7 +326,7 @@ export default async function FAQPage() {
                                                 </h2>
                                             </div>
                                         </div>
-                                        <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs font-mono tabular-nums font-bold text-gray-600 dark:text-gray-300">
+                                        <span className="shrink-0 whitespace-nowrap px-2.5 py-1 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 text-xs tabular-nums font-bold text-gray-600 dark:text-gray-300">
                                             {group.items.length} Q&amp;As
                                         </span>
                                     </div>

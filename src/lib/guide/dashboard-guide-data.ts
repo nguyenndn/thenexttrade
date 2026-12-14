@@ -186,28 +186,29 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
         href: "/dashboard/accounts",
         routePrefixes: ["/dashboard/accounts"],
         summary:
-            "Connect your MetaTrader 5 accounts, choose Cloud Sync or Trade Manager EA, check sync status, and manage Free vs. Partner Pro access.",
+            "Connect your MetaTrader 5 accounts via 2-step Cloud Sync or Trade Manager EA, check sync status, and manage Free, 7-Day Trial, and Partner IB PRO access.",
         whatItShows: [
             "Every connected REAL or DEMO MT5 account with balance, equity, server, and last sync time.",
             "Sync Health Center status showing whether Cloud Sync or Trade Manager EA sync status is active.",
-            "Demo & account status bar: Demo accounts are capped at 3 per user (auto-approved for testing), while live Real accounts are not limited to 3.",
+            "Free vs. Pro status: Free covers up to 3 MT5 accounts (including up to 3 Demo accounts auto-approved for EA testing), while 7-Day Trial and verified Partner IB Real accounts remove the 3-account Free cap.",
         ],
         benefits: [
-            "Automatic trade history import so you never manually copy MT5 tickets.",
+            "2-step Cloud Sync verifies your read-only Investor Password first (Verify), then imports full MT5 history automatically (Sync) without manual spreadsheets.",
             "Handles Cent (USC) accounts automatically by converting cents into USD and standard lots.",
-            "Adding a verified Partner IB Real account unlocks Partner PRO and full EA licenses for free, alongside read-only Investor Password security.",
+            "3 Partner Pro paths (already opened via Partner Link / Telegram, open new via Partner Link, or Transfer IB) with Exness Real approved automatically in seconds via Partner API.",
         ],
         steps: [
-            "Click Add Account and pick Free MT5 Sync or Apply for Partner Pro (Demo accounts are capped at 3 per user; live Real accounts are not limited to 3).",
-            "Choose Cloud Sync (Account #, Server, and read-only Investor Password) or click Set up Trade Sync for Trade Manager EA.",
-            "Open Sync Health Center to verify sync status, or click Set as Main on your primary account.",
+            "Click Add Account and pick Free MT5 Sync (up to 3 MT5 accounts, including up to 3 Demo accounts auto-approved for EA testing) or Apply for Partner Pro.",
+            "For Partner Pro, pick one of 3 paths: select 'Yes, I have an account' if already opened via Partner Link or Telegram, open a new account via Partner Link, or Transfer IB on an existing account (Exness Real gets instant automatic approval via Partner API).",
+            "Run 2-step Cloud Sync: Step 1 click Verify to check MT5 login and account type only (does NOT import trades); Step 2 click Sync and pick Last 30 Days or All Time on your first sync (avoid Today on Sat/Sun weekends when Forex markets are closed and 0 trades return).",
+            "Or click Set up Trade Sync for Trade Manager EA, check Sync Health Center anytime, and click Set as Main on your primary account.",
         ],
         controls: [
             {
                 label: "Add Account",
                 kind: "button",
-                meaning: "Opens the modal to add a new MT5 REAL or DEMO account.",
-                whenToUse: "Use whenever you want to link a new broker account.",
+                meaning: "Opens the modal to add an MT5 REAL or DEMO account via 2-step Cloud Sync or Partner Pro.",
+                whenToUse: "Use whenever you want to link a new broker account or apply via one of the 3 Partner Pro paths.",
             },
             {
                 label: "Set up Trade Sync",
@@ -224,8 +225,8 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
             {
                 label: "Free vs Pro",
                 kind: "button",
-                meaning: "Compares Free tracking against 7-day Trial and Partner IB PRO perks (Demo accounts capped at 3; live Real accounts not limited to 3).",
-                whenToUse: "Use to check how adding a verified Partner IB Real account unlocks Partner PRO and full EA licenses for free.",
+                meaning: "Compares Free (Dashboard, Journal, Strategies, Analytics, Sessions, Reports, Academy, Leaderboard, Cloud Sync, and up to 3 Demo accounts auto-approved for EA testing within the 3-account Free cap), 7-Day Trial (adds Edge Leak & Rule Violation checks in Intelligence), and Partner IB PRO (unlimited live tracking, live EA .ex5 licenses, Loyalty USDT rewards, and Intelligence Pro checks).",
+                whenToUse: "Use to compare Free, 7-Day Trial, and how a verified Partner IB Real account unlocks Partner IB PRO.",
             },
             {
                 label: "Set as Main",
@@ -302,7 +303,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 {
                     id: "quota-free-pro",
                     label: "Free vs Pro",
-                    sublabel: "Max 3 Demo · Unlimited Real · IB Pro",
+                    sublabel: "3 Free · Trial · IB Pro",
                     x: 398,
                     y: 58,
                     w: 144,
@@ -315,7 +316,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 {
                     stepLabel: "Step 1/4",
                     title: "Link Your MT5 Account",
-                    description: "Click Add Account to enter your broker, server, and account number.",
+                    description: "Click Add Account for Free MT5 Sync or one of the 3 Partner Pro paths (Exness Real approves automatically via Partner API).",
                     targetId: "add-account",
                     cursorX: 173,
                     cursorY: 28,
@@ -324,12 +325,12 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 },
                 {
                     stepLabel: "Step 2/4",
-                    title: "Choose Cloud Sync or EA",
-                    description: "Use Cloud Sync with Investor Password or run Set up Trade Sync for EA.",
+                    title: "Run 2-Step Cloud Sync or EA",
+                    description: "Step 1 Verify checks MT5 login only; Step 2 Sync imports trades (pick Last 30 Days or All Time on first sync), or use Trade Manager EA.",
                     targetId: "trade-sync-btn",
                     cursorX: 319,
                     cursorY: 28,
-                    calloutText: "Configure sync",
+                    calloutText: "Verify then Sync",
                     activePill: "Sync Setup",
                 },
                 {
@@ -345,7 +346,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 {
                     stepLabel: "Step 4/4",
                     title: "Set Main Account & Settings",
-                    description: "Open the card menu to Set as Main, edit risk caps, or trigger Cloud Sync.",
+                    description: "Open the account card to run Sync (Last 30 Days or All Time), Set as Main, or edit settings.",
                     targetId: "account-card",
                     cursorX: 248,
                     cursorY: 140,
@@ -750,7 +751,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 label: "Intelligence",
                 kind: "tab",
                 meaning: "Flags rule breaks, bad trading habits, and discipline score trends.",
-                whenToUse: "Use when your win rate drops or drawdown feels emotional.",
+                whenToUse: "Use when your win rate drops, losing streaks grow, or trading feels emotional.",
             },
             {
                 label: "Reports",
@@ -1983,6 +1984,15 @@ export const DASHBOARD_GUIDE_FAQS: GuideFaqItem[] = [
         actionHref: "/dashboard/settings/sync-settings",
     },
     {
+        id: "faq-zero-trades-sync",
+        category: "sync",
+        question: "Why did Cloud Sync finish with 0 trades?",
+        answer:
+            "Cloud Sync runs in 2 steps: Step 1 (Verify) only checks your MT5 login and account type and does not import any trades. To import trades, click Sync (Step 2) and pick Last 30 Days or All Time on your first sync. Avoid picking Today on weekends (Saturday or Sunday) when Forex markets are closed and brokers return 0 trades.",
+        actionLabel: "Open Trading Accounts",
+        actionHref: "/dashboard/accounts",
+    },
+    {
         id: "faq-cent-usc-accounts",
         category: "accounts",
         question: "How does TheNextTrade handle Cent (USC) accounts?",
@@ -1994,9 +2004,9 @@ export const DASHBOARD_GUIDE_FAQS: GuideFaqItem[] = [
     {
         id: "faq-free-account-limit",
         category: "accounts",
-        question: "How many Demo and Real trading accounts can I connect?",
+        question: "What does the Free plan include vs. 7-Day Trial and Partner IB PRO?",
         answer:
-            "Demo accounts are capped at 3 per user (auto-approved for testing), while live Real accounts are not limited to 3. Adding a verified Partner IB Real account unlocks Partner PRO and full EA licenses for free.",
+            "Free includes Dashboard, Journal, Strategies, Analytics, Sessions, Reports, Academy, Leaderboard, Cloud Sync, and up to 3 Demo accounts auto-approved for EA testing within the 3-account Free cap. 7-Day Trial removes the 3-account Free cap and adds Edge Leak & Rule Violation checks in Intelligence. Verified Partner IB Real unlocks unlimited live tracking, live EA .ex5 licenses, Loyalty USDT rewards, and Intelligence Pro checks.",
         actionLabel: "Compare Plans",
         actionHref: "/dashboard/guide?tab=sync-plans",
     },
@@ -2012,9 +2022,9 @@ export const DASHBOARD_GUIDE_FAQS: GuideFaqItem[] = [
     {
         id: "faq-7-day-trial",
         category: "plans",
-        question: "How does the 7-day PRO Trial work?",
+        question: "How does the 7-Day Trial work?",
         answer:
-            "Every new account automatically starts with a 7-day free PRO Trial from registration. During those 7 days you can test PRO analytics, reports, and tools. After the trial ends, core journaling and Free MT5 Sync stay available, or you can unlock full PRO for free via a Partner IB account.",
+            "Every new account starts with a 7-Day Trial from registration. Alongside all Free tools (Dashboard, Journal, Strategies, Analytics, Sessions, Reports, Academy, Leaderboard, Cloud Sync, and up to 3 Demo accounts auto-approved for EA testing), the 7-Day Trial removes the 3-account Free cap and unlocks Edge Leak & Rule Violation checks in Intelligence. After 7 days, Free features stay active or you can unlock Partner IB PRO for free.",
         actionLabel: "See Sync & Plans",
         actionHref: "/dashboard/guide?tab=sync-plans",
     },
@@ -2023,7 +2033,7 @@ export const DASHBOARD_GUIDE_FAQS: GuideFaqItem[] = [
         category: "plans",
         question: "How do I unlock Partner IB PRO for free?",
         answer:
-            "Open a live MT5 account under a supported Partner IB broker (such as Vantage, Exness, VT Markets, or Ultima Markets), verify funding ($200+ minimum), and apply for Partner Pro inside Trading Accounts. Keeping at least 2.0 verified lots every 30 days keeps Partner IB PRO active without monthly fees.",
+            "Use any of the 3 Partner Pro paths in Trading Accounts: (1) Already opened via our Partner Link or Telegram? Select 'Yes, I have an account' and connect right away; (2) Open a new live account via our Partner Link (Exness, Vantage, VT Markets, or Ultima Markets); or (3) Already have an account not under our IB? Request an IB Transfer. Exness Real accounts linked to our IB receive instant automatic approval via Partner API ($200+ funded and 2.0 verified lots every 30 days keeps Partner IB PRO active), unlocking unlimited live tracking, live EA .ex5 licenses, Loyalty USDT rewards, and Intelligence Pro checks.",
         actionLabel: "Apply in Accounts",
         actionHref: "/dashboard/accounts",
     },

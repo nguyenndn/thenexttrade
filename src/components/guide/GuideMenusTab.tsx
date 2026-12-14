@@ -111,7 +111,7 @@ export function GuideMenusTab({
                         <GuideInteractiveReplay module={selectedModule} />
                     </div>
 
-                    <div className="xl:col-span-4 space-y-4">
+                    <div className="xl:col-span-4">
                         <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-4 space-y-3">
                             <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                                 Step-by-Step Guide
@@ -127,34 +127,36 @@ export function GuideMenusTab({
                                 ))}
                             </ol>
                         </div>
+                    </div>
+                </div>
 
-                        <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-4 space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                What It Shows
-                            </h4>
-                            <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
-                                {selectedModule.whatItShows.map((item) => (
-                                    <li key={item} className="flex items-start gap-2">
-                                        <CheckCircle2 size={14} className="shrink-0 mt-1 text-emerald-500" />
-                                        <span>{item}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-4 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            What It Shows
+                        </h4>
+                        <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
+                            {selectedModule.whatItShows.map((item) => (
+                                <li key={item} className="flex items-start gap-2">
+                                    <CheckCircle2 size={14} className="shrink-0 mt-1 text-emerald-500" />
+                                    <span>{item}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
 
-                        <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-4 space-y-2">
-                            <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                Why It Helps You
-                            </h4>
-                            <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
-                                {selectedModule.benefits.map((benefit) => (
-                                    <li key={benefit} className="flex items-start gap-2">
-                                        <Sparkles size={14} className="shrink-0 mt-1 text-amber-500" />
-                                        <span>{benefit}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
+                    <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-4 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Why It Helps You
+                        </h4>
+                        <ul className="space-y-1.5 text-sm text-gray-700 dark:text-gray-200">
+                            {selectedModule.benefits.map((benefit) => (
+                                <li key={benefit} className="flex items-start gap-2">
+                                    <Sparkles size={14} className="shrink-0 mt-1 text-amber-500" />
+                                    <span>{benefit}</span>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 </div>
 

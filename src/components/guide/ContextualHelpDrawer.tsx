@@ -23,6 +23,7 @@ import {
     DASHBOARD_GUIDE_MAP,
 } from "@/lib/guide/dashboard-guide-data";
 import { useDashboardTour } from "@/components/onboarding/DashboardTourProvider";
+import { GuideInteractiveReplay } from "./GuideInteractiveReplay";
 
 interface ContextualHelpDrawerProps {
     isOpen: boolean;
@@ -159,6 +160,9 @@ export function ContextualHelpDrawer({
 
                         {/* Scrollable Body */}
                         <div className="flex-1 min-h-0 overflow-y-auto px-5 py-4 space-y-5 custom-scrollbar">
+                            {/* Live Interactive Replay Preview */}
+                            <GuideInteractiveReplay module={currentModule} compact />
+
                             {/* Step-by-Step */}
                             {currentModule.steps.length > 0 && (
                                 <section className="space-y-2.5">

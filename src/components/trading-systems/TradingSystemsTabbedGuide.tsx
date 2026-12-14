@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { buttonVariants } from "@/components/ui/Button";
 
 interface StepItem {
     step: string;
@@ -30,46 +30,48 @@ const ACCESS_STEPS: StepItem[] = [
         step: "02",
         icon: Wrench,
         title: "Submit MT5 account",
-        description: "Add the broker account you want to verify.",
+        description:
+            "Add up to 3 Demo accounts for EA testing, or submit an Exness or partner broker Real account.",
     },
     {
         step: "03",
         icon: Download,
-        title: "Unlock downloads",
-        description: "Get the compiled files after approval.",
+        title: "Approve & unlock",
+        description:
+            "Up to 3 Demo accounts and Exness Real accounts opened via Partner Link approve automatically via API. Other partner brokers go through quick review.",
     },
     {
         step: "04",
         icon: CheckCircle2,
         title: "Install on MT5",
-        description: "Deploy the preset and start algo trading.",
+        description: "Load the preset on your chart and start trading.",
     },
 ];
 
 const INSTALLATION_STEPS: StepItem[] = [
     {
         step: "01",
-        title: "Download File",
+        title: "Download .ex5 File",
         description:
-            "Get the compiled `.ex5` file from your dashboard download tab once verified.",
+            "Get the compiled .ex5 file from your dashboard downloads tab once your account is approved.",
     },
     {
         step: "02",
         title: "Deploy to MT5",
         description:
-            "Open MT5, go to File > Open Data Folder, navigate to MQL5/Experts, and paste the file.",
+            "Open MT5, go to File > Open Data Folder, navigate to MQL5/Experts, and paste the .ex5 file.",
     },
     {
         step: "03",
-        title: "Allow DLL Imports",
+        title: "Allow WebRequest & Algo Trading",
         description:
-            "Drag the EA onto your chart. In the settings window, check 'Allow DLL imports' and 'Allow Algo Trading'.",
+            "Open Tools -> Options -> Expert Advisors, check 'Allow WebRequest for listed URL', add https://thenexttrade.app (plus Backup Servers from Settings -> Sync Settings), and turn ON Algo Trading.",
     },
     {
         step: "04",
-        title: "Load Preset File",
+        title: "Attach & Load Preset",
         description:
-            "Apply the recommended `.set` preset file provided in your dashboard to load optimal parameters.",
+            "Drag the EA onto your chart and load the recommended .set preset file from your dashboard.",
     },
 ];
 
@@ -90,7 +92,7 @@ export function TradingSystemsTabbedGuide({ primaryCtaUrl }: TabbedGuideProps) {
             {/* Title & Navigation Header */}
             <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
                 <div className="max-w-xl text-left">
-                    <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-gold/20 bg-gold/10 px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-gold">
+                    <span className="mb-3 inline-flex items-center gap-2 rounded-lg border border-gold/20 bg-gold/10 px-3.5 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-gold">
                         <KeyRound size={12} />
                         Setup & Deployment Guide
                     </span>
@@ -189,6 +191,34 @@ export function TradingSystemsTabbedGuide({ primaryCtaUrl }: TabbedGuideProps) {
                     );
                 })}
             </div>
+
+            {activeTab === "install" && (
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3 rounded-lg border border-gold/20 bg-gold/5 px-4 py-3 text-xs font-bold text-gray-800 dark:border-white/10 dark:bg-white/[0.03] dark:text-gray-200 relative z-10">
+                    {[
+                        "1. Paste .ex5 in MQL5/Experts",
+                        "2. Allow WebRequest URLs",
+                        "3. Turn ON Algo Trading",
+                    ].map((check, idx) => (
+                        <React.Fragment key={check}>
+                            {idx > 0 && (
+                                <span
+                                    className="hidden sm:inline text-gray-300 dark:text-white/20"
+                                    aria-hidden="true"
+                                >
+                                    |
+                                </span>
+                            )}
+                            <span className="inline-flex items-center gap-1.5 tabular-nums">
+                                <CheckCircle2
+                                    size={14}
+                                    className="text-amber-600 dark:text-gold shrink-0"
+                                />
+                                <span>{check}</span>
+                            </span>
+                        </React.Fragment>
+                    ))}
+                </div>
+            )}
 
             {activeTab === "access" && (
                 <div className="mt-8 flex justify-center relative z-10">

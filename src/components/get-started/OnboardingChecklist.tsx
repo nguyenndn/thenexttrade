@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import {
     ArrowRight,
     BarChart3,
+    BookOpen,
     CheckCircle2,
     Circle,
     Crown,
@@ -57,7 +58,7 @@ const steps: StepDef[] = [
         id: "account",
         title: "Connect an MT5 account",
         description:
-            "Add the account number that Trade Manager EA will match against.",
+            "Add your MT5 Account # with read-only Investor Password and Server for 1-Click Cloud Sync, or add your Account # for Trade Manager EA.",
         href: "/dashboard/accounts?action=add",
         cta: "Add account",
         icon: MonitorDown,
@@ -65,9 +66,9 @@ const steps: StepDef[] = [
     },
     {
         id: "sync",
-        title: "Sync or log the first trade",
+        title: "Sync your first trades",
         description:
-            "The dashboard becomes useful once at least one closed trade is available.",
+            "Click Verify Login then Sync (Last 30 Days or All Time) for Cloud Sync, or enable Allow WebRequest for listed URL (https://thenexttrade.app + Backup Servers) in Trade Manager EA.",
         href: "/dashboard/accounts?setup=sync",
         cta: "Set up sync",
         icon: BarChart3,
@@ -223,19 +224,34 @@ export function OnboardingChecklist({ progress }: { progress: UserProgress }) {
                                     most.
                                 </p>
                             </div>
-                            <Link
-                                href="/dashboard/settings"
-                                className={cn(
-                                    buttonVariants({
-                                        variant: "outline",
-                                        size: "smd",
-                                    }),
-                                    "hidden sm:inline-flex border-gray-200 dark:border-white/10 hover:border-gold"
-                                )}
-                            >
-                                <Settings size={14} className="mr-1" />
-                                <span>Settings</span>
-                            </Link>
+                            <div className="hidden sm:flex items-center gap-2 shrink-0">
+                                <Link
+                                    href="/dashboard/guide"
+                                    className={cn(
+                                        buttonVariants({
+                                            variant: "outline",
+                                            size: "smd",
+                                        }),
+                                        "border-gray-200 dark:border-white/10 hover:border-gold"
+                                    )}
+                                >
+                                    <BookOpen size={14} className="mr-1" />
+                                    <span>User Guide</span>
+                                </Link>
+                                <Link
+                                    href="/dashboard/settings"
+                                    className={cn(
+                                        buttonVariants({
+                                            variant: "outline",
+                                            size: "smd",
+                                        }),
+                                        "border-gray-200 dark:border-white/10 hover:border-gold"
+                                    )}
+                                >
+                                    <Settings size={14} className="mr-1" />
+                                    <span>Settings</span>
+                                </Link>
+                            </div>
                         </div>
 
                         <div className="mt-4 space-y-3">

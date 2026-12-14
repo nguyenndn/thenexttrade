@@ -26,7 +26,7 @@ export function GuideOverviewTab({
                 </div>
                 <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed">
                     TheNextTrade replaces messy Excel sheets with an automatic MT5 trade journal. Connect your
-                    MetaTrader 5 account once, and your closed trades, open drawdown, win rate, profit factor, daily
+                    MetaTrader 5 account once, and your closed trades, balance, equity, net P&amp;L, win rate, profit factor, daily
                     profit calendar, and strategy results update automatically in one place.
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
@@ -79,7 +79,7 @@ export function GuideOverviewTab({
                     </div>
                     <ul className="space-y-2 text-sm text-gray-600 dark:text-gray-300">
                         <li>• Monitor multiple MT5 accounts in one dashboard, including Cent (USC) accounts in USD.</li>
-                        <li>• Track open drawdown, lot size, and EA sync status from your phone or PC.</li>
+                        <li>• Track balance, equity, net P&amp;L, lot size, and EA sync status from your phone or PC.</li>
                         <li>• Download Trade Manager EA and partner EA tools inside Trading Systems.</li>
                         <li>• Keep a clean trade history for prop firm challenges or your own live accounts.</li>
                     </ul>

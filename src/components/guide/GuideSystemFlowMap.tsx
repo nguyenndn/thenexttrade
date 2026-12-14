@@ -14,6 +14,8 @@ interface GuideSystemFlowMapProps {
     onSelectModule: (id: GuideModuleId) => void;
 }
 
+const STAGE_CONNECTOR_LABELS = ["MT5 History", "Tagged Trades"] as const;
+
 export function GuideSystemFlowMap({ onSelectModule }: GuideSystemFlowMapProps) {
     const { isEnabled } = useFeatureFlags();
 
@@ -89,10 +91,13 @@ export function GuideSystemFlowMap({ onSelectModule }: GuideSystemFlowMapProps) 
                             {stageIndex < DASHBOARD_FLOW_STAGES.length - 1 && (
                                 <div
                                     aria-hidden="true"
-                                    className="flex items-center justify-center py-0.5 lg:py-0 lg:px-0.5 text-amber-500"
+                                    className="flex lg:flex-col items-center justify-center gap-1.5 py-1 lg:py-0 lg:px-1 text-amber-500"
                                 >
-                                    <ArrowDown className="w-4 h-4 lg:hidden" />
-                                    <ArrowRight className="w-4 h-4 hidden lg:block" />
+                                    <span className="rounded-sm border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 whitespace-nowrap">
+                                        {STAGE_CONNECTOR_LABELS[stageIndex] ?? ""}
+                                    </span>
+                                    <ArrowDown className="w-4 h-4 lg:hidden shrink-0" />
+                                    <ArrowRight className="w-4 h-4 hidden lg:block shrink-0" />
                                 </div>
                             )}
                         </Fragment>

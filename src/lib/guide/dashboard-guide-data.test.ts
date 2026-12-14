@@ -64,6 +64,7 @@ const BANNED_AI_TERMS = [
     "fix leaks",
     "webrequest whitelist",
     "compliance metrics",
+    "drawdown",
 ];
 
 function panelsOverlap(a: GuideReplayPanel, b: GuideReplayPanel): boolean {
@@ -266,5 +267,29 @@ describe("dashboard-guide-data", () => {
                 (c) => c.label === "Add Widget"
             )
         ).toBe(true);
+
+        const accountsTextLower = JSON.stringify(
+            DASHBOARD_GUIDE_MAP.accounts
+        ).toLowerCase();
+        expect(accountsTextLower).toContain("exness");
+        expect(accountsTextLower).toContain("automatic approval");
+        expect(accountsTextLower).toContain("last 30 days");
+        expect(accountsTextLower).toContain("all time");
+
+        const partnerFaq = DASHBOARD_GUIDE_FAQS.find(
+            (faq) => faq.id === "faq-partner-ib-pro"
+        );
+        expect(partnerFaq).toBeDefined();
+        expect(partnerFaq?.answer.toLowerCase()).toContain("exness");
+        expect(partnerFaq?.answer.toLowerCase()).toContain("automatic approval");
+        expect(partnerFaq?.answer.toLowerCase()).toContain("partner api");
+
+        const zeroTradesFaq = DASHBOARD_GUIDE_FAQS.find(
+            (faq) => faq.id === "faq-zero-trades-sync"
+        );
+        expect(zeroTradesFaq).toBeDefined();
+        expect(zeroTradesFaq?.category).toBe("sync");
+        expect(zeroTradesFaq?.answer.toLowerCase()).toContain("last 30 days");
+        expect(zeroTradesFaq?.answer.toLowerCase()).toContain("all time");
     });
 });

@@ -22,19 +22,19 @@ const UNLOCK_STEPS: UnlockStep[] = [
         step: "01",
         icon: KeyRound,
         title: "Create a free account",
-        desc: "Sign up and open your dashboard, with the Academy, all 17 risk calculators and a Demo/Live trial included.",
+        desc: "Sign up to open your dashboard with a 7-Day Pro Trial, up to 3 connected accounts on Free, and up to 3 Demo accounts auto-approved immediately for testing EAs on Demo.",
     },
     {
         step: "02",
         icon: Link2,
-        title: "Register under our partner broker",
-        desc: "Open an MT5 account with Exness, Vantage, VT Markets or Ultima Markets through our partner (IB) link, so the account can be verified for EA access.",
+        title: "Connect a partner broker",
+        desc: "Open or link an MT5 account with one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets) under our Partner IB.",
     },
     {
         step: "03",
         icon: Unlock,
-        title: "Unlock automatically",
-        desc: "Once verified ($200+ balance), EA license keys and downloads activate at $0 subscription. Keep VIP active with $200+ equity and 2.0+ lots per 30 days (auto-restores anytime after a break).",
+        title: "Verify & unlock Pro",
+        desc: "Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API; other brokers and manual requests are verified cleanly. Keep Pro, Live EA .ex5 licenses, and Loyalty USDT rewards active with $200+ balance and 2.0 lots per 30 days after the 30-day starter grace.",
     },
 ];
 
@@ -58,7 +58,7 @@ export function HowUnlockWorks() {
                     </h2>
                     <p className="text-xs sm:text-sm font-medium leading-relaxed text-gray-600 dark:text-gray-400">
                         Three steps from sign-up to a live license. There is no
-                        subscription — your capital stays at your own broker,
+                        subscription fee. Your capital stays at your own broker,
                         and the required balance for each system is listed on
                         its detail page.
                     </p>

@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { buttonVariants } from "@/components/ui/Button";
 import {
     ArrowRight,
     BarChart3,
     CheckCircle2,
     ClipboardCheck,
     CircleHelp,
+    Cloud,
     Crown,
-    Download,
     LineChart,
     NotebookPen,
     ShieldCheck,
@@ -19,52 +19,52 @@ import {
 
 const launchSteps = [
     {
-        label: "Create workspace",
-        title: "Initialize Your Free Account",
+        label: "Start free",
+        title: "Create Free Account",
         description:
-            "Create your secure workspace in seconds, select your username, and keep your profile lightweight.",
+            "Sign up in seconds and test charts with Sample Data or connect your own MT5 account.",
         icon: ShieldCheck,
     },
     {
-        label: "Bring trades in",
-        title: "Link Trade Manager EA",
+        label: "Connect MT5",
+        title: "Connect MT5 in 60s",
         description:
-            "Deploy our lightweight Expert Advisor on your MT5 terminal to sync execution history in real-time.",
-        icon: Download,
+            "Use 1-Click Cloud Sync with your read-only Investor Password, or Trade Manager EA on PC/VPS.",
+        icon: Cloud,
     },
     {
-        label: "Review the data",
-        title: "Extract Your Real Performance",
+        label: "Review stats",
+        title: "See Real Numbers",
         description:
-            "Uncover patterns in your win rate, drawdown, sessions, and behavior without manual calculations.",
+            "Track net P&L, win rate, profit factor, market sessions, and strategy results automatically.",
         icon: BarChart3,
     },
     {
-        label: "Improve daily",
-        title: "Gamify Your Trading Discipline",
+        label: "Build habits",
+        title: "Build Consistent Habits",
         description:
-            "Turn metrics into habits. Use missions, rule checklists, and bias tracking to eliminate costly errors.",
+            "Use rule checklists, mistake tags, and weekly reviews to stop revenge trading and overtrading.",
         icon: NotebookPen,
     },
 ];
 
 const valueCards = [
     {
-        title: "100% Automated Sync",
+        title: "Automatic Trade Sync",
         description:
-            "Forget tedious Excel sheets. The moment you close a position on MT5, it is instantly analyzed.",
+            "No more manual Excel logs. Closed MT5 trades sync automatically with entry, exit, lot size, and net P&L.",
         icon: LineChart,
     },
     {
-        title: "Psychology & Bias Logs",
+        title: "Spot Bad Habits Early",
         description:
-            "Track your emotions. Detect revenge trading, FOMO, and loss aversion patterns automatically.",
+            "Tag mistakes like revenge trading, overtrading, or moving your stop-loss to see what costs you money.",
         icon: CircleHelp,
     },
     {
-        title: "Edge instead of noise",
+        title: "Clear Session & Setup Stats",
         description:
-            "This shows which of your habits cost you money, so you can fix it before your next trade.",
+            "See which pairs, trading sessions, and setups make you profit and which ones hold your account back.",
         icon: Target,
     },
 ];
@@ -85,14 +85,14 @@ export function PublicGetStarted() {
                         </div>
 
                         <h1 className="text-4xl font-black font-heading tracking-tight sm:text-5xl md:text-6xl">
-                            Your Trading Edge,{" "}
+                            Your Trading Journal,{" "}
                             <span className="text-gold">Fully Automated.</span>
                         </h1>
 
                         <p className="mx-auto mt-5 max-w-2xl text-base tabular-nums font-medium leading-8 text-gray-600 dark:text-gray-300 sm:text-lg">
-                            Connect your MT5 terminal in 60 seconds. Stop
-                            wasting time on manual spreadsheets, and start
-                            tracking your real execution edge.
+                            Connect any MT5 broker in 60 seconds. Stop wasting
+                            time on manual spreadsheets and track your real
+                            numbers automatically.
                         </p>
 
                         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
@@ -106,7 +106,7 @@ export function PublicGetStarted() {
                                     "w-full sm:w-auto rounded-lg bg-gold hover:bg-amber-600 !text-white font-bold border-none"
                                 )}
                             >
-                                <span>Open Free Workspace</span>
+                                <span>Create Free Account</span>
                                 <ArrowRight size={16} className="ml-1" />
                             </Link>
                             <Link
@@ -165,8 +165,8 @@ export function PublicGetStarted() {
                                         What happens after signup?
                                     </h2>
                                     <p className="text-sm text-gray-500 dark:text-gray-300">
-                                        You will be guided into the exact next
-                                        step.
+                                        Explore with Sample Data first, or
+                                        connect your MT5 account right away.
                                     </p>
                                 </div>
                             </div>
@@ -202,24 +202,24 @@ export function PublicGetStarted() {
                                 </div>
                                 <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                                     <ShieldCheck size={12} className="shrink-0" />
-                                    Zero Master Password
+                                    Read-Only Password · No VPS Needed
                                 </span>
                             </div>
                             <h2 className="mt-3 text-3xl font-black text-gray-900 dark:text-white">
-                                Trade Manager EA.
+                                1-Click Cloud Sync
                             </h2>
                             <p className="mt-3 text-sm tabular-nums leading-7 text-gray-600 dark:text-gray-300">
-                                The safest way to link MetaTrader 5. It sends
-                                outbound telemetry directly from your own chart
-                                or VPS using a Sync Key — your trading password
-                                never leaves your terminal.
+                                Connect any MT5 broker using your read-only
+                                Investor Password. Your trade history syncs
+                                automatically 24/7 in the cloud without keeping
+                                a PC or VPS running.
                             </p>
                             <div className="mt-6 space-y-3">
                                 {[
-                                    "Create secure account",
-                                    "Add MT5 account number",
-                                    "Generate Sync API key",
-                                    "Deploy the EA & sync instantly",
+                                    "Create free account",
+                                    "Add MT5 account & click Verify",
+                                    "Run Sync (Last 30 Days or All Time)",
+                                    "Track trades automatically 24/7",
                                 ].map((item) => (
                                     <div
                                         key={item}
@@ -233,6 +233,11 @@ export function PublicGetStarted() {
                                     </div>
                                 ))}
                             </div>
+                            <p className="mt-4 text-xs leading-5 text-gray-500 dark:text-gray-400">
+                                Prefer local sync? Desktop and VPS traders can
+                                also connect via Trade Manager EA with a Sync
+                                API Key.
+                            </p>
                             <Link
                                 href="/auth/signup?source=get_started"
                                 className={cn(
@@ -240,10 +245,10 @@ export function PublicGetStarted() {
                                         variant: "gold",
                                         size: "smd",
                                     }),
-                                    "mt-7 w-full rounded-lg bg-gold hover:bg-amber-600 !text-white border-none font-bold"
+                                    "mt-6 w-full rounded-lg bg-gold hover:bg-amber-600 !text-white border-none font-bold"
                                 )}
                             >
-                                <span>Start Workspace Setup</span>
+                                <span>Connect Your MT5 Account</span>
                                 <ArrowRight size={14} className="ml-1" />
                             </Link>
                         </div>
