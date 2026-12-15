@@ -286,7 +286,7 @@ export function VipStatusWidget() {
                         <div className="space-y-2">
                             <div className="flex items-center justify-between text-[10px] text-gray-600 dark:text-gray-400 font-medium">
                                 <span>Trial Access</span>
-                                <span className="font-bold text-amber-600 dark:text-amber-400 font-mono">{daysLeft} of 7 days left</span>
+                                <span className="font-bold text-amber-600 dark:text-amber-400 tabular-nums">{daysLeft} of 7 days left</span>
                             </div>
                             <div className="h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-white/10">
                                 <div
@@ -305,6 +305,16 @@ export function VipStatusWidget() {
                             >
                                 <span className="truncate">Connect Eligible Account</span>
                                 <ArrowRight className="h-3 w-3 shrink-0" />
+                            </Link>
+                            <Link
+                                href="/dashboard/pro"
+                                className={buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                    className: "w-full text-[11px] font-bold py-1.5",
+                                })}
+                            >
+                                <span className="truncate">View Pro Progress</span>
                             </Link>
                         </div>
                     </div>
@@ -365,25 +375,38 @@ export function VipStatusWidget() {
                     </div>
 
                     {hasPendingRequest ? (
-                        <div className="mt-2 flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 px-2.5 py-2">
-                            <Timer className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
-                            <div className="min-w-0">
-                                <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 truncate">
-                                    Partner Pro Request Submitted
-                                </p>
-                                <p className="text-[9px] text-amber-600/70 dark:text-amber-400/60 truncate">
-                                    {new Date(
-                                        vipRequest!.createdAt
-                                    ).toLocaleDateString("en-US", {
-                                        month: "short",
-                                        day: "numeric",
-                                    })}{" "}
-                                    · Awaiting verification
-                                </p>
+                        <div className="mt-2 space-y-2">
+                            <div className="flex items-start gap-2 rounded-lg bg-amber-50 dark:bg-amber-500/10 border border-amber-200/60 dark:border-amber-500/20 px-2.5 py-2">
+                                <Timer className="h-3.5 w-3.5 text-amber-500 shrink-0 mt-0.5" />
+                                <div className="min-w-0">
+                                    <p className="text-[10px] font-bold text-amber-700 dark:text-amber-400 truncate">
+                                        Partner Pro Request Submitted
+                                    </p>
+                                    <p className="text-[9px] text-amber-600/70 dark:text-amber-400/60 truncate">
+                                        {new Date(
+                                            vipRequest!.createdAt
+                                        ).toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                        })}{" "}
+                                        · Awaiting verification
+                                    </p>
+                                </div>
                             </div>
+                            <Link
+                                href="/dashboard/pro"
+                                onClick={(e) => e.stopPropagation()}
+                                className={buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                    className: "w-full text-[11px] font-bold py-1.5",
+                                })}
+                            >
+                                <span className="truncate">View Pro Progress</span>
+                            </Link>
                         </div>
                     ) : (
-                        <div className="mt-2">
+                        <div className="mt-2 space-y-1.5">
                             <Link
                                 href={ctaHref}
                                 onClick={(e) => e.stopPropagation()}
@@ -397,6 +420,17 @@ export function VipStatusWidget() {
                                     Apply for Partner Pro
                                 </span>
                                 <ArrowRight size={14} className="shrink-0" />
+                            </Link>
+                            <Link
+                                href="/dashboard/pro"
+                                onClick={(e) => e.stopPropagation()}
+                                className={buttonVariants({
+                                    variant: "outline",
+                                    size: "sm",
+                                    className: "w-full text-[11px] font-bold py-1.5",
+                                })}
+                            >
+                                <span className="truncate">View Pro Progress</span>
                             </Link>
                         </div>
                     )}
@@ -457,7 +491,7 @@ export function VipStatusWidget() {
                         <div className="mt-2 rounded-lg bg-gray-50/80 dark:bg-white/[0.02] p-2 space-y-1.5 border border-dashboard dark:border-white/[0.06]">
                             <div className="flex items-center justify-between text-[10px] text-gray-500 dark:text-gray-400">
                                 <span>30d Volume</span>
-                                <span className="font-bold text-gray-800 dark:text-gray-200 font-mono">
+                                <span className="font-bold text-gray-800 dark:text-gray-200 tabular-nums">
                                     {rollingLots.toFixed(2)} / {minLots.toFixed(1)} Lots ({lotPercent.toFixed(0)}%)
                                 </span>
                             </div>

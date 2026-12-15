@@ -31,7 +31,12 @@ import {
 import { getUserProAccess, hasVerifiedPartnerPro } from "@/lib/pro-access";
 import { generateApiKey, generateSyncApiKey } from "@/lib/utils/api-key";
 import { POPULAR_MT5_SERVERS } from "@/lib/constants/mt5-servers";
-import { notifyAdminsOfNewAccount } from "@/lib/admin/admin-notification.server";
+import {
+    notifyAdminsOfExnessAutoApprove,
+    notifyAdminsOfNewAccount,
+} from "@/lib/admin/admin-notification.server";
+import { captureCapitalSnapshot } from "@/lib/admin/ib/capital.server";
+import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
 import {
     autoApproveVerifiedDemoAccount,
     checkDemoAccountEligibility,
@@ -53,10 +58,41 @@ const addAndVerifyRateLimiter = rateLimit({
     uniqueTokenPerInterval: 500,
 });
 
+export type SmartConnectPartnerBroker =
+    | "EXNESS"
+    | "VANTAGE"
+    | "VTMARKETS"
+    | "ULTIMAMARKETS";
+
+export type SmartConnectProOutcome =
+    | "DEMO_AUTO_APPROVED"
+    | "EXNESS_AUTO_APPROVED"
+    | "EXNESS_NOT_UNDER_IB"
+    | "PARTNER_MANUAL_VERIFY_AVAILABLE"
+    | "EXTERNAL_FREE";
+
+const SMART_CONNECT_PARTNER_BROKERS = new Set<SmartConnectPartnerBroker>([
+    "EXNESS",
+    "VANTAGE",
+    "VTMARKETS",
+    "ULTIMAMARKETS",
+]);
+
+function resolveSmartConnectPartnerBroker(
+    rawBrokerOrServer: string | null | undefined
+): SmartConnectPartnerBroker | null {
+    const normalized = normalizeBrokerKey(rawBrokerOrServer);
+    return SMART_CONNECT_PARTNER_BROKERS.has(
+        normalized as SmartConnectPartnerBroker
+    )
+        ? (normalized as SmartConnectPartnerBroker)
+        : null;
+}
+
 export interface AddAndVerifyTradingAccountInput {
-    name: string;
+    name?: string;
     platform?: string;
-    broker?: string;
+    broker?: string | null;
     server: string;
     accountNumber: string;
     investorPassword: string;
@@ -78,6 +114,12 @@ export type AddAndVerifyTradingAccountResult =
           demoAutoApproved: boolean;
           demoApprovalNote?: string;
           syncedTradesCount?: number;
+          balance?: number;
+          equity?: number;
+          currency?: string;
+          partnerBroker?: SmartConnectPartnerBroker | null;
+          proAutoApproved?: boolean;
+          proOutcome?: SmartConnectProOutcome;
       }
     | {
           success: false;
@@ -1593,7 +1635,7 @@ export async function addAndVerifyTradingAccount(
         };
     }
 
-    const name = String(input.name || "").trim();
+    const rawName = String(input.name ?? "").trim();
     const accountNumber = String(input.accountNumber || "").trim();
     const server = String(input.server || "").trim();
     const investorPassword = String(input.investorPassword || "").trim();
@@ -1603,10 +1645,10 @@ export async function addAndVerifyTradingAccount(
         String(input.color || "hsl(var(--primary))").trim() ||
         "hsl(var(--primary))";
 
-    if (!name || name.length > 50) {
+    if (rawName.length > 50) {
         return {
             success: false,
-            error: "Account name is required (1-50 characters).",
+            error: "Account name must be 50 characters or fewer.",
         };
     }
     if (!accountNumber || accountNumber.length > 20) {
@@ -1627,6 +1669,11 @@ export async function addAndVerifyTradingAccount(
             error: "Investor Password is required to verify your MT5 account.",
         };
     }
+
+    // Fallback before login when name is omitted/blank; refined with detectedBroker on save
+    const initialAccountName =
+        rawName ||
+        `${inputBroker || "MT5"} #${accountNumber.slice(-4)}`.slice(0, 50);
 
     // Enforce Free tier quota (up to 3 connected accounts unless Partner Pro)
     const existingCount = await prisma.tradingAccount.count({
@@ -1906,11 +1953,18 @@ export async function addAndVerifyTradingAccount(
 
         const encryptedPassword = encryptPassword(investorPassword);
         const legacyApiKey = generateApiKey();
+        const savedAccountName =
+            rawName ||
+            `${detectedBroker || inputBroker || "MT5"} #${accountNumber.slice(-4)}`.slice(
+                0,
+                50
+            ) ||
+            initialAccountName;
 
         createdAccount = await prisma.tradingAccount.create({
             data: {
                 userId: user.id,
-                name,
+                name: savedAccountName,
                 broker: detectedBroker,
                 server: resolvedServer,
                 accountNumber,
@@ -2055,11 +2109,21 @@ export async function addAndVerifyTradingAccount(
         );
     }
 
-    // Step 6: Instant Demo Auto-Approval (Approach A) — Real accounts still require Admin IB approval
+    const safeBalance = Number.isFinite(balance) ? balance : 0;
+    const safeEquity = Number.isFinite(equity) ? equity : safeBalance;
+
+    // Step 6: Instant Demo Auto-Approval or Real Partner Pro Auto-Detection
     let demoAutoApproved = false;
     let demoApprovalNote: string | undefined;
+    let partnerBroker: SmartConnectPartnerBroker | null = null;
+    let proAutoApproved = false;
+    let proOutcome: SmartConnectProOutcome = "EXTERNAL_FREE";
 
     if (verifiedAccountType === "DEMO") {
+        proOutcome = "DEMO_AUTO_APPROVED";
+        proAutoApproved = false;
+        partnerBroker = null;
+
         const approvalRes = await autoApproveVerifiedDemoAccount({
             userId: user.id,
             userName: user.name,
@@ -2099,6 +2163,78 @@ export async function addAndVerifyTradingAccount(
         } else {
             demoApprovalNote = approvalRes.error;
         }
+    } else {
+        await captureCapitalSnapshot({
+            tradingAccountId: createdAccount.id,
+            balance: safeBalance,
+            equity: safeEquity,
+            currency: resolvedCurrency,
+            source: "CLOUD_VERIFY",
+        }).catch(() => {});
+
+        partnerBroker = resolveSmartConnectPartnerBroker(
+            detectedBroker || resolvedServer
+        );
+
+        if (partnerBroker === "EXNESS") {
+            try {
+                const exnessRes = await tryAutoApproveExnessRealAccount({
+                    userId: user.id,
+                    accountNumber,
+                    broker: "EXNESS",
+                    server: resolvedServer,
+                    accountType: "REAL",
+                    email: user.email,
+                    fullName: user.name,
+                    tradingAccountId: createdAccount.id,
+                });
+
+                if (exnessRes.outcome === "APPROVED") {
+                    await notifyAdminsOfExnessAutoApprove({
+                        userId: user.id,
+                        accountNumber,
+                        broker: "EXNESS",
+                        accountType:
+                            exnessRes.verification?.clientAccountType || "REAL",
+                        userEmail: user.email,
+                        userName: user.name || null,
+                        partnerCode: exnessRes.verification?.partnerCode ?? null,
+                        clientUid: exnessRes.verification?.clientUid ?? null,
+                        volumeLots: exnessRes.verification?.volumeLots ?? null,
+                        rewardAmount: exnessRes.verification?.rewardUsd ?? null,
+                        licenseId: exnessRes.licenseId,
+                        vipRequestId: exnessRes.vipRequestId ?? null,
+                        sourceFlow: "vip_request",
+                    }).catch(() => {});
+
+                    proAutoApproved = true;
+                    proOutcome = "EXNESS_AUTO_APPROVED";
+                } else if (exnessRes.outcome === "NOT_FOUND") {
+                    proAutoApproved = false;
+                    proOutcome = "EXNESS_NOT_UNDER_IB";
+                } else {
+                    proAutoApproved = false;
+                    proOutcome = "PARTNER_MANUAL_VERIFY_AVAILABLE";
+                }
+            } catch (exnessErr) {
+                console.warn(
+                    "[CloudSync] Non-fatal Exness Smart Connect check failed:",
+                    exnessErr
+                );
+                proAutoApproved = false;
+                proOutcome = "PARTNER_MANUAL_VERIFY_AVAILABLE";
+            }
+        } else if (
+            partnerBroker === "VANTAGE" ||
+            partnerBroker === "VTMARKETS" ||
+            partnerBroker === "ULTIMAMARKETS"
+        ) {
+            proAutoApproved = false;
+            proOutcome = "PARTNER_MANUAL_VERIFY_AVAILABLE";
+        } else {
+            proAutoApproved = false;
+            proOutcome = "EXTERNAL_FREE";
+        }
     }
 
     await notifyAdminsOfNewAccount({
@@ -2116,8 +2252,13 @@ export async function addAndVerifyTradingAccount(
         revalidatePath("/dashboard");
         revalidatePath("/dashboard/journal");
         revalidatePath("/dashboard/analytics");
-        if (demoAutoApproved) {
+        if (demoAutoApproved || proAutoApproved) {
             revalidatePath("/dashboard/trading-systems");
+        }
+        if (proAutoApproved) {
+            revalidatePath("/dashboard/pro");
+            revalidatePath("/admin/ib");
+            revalidatePath("/admin/trading-systems");
         }
     } catch {
         // Safe no-op outside Next.js request context
@@ -2130,6 +2271,12 @@ export async function addAndVerifyTradingAccount(
         demoAutoApproved,
         ...(demoApprovalNote ? { demoApprovalNote } : {}),
         syncedTradesCount,
+        balance: safeBalance,
+        equity: safeEquity,
+        currency: resolvedCurrency,
+        partnerBroker,
+        proAutoApproved,
+        proOutcome,
     };
 }
 

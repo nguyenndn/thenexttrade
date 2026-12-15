@@ -35,6 +35,7 @@ import {
     getMt5WebRequestServers,
 } from "@/lib/sync/sync-urls";
 import { Mt5WebRequestUrlList } from "@/components/trading-accounts/Mt5WebRequestUrlList";
+import { normalizeBrokerKey } from "@/lib/trading-account-identity";
 
 export interface AccountLicenseItem {
     id: string;
@@ -117,6 +118,36 @@ function getStatusMeta(status: AccountLicenseItem["status"]) {
                 helper: "Account authorization has expired. Re-submit to renew.",
             };
     }
+}
+
+function getEligibilityMeta(acc: SelectableTradingAccount) {
+    if (acc.isDemo || (acc.accountType || "").toUpperCase().includes("DEMO")) {
+        return {
+            label: "Demo · Instant Approval",
+            className: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/20",
+        };
+    }
+    const brokerKey = normalizeBrokerKey(acc.broker);
+    if (brokerKey === "EXNESS") {
+        return {
+            label: "Exness · Auto API Check",
+            className: "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20",
+        };
+    }
+    if (
+        brokerKey === "VANTAGE" ||
+        brokerKey === "VTMARKETS" ||
+        brokerKey === "ULTIMAMARKETS"
+    ) {
+        return {
+            label: "Partner Broker · Live EA",
+            className: "bg-amber-500/10 text-amber-700 dark:text-gold border-amber-500/20",
+        };
+    }
+    return {
+        label: "External Broker · Admin Review",
+        className: "bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-gray-300 border-gray-200 dark:border-white/10",
+    };
 }
 
 export function LicenseAccountsPanel({
@@ -496,6 +527,9 @@ export function LicenseAccountsPanel({
                                         Approval
                                     </h4>
                                     <p className="text-xs text-gray-500 dark:text-gray-400">
+                                        Demo accounts get instant approval; Partner IB Real accounts unlock Live EAs, and Trade Manager EA is free for all accounts.
+                                    </p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                         Select one or multiple accounts below.
                                         Need to add a new account?{" "}
                                         <Link
@@ -544,6 +578,7 @@ export function LicenseAccountsPanel({
                                             acc.licenseStatus === "EXPIRED");
                                     const isSelected =
                                         selectedAccountIds.includes(acc.id);
+                                    const eligibilityMeta = getEligibilityMeta(acc);
 
                                     return (
                                         <div
@@ -617,6 +652,14 @@ export function LicenseAccountsPanel({
                                                         {acc.currency}{" "}
                                                         {acc.balance.toLocaleString()}
                                                     </p>
+                                                    <span
+                                                        className={cn(
+                                                            "mt-1 inline-block px-1.5 py-0.5 rounded-sm text-[10px] font-bold border",
+                                                            eligibilityMeta.className
+                                                        )}
+                                                    >
+                                                        {eligibilityMeta.label}
+                                                    </span>
                                                 </div>
                                             </div>
 

@@ -113,17 +113,28 @@ function ProTeaser({
                     </li>
                 </ul>
 
-                <Link
-                    href="/dashboard/accounts?action=add&intent=unlock-pro"
-                    className={cn(
-                        buttonVariants({ variant: "primary", size: "md" }),
-                        "mt-6 inline-flex w-full sm:w-auto justify-center px-3 sm:px-4 text-xs sm:text-sm h-auto min-h-9 py-2 gap-2 font-bold"
-                    )}
-                >
-                    <Crown className="h-4 w-4" />
-                    Review Access Requirements
-                    <ArrowRight className="h-4 w-4" />
-                </Link>
+                <div className="mt-6 flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
+                    <Link
+                        href="/dashboard/pro"
+                        className={cn(
+                            buttonVariants({ variant: "primary", size: "md" }),
+                            "inline-flex w-full sm:w-auto justify-center px-4 text-xs sm:text-sm h-auto min-h-9 py-2 gap-2 font-bold"
+                        )}
+                    >
+                        <Crown className="h-4 w-4" />
+                        Unlock Partner Pro ($0)
+                        <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <Link
+                        href="/dashboard/accounts?action=add&mode=pro"
+                        className={cn(
+                            buttonVariants({ variant: "outline", size: "md" }),
+                            "inline-flex w-full sm:w-auto justify-center px-4 text-xs sm:text-sm h-auto min-h-9 py-2 gap-2 font-bold"
+                        )}
+                    >
+                        Connect Partner MT5
+                    </Link>
+                </div>
 
                 <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
                     Demo and contest accounts never count toward funding or VIP volume.

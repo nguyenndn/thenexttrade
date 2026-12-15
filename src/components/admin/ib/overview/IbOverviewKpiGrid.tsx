@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { OperationalAccountCounts } from "@/lib/operational-account-counts";
 import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
+import { RefreshLiveBalancesButton } from "@/components/admin/ib/RefreshLiveBalancesButton";
 
 interface IbOverviewKpiGridProps {
     activeProUsers: number;
@@ -142,11 +143,11 @@ export function IbOverviewKpiGrid({
             </div>
 
             {/* (b) Total Capital */}
-            <Link
-                href="/admin/ib/traders"
-                className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-5 shadow-sm hover:shadow-md hover:border-gold/30 transition-all space-y-2 group flex flex-col justify-between"
-            >
-                <div className="space-y-2">
+            <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-5 shadow-sm hover:shadow-md hover:border-gold/30 transition-all flex flex-col justify-between space-y-2.5">
+                <Link
+                    href="/admin/ib/traders"
+                    className="group block space-y-2"
+                >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-gray-400">
@@ -169,7 +170,7 @@ export function IbOverviewKpiGrid({
                     <p className="text-2xl font-black tabular-nums text-gray-900 dark:text-white tracking-tight">
                         {formatUsd(reportedCapitalUSD)}
                     </p>
-                </div>
+                </Link>
 
                 <div className="text-xs text-gray-500 dark:text-gray-400 pt-2 border-t border-gray-100 dark:border-white/5 tabular-nums space-y-0.5">
                     <div>
@@ -185,8 +186,9 @@ export function IbOverviewKpiGrid({
                             {nonUsdNote}
                         </div>
                     )}
+                    <RefreshLiveBalancesButton />
                 </div>
-            </Link>
+            </div>
 
             {/* (c) Account Health */}
             <Link

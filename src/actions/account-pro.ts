@@ -101,6 +101,7 @@ async function finalizePartnerProExnessAndNotify(
 
             revalidatePath("/dashboard/accounts");
             revalidatePath("/dashboard/trading-systems");
+            revalidatePath("/dashboard/pro");
             revalidatePath("/admin/ib");
             revalidatePath("/admin/ib/pipeline");
             revalidatePath("/admin/ib/traders");
@@ -140,6 +141,7 @@ async function finalizePartnerProExnessAndNotify(
 
     revalidatePath("/dashboard/accounts");
     revalidatePath("/dashboard/trading-systems");
+    revalidatePath("/dashboard/pro");
     revalidatePath("/admin/ib");
     revalidatePath("/admin/ib/pipeline");
     revalidatePath("/admin");
@@ -505,10 +507,7 @@ export async function upgradeToPartnerPro(
     // Normalize broker for VipRequest storage (admin-facing)
     const normalizedBroker = normalizeBroker(account.broker);
     const accountNumber = account.accountNumber ?? "";
-    const balanceStr =
-        account.balance != null
-            ? String(account.balance)
-            : (formData.get("balance") as string) || "0";
+    const balanceStr = String(account.balance ?? 0);
 
     try {
         // 4. Require a supported broker — a UI-created Free account has broker=null,
@@ -565,6 +564,7 @@ export async function upgradeToPartnerPro(
                 });
                 revalidatePath("/dashboard/accounts");
                 revalidatePath("/dashboard");
+                revalidatePath("/dashboard/pro");
                 return {
                     success: true,
                     accountId: account.id,
@@ -635,5 +635,52 @@ export async function upgradeToPartnerPro(
     } catch (error: unknown) {
         console.error("[upgradeToPartnerPro error]:", error);
         return { error: "Failed to submit upgrade request. Please try again." };
+    }
+}
+
+export async function saveOptionalVipTelegramId(
+    telegramId: string
+): Promise<{ success?: boolean; error?: string; vipLink?: string | null }> {
+    const user = await getAuthUser();
+    if (!user) return { error: "Unauthorized" };
+
+    const trimmed = String(telegramId || "").trim();
+    if (trimmed.length < 1 || trimmed.length > 100) {
+        return { error: "Telegram ID must be between 1 and 100 characters." };
+    }
+
+    try {
+        await prisma.profile.upsert({
+            where: { userId: user.id },
+            create: {
+                userId: user.id,
+                telegramId: trimmed,
+            },
+            update: {
+                telegramId: trimmed,
+            },
+        });
+
+        const activeEntitlement = await prisma.proEntitlement.findFirst({
+            where: {
+                userId: user.id,
+                status: { in: ["ACTIVE", "GRACE"] },
+                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+            },
+            select: { id: true },
+        });
+
+        revalidatePath("/dashboard/accounts");
+        revalidatePath("/dashboard/pro");
+
+        return {
+            success: true,
+            vipLink: activeEntitlement
+                ? process.env.VIP_TELEGRAM_URL || null
+                : null,
+        };
+    } catch (error: unknown) {
+        console.error("[saveOptionalVipTelegramId error]:", error);
+        return { error: "Failed to save Telegram ID. Please try again." };
     }
 }

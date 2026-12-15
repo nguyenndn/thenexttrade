@@ -71,7 +71,7 @@ class CloudSyncService {
         const srvKey = String(s.name || '').trim().toLowerCase();
         if (!srvKey || seenServers.has(srvKey)) continue;
         seenServers.add(srvKey);
-        const isDemo = Boolean(s.isDemo) || /demo/i.test(s.name || '');
+        const isDemo = /demo|trial|contest|evaluation/i.test(s.name || '');
         servers.push({
           name: s.name,
           serverName: s.name,

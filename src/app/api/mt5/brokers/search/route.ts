@@ -3,6 +3,7 @@ import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-cache";
 import { rateLimit } from "@/lib/rate-limit";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -131,7 +132,10 @@ function filterServersFromCache(
         }
 
         seen.add(key);
-        matched.push(s);
+        matched.push({
+            ...s,
+            isDemo: isDemoTradingAccount({ server: name }),
+        });
     }
 
     return matched;
@@ -242,7 +246,7 @@ async function handleBrokerServerSearch(params: {
             company: s.company || s.broker || prev?.company || "",
             website: s.website || prev?.website || "",
             logoUrl: s.logoUrl || prev?.logoUrl || "",
-            isDemo: Boolean(s.isDemo) || /demo/i.test(name),
+            isDemo: isDemoTradingAccount({ server: name }),
             accessPoints: Array.isArray(s.accessPoints)
                 ? s.accessPoints
                 : prev?.accessPoints || [],

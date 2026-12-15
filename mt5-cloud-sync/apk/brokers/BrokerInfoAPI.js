@@ -157,7 +157,7 @@ class BrokerInfoAPI {
       const servers = Array.isArray(lb.servers)
         ? lb.servers.map((s) => {
             const name = String(s.name || '').trim();
-            const isDemo = Number(s.isDemo) === 1 || /demo/i.test(name) ? 1 : 0;
+            const isDemo = /demo|trial|contest|evaluation/i.test(name) ? 1 : 0;
             const publicAccess = Array.isArray(s.access)
               ? s.access.filter(
                   (ep) =>
@@ -214,7 +214,7 @@ class BrokerInfoAPI {
           serverHash: s.serverHash,
           build: s.build,
           access: s.access,
-          isDemo: Number(s.isDemo) === 1 || /demo/i.test(s.name) ? 1 : 0,
+          isDemo: /demo|trial|contest|evaluation/i.test(String(s.name || '')) ? 1 : 0,
           leverage: s.leverage,
           group: s.group,
           limitedAccess: s.limitedAccess,

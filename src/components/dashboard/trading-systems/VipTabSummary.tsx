@@ -121,6 +121,19 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
                         </p>
                     </div>
                 </div>
+                <div>
+                    <Link
+                        href="/dashboard/pro"
+                        className={buttonVariants({
+                            variant: "outline",
+                            size: "md",
+                            className: "w-full sm:w-auto",
+                        })}
+                    >
+                        View Live Eligibility & Plan Comparison
+                        <ArrowRight size={16} />
+                    </Link>
+                </div>
             </div>
         );
     }
@@ -162,7 +175,7 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
             </div>
 
             {/* CTA */}
-            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row flex-wrap gap-3 pt-2">
                 <Link
                     href="/dashboard/accounts?action=add&intent=unlock-pro"
                     className={buttonVariants({
@@ -176,8 +189,22 @@ export function VipTabSummary({ vipRequest, vipLink }: VipTabSummaryProps) {
                     <ArrowRight size={16} />
                 </Link>
                 <Link
+                    href="/dashboard/pro"
+                    className={buttonVariants({
+                        variant: "outline",
+                        size: "md",
+                        className: "w-full sm:w-auto",
+                    })}
+                >
+                    View Live Eligibility & Plan Comparison
+                </Link>
+                <Link
                     href="/dashboard/accounts"
-                    className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg border border-dashboard text-gray-700 dark:text-gray-300 font-medium text-sm hover:bg-gray-50 dark:hover:bg-white/5 transition-colors"
+                    className={buttonVariants({
+                        variant: "outline",
+                        size: "md",
+                        className: "w-full sm:w-auto",
+                    })}
                 >
                     Manage Accounts
                 </Link>

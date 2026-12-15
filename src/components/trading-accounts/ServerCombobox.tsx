@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 function isServerDemo(item: { name: string; isDemo?: boolean }): boolean {
-    return Boolean(item.isDemo) || isDemoTradingAccount({ server: item.name });
+    return isDemoTradingAccount({ server: item.name });
 }
 
 export interface MT5ServerItem {
@@ -27,6 +27,7 @@ interface ServerComboboxProps {
     error?: string | null;
     disabled?: boolean;
     excludeDemo?: boolean;
+    labelRight?: React.ReactNode;
 }
 
 export function ServerCombobox({
@@ -40,6 +41,7 @@ export function ServerCombobox({
     error,
     disabled = false,
     excludeDemo = false,
+    labelRight,
 }: ServerComboboxProps) {
     const [isOpen, setIsOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -319,15 +321,18 @@ export function ServerCombobox({
     return (
         <div className="w-full space-y-1.5" ref={containerRef}>
             {label && (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 min-h-[20px]">
                     <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 dark:text-gray-300">
                         {label} {required && <span className="text-red-500">*</span>}
                     </label>
-                    {value && !(excludeDemo && isDemoTradingAccount({ server: value })) && (
-                        <span className="text-[11px] font-semibold text-primary">
-                            Selected
-                        </span>
-                    )}
+                    <div className="flex items-center gap-2">
+                        {labelRight}
+                        {value && !(excludeDemo && isDemoTradingAccount({ server: value })) && (
+                            <span className="text-[11px] font-semibold text-primary">
+                                Selected
+                            </span>
+                        )}
+                    </div>
                 </div>
             )}
 
@@ -566,7 +571,7 @@ export function ServerCombobox({
                                                         <span className="font-mono truncate">
                                                             {server.name}
                                                         </span>
-                                                        {server.isDemo && (
+                                                        {isServerDemo(server) && (
                                                             <span className="text-[10px] px-1.5 py-0.5 rounded-lg bg-gray-100 text-gray-600 dark:bg-white/10 dark:text-gray-300 shrink-0">
                                                                 Demo
                                                             </span>
