@@ -5,18 +5,36 @@ import { getSystemBySlug } from "@/config/trading-systems-data";
 import { SystemDetailSections } from "./SystemDetailSections";
 
 describe("EA detail documentation", () => {
-    it("shows the matched SNR documentation instead of a stale database description", () => {
-        const html = renderToStaticMarkup(
+    it("shows the matched SNR v1.0 5-module documentation instead of a stale database description", () => {
+        const snrSystem = getSystemBySlug("gsn-snr-system");
+        const overviewHtml = renderToStaticMarkup(
             <SystemDetailSections
                 activeTab="overview"
-                system={getSystemBySlug("gsn-snr-system")}
+                system={snrSystem}
                 productDescription="Obsolete DCA recovery description"
             />
         );
+        const riskHtml = renderToStaticMarkup(
+            <SystemDetailSections activeTab="risk" system={snrSystem} />
+        );
+        const faqHtml = renderToStaticMarkup(
+            <SystemDetailSections activeTab="faqs" system={snrSystem} />
+        );
 
-        expect(html).toContain("SNR v2.00");
-        expect(html).toContain("+1.3R");
-        expect(html).not.toContain("Obsolete DCA recovery description");
+        expect(overviewHtml).toContain("Version 1.0");
+        expect(overviewHtml).toContain("5-Module Sniper Limit Grid");
+        expect(overviewHtml).toContain("ICT Breaker Blocks");
+        expect(overviewHtml).toContain("5-Point Quasimodo QML");
+        expect(overviewHtml).toContain("20260900");
+        expect(overviewHtml).toContain("20260904");
+        expect(overviewHtml).toContain("0.70x");
+        expect(overviewHtml).toContain("1.5x");
+        expect(overviewHtml).not.toContain("Obsolete DCA recovery description");
+
+        const combinedHtml = `${overviewHtml} ${riskHtml} ${faqHtml}`;
+        expect(combinedHtml).not.toMatch(/v2\.0|v2\.00|2\.00|v3\.0|v3\.00/);
+        expect(combinedHtml).not.toContain("DELETE PENDING");
+        expect(combinedHtml).not.toContain("profit calendar");
     });
 
     it("retains a safe database fallback for a product without curated documentation", () => {

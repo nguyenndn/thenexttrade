@@ -9,10 +9,10 @@ import {
     USER_SIDEBAR_SECTION_SLUGS,
     type DashboardSidebarSection,
 } from "@/config/navigation";
-import { ChevronDown, LogOut, BookOpen } from "lucide-react";
+import { ChevronDown, LogOut, BookOpen, MessageSquarePlus } from "lucide-react";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { signout } from "@/app/auth/actions";
-import { useFeatureFlags } from "@/lib/dashboard-context";
+import { useFeatureFlags, useSystemConfig } from "@/lib/dashboard-context";
 import { Button } from "@/components/ui/Button";
 import { VipStatusWidget } from "@/components/dashboard/VipStatusWidget";
 
@@ -241,6 +241,7 @@ export function Sidebar({
     // const [collapsed, setCollapsed] = useState(false); // Removed local state
     const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
     const { disabledFlags, loaded } = useFeatureFlags();
+    const { feedbackEnabled } = useSystemConfig();
 
     // Filter out items with disabled feature flags (and wait until loaded if unseeded)
     const visibleItems = useMemo(
@@ -443,6 +444,38 @@ export function Sidebar({
 
             {/* Bottom Actions */}
             <div className="p-4 border-t border-dashboard m-4 mt-auto space-y-1">
+                {!isAdmin && feedbackEnabled && (
+                    <Button
+                        variant="ghost"
+                        type="button"
+                        aria-label="Report Bug / Feedback"
+                        onClick={() =>
+                            window.dispatchEvent(
+                                new CustomEvent("open-feedback")
+                            )
+                        }
+                        className={cn(
+                            "flex items-center gap-3 w-full px-3 py-2.5 h-auto rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-white/5 hover:text-gray-700 dark:hover:text-white transition-colors text-left group relative select-none justify-start font-normal",
+                            isCollapsed && "justify-center px-0"
+                        )}
+                    >
+                        <MessageSquarePlus
+                            size={20}
+                            className="shrink-0 transition-colors text-gray-600 dark:text-gray-300 group-hover:text-gray-700 dark:group-hover:text-white"
+                        />
+                        {!isCollapsed && (
+                            <span className="nav-menu-text text-sm truncate">
+                                Report Bug / Feedback
+                            </span>
+                        )}
+                        {isCollapsed && (
+                            <div className="absolute left-full ml-4 px-3 py-2 bg-gray-900 text-white text-xs font-medium rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50 pointer-events-none shadow-xl border border-white/10 flex items-center gap-2">
+                                Report Bug / Feedback
+                            </div>
+                        )}
+                    </Button>
+                )}
+
                 {!isAdmin && (
                     <Link
                         href="/dashboard/guide"

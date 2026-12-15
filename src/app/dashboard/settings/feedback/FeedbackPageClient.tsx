@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
     Bug,
     Lightbulb,
@@ -11,6 +12,7 @@ import {
     Trash2,
     CheckSquare,
     Square,
+    MessageSquarePlus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
@@ -65,12 +67,33 @@ const statusConfig: Record<
 export default function FeedbackPageClient({
     feedbacks: initialFeedbacks,
 }: FeedbackPageClientProps) {
+    const router = useRouter();
     const [feedbacks, setFeedbacks] = useState<FeedbackItem[]>(initialFeedbacks);
     const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [isBulkConfirmOpen, setIsBulkConfirmOpen] = useState(false);
     const [isAllConfirmOpen, setIsAllConfirmOpen] = useState(false);
     const [isPending, startTransition] = useTransition();
+
+    useEffect(() => {
+        setFeedbacks(initialFeedbacks);
+    }, [initialFeedbacks]);
+
+    useEffect(() => {
+        const handleFeedbackSubmitted = () => {
+            router.refresh();
+        };
+        window.addEventListener("feedback-submitted", handleFeedbackSubmitted);
+        return () =>
+            window.removeEventListener(
+                "feedback-submitted",
+                handleFeedbackSubmitted
+            );
+    }, [router]);
+
+    const openFeedbackPanel = () => {
+        window.dispatchEvent(new CustomEvent("open-feedback"));
+    };
 
     const isAllSelected =
         feedbacks.length > 0 && selectedIds.size === feedbacks.length;
@@ -150,7 +173,7 @@ export default function FeedbackPageClient({
     if (feedbacks.length === 0) {
         return (
             <div className="bg-white dark:bg-[#1E2028] rounded-xl border border-dashboard shadow-sm">
-                <div className="text-center py-20 text-gray-500">
+                <div className="text-center py-20 px-4 text-gray-500">
                     <div className="w-12 h-12 rounded-lg bg-gold/10 border border-gold/20 flex items-center justify-center mx-auto mb-4">
                         <Bug size={24} className="text-amber-600 dark:text-gold" />
                     </div>
@@ -158,9 +181,21 @@ export default function FeedbackPageClient({
                         No feedback yet
                     </h3>
                     <p className="text-sm mt-1">
-                        Use the floating chat button to submit bug reports or
-                        feature requests.
+                        Found a bug or have an idea? Submit a report anytime and
+                        track its progress here.
                     </p>
+                    <div className="mt-5 flex justify-center">
+                        <Button
+                            variant="primary"
+                            size="sm"
+                            type="button"
+                            onClick={openFeedbackPanel}
+                            className="gap-1.5"
+                        >
+                            <MessageSquarePlus size={15} />
+                            Report Bug / Feedback
+                        </Button>
+                    </div>
                 </div>
             </div>
         );
@@ -205,7 +240,7 @@ export default function FeedbackPageClient({
                     )}
                 </div>
 
-                <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end">
+                <div className="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto justify-end flex-wrap">
                     <AnimatePresence>
                         {selectedIds.size > 0 && (
                             <motion.div
@@ -244,6 +279,17 @@ export default function FeedbackPageClient({
                     >
                         <Trash2 size={14} />
                         Delete All
+                    </Button>
+
+                    <Button
+                        variant="primary"
+                        size="sm"
+                        type="button"
+                        onClick={openFeedbackPanel}
+                        className="text-xs font-bold gap-1.5 h-8"
+                    >
+                        <MessageSquarePlus size={14} />
+                        Report Bug / Feedback
                     </Button>
                 </div>
             </div>
@@ -344,7 +390,7 @@ export default function FeedbackPageClient({
                                 {fb.message}
                             </p>
 
-                            <p className="text-[11px] text-gray-500 mt-2 font-mono tabular-nums">
+                            <p className="text-[11px] text-gray-500 mt-2 tabular-nums">
                                 {formatDistanceToNow(new Date(fb.createdAt))} ago
                             </p>
                         </div>

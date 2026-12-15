@@ -258,4 +258,49 @@ describe("notifyAdminsOfNewUser & notifyAdminsOfFeedback", () => {
             skipDuplicates: true,
         });
     });
+
+    it("forwards Page field to Telegram payload when pagePath is passed", async () => {
+        const origEnv = { ...process.env };
+        const origFetch = globalThis.fetch;
+
+        process.env.SECURITY_ALERT_TELEGRAM_BOT_TOKEN = "sec-bot-fb";
+        process.env.SECURITY_ALERT_TELEGRAM_CHAT_ID = "-100777";
+        process.env.NEXT_PUBLIC_APP_URL = "https://thenexttrade.app";
+
+        const mockFetch = vi.fn().mockResolvedValue({
+            ok: true,
+            status: 200,
+        });
+        globalThis.fetch = mockFetch as unknown as typeof fetch;
+        mockFindMany.mockResolvedValueOnce([{ userId: "admin-1" }]);
+
+        try {
+            await notifyAdminsOfFeedback({
+                feedbackId: "fb-page-1",
+                userId: "user-12",
+                type: "BUG",
+                message: "Analytics filter throws error",
+                pagePath: "/dashboard/analytics",
+                userName: "Trader",
+            });
+
+            await vi.waitFor(() => {
+                expect(mockFetch).toHaveBeenCalledTimes(1);
+            });
+
+            const [, fetchInit] = mockFetch.mock.calls[0] as [
+                string,
+                RequestInit,
+            ];
+            const payload = JSON.parse(String(fetchInit.body)) as {
+                text: string;
+            };
+            expect(payload.text).toContain(
+                "<b>Page:</b> /dashboard/analytics"
+            );
+        } finally {
+            process.env = origEnv;
+            globalThis.fetch = origFetch;
+        }
+    });
 });

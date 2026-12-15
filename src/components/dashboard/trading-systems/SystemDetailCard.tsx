@@ -11,6 +11,7 @@ import { htmlToPlainText } from "@/lib/sanitize";
 import { trackEvent } from "@/lib/track";
 import { toast } from "sonner";
 import type { EAProduct } from "@prisma/client";
+import { getSystemBySlug } from "@/config/trading-systems-data";
 
 export function SystemDetailCard({
     product,
@@ -115,8 +116,11 @@ export function SystemDetailCard({
                 ? "SEMI AUTO"
                 : "EXPERT ADVISOR";
 
+    const matchedSystem = getSystemBySlug(product.slug);
     const tierLabel = product.isFree ? "Free" : "Premium";
-    const normalizedVersion = product.version.replace(/^v/i, "");
+    const normalizedVersion = (
+        matchedSystem?.version || product.version
+    ).replace(/^v/i, "");
 
     return (
         <div className="group relative bg-white dark:bg-[#14161E] rounded-xl overflow-hidden border border-dashboard dark:border-white/[0.08] hover:border-gold/40 hover:shadow-xl transition-all duration-300 shadow-sm flex flex-col justify-between">
@@ -148,10 +152,10 @@ export function SystemDetailCard({
                             <line x1="0" y1="230" x2="500" y2="230" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
                             <line x1="0" y1="310" x2="500" y2="310" stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
 
-                            <text x="450" y="66" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="monospace">2664.20</text>
-                            <text x="450" y="146" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="monospace">2651.80</text>
-                            <text x="450" y="226" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="monospace">2639.40</text>
-                            <text x="450" y="306" fill="rgba(255,255,255,0.2)" fontSize="9" fontFamily="monospace">2627.00</text>
+                            <text x="450" y="66" fill="rgba(255,255,255,0.2)" fontSize="9">2664.20</text>
+                            <text x="450" y="146" fill="rgba(255,255,255,0.2)" fontSize="9">2651.80</text>
+                            <text x="450" y="226" fill="rgba(255,255,255,0.2)" fontSize="9">2639.40</text>
+                            <text x="450" y="306" fill="rgba(255,255,255,0.2)" fontSize="9">2627.00</text>
 
                             <line x1="30" y1="80" x2="30" y2="280" stroke="#ef5350" strokeWidth="2" />
                             <rect x="23" y="110" width="14" height="130" fill="#ef5350" rx="2" />
@@ -203,11 +207,11 @@ export function SystemDetailCard({
                             <div className="grid grid-cols-2 gap-2 text-gray-300">
                                 <div className="bg-black/50 p-2.5 rounded-lg border border-white/5">
                                     <span className="text-[9px] text-gray-400 block font-medium">SYMBOL</span>
-                                    <span className="text-xs sm:text-sm font-bold text-white font-mono">XAUUSD</span>
+                                    <span className="text-xs sm:text-sm font-bold text-white tabular-nums">XAUUSD</span>
                                 </div>
                                 <div className="bg-black/50 p-2.5 rounded-lg border border-white/5">
                                     <span className="text-[9px] text-gray-400 block font-medium">TIMEFRAME</span>
-                                    <span className="text-xs sm:text-sm font-bold text-white font-mono">M15 / H1</span>
+                                    <span className="text-xs sm:text-sm font-bold text-white tabular-nums">M15 / H1</span>
                                 </div>
                             </div>
                             <div className="flex gap-2.5 pt-0.5">
@@ -218,7 +222,7 @@ export function SystemDetailCard({
                                     SELL
                                 </div>
                             </div>
-                            <div className="flex items-center justify-between text-[9px] font-mono text-gray-400 pt-1 border-t border-white/[0.06]">
+                            <div className="flex items-center justify-between text-[9px] tabular-nums text-gray-400 pt-1 border-t border-white/[0.06]">
                                 <span>SPREAD: 12 pts</span>
                                 <span className="text-amber-400 font-semibold">MT5 CORE</span>
                             </div>
@@ -282,7 +286,9 @@ export function SystemDetailCard({
                     </div>
 
                     <p className="text-xs text-gray-600 dark:text-gray-300 leading-relaxed line-clamp-2 mb-4 min-h-[2.5rem]">
-                        {htmlToPlainText(product.description) ||
+                        {htmlToPlainText(
+                            matchedSystem?.description || product.description
+                        ) ||
                             "Institutional execution algorithm designed for disciplined trading on MetaTrader 5."}
                     </p>
                 </div>

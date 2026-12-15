@@ -122,7 +122,7 @@ const LICENSING_RISK_FAQS = [
     },
     {
         question: "Do these EAs automatically filter high-impact economic news?",
-        answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar news filter that pauses starting new cycles around high-impact USD events (open chains stay managed). GSN Shadow Matrix uses session windows and an on-chart [ LAST ROUND ] button before news rather than an automatic calendar filter, while GSN SNR System v2.00 does not block orders around news releases.",
+        answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar news filter that pauses starting new cycles around high-impact USD events (open chains stay managed). GSN Shadow Matrix uses session windows and an on-chart [ LAST ROUND ] button before news rather than an automatic calendar filter, while GSN SNR System v1.0 has no built-in news filter (use InpMaxDailyLossPct or clear pending orders via DELETE BUY / DELETE SELL before major USD news).",
     },
     {
         question: "What returns and account risk should I expect?",

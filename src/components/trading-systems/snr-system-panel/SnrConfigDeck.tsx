@@ -34,15 +34,15 @@ export function SnrConfigDeck({
     return (
         <div className="border border-[#1c2b40] bg-[#090d16] px-2.5 py-2 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className="text-[10px] font-black uppercase text-[#ffd21f]">
+                <span className="text-[10px] font-bold uppercase text-[#ffd21f]">
                     ENTRY &amp; SL/TP CONFIG
                 </span>
-                <span className="text-[10px] font-black text-[#00d4ff] tabular-nums">
+                <span className="text-[10px] font-bold text-[#00d4ff] tabular-nums">
                     {`TP Target : $${tpDollar} (R:R 1:${rrFormatted})`}
                 </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
                 {CONFIG_FIELDS.map((field, idx) => (
                     <div
                         key={field.key}
@@ -54,7 +54,7 @@ export function SnrConfigDeck({
                     >
                         <label
                             htmlFor={`snr-cfg-${field.key}`}
-                            className="block text-center text-[9.5px] font-bold text-[#9fb3c8] mb-1 whitespace-nowrap"
+                            className="block text-center text-[9.5px] font-semibold text-[#9fb3c8] mb-1 whitespace-nowrap"
                         >
                             {field.label}
                         </label>
@@ -66,7 +66,7 @@ export function SnrConfigDeck({
                             onChange={(e) =>
                                 onChangeField(field.key, e.target.value)
                             }
-                            className="w-full rounded-none border border-[#c87d0a] bg-[#06090f] py-1 px-1 text-center text-[11px] font-black text-white tabular-nums focus:border-[#ffd21f] focus:outline-none"
+                            className="w-full rounded-none border border-[#b87300] bg-[#06090f] py-1 px-1 text-center text-[11px] font-bold text-white tabular-nums focus:border-[#ffd21f] focus:outline-none"
                         />
                     </div>
                 ))}

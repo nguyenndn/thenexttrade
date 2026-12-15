@@ -145,7 +145,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             </span>
 
                             {/* Version Badge */}
-                            <span className="inline-flex items-center font-mono tabular-nums text-[9px] font-black tracking-wider px-2.5 py-1 bg-gray-50/70 dark:bg-[#151925] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200 dark:border-white/10 uppercase">
+                            <span className="inline-flex items-center tabular-nums text-[9px] font-black tracking-wider px-2.5 py-1 bg-gray-50/70 dark:bg-[#151925] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200 dark:border-white/10 uppercase">
                                 v{displayVersion}
                             </span>
 
@@ -316,15 +316,17 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             )}
                             {system.slug === "snr-system" && (
                                 <p>
-                                    Risk Note: GSN SNR System v2.00 places
-                                    fixed-lot pending limit orders with an
-                                    individual broker-side Stop Loss and Take
-                                    Profit (no DCA or basket recovery). Multiple
-                                    resting limits on the same side can fill
-                                    during a strong trend, and optional
-                                    protections (auto breakeven, daily drawdown
-                                    limit) start OFF — verify runtime timeframe
-                                    presets and test on demo before live use.
+                                    Risk Note: GSN SNR System v1.0 places
+                                    5-module pending Buy Limit and Sell Limit
+                                    orders with an individual broker-side Stop
+                                    Loss and Take Profit (no DCA or martingale).
+                                    Multiple resting limits can fill during a
+                                    strong trend, and optional protections
+                                    (InpRiskPct dynamic sizing,
+                                    InpMaxConcurrentPos, and InpMaxDailyLossPct)
+                                    start OFF by default. Check the M5, M15,
+                                    M30, and H1+ timeframe presets and test on a
+                                    Demo account before live use.
                                 </p>
                             )}
                         </div>

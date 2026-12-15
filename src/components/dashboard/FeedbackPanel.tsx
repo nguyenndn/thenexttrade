@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { X, Bug, Lightbulb, Send, CheckCircle } from "lucide-react";
 import { z } from "zod";
@@ -25,6 +26,8 @@ interface FeedbackPanelProps {
 }
 
 export function FeedbackPanel({ isOpen: _isOpen, onClose }: FeedbackPanelProps) {
+    const pathname = usePathname();
+    const router = useRouter();
     const [activeType, setActiveType] = useState<FeedbackType>("BUG");
     const [message, setMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -50,10 +53,15 @@ export function FeedbackPanel({ isOpen: _isOpen, onClose }: FeedbackPanelProps) 
             const res = await fetch("/api/feedback", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(parsed.data),
+                body: JSON.stringify({
+                    ...parsed.data,
+                    ...(pathname ? { pagePath: pathname } : {}),
+                }),
             });
 
             if (res.ok) {
+                window.dispatchEvent(new CustomEvent("feedback-submitted"));
+                router.refresh();
                 setSubmitted(true);
                 setTimeout(() => {
                     setSubmitted(false);
@@ -220,7 +228,7 @@ export function FeedbackPanel({ isOpen: _isOpen, onClose }: FeedbackPanelProps) 
                             maxLength={1000}
                             className="w-full px-4 py-3 bg-gray-50/80 dark:bg-[#151925] border border-dashboard rounded-lg text-sm text-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500/25 focus:border-gold resize-none transition-all"
                         />
-                        <p className="text-[11px] text-gray-500 mt-1.5 pl-0.5 font-mono tabular-nums">
+                        <p className="text-[11px] text-gray-500 mt-1.5 pl-0.5 tabular-nums">
                             {message.length}/1000 characters
                         </p>
                     </div>

@@ -1,11 +1,18 @@
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { Sidebar } from "./Sidebar";
 import { DASHBOARD_TOUR_STEPS } from "@/components/onboarding/tour-steps";
 
 const mockUseFeatureFlags = vi.fn<
     () => { disabledFlags: Set<string>; loaded: boolean }
+>();
+const mockUseSystemConfig = vi.fn<
+    () => {
+        feedbackEnabled: boolean;
+        systemAnnouncement: string;
+        loaded: boolean;
+    }
 >();
 
 vi.mock("next/navigation", () => ({
@@ -30,6 +37,7 @@ vi.mock("next/link", () => ({
 
 vi.mock("@/lib/dashboard-context", () => ({
     useFeatureFlags: () => mockUseFeatureFlags(),
+    useSystemConfig: () => mockUseSystemConfig(),
 }));
 
 vi.mock("@/components/dashboard/VipStatusWidget", () => ({
@@ -44,6 +52,11 @@ describe("Sidebar Option 1 navigation grouping", () => {
     beforeEach(() => {
         mockUseFeatureFlags.mockReturnValue({
             disabledFlags: new Set<string>(),
+            loaded: true,
+        });
+        mockUseSystemConfig.mockReturnValue({
+            feedbackEnabled: true,
+            systemAnnouncement: "",
             loaded: true,
         });
     });
@@ -122,5 +135,42 @@ describe("Sidebar Option 1 navigation grouping", () => {
         expect(selectors).not.toContain(
             '[data-tour="sidebar-group-performance"]'
         );
+    });
+
+    it("renders Report Bug / Feedback above User Guide and dispatches open-feedback on click", () => {
+        const dispatchSpy = vi.spyOn(window, "dispatchEvent");
+        const { getByRole } = render(<Sidebar />);
+
+        const feedbackButton = getByRole("button", {
+            name: "Report Bug / Feedback",
+        });
+        const guideLink = getByRole("link", { name: "User Guide" });
+
+        expect(
+            feedbackButton.compareDocumentPosition(guideLink) &
+                Node.DOCUMENT_POSITION_FOLLOWING
+        ).toBeTruthy();
+
+        fireEvent.click(feedbackButton);
+
+        expect(dispatchSpy).toHaveBeenCalledWith(
+            expect.objectContaining({ type: "open-feedback" })
+        );
+        dispatchSpy.mockRestore();
+    });
+
+    it("hides Report Bug / Feedback when feedbackEnabled is false", () => {
+        mockUseSystemConfig.mockReturnValue({
+            feedbackEnabled: false,
+            systemAnnouncement: "",
+            loaded: true,
+        });
+
+        const { queryByRole, getByRole } = render(<Sidebar />);
+
+        expect(
+            queryByRole("button", { name: "Report Bug / Feedback" })
+        ).toBeNull();
+        expect(getByRole("link", { name: "User Guide" })).toBeTruthy();
     });
 });

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import type { EAProduct } from "@prisma/client";
 import { Button } from "@/components/ui/Button";
+import { getSystemBySlug } from "@/config/trading-systems-data";
 
 interface SystemDetailHeaderProps {
     product: EAProduct;
@@ -28,7 +29,11 @@ export function SystemDetailHeader({
     onDownload,
 }: SystemDetailHeaderProps) {
     const router = useRouter();
-    const cleanVersion = product.version.replace(/^v/i, "");
+    const matchedSystem = getSystemBySlug(product.slug);
+    const cleanVersion = (matchedSystem?.version || product.version).replace(
+        /^v/i,
+        ""
+    );
 
     return (
         <div className="space-y-2 md:space-y-4">

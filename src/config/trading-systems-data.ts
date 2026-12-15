@@ -1194,279 +1194,328 @@ export const TRADING_SYSTEMS_DATA: SystemData[] = [
         slug: "snr-system",
         webRequestServers: getMt5WebRequestServers(),
         title: "GSN SNR System",
-        version: "v2.0",
+        version: "v1.0",
         thumbnail:
             "https://pub-6af523b315884a09addb7f94658798ac.r2.dev/trading-systems/764eef7e-4400-4411-801d-98a3d1127421/snr-4c86d77c-cfa2-49b0-aed0-c438ca1ff1e2.png",
         description:
-            "3-module Malaysian SNR v2.00 limit-order EA for XAUUSD: reads candle-body A / V / GAP levels & RBS / SBR flips, ICT CHoCH + OTE zones, and optional swing / BB extremes, then places fixed-lot BUY LIMIT / SELL LIMIT orders with hard SL, 1:2 R:R, and optional +1.3R breakeven (no DCA).",
+            "Automated 5-module MT5 Sniper Limit Grid EA for XAUUSD and multi-asset charts: scans closed candles across MSNR, SMC/OTE + ICT Breaker Blocks, Dynamic S&R + Liquidity Sweeps, Multi-TF Supply & Demand, and 5-Point QML, placing spaced Buy Limit and Sell Limit orders with broker-side SL/TP and optional risk-% sizing (no DCA or martingale).",
         longDescription:
-            '<div class="flex-1 flex flex-col justify-between gap-2"><p><strong class="text-gold">Version 2.00 — 3-Module Malaysian SNR Limit Engine</strong></p><p class="text-xs text-gray-500 dark:text-gray-400">GSN SNR v2.00 maps support and resistance from candle <em>bodies</em> (not wicks), validates them by MISS freshness and H1 storyline telemetry, and rests fixed-lot pending LIMIT orders with a broker-side hard stop-loss attached at placement — zero market chasing and zero DCA recovery.</p><div class="flex-1 flex flex-col justify-between gap-1.5 py-0.5"><p>— <strong class="text-gold">Module 01: Malaysian SNR (A / V / GAP)</strong> — Scans open/close A-peaks, V-valleys, and GAP junctions with MISS freshness, Engulfing confluence, and RBS / SBR role flips.</p><p>— <strong class="text-gold">Module 02: ICT CHoCH / BOS + OTE 0.618–0.786</strong> — Detects fractal structure breaks, checks Fair Value Gap confluence, and rests limit orders inside the Fibonacci 0.618–0.786 OTE pocket.</p><p>— <strong class="text-gold">Module 03: Dynamic S&amp;R + Bollinger Extremes</strong> — Optional swing S&amp;R and Bollinger Band (20, 2.0) engine (OFF by default) with its own independent magic slot and pending cap.</p><p>— <strong class="text-gold">Timeframe Runtime Presets &amp; +1.3R Breakeven</strong> — Untouched defaults auto-scale per chart timeframe (H1 $10 SL, M30 $7.50, M15 $5, M5 $4) at 1:2 R:R with fixed base lots and optional +1.3R breakeven.</p><p>— <strong class="text-gold">On-Chart Command Deck</strong> — Edit SL, R:R, lot, spacing, and pending caps live, toggle modules, lock a side with DELETE BUY / DELETE SELL, or trigger RESCAN CHART and CLOSE ALL in one click.</p></div><p class="font-bold text-gold">Fresh body levels only, fixed-lot pending limits only, and a hard stop-loss on every order.</p></div>',
-        type: "SEMI_AUTO",
+            '<div class="flex-1 flex flex-col justify-between gap-2"><p><strong class="text-gold">Version 1.0 — 5-Module Sniper Limit Grid Architecture</strong></p><p class="text-xs text-gray-500 dark:text-gray-400">GSN SNR System v1.0 is an automated 5-module MT5 Expert Advisor built on 100% native broker OHLC price action and tick volume. Every zone scan runs strictly on closed candles (shift &gt;= 1) to place spaced Buy Limit and Sell Limit orders with individual broker-side Stop Loss and Take Profit targets, with zero market chasing and zero DCA recovery.</p><div class="flex-1 flex flex-col justify-between gap-1.5 py-0.5"><p>— <strong class="text-gold">Module 01 (MSNR, Magic 20260900)</strong>: Scans fresh candle-body A-peaks, V-valleys, GAP junctions, and RBS/SBR role flips with touch caps, engulfing tags, and cached H4/D1 HTF confluence.</p><p>— <strong class="text-gold">Module 02 (SMC/OTE + ICT Breaker Blocks, Magic 20260901)</strong>: Detects CHoCH/BOS impulse legs, Fibonacci 0.618–0.786 OTE retracements with FVG and Order Block confluence, and swept-liquidity ICT Breaker Blocks.</p><p>— <strong class="text-gold">Module 03 (Dynamic SNR + BB + Sweeps, Magic 20260902)</strong>: Evaluates unbroken 5-bar fractal swings with Bollinger Bands (20, 2.0) confluence, equal-high/low liquidity trap guards, and post-sweep rejection zones.</p><p>— <strong class="text-gold">Module 04 (Multi-TF Supply &amp; Demand, Magic 20260903)</strong>: Identifies RBD, DBD, DBR, and RBR origin bases with FVG or BOS confirmation and prunes already-tapped H1/H4/D1 zones against closed current-timeframe bars.</p><p>— <strong class="text-gold">Module 05 (5-Point Quasimodo QML, Magic 20260904)</strong>: Validates 5-point Over-Under reversals (Origin, Left Shoulder, HL/LH, Head sweep, and CHoCH within 35 bars) to place Left Shoulder limit orders.</p></div><p class="font-bold text-gold">Closed-bar signals only, individual broker-side SL/TP on every limit order, and 0.70x cross-module spacing protection.</p></div>',
+        type: "AUTO_TRADE",
         platform: "MT5",
         icon: Layers,
         targetAsset: "XAUUSD (Gold)",
         strategyStyle:
-            "Malaysian SNR Body Levels, ICT CHoCH + OTE & Swing / BB Extremes via Fixed-Lot Limits",
+            "5-Module Closed-Bar Sniper Limit Grid (MSNR, SMC/OTE & Breaker Blocks, Dynamic SNR, Multi-TF S&D, 5-Point QML)",
         recommendedLeverage: "1:100 or higher",
         setupDifficulty: "Easy (5 min)",
         specHighlights: [
             {
-                label: "Entry Type",
-                value: "Pending BUY LIMIT / SELL LIMIT only — no market chasing",
-            },
-            {
-                label: "H1 Runtime Preset",
-                value: "0.02 lot · $10 SL · 1:2 R:R ($20 TP)",
-            },
-            {
-                label: "Level Engines",
-                value: "Malaysian SNR + ICT OTE (0.618–0.786) + Optional S&R / BB",
-            },
-            {
                 label: "Execution Model",
-                value: "Fixed base lot · Individual SL/TP · Optional +1.3R BE (no DCA)",
+                value: "5-Module Buy/Sell Limit Grid with Hard Broker SL/TP (No DCA)",
             },
             {
-                label: "Pending Cap",
-                value: "6 per module (clamped 1–30)",
+                label: "Strategy Modules",
+                value: "MSNR, SMC/OTE + Breakers, Dynamic SNR, Multi-TF S&D, QML",
+            },
+            {
+                label: "Closed-Bar Integrity",
+                value: "Zero-repainting shift >= 1 scan + 0.70x cross-module dedup",
+            },
+            {
+                label: "Timeframe Presets",
+                value: "M5 ($4 SL) · M15 ($5 SL) · M30 ($7.50 SL) · H1+ ($10 SL) at 1:2 R:R",
+            },
+            {
+                label: "Risk & Sizing",
+                value: "Fixed base lot or InpRiskPct % sizing + 1.5x structural SL cap",
             },
             {
                 label: "Command Deck",
-                value: "Live config strip · DELETE BUY/SELL · RESCAN CHART",
+                value: "600x414 panel: 5 module toggles, live config strip, DELETE BUY/SELL",
             },
         ],
         accentRing: "ring-amber-500/15 dark:ring-amber-400/15",
         bullets: [
-            "Fresh A / V / GAP body levels with MISS rule & RBS / SBR flips",
-            "ICT CHoCH / BOS + Fibonacci OTE (0.618–0.786) limit zones",
-            "Timeframe presets (H1 $10 / M30 $7.50 / M15 $5 / M5 $4 SL) at 1:2 R:R",
-            "Fixed base lot, individual broker SL/TP & optional +1.3R breakeven (no DCA)",
-            "On-chart Command Deck: live config strip, DELETE BUY/SELL, RESCAN CHART",
+            "5 independent closed-bar modules (MSNR, SMC/OTE + ICT Breakers, SNR, Multi-TF S&D, QML) on Magic 20260900–20260904",
+            "Pure Buy Limit / Sell Limit placement with hard broker-side SL/TP and up to 1.5x structural SL extension",
+            "0.70x Min Space cross-module deduplication and selective stale pending cleanup on each new bar",
+            "Optional InpRiskPct dynamic lot sizing, InpMaxConcurrentPos cap, and InpMaxDailyLossPct drawdown halt",
+            "Auto-calibrated M5/M15/M30/H1+ presets and interactive On-Chart Command Deck with instant auto-apply",
         ],
         parameters: [
             {
                 group: "Source Version",
                 name: "EA source version",
-                defaultValue: "2.00",
-                description: "Documented from the supplied GoldScalperNinja_SNR.mq5 and its included modules. This is the source version, not a verification of the downloaded binary."
+                defaultValue: "1.0",
+                description:
+                    "GSN SNR System v1.0 (5-module Sniper Limit Grid EA in GoldScalperNinja_SNR.mq5).",
             },
             {
-                group: "License & Telemetry",
-                name: "InpSyncApiKey",
-                defaultValue: "Empty (Optional)",
-                description: "Optional legacy field — leave empty. EA authorization works automatically by your approved MT5 Account Number in the Trading Systems dashboard (no per-account license key required)."
-            },
-            {
-                group: "License & Telemetry",
+                group: "Server & Account Sync",
                 name: "InpSyncApiUrl",
                 defaultValue: "https://thenexttrade.app",
-                description: "Primary license and telemetry server. The source also lists raw.githubusercontent.com and api.github.com as backup WebRequest hosts."
+                description:
+                    "Primary account verification and trade sync server URL. Backup WebRequest hosts are https://raw.githubusercontent.com/ and https://api.github.com.",
             },
             {
                 group: "Strategy Modules",
                 name: "InpEnableMsnr",
                 defaultValue: "true",
-                description: "MSNR: A/V/GAP patterns and RBS/SBR support/resistance flips."
+                description:
+                    "Enable Module 1 (MSNR, Magic 20260900): fresh candle-body A/V/GAP levels and RBS/SBR flips.",
             },
             {
                 group: "Strategy Modules",
                 name: "InpEnableOte",
                 defaultValue: "true",
-                description: "ICT structure-change and OTE retracement scanning. Zones are executed with limit orders, not market chasing."
+                description:
+                    "Enable Module 2 (SMC/OTE, Magic 20260901): Order Blocks, CHoCH/BOS, Fibonacci 0.618–0.786 OTE, and FVG zones.",
             },
             {
                 group: "Strategy Modules",
                 name: "InpEnableSnr",
                 defaultValue: "false",
-                description: "Optional Dynamic S&R / swing levels / Bollinger Band engine."
+                description:
+                    "Enable Module 3 (SNR, Magic 20260902): unbroken 5-bar fractal swing S&R, Bollinger Bands (20, 2.0) confluence, and post-sweep rejections.",
+            },
+            {
+                group: "Strategy Modules",
+                name: "InpEnableSd",
+                defaultValue: "false",
+                description:
+                    "Enable Module 4 (S&D, Magic 20260903): Supply and Demand origin bases (RBD, DBD, DBR, RBR) with FVG or BOS confirmation.",
+            },
+            {
+                group: "Strategy Modules",
+                name: "InpEnableQml",
+                defaultValue: "false",
+                description:
+                    "Enable Module 5 (QML, Magic 20260904): 5-point Quasimodo Over-Under Left-Shoulder reversal setups.",
+            },
+            {
+                group: "Strategy Modules",
+                name: "InpUseHtfMsnr",
+                defaultValue: "true",
+                description:
+                    "Include cached H4 and D1 Fresh MSNR confluence inside Module 1 (MSNR).",
+            },
+            {
+                group: "Strategy Modules",
+                name: "InpUseBreakerBlocks",
+                defaultValue: "true",
+                description:
+                    "Include swept-liquidity ICT Breaker Blocks inside Module 2 (SMC/OTE).",
+            },
+            {
+                group: "Strategy Modules",
+                name: "InpUseHtfSd",
+                defaultValue: "true",
+                description:
+                    "Include cached Multi-TF Supply & Demand (H1/H4/D1) inside Module 4 (S&D), pruned against current-timeframe closed bars.",
             },
             {
                 group: "Strategy Modules",
                 name: "InpLookbackBars",
                 defaultValue: "240",
-                description: "Historical zone-scan lookback; the signal engine clamps the effective value to 80–500 bars."
+                range: "80..500",
+                description:
+                    "Historical closed-candle lookback for zone scans, clamped internally to 80–500 bars.",
             },
             {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpBaseLot",
-                defaultValue: "0.02 (F7)",
-                description: "An unchanged 0.02 input activates runtime lots: H1 0.02, M30 0.04, M15 0.02, M5 0.01. Other chart periods use 0.02. Broker lot constraints still apply."
+                defaultValue: "0.02",
+                description:
+                    "Fixed base lot size when InpRiskPct is 0.0. Leaving 0.02 unchanged activates timeframe auto-calibration (M5 0.01, M15 0.02, M30 0.04, H1+ 0.02).",
             },
             {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpSlPriceDist",
-                defaultValue: "5.00 (F7)",
-                description: "An unchanged 5.00 input activates runtime SL price distances: H1 (and any higher period) $10, M30 $7.50, M15 $5, M5 $4; other periods use $5. This is not dollar P/L risk."
+                defaultValue: "5.00",
+                description:
+                    "Base Stop Loss distance in price units. Leaving 5.00 unchanged activates timeframe auto-calibration (M5 $4.00, M15 $5.00, M30 $7.50, H1+ $10.00).",
             },
             {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpRrRatio",
-                defaultValue: "2.00",
-                description: "InitRuntimeConfig keeps the declared 2.00 and only substitutes 2.0 if the input is below 0.2. TP distance = SL price distance × R:R, i.e. $20 / $15 / $10 / $8 for the H1 / M30 / M15 / M5 presets."
+                defaultValue: "2.0",
+                description:
+                    "Risk:Reward multiplier (TP = EffectiveSL * RR, floor 0.2). Scales proportionally when structural SL extends up to 1.5x.",
             },
             {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpMinPriceDist",
                 defaultValue: "1.50",
-                description: "Minimum price spacing from the current market and other relevant orders; on Gold this is a $1.50 quote-price distance."
+                description:
+                    "Minimum price distance from market and between orders. Leaving 1.50 unchanged activates timeframe auto-calibration (M5 $1.50, M15 $3.50, M30 $6.00, H1+ $10.00).",
             },
             {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpMaxPending",
-                defaultValue: "6 per module",
-                description: "Combined BUY + SELL pending cap for each module, not six across the whole EA. Runtime value is clamped to 1–30."
+                defaultValue: "6",
+                range: "1..30",
+                description:
+                    "Maximum combined Buy + Sell pending limit orders per active module, clamped to 1–30.",
             },
             {
-                group: "Entry & SL/TP",
-                name: "InpAutoBreakeven",
-                defaultValue: "false",
-                description: "When enabled, triggers at +1.3R and attempts to move SL to entry plus/minus a five-point offset, subject to broker stop constraints."
-            },
-            {
-                group: "Entry & SL/TP",
+                group: "Entry & SL/TP Config",
                 name: "InpAutoRescanNewBar",
                 defaultValue: "true",
-                description: "Refreshes zone scans on a new candle of the chart timeframe. RESCAN is also available on the command deck."
+                description:
+                    "Automatically rescans closed-bar zones, purges stale pending orders, and deploys updated limits on each new bar.",
             },
             {
-                group: "Entry & SL/TP",
-                name: "InpEnforceTrend",
-                defaultValue: "true (telemetry)",
-                description: "Tracks the H1 Storyline context. The current execution path does not reject a limit solely because it opposes that storyline."
+                group: "Risk Protection",
+                name: "InpRiskPct",
+                defaultValue: "0.0",
+                description:
+                    "Dynamic risk % per trade (0.0 = fixed InpBaseLot). Values above 0.0 scale volume inversely with effective SL distance.",
             },
             {
-                group: "Protection & Dashboard",
+                group: "Risk Protection",
+                name: "InpMaxConcurrentPos",
+                defaultValue: "0",
+                description:
+                    "Hard cap on simultaneous open positions across all 5 modules (0 = Off).",
+            },
+            {
+                group: "Risk Protection",
                 name: "InpMaxDailyLossPct",
-                defaultValue: "0.0 (OFF)",
-                description: "Optional drawdown gate measured against day-start equity. It is not a guaranteed liquidation cap, and open positions retain their individual SL/TP."
+                defaultValue: "0.0",
+                description:
+                    "Daily equity drawdown % circuit breaker (0.0 = Off). When breached, halts new orders and purges resting pending limits across all 5 modules.",
             },
             {
-                group: "Protection & Dashboard",
+                group: "Magic & Dashboard",
                 name: "InpMagicBase",
                 defaultValue: "20260900",
-                description: "The three modules use Base, Base+1 and Base+2 to identify their own orders and positions."
+                description:
+                    "Base magic number; the 5 modules claim Magic Base through Base+4 (20260900..20260904).",
             },
             {
-                group: "Protection & Dashboard",
+                group: "Magic & Dashboard",
                 name: "InpSlippagePoints",
                 defaultValue: "20",
-                description: "Configured execution deviation in points. Broker execution and symbol constraints still apply."
+                description:
+                    "Minimum execution slippage deviation in points (effective deviation adjusts for spread).",
             },
             {
-                group: "Protection & Dashboard",
+                group: "Magic & Dashboard",
                 name: "InpEnableDashboard",
                 defaultValue: "true",
-                description: "Shows the on-chart command deck for module controls, order management, RESCAN and live SL/TP settings."
-            }
+                description:
+                    "Renders the interactive 600x414 on-chart Command Deck UI for module toggles, live config edits, and order actions.",
+            },
         ],
         logic: [
-            "Stage 1 (License & Runtime Preset Init): Verifies WebRequest license status and applies chart-timeframe runtime presets when F7 inputs stay at default (H1 0.02 / $10 SL, M30 0.04 / $7.50, M15 0.02 / $5, M5 0.01 / $4) while preserving 1:2 R:R.",
-            "Stage 2 (3-Module Scan): Independently scans up to 240 bars (clamped 80–500) for Module 1 MSNR candle-body levels (A / V / GAP, RBS / SBR), Module 2 ICT CHoCH + OTE (0.618–0.786), and optional Module 3 Dynamic S&R + Bollinger (20, 2.0).",
-            "Stage 3 (Distance & Cap Filtering): Enforces minimum price distance from market and active orders ($10 / $6 / $3.50 / $1.50 by runtime timeframe or custom input) and caps combined BUY + SELL limits at 6 per module (clamped 1–30); H1 Storyline displays context telemetry.",
-            "Stage 4 (Limit Order Deployment): Places fixed-base-lot BUY LIMIT below price and SELL LIMIT above price on separate per-module magic slots (Base, Base+1, Base+2), each carrying an individual broker-side Stop Loss and Take Profit.",
-            "Stage 5 (Auto Rescan & Optional +1.3R BE): Automatically refreshes zone scans on each new chart candle (InpAutoRescanNewBar = true). When InpAutoBreakeven is enabled, moves SL to entry (+5 points) after reaching +1.3R; no DCA or basket trailing runs.",
-            "Stage 6 (Side Locks & Protections): DELETE BUY or DELETE SELL clears pending orders and locks that side until RESCAN CHART, CLOSE ALL closes open positions, and InpMaxDailyLossPct + license revocation halt new limit placement while keeping open trades managed.",
+            "Stage 1 (License Gate & TF Auto-Calibration): Verifies MT5 account authorization via WebRequest inside OnTimer (without blocking OnTick) and applies chart-timeframe defaults when Base Lot (0.02), SL Dist (5.00), or Min Space (1.50) remain unchanged (M5 0.01/$4/$1.50, M15 0.02/$5/$3.50, M30 0.04/$7.50/$6, H1+ 0.02/$10/$10 at 1:2 R:R).",
+            "Stage 2 (Closed-Bar 5-Module Scan, j >= 1): On each new bar close and chart rescan, scans up to 240 bars (clamped 80–500) across enabled modules (MSNR 20260900, SMC/OTE + ICT Breakers 20260901, Dynamic SNR + BB + Sweeps 20260902, Multi-TF S&D 20260903, and 5-Point QML 20260904) strictly on closed candles (shift >= 1) so Bar 0 never repaints.",
+            "Stage 3 (0.70x Cross-Module Deduplication & Selective Stale Purge): Blocks duplicate setups within 0.70 * Min Space of any resting order, open position, or recent async dispatch across all 5 magic numbers, then selectively cancels stale pending orders whose module was disabled or whose zone disappeared while keeping valid limits intact.",
+            "Stage 4 (Structural SL Extension up to 1.5x & Proportionate TP): Enforces a spread-aware SL floor and extends Stop Loss cleanly past deep structural zone boundaries (plus spread padding) up to a hard 1.5x base SL cap, scaling Take Profit proportionally at EffectiveSL * InpRrRatio.",
+            "Stage 5 (Fixed Lot or InpRiskPct Sizing & Limit Deployment): Uses broker-normalized InpBaseLot when InpRiskPct is 0.0, or scales volume inversely with effective SL distance via InpRiskPct so dollar risk stays consistent across 1.5x SL extensions, checking InpMaxConcurrentPos and free margin before placing Buy/Sell Limits.",
+            "Stage 6 (Command Deck Actions & Daily Drawdown Halt Purge): Supports instant on-chart module toggles, auto-applied config edits, DELETE BUY / DELETE SELL side locks, CLOSE ALL, and RESCAN CHART; whenever InpMaxDailyLossPct (> 0) triggers, halts new orders and purges all resting pending limits across all 5 modules while open trades keep their broker SL/TP.",
         ],
         faqs: [
             {
-                question: "What makes this a Malaysian SNR system rather than a normal support/resistance EA?",
-                answer: "Levels are drawn from candle open/close bodies, not wicks. Module 1 scans A-shaped peaks (resistance), V-shaped valleys (support) and GAP junctions between same-colour candles with MISS freshness and engulfing confluence, flipping broken levels via RBS (Resistance Become Support) and SBR (Support Become Resistance).",
+                question: "How does GSN SNR System v1.0 differ from grid or martingale EAs?",
+                answer: "GSN SNR System v1.0 is a 5-module Sniper Limit Grid EA that places Buy Limit and Sell Limit orders directly at closed-bar structural zones with an individual broker-side Stop Loss and Take Profit on every order. It never uses averaging, martingale multipliers, or basket recovery.",
             },
             {
-                question: "Does SNR v2.00 use DCA or martingale recovery?",
-                answer: "No. Every limit order uses a fixed base lot with an individual broker-side Stop Loss and 1:2 Take Profit attached at placement. There is no averaging, multiplier DCA, basket recovery solver, or stepped basket trailing in v2.00.",
+                question: "What are the 5 strategy modules and which ones start enabled?",
+                answer: "The EA runs 5 independent modules across Magic 20260900 to 20260904: MSNR (Fresh A/V/GAP/RBS/SBR + H4/D1 confluence) and SMC/OTE (CHoCH/BOS + OTE + FVG + OB + ICT Breaker Blocks) start ON by default, while Dynamic SNR (+ BB + Liquidity Sweeps), Multi-TF S&D (H1/H4/D1), and 5-Point QML start OFF and can be toggled from F7 Inputs or the on-chart Command Deck.",
             },
             {
-                question: "Why does my SL or lot differ from the F7 Inputs screen?",
-                answer: "When InpBaseLot (0.02) and InpSlPriceDist (5.00) are left untouched, InitRuntimeConfig auto-scales presets to your chart timeframe: H1 uses 0.02 lot / $10 SL ($10 spacing), M30 uses 0.04 / $7.50 ($6), M15 uses 0.02 / $5 ($3.50), and M5 uses 0.01 / $4 ($1.50), all keeping the declared 2.00 R:R.",
+                question: "How do timeframe auto-calibration and structural SL extension work?",
+                answer: "When InpBaseLot (0.02), InpSlPriceDist (5.00), and InpMinPriceDist (1.50) stay at their defaults, the EA scales them for your chart timeframe (M5: 0.01 lot / $4 SL / $1.50 space; M15: 0.02 / $5 / $3.50; M30: 0.04 / $7.50 / $6; H1+: 0.02 / $10 / $10) at 1:2 R:R. If a detected zone requires a wider stop, SL extends cleanly past the zone boundary up to 1.5x the base SL and scales TP proportionally.",
             },
             {
-                question: "When does Auto Breakeven activate and what is the H1 Storyline?",
-                answer: "InpAutoBreakeven starts false (OFF); when turned ON, it moves SL to entry (±5 points) once a trade reaches +1.3R. InpEnforceTrend renders live H1 Storyline direction telemetry on the Command Deck without rejecting counter-trend limits.",
+                question: "How does dynamic risk sizing (InpRiskPct) work and how are duplicate orders prevented?",
+                answer: "When InpRiskPct is 0.0, trades use fixed InpBaseLot. When set above 0.0, lot size scales inversely with the effective SL distance (including any 1.5x structural extension) so dollar risk per trade stays consistent. Cross-module deduplication also blocks new limits within 0.70x Min Space of any resting order or open position across all 5 magic numbers.",
             },
             {
-                question: "Can I stop one direction without removing the EA, and does CLOSE ALL remove pending orders?",
-                answer: "Yes — click DELETE BUY or DELETE SELL on the Command Deck to remove pending limits on one side and lock that side until you click RESCAN CHART. CLOSE ALL closes managed open positions separately, so use DELETE BUY / DELETE SELL as well when clearing pending exposure.",
+                question: "Do I need a license key, and what happens if my license locks while trades are open?",
+                answer: "No license key is required. Submit your MT5 account number in your Trading Systems dashboard and add https://thenexttrade.app (plus https://raw.githubusercontent.com/ and https://api.github.com) to MT5 WebRequest URLs. If an account is locked while trades are open, the EA shows EA ACTIVE : LIC LOCKED, clears resting pending limits, and leaves open positions protected by their broker SL/TP.",
             },
             {
-                question: "How many pending orders can run at once, and are news/session filters built in?",
-                answer: "InpMaxPending defaults to 6 combined BUY + SELL pending orders per active module (clamped 1–30), so with MSNR and OTE enabled up to 12 pending limits can rest simultaneously. No blocking news filter is active in v2.00, so use InpMaxDailyLossPct or pause manually before major USD news.",
+                question: "Does GSN SNR System v1.0 filter news, and how do DELETE BUY, DELETE SELL, and CLOSE ALL work?",
+                answer: "GSN SNR System v1.0 has no built-in news calendar filter, so use InpMaxDailyLossPct or clear pending orders before major USD releases. On the Command Deck, DELETE BUY and DELETE SELL remove pending limit orders on their respective sides (and lock that side until RESCAN CHART), while CLOSE ALL closes open EA positions across all 5 modules.",
             },
         ],
         colorTheme: "gold",
         functions: [
             {
-                title: "Malaysian SNR Body Levels",
-                desc: "A-peak resistance, V-valley support and GAP junctions from candle bodies, with MISS freshness, Engulfing confluence and RBS / SBR role flips.",
+                title: "MSNR Fresh Body Levels (Module 1)",
+                desc: "Detects candle-body A-peaks, V-valleys, GAP junctions, and RBS/SBR flips on closed bars with touch caps, engulfing tags, and cached H4/D1 HTF confluence (Magic 20260900, ON by default).",
             },
             {
-                title: "ICT CHoCH + OTE Zones",
-                desc: "Detects structure breaks and rests limit orders inside Fibonacci 0.618, 0.705 and 0.786 OTE retracement pockets with FVG confluence.",
+                title: "SMC/OTE & ICT Breaker Blocks (Module 2)",
+                desc: "Maps CHoCH/BOS impulse legs, Fibonacci 0.618–0.786 OTE zones with FVG and Order Block confluence, plus swept-liquidity ICT Breaker Blocks displaced within 35 bars (Magic 20260901, ON by default).",
             },
             {
-                title: "Optional Dynamic S&R + BB",
-                desc: "Optional Module 3 combining major swing support/resistance with Bollinger Band (20, 2.0) extremes; ships OFF by default.",
+                title: "Dynamic SNR, BB & Liquidity Sweeps (Module 3)",
+                desc: "Tracks unbroken 5-bar fractal swing levels with Bollinger Bands (20, 2.0) confluence, guards equal-high/low liquidity traps, and prioritizes post-sweep rejection zones (Magic 20260902).",
             },
             {
-                title: "Fixed-Lot Individual SL/TP",
-                desc: "Places spaced BUY LIMIT / SELL LIMIT orders with individual broker-side Stop Loss and 1:2 Take Profit — zero market chasing or DCA.",
+                title: "Multi-TF Supply & Demand H1/H4/D1 (Module 4)",
+                desc: "Detects RBD, DBD, DBR, and RBR origin bases with explosive leg-out FVG or BOS confirmation, pruning already-tapped H1/H4/D1 zones against current-timeframe closed bars (Magic 20260903).",
             },
             {
-                title: "Timeframe Runtime Presets & +1.3R BE",
-                desc: "Auto-calibrates lot, SL distance and spacing for H1 ($10 SL), M30 ($7.50), M15 ($5) and M5 ($4) at 1:2 R:R, with optional +1.3R breakeven.",
+                title: "5-Point Quasimodo QML (Module 5)",
+                desc: "Validates strict 5-point Over-Under reversals (Origin, Left Shoulder, HL/LH, Head sweep, and CHoCH break within 35 bars) with clean leg guards and Left Shoulder limit entries (Magic 20260904).",
             },
             {
-                title: "On-Chart Command Deck",
-                desc: "Edit lot, SL, R:R, spacing and pending cap on the live config strip, toggle modules, lock sides via DELETE BUY / SELL, or trigger RESCAN CHART.",
+                title: "600x414 On-Chart Command Deck",
+                desc: "Toggle all 5 modules live, edit Base Lot, SL Dist, R:R, Min Space, and Max Pending with instant auto-apply, view H4/H1 bias and PnL today, or run DELETE BUY, DELETE SELL, CLOSE ALL, and RESCAN CHART.",
             },
         ],
         setupSteps: [
             {
                 step: "01",
                 title: "Copy the Compiled EA File",
-                desc: "In MT5 open File -> Open Data Folder -> MQL5 -> Experts, paste GoldScalperNinja_SNR.ex5, then refresh Expert Advisors in the Navigator.",
+                desc: "In MT5, open File -> Open Data Folder -> MQL5 -> Experts, copy GoldScalperNinja_SNR.ex5 into the folder, then right-click Expert Advisors in Navigator and click Refresh.",
             },
             {
                 step: "02",
-                title: "Allow Algo Trading & WebRequest",
-                desc: "Tools -> Options -> Expert Advisors: enable Allow Algorithmic Trading and Allow WebRequest for listed URL, then add Main Server https://thenexttrade.app plus Backup Servers https://raw.githubusercontent.com/ and https://api.github.com.",
+                title: "Allow Algo Trading & WebRequest URLs",
+                desc: "Open Tools -> Options -> Expert Advisors, enable Allow Algorithmic Trading and Allow WebRequest for listed URL, and add https://thenexttrade.app along with backup hosts https://raw.githubusercontent.com/ and https://api.github.com.",
             },
             {
                 step: "03",
-                title: "Attach to XAUUSD Chart (H1 / M30 / M15 / M5)",
-                desc: "Approve your MT5 account number in Dashboard → allow WebRequest URLs → open your chosen XAUUSD chart timeframe and drag the EA on (no license key required — leave InpSyncApiKey empty and runtime presets calibrate cleanly).",
+                title: "Attach to Chart & Verify Account Access",
+                desc: "Submit and approve your MT5 account number in your Trading Systems dashboard (no license key required), open an XAUUSD or supported symbol chart (M5, M15, M30, or H1+), and attach GSN SNR System v1.0.",
             },
             {
                 step: "04",
-                title: "Review Active Modules & Pending Caps",
-                desc: "Confirm the Command Deck renders, verify MSNR + OTE are enabled (Dynamic S&R OFF), check the effective SL/TP and 6-per-module pending cap on the panel.",
+                title: "Configure Modules & Timeframe Presets",
+                desc: "Confirm the 600x414 Command Deck shows EA ACTIVE : ON. MSNR and SMC/OTE start ON by default while SNR, S&D, and QML can be toggled on the panel; verify the active Base Lot, SL Dist, R:R, Min Space, and Max Pending values.",
             },
             {
                 step: "05",
-                title: "Set Your Daily Drawdown Breaker & Validate on Demo",
-                desc: "InpMaxDailyLossPct and InpAutoBreakeven (+1.3R) start OFF by default; configure them intentionally and test DELETE BUY/SELL, RESCAN CHART and CLOSE ALL on demo first.",
+                title: "Set Risk Limits & Test on Demo First",
+                desc: "InpRiskPct, InpMaxConcurrentPos, and InpMaxDailyLossPct all start at 0 (fixed lot / OFF). Configure your daily drawdown cap and position limits as needed, and test DELETE BUY, DELETE SELL, CLOSE ALL, and RESCAN CHART on a Demo account before going live.",
             },
         ],
         riskControls: [
             {
-                title: "Rule 1: Price Distance Is Not Fixed Account Risk",
-                desc: "An H1 $10 or M15 $5 Gold SL is a quote-price distance, not a flat dollar risk cap. Realized loss scales with lot size, contract value, spread and slippage.",
+                title: "Rule 1: Size for Up to 1.5x Structural SL Extension",
+                desc: "When a deep structural zone plus spread padding exceeds your base SL distance, the EA can extend SL up to 1.5x. Use InpRiskPct (> 0) if you want lot size scaled automatically to keep dollar risk constant per trade.",
             },
             {
-                title: "Rule 2: Size for Multiple Concurrent Limits Filling",
-                desc: "With MSNR and OTE both active at 6 pending orders per module (clamped 1–30), up to 12 fixed-lot limits can rest at once and several can fill on a sharp swing.",
+                title: "Rule 2: Account for Multi-Module Concurrent Exposure",
+                desc: "Each enabled module claims its own magic slot (20260900–20260904) and up to InpMaxPending (default 6, clamped 1–30) limit orders. Even with 0.70x Min Space deduplication, set InpMaxConcurrentPos (> 0) to cap total open positions across all 5 modules.",
             },
             {
-                title: "Rule 3: Verify Chart Timeframe Runtime Presets",
-                desc: "Untouched defaults automatically apply H1 ($10 SL), M30 ($7.50), M15 ($5) or M5 ($4) presets at 1:2 R:R. Always confirm the live Command Deck config strip before trading.",
+                title: "Rule 3: Turn On Daily Drawdown Halt Before Going Live",
+                desc: "InpMaxDailyLossPct starts at 0.0 (OFF). Setting a positive daily loss percentage stops new orders and purges all resting pending limits across all 5 modules when breached, while open positions keep their broker SL/TP.",
             },
             {
-                title: "Rule 4: Enable Optional Breakers & Manage News Manually",
-                desc: "Daily drawdown gate (InpMaxDailyLossPct = 0) and +1.3R Auto Breakeven start OFF, and v2.00 has no blocking news filter. Clear limits before FOMC, NFP and CPI.",
+                title: "Rule 4: Check Timeframe Auto-Calibration Before Trading",
+                desc: "Leaving InpBaseLot (0.02), InpSlPriceDist (5.00), or InpMinPriceDist (1.50) at default automatically applies Gold presets per chart timeframe (M5, M15, M30, H1+). Enter custom F7 values or edit the live Command Deck strip to override them.",
             },
             {
-                title: "Rule 5: Close Positions and Delete Pending Sides Separately",
-                desc: "CLOSE ALL exits open positions without automatically removing every pending limit; use DELETE BUY and DELETE SELL (locked until RESCAN CHART) to clear pending exposure.",
+                title: "Rule 5: Clear Pending Orders Manually Before Major USD News",
+                desc: "GSN SNR System v1.0 does not include a built-in economic calendar news pause. Before major USD events (NFP, CPI, FOMC), click DELETE BUY and DELETE SELL to remove pending limits, and use CLOSE ALL if you want to flatten open positions.",
             },
         ],
     },

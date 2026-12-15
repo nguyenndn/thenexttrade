@@ -149,17 +149,109 @@ function isNonRealAccount(account: {
     );
 }
 
-export async function listRealAccountsForBalanceRefresh(options?: {
-    skipFreshEaMinutes?: number;
-}): Promise<ListRealAccountsForBalanceRefreshResult> {
-    const session = await verifyAdminSession();
-    if (!session.ok) {
-        return { ok: false, error: "Unauthorized" };
-    }
+export type BalanceRefreshJobStatus =
+    | "IDLE"
+    | "RUNNING"
+    | "STOPPING"
+    | "COMPLETED"
+    | "STOPPED"
+    | "FAILED";
 
+export interface BalanceRefreshJobSnapshot {
+    runId: string | null;
+    status: BalanceRefreshJobStatus;
+    total: number;
+    checked: number;
+    ok: number;
+    err: number;
+    totalEligible: number;
+    skippedFreshEa: number;
+    startedAt: string | null;
+    completedAt: string | null;
+    error: string | null;
+}
+
+export type GetBalanceRefreshJobStatusResult =
+    | { ok: true; job: BalanceRefreshJobSnapshot }
+    | { ok: false; error: string };
+
+export type StartBalanceRefreshBackgroundJobResult =
+    | {
+          ok: true;
+          alreadyRunning: boolean;
+          job: BalanceRefreshJobSnapshot;
+      }
+    | { ok: false; error: string };
+
+export type StopBalanceRefreshBackgroundJobResult =
+    | { ok: true; job: BalanceRefreshJobSnapshot }
+    | { ok: false; error: string };
+
+interface AdminIbBalanceRefreshJobState {
+    cancelRequested: boolean;
+    snapshot: BalanceRefreshJobSnapshot;
+}
+
+const BALANCE_REFRESH_CONCURRENCY = 2;
+
+const globalForBalanceRefresh = globalThis as typeof globalThis & {
+    __adminIbBalanceRefreshJob?: AdminIbBalanceRefreshJobState;
+};
+
+function createIdleSnapshot(): BalanceRefreshJobSnapshot {
+    return {
+        runId: null,
+        status: "IDLE",
+        total: 0,
+        checked: 0,
+        ok: 0,
+        err: 0,
+        totalEligible: 0,
+        skippedFreshEa: 0,
+        startedAt: null,
+        completedAt: null,
+        error: null,
+    };
+}
+
+function getJobState(): AdminIbBalanceRefreshJobState {
+    if (!globalForBalanceRefresh.__adminIbBalanceRefreshJob) {
+        globalForBalanceRefresh.__adminIbBalanceRefreshJob = {
+            cancelRequested: false,
+            snapshot: createIdleSnapshot(),
+        };
+    }
+    return globalForBalanceRefresh.__adminIbBalanceRefreshJob;
+}
+
+function cloneSnapshot(
+    snapshot: BalanceRefreshJobSnapshot
+): BalanceRefreshJobSnapshot {
+    return { ...snapshot };
+}
+
+export async function resetBalanceRefreshJobForTest(): Promise<void> {
+    if (globalForBalanceRefresh.__adminIbBalanceRefreshJob) {
+        globalForBalanceRefresh.__adminIbBalanceRefreshJob.cancelRequested = true;
+    }
+    globalForBalanceRefresh.__adminIbBalanceRefreshJob = {
+        cancelRequested: false,
+        snapshot: createIdleSnapshot(),
+    };
+}
+
+async function queryRealAccountsForBalanceRefresh(options?: {
+    skipFreshEaMinutes?: number;
+}): Promise<{
+    accounts: EligibleRealAccountItem[];
+    totalEligible: number;
+    skippedFreshEa: number;
+}> {
     const rawMinutes = options?.skipFreshEaMinutes ?? 30;
     const skipFreshEaMinutes =
-        typeof rawMinutes === "number" && Number.isFinite(rawMinutes) && rawMinutes >= 0
+        typeof rawMinutes === "number" &&
+        Number.isFinite(rawMinutes) &&
+        rawMinutes >= 0
             ? rawMinutes
             : 30;
 
@@ -217,21 +309,30 @@ export async function listRealAccountsForBalanceRefresh(options?: {
     }
 
     return {
-        ok: true,
         accounts,
         totalEligible,
         skippedFreshEa,
     };
 }
 
-export async function refreshSingleRealAccountBalance(
-    accountId: string
-): Promise<RefreshSingleRealAccountBalanceResult> {
+export async function listRealAccountsForBalanceRefresh(options?: {
+    skipFreshEaMinutes?: number;
+}): Promise<ListRealAccountsForBalanceRefreshResult> {
     const session = await verifyAdminSession();
     if (!session.ok) {
         return { ok: false, error: "Unauthorized" };
     }
 
+    const result = await queryRealAccountsForBalanceRefresh(options);
+    return {
+        ok: true,
+        ...result,
+    };
+}
+
+async function executeSingleRealAccountBalanceRefresh(
+    accountId: string
+): Promise<RefreshSingleRealAccountBalanceResult> {
     const account = await prisma.tradingAccount.findUnique({
         where: { id: accountId },
         select: {
@@ -450,5 +551,201 @@ export async function refreshSingleRealAccountBalance(
         equity,
         currency: finalCurrency,
         resolvedAccountType,
+    };
+}
+
+export async function refreshSingleRealAccountBalance(
+    accountId: string
+): Promise<RefreshSingleRealAccountBalanceResult> {
+    const session = await verifyAdminSession();
+    if (!session.ok) {
+        return { ok: false, error: "Unauthorized" };
+    }
+
+    return executeSingleRealAccountBalanceRefresh(accountId);
+}
+
+async function runBalanceRefreshWorkers(
+    state: AdminIbBalanceRefreshJobState,
+    runId: string,
+    accounts: EligibleRealAccountItem[]
+): Promise<void> {
+    let cursor = 0;
+
+    const worker = async () => {
+        while (!state.cancelRequested && state.snapshot.runId === runId) {
+            const index = cursor++;
+            if (index >= accounts.length) break;
+            const acc = accounts[index];
+            let succeeded = false;
+
+            try {
+                const res = await executeSingleRealAccountBalanceRefresh(acc.id);
+                succeeded = res.ok;
+            } catch {
+                succeeded = false;
+            }
+
+            if (state.snapshot.runId !== runId) return;
+
+            state.snapshot.checked += 1;
+            if (succeeded) {
+                state.snapshot.ok += 1;
+            } else {
+                state.snapshot.err += 1;
+            }
+        }
+    };
+
+    try {
+        await Promise.all(
+            Array.from(
+                { length: Math.min(BALANCE_REFRESH_CONCURRENCY, accounts.length) },
+                () => worker()
+            )
+        );
+
+        if (state.snapshot.runId !== runId) return;
+
+        state.snapshot.status = state.cancelRequested ? "STOPPED" : "COMPLETED";
+        state.snapshot.completedAt = new Date().toISOString();
+    } catch (err) {
+        if (state.snapshot.runId !== runId) return;
+        state.snapshot.status = "FAILED";
+        state.snapshot.completedAt = new Date().toISOString();
+        state.snapshot.error = toPublicErrorMessage(
+            err,
+            "Background balance refresh failed."
+        );
+    }
+}
+
+export async function getBalanceRefreshJobStatus(): Promise<GetBalanceRefreshJobStatusResult> {
+    const session = await verifyAdminSession();
+    if (!session.ok) {
+        return { ok: false, error: "Unauthorized" };
+    }
+
+    return {
+        ok: true,
+        job: cloneSnapshot(getJobState().snapshot),
+    };
+}
+
+function isJobActiveStatus(status: BalanceRefreshJobStatus): boolean {
+    return status === "RUNNING" || status === "STOPPING";
+}
+
+export async function startBalanceRefreshBackgroundJob(options?: {
+    skipFreshEaMinutes?: number;
+}): Promise<StartBalanceRefreshBackgroundJobResult> {
+    const session = await verifyAdminSession();
+    if (!session.ok) {
+        return { ok: false, error: "Unauthorized" };
+    }
+
+    const state = getJobState();
+    if (isJobActiveStatus(state.snapshot.status)) {
+        return {
+            ok: true,
+            alreadyRunning: true,
+            job: cloneSnapshot(state.snapshot),
+        };
+    }
+
+    let queryResult: Awaited<
+        ReturnType<typeof queryRealAccountsForBalanceRefresh>
+    >;
+    try {
+        queryResult = await queryRealAccountsForBalanceRefresh(options);
+    } catch (err) {
+        const message = toPublicErrorMessage(
+            err,
+            "Failed to load Real accounts."
+        );
+        const nowIso = new Date().toISOString();
+        state.cancelRequested = false;
+        state.snapshot = {
+            ...createIdleSnapshot(),
+            status: "FAILED",
+            completedAt: nowIso,
+            error: message,
+        };
+        return { ok: false, error: message };
+    }
+
+    if (isJobActiveStatus(state.snapshot.status)) {
+        return {
+            ok: true,
+            alreadyRunning: true,
+            job: cloneSnapshot(state.snapshot),
+        };
+    }
+
+    const { accounts, totalEligible, skippedFreshEa } = queryResult;
+    const runId = `balref_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const nowIso = new Date().toISOString();
+
+    if (accounts.length === 0) {
+        state.cancelRequested = false;
+        state.snapshot = {
+            runId,
+            status: "COMPLETED",
+            total: 0,
+            checked: 0,
+            ok: 0,
+            err: 0,
+            totalEligible,
+            skippedFreshEa,
+            startedAt: nowIso,
+            completedAt: nowIso,
+            error: null,
+        };
+        return {
+            ok: true,
+            alreadyRunning: false,
+            job: cloneSnapshot(state.snapshot),
+        };
+    }
+
+    state.cancelRequested = false;
+    state.snapshot = {
+        runId,
+        status: "RUNNING",
+        total: accounts.length,
+        checked: 0,
+        ok: 0,
+        err: 0,
+        totalEligible,
+        skippedFreshEa,
+        startedAt: nowIso,
+        completedAt: null,
+        error: null,
+    };
+
+    void runBalanceRefreshWorkers(state, runId, accounts);
+
+    return {
+        ok: true,
+        alreadyRunning: false,
+        job: cloneSnapshot(state.snapshot),
+    };
+}
+
+export async function stopBalanceRefreshBackgroundJob(): Promise<StopBalanceRefreshBackgroundJobResult> {
+    const session = await verifyAdminSession();
+    if (!session.ok) {
+        return { ok: false, error: "Unauthorized" };
+    }
+
+    const state = getJobState();
+    if (state.snapshot.status === "RUNNING") {
+        state.cancelRequested = true;
+        state.snapshot.status = "STOPPING";
+    }
+
+    return {
+        ok: true,
+        job: cloneSnapshot(state.snapshot),
     };
 }

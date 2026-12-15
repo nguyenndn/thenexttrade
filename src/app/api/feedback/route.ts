@@ -17,7 +17,20 @@ const createFeedbackSchema = z.object({
         .trim()
         .min(5, "Message must be at least 5 characters")
         .max(1000, "Message must be at most 1000 characters"),
+    pagePath: z.string().trim().max(240).optional(),
 });
+
+function normalizePagePath(raw?: string): string | null {
+    if (!raw) return null;
+    const trimmed = raw.trim();
+    if (!trimmed.startsWith("/") || trimmed.startsWith("//")) return null;
+    const withoutQueryOrHash = trimmed.split(/[?#]/)[0];
+    if (!withoutQueryOrHash || !withoutQueryOrHash.startsWith("/")) {
+        return null;
+    }
+    const sanitized = withoutQueryOrHash.replace(/[\r\n\t\x00-\x1F\x7F]/g, "");
+    return sanitized ? sanitized.slice(0, 240) : null;
+}
 
 async function getClientIP(): Promise<string> {
     return getClientIpFromHeaders(await headers());
@@ -52,12 +65,19 @@ export async function POST(req: Request) {
             );
         }
 
-        const { type, message } = parsed.data;
+        const { type, message, pagePath } = parsed.data;
+        const cleanPagePath = normalizePagePath(pagePath);
+        const storedMessage =
+            type === "BUG" &&
+            cleanPagePath &&
+            !message.startsWith("[Page:")
+                ? `[Page: ${cleanPagePath}]\n${message}`
+                : message;
 
         const feedback = await prisma.feedback.create({
             data: {
                 type,
-                message,
+                message: storedMessage,
                 userId: user.id,
             },
         });
@@ -67,6 +87,7 @@ export async function POST(req: Request) {
             userId: user.id,
             type,
             message,
+            pagePath: cleanPagePath,
             userEmail: user.email,
             userName: user.name,
         });

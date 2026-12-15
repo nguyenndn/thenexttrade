@@ -605,6 +605,7 @@ interface NotifyFeedbackParams {
     userId: string;
     type: "BUG" | "FEATURE";
     message: string;
+    pagePath?: string | null;
     userEmail?: string | null;
     userName?: string | null;
 }
@@ -621,6 +622,7 @@ export async function notifyAdminsOfFeedback(params: NotifyFeedbackParams) {
                 : params.message;
         const traderIdentifier =
             params.userName || params.userEmail || "A trader";
+        const cleanPagePath = params.pagePath?.trim() || null;
         const title = `New Feedback: ${label}`;
         const priority =
             params.type === "BUG"
@@ -639,6 +641,9 @@ export async function notifyAdminsOfFeedback(params: NotifyFeedbackParams) {
                 { label: "Trader", value: traderIdentifier },
                 ...(params.userEmail
                     ? [{ label: "Email", value: params.userEmail }]
+                    : []),
+                ...(cleanPagePath
+                    ? [{ label: "Page", value: cleanPagePath }]
                     : []),
                 { label: "Message", value: params.message.slice(0, 240) },
             ],

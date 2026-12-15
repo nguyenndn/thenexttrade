@@ -60,9 +60,70 @@ describe("trading system documentation lookup", () => {
         expect(sm.version).toBe("v3.34");
 
         const snr = getSystemBySlug("snr-system")!;
-        expect(snr.version).toBe("v2.0");
-        expect(JSON.stringify(snr)).not.toContain("DELETE PENDING");
-        expect(JSON.stringify(snr)).not.toContain("profit calendar");
+        const snrSerialized = JSON.stringify(snr);
+        expect(snr.version).toBe("v1.0");
+        expect(snr.type).toBe("AUTO_TRADE");
+        expect(snr.specHighlights).toHaveLength(6);
+        expect(snr.bullets).toHaveLength(5);
+        expect(snr.logic).toHaveLength(6);
+        expect(snr.functions).toHaveLength(6);
+        expect(snr.setupSteps).toHaveLength(5);
+        expect(snr.riskControls).toHaveLength(5);
+        expect(snr.faqs).toHaveLength(6);
+
+        expect(
+            snr.parameters.find((p) => p.name === "EA source version")
+                ?.defaultValue
+        ).toBe("1.0");
+
+        const expectedF7Inputs = [
+            "InpSyncApiUrl",
+            "InpEnableMsnr",
+            "InpEnableOte",
+            "InpEnableSnr",
+            "InpEnableSd",
+            "InpEnableQml",
+            "InpUseHtfMsnr",
+            "InpUseBreakerBlocks",
+            "InpUseHtfSd",
+            "InpLookbackBars",
+            "InpBaseLot",
+            "InpSlPriceDist",
+            "InpRrRatio",
+            "InpMinPriceDist",
+            "InpMaxPending",
+            "InpAutoRescanNewBar",
+            "InpRiskPct",
+            "InpMaxConcurrentPos",
+            "InpMaxDailyLossPct",
+            "InpMagicBase",
+            "InpSlippagePoints",
+            "InpEnableDashboard",
+        ];
+        expect(snr.parameters).toHaveLength(expectedF7Inputs.length + 1);
+        for (const inputName of expectedF7Inputs) {
+            expect(snr.parameters.some((p) => p.name === inputName)).toBe(true);
+        }
+        for (const obsoleteInput of [
+            "InpSyncApiKey",
+            "InpAutoBreakeven",
+            "InpEnforceTrend",
+        ]) {
+            expect(snr.parameters.some((p) => p.name === obsoleteInput)).toBe(
+                false
+            );
+        }
+
+        expect(snrSerialized).toContain("20260900");
+        expect(snrSerialized).toContain("20260904");
+        expect(snrSerialized).toContain("0.70");
+        expect(snrSerialized).toContain("1.5x");
+        expect(snrSerialized).not.toMatch(/v2\.0|v2\.00|2\.00|v3\.0|v3\.00/);
+        expect(snrSerialized).not.toContain("DELETE PENDING");
+        expect(snrSerialized).not.toContain("profit calendar");
+        expect(snrSerialized).not.toMatch(
+            /institutional-grade|execution telemetry|\btelemetry\b|seamlessly|cutting-edge|\belevate\b|cold risk math|frictionless|\bdelve\b|supercharge/i
+        );
     });
 
     it("uses account-number-only EA authorization copy while keeping Trade Manager Sync Key instructions", () => {
