@@ -146,4 +146,18 @@ describe("trading system documentation lookup", () => {
         expect(tmText).toContain("Sync Key");
         expect(tmText).toMatch(/no license key required/i);
     });
+
+    it("uses plain trader-friendly copy without banned AI clichés or coder jargon for audited systems", () => {
+        const bannedAiWords =
+            /\b(telemetry|institutional|cold risk math|frictionless|seamlessly|cutting-edge|supercharge|delve|utilizes|deduplication|ratchet)\b/i;
+        const bannedCodeJargon =
+            /shift\s*(?:>=|&gt;=)\s*1|\bj\s*>=\s*1\b|\bOnTimer\b|\bOnTick\b|Deploy EA Binary|600x414/i;
+
+        for (const slug of ["goldscalperninja", "trade-manager", "snr-system"]) {
+            const sys = getSystemBySlug(slug)!;
+            const serialized = JSON.stringify(sys);
+            expect(serialized).not.toMatch(bannedAiWords);
+            expect(serialized).not.toMatch(bannedCodeJargon);
+        }
+    });
 });

@@ -9,14 +9,7 @@ import { TradingSystemMockPanel } from "@/components/trading-systems/TradingSyst
 import { FAQAccordion } from "@/components/tools/FAQAccordion";
 import { getAuthUser } from "@/lib/auth-cache";
 import { JsonLd } from "@/components/seo/JsonLd";
-import {
-    ArrowLeft,
-    Shield,
-    HelpCircle,
-    CheckCircle,
-    UserPlus,
-    ShieldCheck,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import DOMPurify from "isomorphic-dompurify";
 import { buttonVariants } from "@/components/ui/button-variants";
 import type { Metadata } from "next";
@@ -145,7 +138,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             </span>
 
                             {/* Version Badge */}
-                            <span className="inline-flex items-center tabular-nums text-[9px] font-black tracking-wider px-2.5 py-1 bg-gray-50/70 dark:bg-[#151925] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200 dark:border-white/10 uppercase">
+                            <span className="inline-flex items-center tabular-nums text-[9px] font-semibold tracking-wider px-2.5 py-1 bg-gray-50/70 dark:bg-[#151925] text-gray-600 dark:text-gray-300 rounded-lg border border-gray-200 dark:border-white/10 uppercase">
                                 v{displayVersion}
                             </span>
 
@@ -162,7 +155,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             {system.title}
                         </h1>
                         <div
-                            className="mt-3 flex-1 flex flex-col text-xs sm:text-[13px] leading-relaxed text-gray-600 dark:text-gray-300 tabular-nums"
+                            className="mt-3 flex-1 flex flex-col text-[13px] sm:text-sm leading-relaxed text-gray-600 dark:text-gray-300 tabular-nums"
                             dangerouslySetInnerHTML={{
                                 __html: DOMPurify.sanitize(
                                     system.longDescription
@@ -208,36 +201,27 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
 
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
                         <div className="max-w-2xl">
-                            <div className="flex items-center gap-3">
-                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/10 text-gold border border-gold/25">
-                                    <Shield size={18} />
-                                </div>
-                                <div>
-                                    <div className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-gold">
-                                        <span>Partner Verified Access</span>
-                                    </div>
-                                    <h3 className="text-sm font-black uppercase tracking-wider text-gray-900 dark:text-white">
-                                        Unlock MT5 Account Access
-                                    </h3>
-                                </div>
-                            </div>
-                            <p className="text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-semibold mt-4">
-                                This system is fully compiled and ready to
-                                download. Submit your MT5 account number under
-                                our partner network for Admin approval — once
-                                approved, all EAs authorize automatically by
-                                your MT5 Account Number with zero license key
-                                required. Only Trade Manager EA uses your single
-                                personal Sync Key if you want to sync trades to
-                                the Web Journal.
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-600 dark:text-gold">
+                                Partner Verified Access
+                            </p>
+                            <h3 className="mt-1 text-lg sm:text-xl font-bold text-gray-900 dark:text-white tracking-tight">
+                                Unlock MT5 Account Access
+                            </h3>
+                            <p className="text-[13px] sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed mt-2">
+                                Ready to download once your MT5 account is
+                                approved. Submit your MT5 account number under
+                                our partner network (no license key required).
+                                After approval, the EA activates automatically by
+                                account number. (Only Trade Manager uses your
+                                Sync Key if you choose to sync closed trades to
+                                the Web Journal.)
                             </p>
                         </div>
 
                         <div className="shrink-0 min-w-[240px]">
                             {isLoggedIn ? (
                                 <div className="space-y-2.5">
-                                    <div className="flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-[11px] font-black uppercase tracking-wider">
-                                        <CheckCircle size={14} />
+                                    <div className="flex items-center justify-center px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
                                         <span>You are signed in</span>
                                     </div>
                                     <Link
@@ -245,10 +229,9 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                                         className={buttonVariants({
                                             variant: "gold",
                                             className:
-                                                "w-full h-10 px-4 font-black text-xs sm:text-sm uppercase tracking-wider shadow-sm flex items-center justify-center gap-2",
+                                                "w-full h-10 px-4 font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center",
                                         })}
                                     >
-                                        <ShieldCheck size={15} className="shrink-0" />
                                         <span>Go to Trading Systems</span>
                                     </Link>
                                 </div>
@@ -259,10 +242,9 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                                         className={buttonVariants({
                                             variant: "gold",
                                             className:
-                                                "w-full h-10 px-4 font-black text-xs sm:text-sm uppercase tracking-wider shadow-sm flex items-center justify-center gap-2",
+                                                "w-full h-10 px-4 font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center",
                                         })}
                                     >
-                                        <UserPlus size={15} className="shrink-0" />
                                         <span>Sign Up for Eligibility</span>
                                     </Link>
                                     <Link
@@ -270,7 +252,7 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                                         className={buttonVariants({
                                             variant: "outline",
                                             className:
-                                                "w-full h-10 px-4 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/15 hover:border-gold/40 text-gray-800 dark:text-gray-200 font-black text-xs sm:text-sm uppercase tracking-wider flex items-center justify-center gap-2",
+                                                "w-full h-10 px-4 bg-gray-50 dark:bg-white/[0.04] border border-gray-200 dark:border-white/15 hover:border-gold/40 text-gray-800 dark:text-gray-200 font-bold text-xs sm:text-sm flex items-center justify-center",
                                         })}
                                     >
                                         <span>Sign In</span>
@@ -281,28 +263,23 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                     </div>
 
                     {/* Product-specific disclaimer */}
-                    <div className="mt-6 pt-4 border-t border-gray-200 dark:border-white/10 text-[11px] font-semibold text-gray-500 dark:text-gray-400 flex items-start gap-2 relative z-10">
-                        <Shield
-                            size={14}
-                            className="text-gold shrink-0 mt-0.5"
-                        />
+                    <div className="mt-6 pt-4 border-t border-gray-200 dark:border-white/10 text-xs text-gray-500 dark:text-gray-400 leading-relaxed relative z-10">
                         <div>
                             {system.slug === "goldscalperninja" && (
                                 <p>
-                                    Risk Note: GoldScalperNinja EA utilizes
-                                    automated grid execution. Grid systems can
-                                    increase market exposure quickly; ensure you
-                                    configure strict daily loss limits and test
-                                    on demo/cent environments before live
-                                    deployment.
+                                    Risk Note: GoldScalperNinja EA opens
+                                    automated grid trades, which can increase
+                                    open risk quickly during strong trends. Set a
+                                    daily loss limit and test on a Demo or Cent
+                                    account before running real money.
                                 </p>
                             )}
                             {system.slug === "trade-manager" && (
                                 <p>
-                                    Usage Note: Trade Manager is an execution
-                                    assistant tool. All trading decisions,
-                                    manual entries, and risk parameters remain
-                                    the sole responsibility of the user.
+                                    Usage Note: Trade Manager assists your
+                                    manual execution and order sizing, but all
+                                    trade entries, exits, and risk settings are
+                                    always your responsibility.
                                 </p>
                             )}
                             {system.slug === "shadow-matrix" && (
@@ -316,17 +293,16 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
                             )}
                             {system.slug === "snr-system" && (
                                 <p>
-                                    Risk Note: GSN SNR System v1.0 places
-                                    5-module pending Buy Limit and Sell Limit
-                                    orders with an individual broker-side Stop
-                                    Loss and Take Profit (no DCA or martingale).
-                                    Multiple resting limits can fill during a
-                                    strong trend, and optional protections
-                                    (InpRiskPct dynamic sizing,
-                                    InpMaxConcurrentPos, and InpMaxDailyLossPct)
-                                    start OFF by default. Check the M5, M15,
-                                    M30, and H1+ timeframe presets and test on a
-                                    Demo account before live use.
+                                    Risk Note: GSN SNR System v1.0 only places
+                                    pending Buy Limit and Sell Limit orders with
+                                    a hard Stop Loss and Take Profit on each
+                                    trade (no DCA or martingale). Several
+                                    pending limits can fill during fast swings,
+                                    and extra safeguards like InpRiskPct,
+                                    InpMaxConcurrentPos, and InpMaxDailyLossPct
+                                    start OFF by default. Review the M5, M15,
+                                    M30, and H1+ defaults on Demo before going
+                                    live.
                                 </p>
                             )}
                         </div>
@@ -335,14 +311,9 @@ export default async function TradingSystemDetailPage({ params }: PageProps) {
 
                 {/* FAQ */}
                 <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] p-6 md:p-8 shadow-sm">
-                    <div className="flex items-center gap-3 mb-5">
-                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gold/10 text-gold border border-gold/25">
-                            <HelpCircle size={18} />
-                        </div>
-                        <h3 className="text-sm font-black uppercase tracking-wider text-gray-900 dark:text-white">
-                            FAQ
-                        </h3>
-                    </div>
+                    <h3 className="text-lg sm:text-xl font-bold text-gray-900 dark:text-white tracking-tight mb-5">
+                        Frequently Asked Questions
+                    </h3>
 
                     <FAQAccordion items={system.faqs} />
                 </div>

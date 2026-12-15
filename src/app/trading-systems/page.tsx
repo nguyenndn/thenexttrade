@@ -1,11 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import {
-    ArrowRight,
-    CheckCircle2,
-    Cpu,
-    ShieldCheck,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { TradingSystemsPageShell } from "@/components/trading-systems/TradingSystemsPageShell";
 import { HowUnlockWorks } from "@/components/trading-systems/HowUnlockWorks";
@@ -23,14 +18,14 @@ import { buttonVariants } from "@/components/ui/button-variants";
 export const metadata: Metadata = {
     title: "MT5 Trading Systems & Expert Advisors",
     description:
-        "Professional MetaTrader 5 Expert Advisors and trade management tools. Get GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System with an eligible partner account.",
+        "Practical MetaTrader 5 Expert Advisors and chart tools built for XAUUSD and major pairs. Download GSN Trade Manager free or unlock GoldScalperNinja EA and GSN SNR System through a Partner Broker.",
     alternates: {
         canonical: "/trading-systems",
     },
     openGraph: {
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
+            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, and GSN SNR System.",
         url: "/trading-systems",
         siteName: "TheNextTrade",
         type: "website",
@@ -39,11 +34,19 @@ export const metadata: Metadata = {
         card: "summary_large_image",
         title: "MT5 Trading Systems & Expert Advisors | TheNextTrade",
         description:
-            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System.",
+            "MT5 Trading Systems and Expert Advisors: GoldScalperNinja EA, GSN Trade Manager, and GSN SNR System.",
     },
 };
 
 export const dynamic = "force-dynamic";
+
+export function getSystemsGridClass(count: number): string {
+    if (count === 1) return "grid gap-6 grid-cols-1 max-w-xl mx-auto";
+    if (count === 3) {
+        return "grid gap-6 grid-cols-1 md:grid-cols-2 lg:grid-cols-3 items-stretch";
+    }
+    return "grid gap-6 grid-cols-1 md:grid-cols-2 items-stretch";
+}
 
 const TYPE_LABELS: Record<SystemData["type"], string> = {
     AUTO_TRADE: "Expert Advisor",
@@ -72,61 +75,61 @@ function mapPublicTradingSystems(
         bullets: system.bullets.slice(0, MAX_CARD_BULLETS),
         thumbnail: system.thumbnail ?? null,
         href: `/trading-systems/${system.slug}`,
-        ctaLabel: "View Details",
+        ctaLabel: "View System Details",
     }));
 }
 
 const SETUP_OPERATION_FAQS = [
     {
-        question: "Do I need coding skills or complex configuration to use these EAs?",
-        answer: "No coding is required. Submit your MT5 account number for approval in your dashboard, copy the compiled .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest URLs, and attach the EA to an XAUUSD chart, with no license key required. You can adjust limits directly in F7 Inputs or on the interactive on-chart panel (such as Strategy Settings in Shadow Matrix or the Command Deck in SNR) in under 5 minutes.",
+        question: "Do I need coding skills to set up these EAs?",
+        answer: "No coding is needed. Submit your MT5 account number in your dashboard, copy the .ex5 file into your MT5 MQL5/Experts folder, allow the listed WebRequest URLs, and drag the EA onto an XAUUSD chart. You can change risk, lot sizes, and trading hours in F7 Inputs or directly on the on-chart panel in a few minutes.",
     },
     {
         question: "What is the recommended minimum account balance?",
-        answer: "To qualify for partner unlock and maintain healthy 1-2% position risk, an initial deposit of $200 USD is required on standard or cent accounts. This provides the necessary margin cushion to handle sequence recovery and risk & lot sizing safely.",
+        answer: "A starting balance of at least $200 USD (on a Standard or Cent account) is required to unlock Live EA access and keep position risk around 1% to 2% per trade. This gives your account enough free margin to handle open orders and grid spacing comfortably.",
     },
     {
-        question: "Can I run these Expert Advisors on MT5 Mobile (iOS / Android)?",
-        answer: "Expert Advisors require the MetaTrader 5 Desktop terminal running on a Windows PC or VPS. However, you can monitor active trades, view floating P&L, or manually close positions anytime directly from your MT5 mobile app.",
+        question: "Can I run these Expert Advisors on MT5 Mobile (iOS or Android)?",
+        answer: "Expert Advisors must run on the MetaTrader 5 Desktop terminal on a Windows PC or Windows VPS. Once the EA is running on Desktop, you can watch live trades, check floating P&L, and close positions anytime from your MT5 phone app.",
     },
     {
-        question: "What happens during power outages, internet drops, or if I turn off my PC?",
-        answer: "Protection depends on the system. GSN SNR System attaches an individual Stop Loss and Take Profit to every limit order on the broker's server, and Trade Manager attaches SL/TP levels you configure on manual entries. By contrast, GoldScalperNinja EA, GSN Shadow Matrix, and Trade Manager SEMI DCA rely on EA-managed pruning, recovery, and basket Take Profit targets (unless you enable a global/trailing stop), so keeping MT5 running 24/5 on a Windows VPS is essential.",
+        question: "What happens if my PC turns off or my internet disconnects?",
+        answer: "Each system handles open trades differently. GSN SNR System places hard Stop Loss and Take Profit orders directly on your broker's server, and Trade Manager places the SL and TP levels you set on manual trades. GoldScalperNinja EA and Trade Manager Smart DCA manage basket exits and trailing stops from the chart, so keeping MT5 online 24/5 on a Windows VPS is strongly recommended.",
     },
     {
-        question: "Does GSN Trade Manager conflict with other EAs running on the same account?",
-        answer: "No. GSN Trade Manager operates with its own unique Magic Number and only manages the trades you explicitly assign to it. It will not interfere with other Expert Advisors or manual trades unless configured to do so.",
+        question: "Does GSN Trade Manager conflict with other EAs on the same account?",
+        answer: "No. GSN Trade Manager uses its own Magic Number and only manages the trades you open or assign to it. It will not touch positions from other Expert Advisors unless you choose to pick them up.",
     },
     {
-        question: "How do I receive updates and new EA versions?",
-        answer: "Whenever an algorithm update, performance patch, or new feature is released, a notification will appear in your TheNextTrade dashboard. You can download the latest .ex5 file and replace it in your MT5 terminal without losing your settings.",
+        question: "How do I get EA updates and new versions?",
+        answer: "When a new version or bug fix is released, you will see an update notice in your TheNextTrade dashboard. Simply download the new .ex5 file and replace the old one in your MT5 Experts folder without losing your saved presets.",
     },
 ];
 
 const LICENSING_RISK_FAQS = [
     {
-        question: "How does the 100% free ($0) partner unlock model work?",
-        answer: "You can unlock Pro, Live EA .ex5 licenses, and Loyalty USDT rewards by opening or linking an account with one of our 3 Partner Brokers (Exness, Vantage, or Ultima Markets) under our Partner IB. Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, while other partner broker or manual requests are verified cleanly. With a $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace), downloads unlock in your dashboard with zero subscription fees. Only Trade Manager EA uses your personal Sync Key if you want to sync trades to the Web Journal.",
+        question: "How does the free ($0 monthly) Partner unlock work?",
+        answer: "You can unlock Live EA .ex5 downloads, unlimited MT5 accounts, VIP Telegram, and USDT rebates by trading on a Real account under our Partner link with one of our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets). Exness Real accounts under our link are approved automatically in seconds, while other Partner accounts are verified in one step. Keep a $200+ balance and trade 2.0 lots per 30 days after the 30-day starter grace period with zero monthly fees. Only Trade Manager uses your Sync Key if you want to sync trades to the Web Journal.",
     },
     {
-        question: "Is my trading capital safe? Does TheNextTrade hold my funds?",
-        answer: "Your capital is 100% safe with your broker. TheNextTrade is an educational and technology platform, and we never hold your funds, accept deposits, or have withdrawal permissions. Your money stays entirely in your own regulated broker account.",
+        question: "Is my money safe? Does TheNextTrade hold my funds?",
+        answer: "Your money stays 100% in your own regulated broker account. TheNextTrade builds trading tools and education only. We never hold deposits, manage your funds, or have access to withdrawals.",
     },
     {
-        question: "Can I connect and bind multiple MT5 accounts to my license?",
-        answer: "Yes. The Free plan supports up to 3 connected accounts plus up to 3 Demo accounts auto-approved immediately for testing EAs on Demo, while Pro unlocks unlimited live accounts so you can allocate different strategies across accounts.",
+        question: "Can I connect more than one MT5 account?",
+        answer: "Yes. A Free account lets you connect up to 3 MT5 accounts plus get up to 3 Demo accounts approved automatically for testing. Verified Partner accounts remove the cap so you can run Live EAs across unlimited MT5 accounts.",
     },
     {
         question: "Can I test the Expert Advisors on a Demo account first?",
-        answer: "Absolutely. Up to 3 Demo accounts are auto-approved immediately so you can test every EA on Demo for at least 1-2 weeks to learn trade execution frequency, risk & lot sizing, and settings before risking real capital.",
+        answer: "Yes, and we always recommend starting on Demo. Up to 3 Demo accounts are approved automatically right after sign-up so you can test lot sizing, how often each EA trades, and your chart settings for 1 to 2 weeks before risking real money.",
     },
     {
-        question: "Do these EAs automatically filter high-impact economic news?",
-        answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar news filter that pauses starting new cycles around high-impact USD events (open chains stay managed). GSN Shadow Matrix uses session windows and an on-chart [ LAST ROUND ] button before news rather than an automatic calendar filter, while GSN SNR System v1.0 has no built-in news filter (use InpMaxDailyLossPct or clear pending orders via DELETE BUY / DELETE SELL before major USD news).",
+        question: "Do these EAs avoid high-impact economic news?",
+        answer: "GoldScalperNinja EA v3.1 includes a built-in MT5 Economic Calendar filter that pauses new trade cycles around high-impact USD news while still managing open trades. GSN SNR System v1.0 does not use an automatic news filter, so use its daily loss limit or clear pending limit orders from the on-chart panel before major USD news.",
     },
     {
-        question: "What returns and account risk should I expect?",
-        answer: "Performance depends on your risk configuration (Conservative 0.5-1% risk per trade vs Moderate 1-2%). Our trading systems prioritize long-term consistency and capital preservation over reckless, high-risk gambling.",
+        question: "What kind of returns and risk should I expect?",
+        answer: "Results depend on your lot size, account balance, and market conditions (for example, 0.5% to 1% conservative risk vs. 1% to 2% moderate risk). No EA can guarantee profits, so always focus on steady risk control and protecting your balance first.",
     },
 ];
 
@@ -161,36 +164,36 @@ export default async function TradingSystemsIndexPage() {
             />
 
             {/* Block 1: Hero Section (Centered) */}
-            <section className="mb-14 sm:mb-16 text-center max-w-4xl mx-auto space-y-6">
+            <section className="mb-10 sm:mb-12 text-center max-w-3xl mx-auto space-y-4">
                 <div className="space-y-4">
-                    <h1 className="font-heading text-2xl sm:text-4xl md:text-5xl font-black leading-[1.08] tracking-tight text-gray-900 dark:text-white">
+                    <h1 className="font-heading text-2xl sm:text-4xl md:text-[44px] font-bold leading-[1.12] tracking-tight text-gray-900 dark:text-white">
                         MT5 Trading Systems &{" "}
-                        <span className="text-gold">
-                            Expert Advisors
-                        </span>
+                        <span className="text-gold">Expert Advisors</span>
                     </h1>
-                    <p className="max-w-2xl mx-auto text-base sm:text-lg font-medium leading-relaxed text-gray-600 dark:text-gray-400">
-                        Automated execution and trade management tools built with strict risk controls for verified partner accounts.
+                    <p className="max-w-2xl mx-auto text-sm sm:text-base leading-relaxed text-gray-600 dark:text-gray-400">
+                        Practical MT5 Expert Advisors and chart tools built for
+                        XAUUSD and major pairs. Test free on Demo, or unlock
+                        Live accounts through our Partner Brokers with zero
+                        monthly fees.
                     </p>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 pt-2 text-xs font-bold text-gray-500 dark:text-gray-400">
-                    {[
-                        "Eligible partner account required",
-                        "Funds stay with your broker",
-                        "No profit guarantee",
-                    ].map((item) => (
-                        <span
-                            key={item}
-                            className="inline-flex items-center gap-1.5"
-                        >
-                            <CheckCircle2
-                                size={14}
-                                className="text-gold shrink-0"
-                            />
-                            {item}
-                        </span>
-                    ))}
+                <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 pt-1 text-xs font-semibold text-gray-500 dark:text-gray-400">
+                    <span>Free Demo testing</span>
+                    <span
+                        aria-hidden="true"
+                        className="text-gray-300 dark:text-gray-600"
+                    >
+                        ·
+                    </span>
+                    <span>Funds stay at your broker</span>
+                    <span
+                        aria-hidden="true"
+                        className="text-gray-300 dark:text-gray-600"
+                    >
+                        ·
+                    </span>
+                    <span>Zero monthly subscription</span>
                 </div>
             </section>
 
@@ -199,7 +202,7 @@ export default async function TradingSystemsIndexPage() {
                 <h2 className="sr-only">Available MT5 Systems</h2>
 
                 {tradingSystems.length > 0 ? (
-                    <div className="grid gap-6 md:grid-cols-2">
+                    <div className={getSystemsGridClass(tradingSystems.length)}>
                         {tradingSystems.map((system) => (
                             <TradingSystemCard key={system.id} system={system} />
                         ))}
@@ -216,36 +219,29 @@ export default async function TradingSystemsIndexPage() {
 
             {/* Block 4: Frequently Asked Questions - 2 Column Architecture */}
             <section className="mb-14 scroll-mt-24">
-                <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white/70 dark:bg-[#111318]/50 p-6 sm:p-10 shadow-lg backdrop-blur-sm">
-                    <div className="mb-10 text-center max-w-3xl mx-auto space-y-2">
-                        <h2 className="font-heading text-2xl sm:text-3xl md:text-4xl font-black text-gray-900 dark:text-white">
+                <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#11141D] p-6 sm:p-8 shadow-sm">
+                    <div className="mb-8 text-center max-w-2xl mx-auto space-y-2">
+                        <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
                             Frequently Asked Questions
                         </h2>
-                        <p className="text-xs sm:text-sm text-gray-600 dark:text-gray-400 font-medium max-w-xl mx-auto">
-                            How to install, run, and manage MT5 Expert Advisors safely.
+                        <p className="text-sm text-gray-600 dark:text-gray-400 max-w-xl mx-auto">
+                            Clear answers on MT5 setup, VPS use, Partner Broker
+                            approval, and account risk.
                         </p>
                     </div>
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                        {/* Column 1: Setup, VPS & Operation */}
                         <div className="space-y-4">
-                            <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-gold">
-                                <Cpu size={16} className="shrink-0" />
-                                <h3 className="text-xs font-black uppercase tracking-wider">
-                                    Setup, VPS & Operation
-                                </h3>
-                            </div>
+                            <h3 className="border-b border-gray-200/80 pb-2.5 text-sm font-bold tracking-tight text-gray-900 dark:border-white/10 dark:text-white">
+                                Setup, VPS & Daily Trading
+                            </h3>
                             <FAQAccordion items={SETUP_OPERATION_FAQS} />
                         </div>
 
-                        {/* Column 2: Licensing, Brokers & Risk */}
                         <div className="space-y-4">
-                            <div className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
-                                <ShieldCheck size={16} className="shrink-0" />
-                                <h3 className="text-xs font-black uppercase tracking-wider">
-                                    Licensing, Brokers & Risk
-                                </h3>
-                            </div>
+                            <h3 className="border-b border-gray-200/80 pb-2.5 text-sm font-bold tracking-tight text-gray-900 dark:border-white/10 dark:text-white">
+                                Account Approval, Brokers & Risk
+                            </h3>
                             <FAQAccordion items={LICENSING_RISK_FAQS} />
                         </div>
                     </div>
@@ -253,40 +249,37 @@ export default async function TradingSystemsIndexPage() {
             </section>
 
             {/* Block 5: Final CTA + Risk Note */}
-            <section className="mb-4 rounded-xl border border-gold/15 bg-white/85 dark:bg-[#0F1117] p-8 text-center shadow-xl shadow-gold/[0.02] relative overflow-hidden sm:p-12 transition-colors duration-300">
-                <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.06),transparent_70%)] dark:bg-[radial-gradient(ellipse_at_center,rgba(245,158,11,0.08),transparent_70%)] pointer-events-none"></div>
-                <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-gold/30 to-transparent"></div>
-
-                <div className="relative z-10 max-w-3xl mx-auto space-y-6">
-                    <h2 className="font-heading text-2xl sm:text-3xl md:text-[32px] font-black tracking-tight text-gray-900 dark:text-white leading-tight">
-                        Ready to check your MT5 access?
+            <section className="mb-4 rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-[#11141D] p-7 sm:p-10 text-center shadow-sm">
+                <div className="max-w-2xl mx-auto space-y-5">
+                    <h2 className="font-heading text-xl sm:text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+                        Ready to test on MT5?
                     </h2>
                     <h3 className="sr-only">
                         Verify partner eligibility to unlock expert advisors
                     </h3>
-                    <p className="text-sm font-medium leading-relaxed text-gray-500 dark:text-gray-400 sm:text-base">
-                        Create a free account or open your dashboard to check
-                        whether your MT5 account qualifies for EA and Trade
-                        Manager access.
+                    <p className="text-sm sm:text-base leading-relaxed text-gray-600 dark:text-gray-400">
+                        Create a free account to download Trade Manager right
+                        away, test our EAs on Demo, or connect a Partner Broker
+                        account for full Live access.
                     </p>
 
-                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 w-full sm:w-auto pt-2">
+                    <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1">
                         <Link
                             href={primaryCtaUrl}
                             className={buttonVariants({
                                 variant: "gold",
                                 className:
-                                    "w-full sm:w-auto h-11 sm:h-12 px-6 sm:px-8 rounded-lg bg-gold hover:bg-amber-600 text-white text-sm font-black uppercase tracking-wider shadow-md shadow-amber-500/20 hover:shadow-lg hover:shadow-amber-500/30 transition-all duration-300 flex items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap animate-btn-shine group",
+                                    "w-full sm:w-auto h-11 px-6 rounded-lg font-bold text-xs sm:text-sm whitespace-nowrap group",
                             })}
                         >
                             <span>
                                 {isLoggedIn
-                                    ? "Go to Trading Systems"
-                                    : "Create Account & Check"}
+                                    ? "Open Trading Systems"
+                                    : "Create Free Account"}
                             </span>
                             <ArrowRight
-                                size={16}
-                                className="group-hover:translate-x-1 transition-transform duration-300 shrink-0"
+                                size={15}
+                                className="shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
                             />
                         </Link>
                         <Link
@@ -294,22 +287,23 @@ export default async function TradingSystemsIndexPage() {
                             className={buttonVariants({
                                 variant: "outline",
                                 className:
-                                    "w-full sm:w-auto h-11 sm:h-12 px-6 sm:px-8 rounded-lg border-gray-400 dark:border-white/15 bg-white/40 dark:bg-transparent hover:border-gold hover:text-amber-600 dark:hover:text-gold text-gray-800 dark:text-white text-sm font-black uppercase tracking-wider shadow-sm transition-all duration-300 flex items-center justify-center gap-2 whitespace-normal sm:whitespace-nowrap group",
+                                    "w-full sm:w-auto h-11 px-6 rounded-lg font-bold text-xs sm:text-sm whitespace-nowrap group",
                             })}
                         >
-                            <span>View Supported Brokers</span>
+                            <span>View Partner Brokers</span>
                             <ArrowRight
-                                size={16}
-                                className="group-hover:translate-x-1 transition-transform duration-300 shrink-0 text-amber-500 dark:text-gold"
+                                size={15}
+                                className="shrink-0 text-gold transition-transform duration-200 group-hover:translate-x-0.5"
                             />
                         </Link>
                     </div>
 
-                    <div className="border-t border-dashed border-gray-200 dark:border-white/5 pt-5 max-w-xl mx-auto">
-                        <p className="text-xs font-medium leading-relaxed text-gray-500 dark:text-gray-500">
-                            MT5 Expert Advisors support execution and workflow.
-                            They do not guarantee profit, and your funds stay
-                            with your broker.
+                    <div className="border-t border-gray-200/80 dark:border-white/[0.08] pt-4 max-w-xl mx-auto">
+                        <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+                            Trading Gold and Forex on margin carries real risk.
+                            Always test new settings on a Demo account first.
+                            Your money stays in your own broker account at all
+                            times.
                         </p>
                     </div>
                 </div>
