@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { getAuthUser } from "@/lib/auth-cache";
 import { generateApiKey, generateSyncApiKey } from "@/lib/utils/api-key";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -33,6 +34,15 @@ const accountSchema = z.object({
     isDefault: z.boolean().optional(),
     color: z.string().optional(),
 });
+
+async function acquireUserQuotaLock(
+    tx: { $executeRaw?: Prisma.TransactionClient["$executeRaw"] },
+    userId: string
+): Promise<void> {
+    if (typeof tx.$executeRaw === "function") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota:${userId}`}))`;
+    }
+}
 
 export async function getTradingAccounts(page = 1, limit = 12) {
     const user = await getAuthUser();
@@ -342,93 +352,10 @@ export async function createTradingAccount(
     } = validation.data;
 
     try {
-        // Enforce account connection quota: Free tier is limited to 3 accounts
-        const existingCount = await prisma.tradingAccount.count({
-            where: { userId: user.id },
-        });
-
-        if (existingCount >= 3) {
-            const proAccess = await getUserProAccess(user.id);
-            if (!hasVerifiedPartnerPro(proAccess)) {
-                return {
-                    error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
-                };
-            }
-        }
-
-        // Enforce active Demo account cap (max 3 per user, regardless of Free/Pro tier)
-        if (isDemoTradingAccount({ server, broker })) {
-            const demoCount = await prisma.tradingAccount.count({
-                where: {
-                    userId: user.id,
-                    OR: [
-                        { accountType: { equals: "DEMO", mode: "insensitive" } },
-                        { accountType: { equals: "CONTEST", mode: "insensitive" } },
-                        { server: { contains: "demo", mode: "insensitive" } },
-                        { server: { contains: "trial", mode: "insensitive" } },
-                        { server: { contains: "contest", mode: "insensitive" } },
-                        { server: { contains: "evaluation", mode: "insensitive" } },
-                    ],
-                },
-            });
-            if (demoCount >= 3) {
-                return {
-                    error: "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.",
-                };
-            }
-        }
-
-        // Reject duplicate account numbers within the same user. The schema
-        // has no unique constraint (prod may already contain dupes), so we
-        // guard at the code level.
-        if (accountNumber) {
-            const existing = await prisma.tradingAccount.findFirst({
-                where: {
-                    userId: user.id,
-                    accountNumber: String(accountNumber),
-                },
-                select: { id: true },
-            });
-            if (existing) {
-                return {
-                    error: `An account with number ${accountNumber} already exists`,
-                };
-            }
-        }
-
-        // Handle Default Account Logic
-        if (isDefault) {
-            await prisma.tradingAccount.updateMany({
-                where: { userId: user.id, isDefault: true },
-                data: { isDefault: false },
-            });
-        }
-
-        // Auto-generate user-level syncApiKey if not yet created
-        const existingUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { syncApiKey: true },
-        });
-
-        let syncApiKey = existingUser?.syncApiKey ?? null;
-
-        if (!syncApiKey) {
-            syncApiKey = generateSyncApiKey();
-            await prisma.user.update({
-                where: { id: user.id },
-                data: {
-                    syncApiKey,
-                    syncApiKeyCreatedAt: new Date(),
-                },
-            });
-        }
-
-        // Legacy: still generate per-account key for backward compatibility
-        // but it is no longer shown in the UI setup flow
-        const legacyApiKey = generateApiKey();
+        const cleanAccountNumber = accountNumber?.trim() || null;
 
         // Auto-resolve broker from server name if not explicitly provided
-        let resolvedBroker = broker || null;
+        let resolvedBroker = broker?.trim() || null;
         if (!resolvedBroker && server) {
             const matched = POPULAR_MT5_SERVERS.find(
                 (s) => s.name.toLowerCase() === server.trim().toLowerCase()
@@ -440,21 +367,136 @@ export async function createTradingAccount(
             }
         }
 
-        const account = await prisma.tradingAccount.create({
-            data: {
-                userId: user.id,
-                name,
-                broker: resolvedBroker,
-                server: server || null,
-                accountNumber: accountNumber || null,
-                balance,
-                currency,
-                platform: platform || "MT5",
-                isDefault: isDefault || false,
-                apiKey: legacyApiKey,
-                color: color || "hsl(var(--primary))",
-            },
+        const txResult = await prisma.$transaction(async (tx) => {
+            await acquireUserQuotaLock(tx, user.id);
+
+            // Enforce account connection quota: Free tier is limited to 3 accounts
+            const existingCount = await tx.tradingAccount.count({
+                where: { userId: user.id },
+            });
+
+            if (existingCount >= 3) {
+                const proAccess = await getUserProAccess(user.id);
+                if (!hasVerifiedPartnerPro(proAccess)) {
+                    return {
+                        error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                    };
+                }
+            }
+
+            // Enforce active Demo account cap (max 3 per user, regardless of Free/Pro tier)
+            if (isDemoTradingAccount({ server, broker: resolvedBroker })) {
+                const demoCount = await tx.tradingAccount.count({
+                    where: {
+                        userId: user.id,
+                        OR: [
+                            { accountType: { equals: "DEMO", mode: "insensitive" } },
+                            { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                            { server: { contains: "demo", mode: "insensitive" } },
+                            { server: { contains: "trial", mode: "insensitive" } },
+                            { server: { contains: "contest", mode: "insensitive" } },
+                            { server: { contains: "evaluation", mode: "insensitive" } },
+                        ],
+                    },
+                });
+                if (demoCount >= 3) {
+                    return {
+                        error: "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.",
+                    };
+                }
+            }
+
+            // Reject duplicate account numbers within the same user. The schema
+            // has no unique constraint (prod may already contain dupes), so we
+            // guard at the code level.
+            if (cleanAccountNumber) {
+                const existing = await tx.tradingAccount.findFirst({
+                    where: {
+                        userId: user.id,
+                        accountNumber: cleanAccountNumber,
+                    },
+                    select: { id: true },
+                });
+                if (existing) {
+                    return {
+                        error: `An account with number ${cleanAccountNumber} already exists`,
+                    };
+                }
+
+                if (resolvedBroker) {
+                    const otherUserAccount = await tx.tradingAccount.findFirst({
+                        where: {
+                            userId: { not: user.id },
+                            accountNumber: cleanAccountNumber,
+                            broker: {
+                                equals: resolvedBroker,
+                                mode: "insensitive",
+                            },
+                        },
+                        select: { id: true },
+                    });
+                    if (otherUserAccount) {
+                        return {
+                            error: "This account number is already registered by another user.",
+                        };
+                    }
+                }
+            }
+
+            // Handle Default Account Logic
+            if (isDefault) {
+                await tx.tradingAccount.updateMany({
+                    where: { userId: user.id, isDefault: true },
+                    data: { isDefault: false },
+                });
+            }
+
+            // Auto-generate user-level syncApiKey if not yet created
+            const existingUser = await tx.user.findUnique({
+                where: { id: user.id },
+                select: { syncApiKey: true },
+            });
+
+            let syncApiKey = existingUser?.syncApiKey ?? null;
+
+            if (!syncApiKey) {
+                syncApiKey = generateSyncApiKey();
+                await tx.user.update({
+                    where: { id: user.id },
+                    data: {
+                        syncApiKey,
+                        syncApiKeyCreatedAt: new Date(),
+                    },
+                });
+            }
+
+            // Legacy: still generate per-account key for backward compatibility
+            // but it is no longer shown in the UI setup flow
+            const legacyApiKey = generateApiKey();
+
+            const created = await tx.tradingAccount.create({
+                data: {
+                    userId: user.id,
+                    name,
+                    broker: resolvedBroker,
+                    server: server || null,
+                    accountNumber: cleanAccountNumber,
+                    balance,
+                    currency,
+                    platform: platform || "MT5",
+                    isDefault: isDefault || false,
+                    apiKey: legacyApiKey,
+                    color: color || "hsl(var(--primary))",
+                },
+            });
+
+            return { account: created };
         });
+
+        if ("error" in txResult) {
+            return { error: txResult.error };
+        }
+        const account = txResult.account;
 
         // Notify Admins about the newly connected account (awaited so the
         // write can't be dropped when the serverless function freezes)
@@ -462,7 +504,7 @@ export async function createTradingAccount(
             accountId: account.id,
             userId: user.id,
             broker: resolvedBroker,
-            accountNumber: accountNumber || null,
+            accountNumber: cleanAccountNumber,
             server: server || null,
             userEmail: user.email,
             userName: user.name,
@@ -548,6 +590,7 @@ export async function updateTradingAccount(
                 accountNumber: true,
                 broker: true,
                 server: true,
+                accountType: true,
                 currency: true,
                 platform: true,
                 ibAttribution: true,
@@ -648,13 +691,6 @@ export async function updateTradingAccount(
             }
         }
 
-        if (data.isDefault) {
-            await prisma.tradingAccount.updateMany({
-                where: { userId: user.id, isDefault: true, id: { not: id } },
-                data: { isDefault: false },
-            });
-        }
-
         const updateData = {
             ...validation.data,
             ...(validation.data.accountNumber !== undefined
@@ -673,10 +709,65 @@ export async function updateTradingAccount(
             }
         }
 
-        await prisma.tradingAccount.update({
-            where: { id, userId: user.id },
-            data: updateData,
+        const wasDemo = isDemoTradingAccount({
+            accountType: currentAccount.accountType,
+            server: currentAccount.server,
+            broker: currentAccount.broker,
         });
+        const willBeDemo = isDemoTradingAccount({
+            accountType: currentAccount.accountType,
+            server: updateData.server ?? currentAccount.server,
+            broker: updateData.broker ?? currentAccount.broker,
+        });
+
+        if (!wasDemo && willBeDemo) {
+            const demoLimitErr = await prisma.$transaction(async (tx) => {
+                await acquireUserQuotaLock(tx, user.id);
+                const demoCount = await tx.tradingAccount.count({
+                    where: {
+                        userId: user.id,
+                        id: { not: id },
+                        OR: [
+                            { accountType: { equals: "DEMO", mode: "insensitive" } },
+                            { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                            { server: { contains: "demo", mode: "insensitive" } },
+                            { server: { contains: "trial", mode: "insensitive" } },
+                            { server: { contains: "contest", mode: "insensitive" } },
+                            { server: { contains: "evaluation", mode: "insensitive" } },
+                        ],
+                    },
+                });
+                if (demoCount >= 3) {
+                    return "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.";
+                }
+                if (data.isDefault) {
+                    await tx.tradingAccount.updateMany({
+                        where: { userId: user.id, isDefault: true, id: { not: id } },
+                        data: { isDefault: false },
+                    });
+                }
+                await tx.tradingAccount.update({
+                    where: { id, userId: user.id },
+                    data: updateData,
+                });
+                return null;
+            });
+            if (demoLimitErr) {
+                return { error: demoLimitErr };
+            }
+        } else {
+            if (data.isDefault) {
+                await prisma.tradingAccount.updateMany({
+                    where: { userId: user.id, isDefault: true, id: { not: id } },
+                    data: { isDefault: false },
+                });
+            }
+
+            await prisma.tradingAccount.update({
+                where: { id, userId: user.id },
+                data: updateData,
+            });
+        }
 
         revalidatePath("/dashboard");
         revalidatePath("/dashboard/accounts");
@@ -794,8 +885,19 @@ export async function deleteTradingAccount(id: string) {
                 where: { userId: user.id, mainTradingAccountId: id },
                 data: { mainTradingAccountId: null },
             }),
-            prisma.proEntitlement.deleteMany({
-                where: { tradingAccountId: id },
+            prisma.proEntitlement.updateMany({
+                where: {
+                    tradingAccountId: id,
+                    status: { in: ["REVOKED", "EXPIRED"] },
+                },
+                data: { tradingAccountId: null },
+            }),
+            prisma.proEntitlement.updateMany({
+                where: {
+                    tradingAccountId: id,
+                    status: { in: ["ACTIVE", "GRACE"] },
+                },
+                data: { status: "REVOKED", tradingAccountId: null },
             }),
             ...(pendingVipIdsToCancel.length > 0
                 ? [

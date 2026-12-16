@@ -12,9 +12,14 @@ yarn-error.log*
 .env
 .env.*
 !.env.example
-# Local disaster-recovery secrets — must never enter an image layer
-PRODUCTION-SECRETS.local.md
+# Local disaster-recovery secrets & sensitive artifacts — must never enter an image layer
+PRODUCTION-SECRETS*.md
 *.secrets.local.md
+*.local.md
+prisma/schema.prod.prisma
+AccountUserLoginTest.txt
+debug.log
+mt5-cloud-sync/accounts.dat.json
 graphify-out
 docs
 tests

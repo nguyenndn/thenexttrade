@@ -149,7 +149,10 @@ export async function login(formData: FormData) {
         if (!redirectTo.startsWith("/admin")) {
             const onboardingDone = await isOnboardingDone(user.id);
             if (!onboardingDone) {
-                redirectTo = "/onboarding";
+                redirectTo =
+                    redirectTo && redirectTo !== "/dashboard"
+                        ? `/onboarding?next=${encodeURIComponent(redirectTo)}`
+                        : "/onboarding";
             }
         }
 
@@ -220,10 +223,13 @@ export async function verifyLogin2FA(code: string, next?: string) {
     if (error) return { error: AUTH_ERRORS.OTP_VERIFY_GENERIC };
 
     let destination = sanitizeNextPath(next);
-    if (destination === "/dashboard") {
+    if (!destination.startsWith("/admin")) {
         const onboardingDone = await isOnboardingDone(user.id);
         if (!onboardingDone) {
-            destination = "/onboarding";
+            destination =
+                destination && destination !== "/dashboard"
+                    ? `/onboarding?next=${encodeURIComponent(destination)}`
+                    : "/onboarding";
         }
     }
 
@@ -276,6 +282,7 @@ export async function signup(formData: FormData) {
     const supabase = await createClient();
     const ip = await getClientIP();
     const email = formData.get("email") as string;
+    const safeNext = sanitizeNextPath(formData.get("next") as string | null, "");
 
     // Verify Turnstile before incrementing per-email rate-limit counters
     const turnstileToken = formData.get("cf-turnstile-response") as string;
@@ -380,7 +387,11 @@ export async function signup(formData: FormData) {
 
         const otpCode = linkData.properties.email_otp;
         const appUrl = getAppBaseUrl();
-        const confirmUrl = `${appUrl}/auth/verify-email?email=${encodeURIComponent(validated.data.email)}`;
+        const verifyParams = new URLSearchParams({
+            email: validated.data.email,
+        });
+        if (safeNext) verifyParams.set("next", safeNext);
+        const confirmUrl = `${appUrl}/auth/verify-email?${verifyParams.toString()}`;
 
         const emailResult = await sendEmailWithDetails({
             to: validated.data.email,
@@ -500,7 +511,11 @@ export async function signup(formData: FormData) {
         }
 
         revalidatePath("/", "layout");
-        redirect("/onboarding");
+        redirect(
+            safeNext
+                ? `/onboarding?next=${encodeURIComponent(safeNext)}`
+                : "/onboarding"
+        );
     }
 
     // Email verification is ON -> session is null -> Requires Verification Flow
@@ -615,6 +630,7 @@ export async function verifyOtpAction(formData: FormData) {
     const supabase = await createClient();
     const email = (formData.get("email") as string)?.trim().toLowerCase();
     const otp = (formData.get("otp") as string)?.trim();
+    const safeNext = sanitizeNextPath(formData.get("next") as string | null, "");
     const ip = await getClientIP();
 
     if (await checkAuthRateLimit("verify_otp", ip, email)) {
@@ -748,12 +764,17 @@ export async function verifyOtpAction(formData: FormData) {
     }
 
     revalidatePath("/", "layout");
-    redirect("/onboarding");
+    redirect(
+        safeNext
+            ? `/onboarding?next=${encodeURIComponent(safeNext)}`
+            : "/onboarding"
+    );
 }
 
 export async function resendOtpAction(formData: FormData) {
     const supabase = await createClient();
     const email = (formData.get("email") as string)?.trim().toLowerCase();
+    const safeNext = sanitizeNextPath(formData.get("next") as string | null, "");
     const ip = await getClientIP();
 
     if (await checkAuthRateLimit("resend_otp", ip, email)) {
@@ -824,7 +845,9 @@ export async function resendOtpAction(formData: FormData) {
         if (!linkErr && linkData?.properties?.email_otp) {
             const otpCode = linkData.properties.email_otp;
             const appUrl = getAppBaseUrl();
-            const confirmUrl = `${appUrl}/auth/verify-email?email=${encodeURIComponent(email)}`;
+            const verifyParams = new URLSearchParams({ email });
+            if (safeNext) verifyParams.set("next", safeNext);
+            const confirmUrl = `${appUrl}/auth/verify-email?${verifyParams.toString()}`;
             const userName =
                 linkData.user?.user_metadata?.full_name || "Trader";
 

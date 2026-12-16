@@ -274,6 +274,29 @@ function addSecurityHeaders(
     response.headers.set("Content-Security-Policy", buildCsp(isHttps, nonce));
 }
 
+function applyBaselineSecurityHeaders(
+    response: NextResponse,
+    pathname: string,
+    isDev: boolean,
+    isHttps: boolean
+): NextResponse {
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    response.headers.set("X-Frame-Options", "DENY");
+    response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
+    if (!isDev) {
+        response.headers.set(
+            "Strict-Transport-Security",
+            isHttps
+                ? "max-age=63072000; includeSubDomains; preload"
+                : "max-age=0"
+        );
+    }
+    if (pathname.startsWith("/api/")) {
+        response.headers.set("Cache-Control", "no-store, private");
+    }
+    return response;
+}
+
 // =============================================================================
 // CRON PROTECTION
 // =============================================================================
@@ -338,14 +361,19 @@ export async function proxy(request: NextRequest) {
     const userAgent = request.headers.get("user-agent");
     const isDev = process.env.NODE_ENV !== "production";
 
+    const isProdHttpsApp =
+        !isDev &&
+        (process.env.NEXT_PUBLIC_APP_URL || "").startsWith("https://");
     const forwardedProto = request.headers
         .get("x-forwarded-proto")
         ?.split(",")[0]
         ?.trim()
         ?.toLowerCase();
-    const isHttps = forwardedProto
-        ? forwardedProto === "https"
-        : request.nextUrl.protocol === "https:";
+    const isHttps =
+        isProdHttpsApp ||
+        (forwardedProto
+            ? forwardedProto === "https"
+            : request.nextUrl.protocol === "https:");
 
     // Nonce + CSP for this request. Forwarded on the request so Next.js can
     // stamp its own inline scripts and the root layout can read `x-nonce`.
@@ -357,7 +385,12 @@ export async function proxy(request: NextRequest) {
 
     // 0.5 Check blocked IP
     if (blockedIPSet.has(ip)) {
-        return new NextResponse("Forbidden", { status: 403 });
+        return applyBaselineSecurityHeaders(
+            new NextResponse("Forbidden", { status: 403 }),
+            pathname,
+            isDev,
+            isHttps
+        );
     }
 
     // 1. Bot Detection (production only)
@@ -369,7 +402,12 @@ export async function proxy(request: NextRequest) {
             path: pathname,
             detail: `Blocked UA: ${userAgent}`,
         });
-        return new NextResponse("Forbidden", { status: 403 });
+        return applyBaselineSecurityHeaders(
+            new NextResponse("Forbidden", { status: 403 }),
+            pathname,
+            isDev,
+            isHttps
+        );
     }
 
     // 2. CRON Route Protection
@@ -382,9 +420,14 @@ export async function proxy(request: NextRequest) {
                 path: pathname,
                 detail: "Invalid CRON_SECRET",
             });
-            return NextResponse.json(
-                { error: "Unauthorized — invalid CRON_SECRET" },
-                { status: 401 }
+            return applyBaselineSecurityHeaders(
+                NextResponse.json(
+                    { error: "Unauthorized — invalid CRON_SECRET" },
+                    { status: 401 }
+                ),
+                pathname,
+                isDev,
+                isHttps
             );
         }
     }
@@ -439,7 +482,12 @@ export async function proxy(request: NextRequest) {
                         String(rateLimitResult.retryAfter)
                     );
                 }
-                return response;
+                return applyBaselineSecurityHeaders(
+                    response,
+                    pathname,
+                    isDev,
+                    isHttps
+                );
             }
         } // end skipRateLimit
     }

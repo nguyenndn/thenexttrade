@@ -6,6 +6,9 @@ import {
     createJournalEntry,
     updateJournalEntry,
     deleteJournalEntry,
+    bulkDeleteJournalEntries,
+    deleteAllJournalEntries,
+    exportJournalEntries,
 } from "./journal";
 import { awardDailyJournalXp } from "@/lib/edge-awards";
 
@@ -17,6 +20,7 @@ vi.mock("@/lib/prisma", () => ({
             create: vi.fn(),
             update: vi.fn(),
             delete: vi.fn(),
+            deleteMany: vi.fn(),
             count: vi.fn(),
             aggregate: vi.fn(),
             groupBy: vi.fn(),
@@ -349,16 +353,174 @@ describe("Journal Actions - Backend Logic & Edge Case Stress Testing", () => {
             expect(prisma.journalEntry.update).toHaveBeenCalled();
         });
 
-        it("blocks deleting synced broker trades in deleteJournalEntry", async () => {
+        it.each([
+            "EA",
+            "EA_SYNC",
+            "EA_HISTORY",
+            "WEBHOOK",
+            "APP",
+            "CLOUD_WORKER",
+            "MT5_CLOUD",
+        ])(
+            "blocks deleting synced broker trade (%s) in deleteJournalEntry",
+            async (syncSource) => {
+                vi.mocked(prisma.journalEntry.findFirst).mockResolvedValue({
+                    id: "synced-loss-1",
+                    syncSource,
+                } as never);
+
+                const res = await deleteJournalEntry("synced-loss-1");
+
+                expect(res.error).toContain("Synced broker trades cannot be deleted");
+                expect(prisma.journalEntry.delete).not.toHaveBeenCalled();
+            }
+        );
+
+        it("allows deleting legacy null syncSource trades in deleteJournalEntry", async () => {
             vi.mocked(prisma.journalEntry.findFirst).mockResolvedValue({
-                id: "synced-loss-1",
-                syncSource: "EA_SYNC",
+                id: "legacy-manual-1",
+                syncSource: null,
             } as never);
+            vi.mocked(prisma.journalEntry.delete).mockResolvedValue({
+                id: "legacy-manual-1",
+                accountId: "acc-1",
+            } as never);
+            vi.mocked(prisma.journalEntry.count).mockResolvedValueOnce(3);
 
-            const res = await deleteJournalEntry("synced-loss-1");
+            const res = await deleteJournalEntry("legacy-manual-1");
 
-            expect(res.error).toContain("Synced broker trades cannot be deleted");
-            expect(prisma.journalEntry.delete).not.toHaveBeenCalled();
+            expect(res).toEqual({ success: true });
+            expect(prisma.journalEntry.delete).toHaveBeenCalledWith({
+                where: { id: "legacy-manual-1", userId: mockUser.id },
+            });
+        });
+
+        it("enforces manual syncSource and returns skippedSyncedCount in bulkDeleteJournalEntries and deleteAllJournalEntries", async () => {
+            const manualFilter = { syncSource: "MANUAL" };
+            const syncedFilter = { syncSource: { not: "MANUAL" } };
+
+            vi.mocked(prisma.journalEntry.findMany).mockResolvedValueOnce([
+                { accountId: "acc-1" },
+            ] as never);
+            vi.mocked(prisma.journalEntry.count)
+                .mockResolvedValueOnce(1) // skippedSyncedCount
+                .mockResolvedValueOnce(5); // remaining count for acc-1
+            vi.mocked(prisma.journalEntry.deleteMany).mockResolvedValueOnce({
+                count: 1,
+            });
+
+            const bulkRes = await bulkDeleteJournalEntries([
+                "manual-1",
+                "synced-loss-1",
+            ]);
+            expect(bulkRes).toEqual({
+                success: true,
+                count: 1,
+                skippedSyncedCount: 1,
+            });
+            expect(prisma.journalEntry.findMany).toHaveBeenCalledWith({
+                where: {
+                    id: { in: ["manual-1", "synced-loss-1"] },
+                    userId: mockUser.id,
+                    ...manualFilter,
+                },
+                select: { accountId: true },
+                distinct: ["accountId"],
+            });
+            expect(prisma.journalEntry.count).toHaveBeenCalledWith({
+                where: {
+                    id: { in: ["manual-1", "synced-loss-1"] },
+                    userId: mockUser.id,
+                    ...syncedFilter,
+                },
+            });
+            expect(prisma.tradePlan.updateMany).toHaveBeenCalledWith({
+                where: {
+                    journalEntryId: { in: ["manual-1", "synced-loss-1"] },
+                    userId: mockUser.id,
+                    journalEntry: manualFilter,
+                },
+                data: {
+                    journalEntryId: null,
+                    status: "PLANNED",
+                },
+            });
+            expect(prisma.journalEntry.deleteMany).toHaveBeenCalledWith({
+                where: {
+                    id: { in: ["manual-1", "synced-loss-1"] },
+                    userId: mockUser.id,
+                    ...manualFilter,
+                },
+            });
+
+            vi.mocked(prisma.journalEntry.findMany).mockResolvedValueOnce([
+                { accountId: "acc-1" },
+            ] as never);
+            vi.mocked(prisma.journalEntry.count)
+                .mockResolvedValueOnce(3) // skippedSyncedCount
+                .mockResolvedValueOnce(4); // remaining count for acc-1
+            vi.mocked(prisma.journalEntry.deleteMany).mockResolvedValueOnce({
+                count: 2,
+            });
+
+            const allRes = await deleteAllJournalEntries("acc-1");
+            expect(allRes).toEqual({
+                success: true,
+                count: 2,
+                skippedSyncedCount: 3,
+            });
+            expect(prisma.tradePlan.updateMany).toHaveBeenLastCalledWith({
+                where: {
+                    userId: mockUser.id,
+                    accountId: "acc-1",
+                    journalEntryId: { not: null },
+                    journalEntry: manualFilter,
+                },
+                data: {
+                    journalEntryId: null,
+                    status: "PLANNED",
+                },
+            });
+            expect(prisma.journalEntry.deleteMany).toHaveBeenLastCalledWith({
+                where: {
+                    userId: mockUser.id,
+                    accountId: "acc-1",
+                    ...manualFilter,
+                },
+            });
+        });
+
+        it('aligns source="EA" filter with all automated sync sources in getJournalEntries and exportJournalEntries', async () => {
+            const expectedSources = [
+                "EA",
+                "EA_SYNC",
+                "EA_HISTORY",
+                "WEBHOOK",
+                "APP",
+                "CLOUD_WORKER",
+                "MT5_CLOUD",
+            ];
+
+            await getJournalEntries(1, 20, { source: "EA" });
+            expect(prisma.journalEntry.findMany).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({
+                        userId: mockUser.id,
+                        syncSource: { in: expectedSources },
+                    }),
+                })
+            );
+
+            vi.mocked(prisma.journalEntry.findMany).mockResolvedValueOnce([]);
+            await exportJournalEntries({ source: "EA" });
+            expect(prisma.journalEntry.findMany).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    where: expect.objectContaining({
+                        userId: mockUser.id,
+                        syncSource: { in: expectedSources },
+                    }),
+                })
+            );
         });
     });
 });

@@ -8,6 +8,32 @@ const ALLOWED_CONTENT_TYPES = new Set([
     "image/webp",
 ]);
 
+function getAllowedAppOrigins(requestUrl: string): Set<string> {
+    const origins = new Set<string>();
+    const configured = process.env.NEXT_PUBLIC_APP_URL?.trim();
+    if (configured) {
+        try {
+            origins.add(new URL(configured).origin);
+        } catch {
+            // ignore invalid configured URL
+        }
+    }
+    if (origins.size === 0) {
+        origins.add("https://thenexttrade.app");
+    }
+    if (process.env.VERCEL_URL) {
+        origins.add(`https://${process.env.VERCEL_URL.trim()}`);
+    }
+    if (process.env.NODE_ENV !== "production") {
+        try {
+            origins.add(new URL(requestUrl).origin);
+        } catch {
+            // ignore
+        }
+    }
+    return origins;
+}
+
 export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const url = searchParams.get("url");
@@ -81,7 +107,12 @@ export async function GET(request: Request) {
         headers.set("X-Content-Type-Options", "nosniff");
         headers.set("Content-Security-Policy", "default-src 'none'");
         headers.set("Cache-Control", "public, max-age=31536000, immutable");
-        headers.set("Access-Control-Allow-Origin", "*");
+        const allowedOrigins = getAllowedAppOrigins(request.url);
+        const requestOrigin = request.headers.get("origin");
+        if (requestOrigin && allowedOrigins.has(requestOrigin)) {
+            headers.set("Access-Control-Allow-Origin", requestOrigin);
+        }
+        headers.set("Vary", "Origin");
 
         return new NextResponse(arrayBuffer, {
             status: 200,

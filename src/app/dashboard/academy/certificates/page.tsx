@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { CertificateCard } from "@/components/academy/CertificateCard";
 import { GraduationCap, Lock, Trophy, Crown } from "lucide-react";
 import Link from "next/link";
+import { LEGACY_LIBRARY_MIN_ORDER } from "@/lib/academy/knowledge-tree";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function CertificatesPage() {
 
     const [levels, certificates, userName] = await Promise.all([
         prisma.level.findMany({
+            where: { order: { lt: LEGACY_LIBRARY_MIN_ORDER } },
             orderBy: { order: "asc" },
             include: {
                 modules: {
@@ -45,7 +47,10 @@ export default async function CertificatesPage() {
             },
         }),
         prisma.certificate.findMany({
-            where: { userId },
+            where: {
+                userId,
+                level: { order: { lt: LEGACY_LIBRARY_MIN_ORDER } },
+            },
             include: { level: { select: { title: true, order: true } } },
         }),
         prisma.user.findUnique({
@@ -111,7 +116,7 @@ export default async function CertificatesPage() {
                         <CertificateCard
                             levelTitle="TheNextTrade Academy"
                             levelOrder={0}
-                            levelDescription="Completed all 12 levels of the professional forex trading program"
+                            levelDescription={`Completed all ${totalLevels} levels of the professional forex trading program`}
                             isEarned={true}
                             score={masterAvgScore}
                             earnedAt={masterEarnedAt}

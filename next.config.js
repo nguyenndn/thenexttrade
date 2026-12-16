@@ -12,22 +12,28 @@ try {
   if (assetBaseUrl) assetHostname = new URL(assetBaseUrl).hostname;
 } catch (e) {}
 
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+let supabaseHostname = '';
+try {
+  if (supabaseUrl) supabaseHostname = new URL(supabaseUrl).hostname;
+} catch (e) {}
+
 const customRemotePatterns = [
-  { protocol: 'https', hostname: '*.supabase.co' },
+  supabaseHostname
+    ? { protocol: 'https', hostname: supabaseHostname }
+    : { protocol: 'https', hostname: '*.supabase.co' },
   { protocol: 'https', hostname: 'images.unsplash.com' },
   { protocol: 'https', hostname: '*.unsplash.com' },
   { protocol: 'https', hostname: 'flagcdn.com' },
   { protocol: 'https', hostname: '*.googleusercontent.com' },
   { protocol: 'https', hostname: '*.gravatar.com' },
   { protocol: 'https', hostname: 'cdn.jsdelivr.net', pathname: '/gh/lipis/flag-icons@7.2.3/**' },
-  { protocol: 'https', hostname: '*.r2.dev' },
+  assetHostname
+    ? { protocol: 'https', hostname: assetHostname }
+    : { protocol: 'https', hostname: '*.r2.dev' },
   { protocol: 'https', hostname: 'thenexttrade.app' },
   { protocol: 'https', hostname: '*.thenexttrade.app' },
 ];
-
-if (assetHostname) {
-  customRemotePatterns.push({ protocol: 'https', hostname: assetHostname });
-}
 
 const nextConfig = {
   output: 'standalone',
@@ -147,6 +153,10 @@ const nextConfig = {
           {
             key: 'X-Robots-Tag',
             value: 'noindex, nofollow'
+          },
+          {
+            key: 'Cache-Control',
+            value: 'no-store, no-cache, must-revalidate, private'
           }
         ]
       },

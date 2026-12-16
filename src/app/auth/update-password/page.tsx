@@ -59,7 +59,7 @@ export default function UpdatePasswordPage() {
                         />
                     </div>
                     <p className="text-xs text-slate-500 dark:text-slate-400 tabular-nums">
-                        At least 10 characters with uppercase, lowercase, number, and symbol.
+                        At least 10 characters with uppercase, lowercase, and a number (special characters optional).
                     </p>
                 </div>
 

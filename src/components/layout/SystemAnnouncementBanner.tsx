@@ -63,7 +63,12 @@ export function SystemAnnouncementBanner() {
     return (
         <AnimatePresence>
             {visible && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="System Announcement"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+        >
             <motion.div
                 variants={backdropVariants}
                 initial="initial"

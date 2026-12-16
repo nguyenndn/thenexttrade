@@ -48,7 +48,7 @@ describe("evaluatePasswordStrength", () => {
         expect(result.criteria.find((c) => c.id === "special")?.met).toBe(false);
     });
 
-    it("evaluates 4 criteria: length, lowercase, uppercase, number (good)", () => {
+    it("evaluates all 4 required criteria satisfied: good and allMet", () => {
         const result = evaluatePasswordStrength("Password123");
         expect(result.score).toBe(3);
         expect(result.level).toBe("good");
@@ -58,7 +58,7 @@ describe("evaluatePasswordStrength", () => {
         expect(result.criteria.find((c) => c.id === "uppercase")?.met).toBe(true);
         expect(result.criteria.find((c) => c.id === "number")?.met).toBe(true);
         expect(result.criteria.find((c) => c.id === "special")?.met).toBe(false);
-        expect(result.allMet).toBe(false);
+        expect(result.allMet).toBe(true);
     });
 
     it("evaluates all 5 criteria satisfied: strong", () => {
@@ -139,13 +139,22 @@ describe("PasswordStrengthPopover Component", () => {
         expect(screen.getByText("PASSWORD STRENGTH")).toBeDefined();
     });
 
-    it("renders all 5 checklist items", () => {
+    it("renders all 4 required items and 1 optional special-char tip", () => {
         render(<PasswordStrengthPopover password="" isVisible={true} />);
         expect(screen.getByText("At least 10 characters")).toBeDefined();
         expect(screen.getByText("At least one number")).toBeDefined();
         expect(screen.getByText("At least one lowercase letter")).toBeDefined();
         expect(screen.getByText("At least one uppercase letter")).toBeDefined();
-        expect(screen.getByText("At least one special character")).toBeDefined();
+        expect(
+            screen.getByText("At least one special character (optional tip)")
+        ).toBeDefined();
+    });
+
+    it("does not show a blocking red X on the optional special character tip", () => {
+        render(<PasswordStrengthPopover password="Password123" isVisible={true} />);
+        const specialItem = screen.getByTestId("criterion-special");
+        expect(specialItem.getAttribute("data-met")).toBe("false");
+        expect(specialItem.innerHTML).not.toContain("text-rose-500");
     });
 
     it("marks criteria as met dynamically when password changes", () => {

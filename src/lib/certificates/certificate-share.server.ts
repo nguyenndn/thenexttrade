@@ -6,6 +6,7 @@
 
 import { cache } from "react";
 import { prisma } from "@/lib/prisma";
+import { LEGACY_LIBRARY_MIN_ORDER } from "@/lib/academy/knowledge-tree";
 
 export interface CertificateShareData {
     certificateId: string;
@@ -102,9 +103,15 @@ export const getMasterCertificateShareData = cache(
 
     try {
         const [levels, certificates, user] = await Promise.all([
-            prisma.level.findMany({ select: { id: true, order: true } }),
+            prisma.level.findMany({
+                where: { order: { lt: LEGACY_LIBRARY_MIN_ORDER } },
+                select: { id: true, order: true },
+            }),
             prisma.certificate.findMany({
-                where: { userId },
+                where: {
+                    userId,
+                    level: { order: { lt: LEGACY_LIBRARY_MIN_ORDER } },
+                },
                 select: { score: true, earnedAt: true },
             }),
             prisma.user.findUnique({

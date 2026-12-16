@@ -90,6 +90,7 @@ export interface TryAutoApproveExnessRealAccountParams {
     tradingAccountId?: string | null;
     vipRequestId?: string | null;
     licenseId?: string | null;
+    mt5OwnershipVerified?: boolean;
     bypassRateLimit?: boolean;
     triggeredByAdminId?: string | null;
     now?: Date;
@@ -152,6 +153,12 @@ export async function tryAutoApproveExnessRealAccount(
                     broker: true,
                     accountType: true,
                     server: true,
+                    status: true,
+                    syncSource: true,
+                    lastSync: true,
+                    credential: {
+                        select: { encryptedPassword: true },
+                    },
                 },
             }),
             prisma.eALicense.findMany({
@@ -225,12 +232,36 @@ export async function tryAutoApproveExnessRealAccount(
         return { outcome: "SKIPPED", reason: "DEMO_ACCOUNT" };
     }
 
+    const dbCredential =
+        matchedTradingAccount &&
+        !matchedTradingAccount.credential &&
+        prisma.tradingAccountCredential?.findFirst
+            ? await prisma.tradingAccountCredential.findFirst({
+                  where: { accountId: matchedTradingAccount.id },
+                  select: { encryptedPassword: true },
+              })
+            : null;
+    const hasSavedCredential = Boolean(
+        matchedTradingAccount?.credential?.encryptedPassword ||
+            dbCredential?.encryptedPassword
+    );
+    const hasVerifiedCloudCredential = Boolean(
+        matchedTradingAccount &&
+            hasSavedCredential &&
+            matchedTradingAccount.status === "CONNECTED" &&
+            matchedTradingAccount.lastSync !== null
+    );
+    const effectiveMt5OwnershipVerified = Boolean(
+        params.mt5OwnershipVerified === true || hasVerifiedCloudCredential
+    );
+
     const targetEmail =
         params.email?.trim() || userRecord?.email?.trim() || null;
 
     const verification = await verifyExnessIbRealAccount({
         accountNumber: cleanAccountNumber,
         email: targetEmail,
+        mt5OwnershipVerified: effectiveMt5OwnershipVerified,
         userIdForRateLimit: params.userId,
         bypassRateLimit: params.bypassRateLimit,
     });
@@ -345,8 +376,46 @@ export async function tryAutoApproveExnessRealAccount(
     });
     const entitlementAdminNote = buildExnessEntitlementAdminNote(verification);
 
-    const txResult = await prisma.$transaction(async (tx) => {
-        const ensured = await ensureTradingAccountLicenseKey(
+    let txResult: {
+        licenseId: string;
+        tradingAccountId: string;
+        licenseKey: string;
+    };
+    try {
+        txResult = await prisma.$transaction(async (tx) => {
+            if (typeof tx.tradingAccount?.findMany === "function") {
+                const txAccounts = await tx.tradingAccount.findMany({
+                    where: { accountNumber: cleanAccountNumber },
+                    select: { id: true, userId: true, broker: true },
+                });
+                const txExnessAccounts = filterAccountsByBroker(
+                    txAccounts,
+                    "Exness"
+                );
+                if (
+                    txExnessAccounts.some((acc) => acc.userId !== params.userId)
+                ) {
+                    throw new Error("EXNESS_CROSS_USER_COLLISION");
+                }
+            }
+
+            if (typeof tx.eALicense?.findMany === "function") {
+                const txLicenses = await tx.eALicense.findMany({
+                    where: { accountNumber: cleanAccountNumber },
+                    select: { id: true, userId: true, broker: true },
+                });
+                const txExnessLicenses = filterAccountsByBroker(
+                    txLicenses,
+                    "Exness"
+                );
+                if (
+                    txExnessLicenses.some((lic) => lic.userId !== params.userId)
+                ) {
+                    throw new Error("EXNESS_CROSS_USER_COLLISION");
+                }
+            }
+
+            const ensured = await ensureTradingAccountLicenseKey(
             {
                 userId: params.userId,
                 broker: effectiveBroker,
@@ -515,7 +584,16 @@ export async function tryAutoApproveExnessRealAccount(
             tradingAccountId,
             licenseKey: ensured.licenseKey,
         };
-    });
+        });
+    } catch (txErr) {
+        if (
+            txErr instanceof Error &&
+            txErr.message === "EXNESS_CROSS_USER_COLLISION"
+        ) {
+            return { outcome: "SKIPPED", reason: "DUPLICATE_ACCOUNT" };
+        }
+        throw txErr;
+    }
 
     // Grant canonical product accesses after transaction commit so any newly
     // created TradingAccount FK is visible to grantUserProductAccess (global prisma).

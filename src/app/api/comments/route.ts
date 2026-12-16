@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -75,6 +76,13 @@ export async function POST(request: Request) {
 
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403 }
+        );
     }
 
     try {

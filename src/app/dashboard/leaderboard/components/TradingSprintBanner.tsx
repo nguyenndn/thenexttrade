@@ -74,6 +74,7 @@ interface TradingSprintBannerProps {
         } | null;
     } | null;
     userAccounts?: UserAccountItem[];
+    hasDemoAccount?: boolean;
     isLoggedIn?: boolean;
 }
 
@@ -81,6 +82,7 @@ export function TradingSprintBanner({
     competition,
     userEnrollment,
     userAccounts = [],
+    hasDemoAccount = false,
     isLoggedIn = true,
 }: TradingSprintBannerProps) {
     const [showRules, setShowRules] = useState(false);
@@ -335,7 +337,9 @@ export function TradingSprintBanner({
                     ) : userAccounts.length === 0 ? (
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 rounded-lg border border-dashboard bg-gray-50/80 dark:bg-[#151925]">
                             <span className="text-xs text-gray-600 dark:text-gray-400 font-medium">
-                                You don&apos;t have any MT5 accounts connected yet. Connect your account to enter the tournament.
+                                {hasDemoAccount
+                                    ? "Demo accounts cannot compete on the Live Leaderboard — connect a Real MT5 account to join."
+                                    : "You don't have any MT5 accounts connected yet. Connect your account to enter the tournament."}
                             </span>
                             <Link href="/dashboard/accounts">
                                 <Button variant="outline" size="sm" className="text-xs font-bold rounded-lg">

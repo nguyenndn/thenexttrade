@@ -98,11 +98,11 @@ export async function GET(
         let hasAccess = false;
         if (isAdmin) {
             hasAccess = true;
+        } else if (product.isFree) {
+            hasAccess = true;
         } else if (isExplicitlyRevoked) {
             hasAccess = false;
         } else if (hasGrantedProductAccess) {
-            hasAccess = true;
-        } else if (product.isFree) {
             hasAccess = true;
         } else {
             const proEntitlement = await prisma.proEntitlement.findFirst({

@@ -210,6 +210,23 @@ describe("Pro Eligibility Service", () => {
             expect(result.canRequest).toBe(false);
             expect(result.brokerSupported).toBe(false);
         });
+
+        it("returns DEMO_ACCOUNT and canRequest=false for Demo accounts even on supported partner brokers", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
+                id: "acc-demo-exness",
+                broker: "Exness",
+                server: "Exness-MT5Trial7",
+                accountType: "DEMO",
+                accountNumber: "555666777",
+                proEntitlement: null,
+                vipRequests: [],
+            });
+
+            const result = await getAccountProEligibility("acc-demo-exness", userId);
+            expect(result.status).toBe("DEMO_ACCOUNT");
+            expect(result.canRequest).toBe(false);
+            expect(result.brokerSupported).toBe(false);
+        });
     });
 
     describe("getAccountsProEligibility (batch)", () => {

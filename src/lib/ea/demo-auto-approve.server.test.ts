@@ -23,8 +23,9 @@ vi.mock("next/cache", () => ({
     revalidatePath: mockRevalidatePath,
 }));
 
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
+vi.mock("@/lib/prisma", () => {
+    const prismaMock: Record<string, unknown> = {
+        $executeRaw: vi.fn(),
         eALicense: {
             count: vi.fn(),
             findFirst: vi.fn(),
@@ -56,8 +57,12 @@ vi.mock("@/lib/prisma", () => ({
         vipRequest: {
             findFirst: vi.fn(),
         },
-    },
-}));
+    };
+    prismaMock.$transaction = vi.fn(
+        async (cb: (tx: typeof prismaMock) => Promise<unknown>) => cb(prismaMock)
+    );
+    return { prisma: prismaMock };
+});
 
 describe("demo-auto-approve.server", () => {
     const userId = "11111111-1111-4111-8111-111111111111";
@@ -397,6 +402,24 @@ describe("demo-auto-approve.server", () => {
             expect(prisma.eALicense.create).not.toHaveBeenCalled();
             expect(prisma.auditLog.create).not.toHaveBeenCalled();
             expect(mockSyncLicenseBackupOrQueue).not.toHaveBeenCalled();
+        });
+
+        it("acquires per-user pg_advisory_xact_lock inside $transaction before checking Demo eligibility", async () => {
+            await autoApproveVerifiedDemoAccount({
+                userId,
+                tradingAccountId: "ta-demo-lock",
+                accountNumber: "50777888",
+                broker: "Exness",
+                server: "Exness-MT5Trial7",
+                now: baseNow,
+            });
+
+            const prismaWithRaw = prisma as unknown as {
+                $transaction: ReturnType<typeof vi.fn>;
+                $executeRaw: ReturnType<typeof vi.fn>;
+            };
+            expect(prismaWithRaw.$transaction).toHaveBeenCalledTimes(1);
+            expect(prismaWithRaw.$executeRaw).toHaveBeenCalledTimes(1);
         });
     });
 });

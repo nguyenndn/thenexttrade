@@ -18,7 +18,7 @@ import {
     buildActivationEmailText,
 } from "@/lib/emails/activation-reminders";
 
-const SyncMethodSchema = z.enum(["EA_SYNC", "MANUAL"]);
+const SyncMethodSchema = z.enum(["CLOUD_SYNC", "EA_SYNC", "MANUAL"]);
 const MobileFallbackMethodSchema = z.literal("EA_SYNC");
 
 const desktopSetupEmailLimiter = rateLimit({

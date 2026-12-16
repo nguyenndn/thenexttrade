@@ -11,6 +11,15 @@ import { resolveCloudSyncAccountType } from "@/lib/sync/cloud-sync-account-type"
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
 import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
+import {
+    type BalanceRefreshJobSnapshot,
+    type BalanceRefreshJobState,
+    type BalanceRefreshJobStatus,
+    createIdleSnapshot,
+    getJobState,
+} from "@/lib/admin/ib-balance-refresh-state";
+
+export type { BalanceRefreshJobSnapshot, BalanceRefreshJobStatus };
 
 const MAX_DB_ERROR_MESSAGE_LEN = 480;
 
@@ -149,28 +158,6 @@ function isNonRealAccount(account: {
     );
 }
 
-export type BalanceRefreshJobStatus =
-    | "IDLE"
-    | "RUNNING"
-    | "STOPPING"
-    | "COMPLETED"
-    | "STOPPED"
-    | "FAILED";
-
-export interface BalanceRefreshJobSnapshot {
-    runId: string | null;
-    status: BalanceRefreshJobStatus;
-    total: number;
-    checked: number;
-    ok: number;
-    err: number;
-    totalEligible: number;
-    skippedFreshEa: number;
-    startedAt: string | null;
-    completedAt: string | null;
-    error: string | null;
-}
-
 export type GetBalanceRefreshJobStatusResult =
     | { ok: true; job: BalanceRefreshJobSnapshot }
     | { ok: false; error: string };
@@ -187,57 +174,12 @@ export type StopBalanceRefreshBackgroundJobResult =
     | { ok: true; job: BalanceRefreshJobSnapshot }
     | { ok: false; error: string };
 
-interface AdminIbBalanceRefreshJobState {
-    cancelRequested: boolean;
-    snapshot: BalanceRefreshJobSnapshot;
-}
-
 const BALANCE_REFRESH_CONCURRENCY = 2;
-
-const globalForBalanceRefresh = globalThis as typeof globalThis & {
-    __adminIbBalanceRefreshJob?: AdminIbBalanceRefreshJobState;
-};
-
-function createIdleSnapshot(): BalanceRefreshJobSnapshot {
-    return {
-        runId: null,
-        status: "IDLE",
-        total: 0,
-        checked: 0,
-        ok: 0,
-        err: 0,
-        totalEligible: 0,
-        skippedFreshEa: 0,
-        startedAt: null,
-        completedAt: null,
-        error: null,
-    };
-}
-
-function getJobState(): AdminIbBalanceRefreshJobState {
-    if (!globalForBalanceRefresh.__adminIbBalanceRefreshJob) {
-        globalForBalanceRefresh.__adminIbBalanceRefreshJob = {
-            cancelRequested: false,
-            snapshot: createIdleSnapshot(),
-        };
-    }
-    return globalForBalanceRefresh.__adminIbBalanceRefreshJob;
-}
 
 function cloneSnapshot(
     snapshot: BalanceRefreshJobSnapshot
 ): BalanceRefreshJobSnapshot {
     return { ...snapshot };
-}
-
-export async function resetBalanceRefreshJobForTest(): Promise<void> {
-    if (globalForBalanceRefresh.__adminIbBalanceRefreshJob) {
-        globalForBalanceRefresh.__adminIbBalanceRefreshJob.cancelRequested = true;
-    }
-    globalForBalanceRefresh.__adminIbBalanceRefreshJob = {
-        cancelRequested: false,
-        snapshot: createIdleSnapshot(),
-    };
 }
 
 async function queryRealAccountsForBalanceRefresh(options?: {
@@ -566,7 +508,7 @@ export async function refreshSingleRealAccountBalance(
 }
 
 async function runBalanceRefreshWorkers(
-    state: AdminIbBalanceRefreshJobState,
+    state: BalanceRefreshJobState,
     runId: string,
     accounts: EligibleRealAccountItem[]
 ): Promise<void> {

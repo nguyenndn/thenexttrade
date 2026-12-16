@@ -50,11 +50,19 @@ export function SmartConnectResultView({ result, userEmail, userName, userTelegr
     const [isSavingTg, startTgTransition] = useTransition();
 
     const outcome: SmartConnectProOutcome = result.proOutcome ?? (result.verifiedAccountType === "DEMO" ? "DEMO_AUTO_APPROVED" : "EXTERNAL_FREE");
+    const isDemoPending =
+        outcome === "DEMO_AUTO_APPROVED" && result.demoAutoApproved === false;
+    const statusLabel = isDemoPending
+        ? "Demo · EA Pending"
+        : OUTCOME_STATUS[outcome];
+    const statusCls = isDemoPending
+        ? "font-bold text-amber-600 dark:text-amber-400"
+        : "font-bold text-emerald-600 dark:text-emerald-400";
     const specs = [
         { label: "Broker", value: result.account.broker || result.partnerBroker || "Auto-detected", cls: "font-bold text-gray-800 dark:text-gray-100" },
         { label: "Account #", value: result.account.accountNumber ? `#${result.account.accountNumber}` : "N/A", cls: "font-bold text-gray-800 dark:text-gray-100 tabular-nums" },
         { label: "Balance", value: result.balance != null ? `${result.currency || "USD"} ${result.balance.toLocaleString()}` : "Synced", cls: "font-bold text-gray-800 dark:text-gray-100 tabular-nums" },
-        { label: "Status", value: OUTCOME_STATUS[outcome], cls: "font-bold text-emerald-600 dark:text-emerald-400" },
+        { label: "Status", value: statusLabel, cls: statusCls },
     ];
 
     const handleSaveTelegram = (e: React.FormEvent) => {
@@ -107,14 +115,33 @@ export function SmartConnectResultView({ result, userEmail, userName, userTelegr
             )}
 
             {outcome === "DEMO_AUTO_APPROVED" && (
-                <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
-                    <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold text-sm"><ShieldCheck size={18} className="shrink-0" /><span>Demo Account Connected — EAs Unlocked on Demo!</span></div>
-                    <p className="text-xs text-gray-600 dark:text-gray-300">{result.demoApprovalNote || "Your MT5 Demo account is verified for instant EA testing. Open MT5 Systems to download your .ex5 files."}</p>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                        <Link href="/dashboard/trading-systems" onClick={onDone} className={buttonVariants({ variant: "primary", size: "smd", className: "flex-1 font-bold" })}><span>Test EAs on Demo</span><ArrowRight size={15} /></Link>
-                        <Button type="button" variant="outline" size="smd" onClick={onDone} className="font-bold">Done</Button>
+                result.demoAutoApproved === false ? (
+                    <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+                        <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-bold text-sm">
+                            <AlertTriangle size={18} className="shrink-0" />
+                            <span>Demo Account Connected (EA Auto-Approval Pending)</span>
+                        </div>
+                        <p className="text-xs text-gray-600 dark:text-gray-300">
+                            {result.demoApprovalNote || "Your MT5 Demo account is connected for trade tracking, while EA auto-approval is currently pending."}
+                        </p>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <Link href="/dashboard/trading-systems" onClick={onDone} className={buttonVariants({ variant: "primary", size: "smd", className: "flex-1 font-bold" })}>
+                                <span>Open MT5 Systems</span>
+                                <ArrowRight size={15} />
+                            </Link>
+                            <Button type="button" variant="outline" size="smd" onClick={onDone} className="font-bold">Done</Button>
+                        </div>
                     </div>
-                </div>
+                ) : (
+                    <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/25 space-y-3">
+                        <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 font-bold text-sm"><ShieldCheck size={18} className="shrink-0" /><span>Demo Account Connected — EAs Unlocked on Demo!</span></div>
+                        <p className="text-xs text-gray-600 dark:text-gray-300">{result.demoApprovalNote || "Your MT5 Demo account is verified for instant EA testing. Open MT5 Systems to download your .ex5 files."}</p>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <Link href="/dashboard/trading-systems" onClick={onDone} className={buttonVariants({ variant: "primary", size: "smd", className: "flex-1 font-bold" })}><span>Test EAs on Demo</span><ArrowRight size={15} /></Link>
+                            <Button type="button" variant="outline" size="smd" onClick={onDone} className="font-bold">Done</Button>
+                        </div>
+                    </div>
+                )
             )}
 
             {outcome === "PARTNER_MANUAL_VERIFY_AVAILABLE" && (

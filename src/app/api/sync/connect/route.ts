@@ -2,8 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizeSyncApiKey } from "@/lib/utils/api-key";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 const limiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60000,
+});
+
+const ipLimiter = rateLimit({
     uniqueTokenPerInterval: 500,
     interval: 60000,
 });
@@ -15,6 +21,16 @@ const limiter = rateLimit({
  */
 export async function POST(request: NextRequest) {
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
+        try {
+            await ipLimiter.check(30, `sync-connect-ip:${clientIp}`);
+        } catch {
+            return NextResponse.json(
+                { error: "Rate limit exceeded" },
+                { status: 429 }
+            );
+        }
+
         const rawApiKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key");

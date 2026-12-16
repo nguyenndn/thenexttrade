@@ -79,7 +79,7 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        // Fetch trades
+        // Fetch closed trades by exitDate (falling back to entryDate when exitDate is null)
         const trades = await prisma.journalEntry.findMany({
             where: {
                 userId: user.id,
@@ -87,10 +87,17 @@ export async function GET(request: NextRequest) {
                     ? { accountId: normalizedAccountId }
                     : {}),
                 status: "CLOSED",
-                entryDate: { gte: startDate, lte: endDate },
+                OR: [
+                    { exitDate: { gte: startDate, lte: endDate } },
+                    {
+                        exitDate: null,
+                        entryDate: { gte: startDate, lte: endDate },
+                    },
+                ],
             },
             select: {
                 entryDate: true,
+                exitDate: true,
                 symbol: true,
                 type: true,
                 pnl: true,
@@ -105,7 +112,7 @@ export async function GET(request: NextRequest) {
                     },
                 },
             },
-            orderBy: { entryDate: "desc" },
+            orderBy: [{ exitDate: "desc" }, { entryDate: "desc" }],
         });
 
         const getNetPnl = (t: {
@@ -212,7 +219,7 @@ export async function GET(request: NextRequest) {
         const days = eachDayOfInterval({ start: startDate, end: endDate });
         const byDay = days.map((day) => {
             const dayTrades = trades.filter((t) =>
-                isSameDay(new Date(t.entryDate), day)
+                isSameDay(new Date(t.exitDate ?? t.entryDate), day)
             );
             return {
                 date: format(day, "MMM dd"),
@@ -223,7 +230,7 @@ export async function GET(request: NextRequest) {
 
         // Recent trades (last 10)
         const recentTrades = trades.slice(0, 10).map((t) => ({
-            date: utcTime(new Date(t.entryDate), "MMM dd"),
+            date: utcTime(new Date(t.exitDate ?? t.entryDate), "MMM dd"),
             symbol: t.symbol,
             type: t.type,
             pnl: Number(getNetPnl(t).toFixed(2)),

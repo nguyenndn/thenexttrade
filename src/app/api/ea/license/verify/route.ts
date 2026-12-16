@@ -15,8 +15,11 @@ import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 import {
+    EA_TELEMETRY_NONCE_HEADER,
     EA_TELEMETRY_SIGNATURE_HEADER,
     EA_TELEMETRY_TIMESTAMP_HEADER,
+    consumeEaTelemetryNonce,
+    isEaTelemetryHmacConfigured,
     verifyEaTelemetrySignature,
 } from "@/lib/ea/telemetry-hmac.server";
 
@@ -322,6 +325,7 @@ async function handleVerifyLicense(
           )
         : allEaLicenses;
 
+    const allowTelemetryWrite = request.method !== "GET";
     const now = new Date();
     const hmacResult = rawBody
         ? verifyEaTelemetrySignature({
@@ -335,6 +339,26 @@ async function handleVerifyLicense(
               nowMs: now.getTime(),
           })
         : { valid: false, reason: "missing_headers" as const };
+
+    const nonceHeader = request.headers.get(EA_TELEMETRY_NONCE_HEADER)?.trim();
+    if (hmacResult.valid && nonceHeader) {
+        const nonceAccepted = await consumeEaTelemetryNonce(
+            nonceHeader,
+            now.getTime()
+        );
+        if (!nonceAccepted) {
+            return NextResponse.json(
+                {
+                    success: false,
+                    valid: false,
+                    state: "UNKNOWN",
+                    code: "REPLAY_NONCE",
+                    message: "Duplicate telemetry nonce.",
+                },
+                { status: 401 }
+            );
+        }
+    }
     const approvedEaLicense = eaLicenses.find(
         (lic) =>
             lic.status === AccountStatus.APPROVED &&
@@ -514,65 +538,71 @@ async function handleVerifyLicense(
             );
 
             // Prevent a non-live/evaluation/demo payload from mutating a stored live account record
-            if (!(isDemo && !storedIsNonLive)) {
-                await prisma.tradingAccount
-                    .update({
-                        where: { id: accountByKey.id },
-                        data: {
-                            lastHeartbeat: now,
-                            status: "CONNECTED",
-                            accountNumber:
-                                accountByKey.accountNumber || rawAccount,
-                            ...(safeBalance !== undefined &&
-                            Number.isFinite(safeBalance)
-                                ? { balance: safeBalance }
-                                : {}),
-                            ...(safeEquity !== undefined &&
-                            Number.isFinite(safeEquity)
-                                ? { equity: safeEquity }
-                                : {}),
-                            ...(!accountByKey.broker &&
-                            (detectedBroker || payload.broker)
-                                ? { broker: detectedBroker || payload.broker }
-                                : {}),
-                            ...(!accountByKey.server && payload.server
-                                ? { server: payload.server }
-                                : {}),
-                            ...(canUpdateCurrency && normalizedCurrency
-                                ? { currency: normalizedCurrency }
-                                : {}),
-                            ...(!storedIsNonLive && !isDemo
-                                ? { accountType: resolvedAccountType }
-                                : {}),
-                        },
-                    })
-                    .catch(() => {});
-            }
+            if (allowTelemetryWrite) {
+                if (!(isDemo && !storedIsNonLive)) {
+                    await prisma.tradingAccount
+                        .update({
+                            where: { id: accountByKey.id },
+                            data: {
+                                lastHeartbeat: now,
+                                status: "CONNECTED",
+                                accountNumber:
+                                    accountByKey.accountNumber || rawAccount,
+                                ...(safeBalance !== undefined &&
+                                Number.isFinite(safeBalance)
+                                    ? { balance: safeBalance }
+                                    : {}),
+                                ...(safeEquity !== undefined &&
+                                Number.isFinite(safeEquity)
+                                    ? { equity: safeEquity }
+                                    : {}),
+                                ...(!accountByKey.broker &&
+                                (detectedBroker || payload.broker)
+                                    ? {
+                                          broker:
+                                              detectedBroker || payload.broker,
+                                      }
+                                    : {}),
+                                ...(!accountByKey.server && payload.server
+                                    ? { server: payload.server }
+                                    : {}),
+                                ...(canUpdateCurrency && normalizedCurrency
+                                    ? { currency: normalizedCurrency }
+                                    : {}),
+                                ...(!storedIsNonLive && !isDemo
+                                    ? { accountType: resolvedAccountType }
+                                    : {}),
+                            },
+                        })
+                        .catch(() => {});
+                }
 
-            await recordEaProductTelemetry({
-                userId: accountByKey.userId,
-                tradingAccountId: accountByKey.id,
-                accountNumber: rawAccount,
-                eventType: "HEARTBEAT",
-                productSlug: payload.productSlug || null,
-                eaName: payload.eaName || null,
-                eaVersion: payload.eaVersion || null,
-                balance: safeBalance,
-                equity: safeEquity,
-                currency:
-                    (canUpdateCurrency
-                        ? normalizedCurrency
-                        : accountByKey.currency) || null,
-                broker:
-                    accountByKey.broker ||
-                    detectedBroker ||
-                    payload.broker ||
-                    null,
-                server: accountByKey.server || payload.server || null,
-                platform: payload.platform || accountByKey.platform || "MT5",
-                accountType: resolvedAccountType,
-                syncSource: "EA_LICENSE_VERIFY",
-            });
+                await recordEaProductTelemetry({
+                    userId: accountByKey.userId,
+                    tradingAccountId: accountByKey.id,
+                    accountNumber: rawAccount,
+                    eventType: "HEARTBEAT",
+                    productSlug: payload.productSlug || null,
+                    eaName: payload.eaName || null,
+                    eaVersion: payload.eaVersion || null,
+                    balance: safeBalance,
+                    equity: safeEquity,
+                    currency:
+                        (canUpdateCurrency
+                            ? normalizedCurrency
+                            : accountByKey.currency) || null,
+                    broker:
+                        accountByKey.broker ||
+                        detectedBroker ||
+                        payload.broker ||
+                        null,
+                    server: accountByKey.server || payload.server || null,
+                    platform:
+                        payload.platform || accountByKey.platform || "MT5",
+                    accountType: resolvedAccountType,
+                    syncSource: "EA_LICENSE_VERIFY",
+                });
+            }
 
             const expiryYmd = approvedAccountLicense?.expiryDate
                 ? approvedAccountLicense.expiryDate.toISOString().slice(0, 10)
@@ -698,20 +728,22 @@ async function handleVerifyLicense(
                 return demoOnlyLicenseResponse(rawAccount);
             }
 
-            await recordVerifyPresenceTelemetry({
-                userId: userBySyncKey.id,
-                account: matchingAccount,
-                rawAccount,
-                payload,
-                detectedBroker,
-                resolvedAccountType,
-                isDemo,
-                now,
-                syncSource: "EA_LICENSE_VERIFY",
-                hmacVerified: hmacResult.valid,
-                safeBalance,
-                safeEquity,
-            });
+            if (allowTelemetryWrite) {
+                await recordVerifyPresenceTelemetry({
+                    userId: userBySyncKey.id,
+                    account: matchingAccount,
+                    rawAccount,
+                    payload,
+                    detectedBroker,
+                    resolvedAccountType,
+                    isDemo,
+                    now,
+                    syncSource: "EA_LICENSE_VERIFY",
+                    hmacVerified: hmacResult.valid,
+                    safeBalance,
+                    safeEquity,
+                });
+            }
 
             return NextResponse.json({
                 success: true,
@@ -785,20 +817,25 @@ async function handleVerifyLicense(
                   ? licenseAccountCandidates[0]
                   : null;
 
-        await recordVerifyPresenceTelemetry({
-            userId: approvedEaLicense.userId,
-            account: matchedLicenseAccount,
-            rawAccount,
-            payload,
-            detectedBroker,
-            resolvedAccountType,
-            isDemo,
-            now,
-            syncSource: "EA_LICENSE_VERIFY_KEYLESS",
-            hmacVerified: hmacResult.valid,
-            safeBalance,
-            safeEquity,
-        });
+        const skipUnauthenticatedKeylessWrite =
+            isEaTelemetryHmacConfigured() && !hmacResult.valid;
+
+        if (allowTelemetryWrite && !skipUnauthenticatedKeylessWrite) {
+            await recordVerifyPresenceTelemetry({
+                userId: approvedEaLicense.userId,
+                account: matchedLicenseAccount,
+                rawAccount,
+                payload,
+                detectedBroker,
+                resolvedAccountType,
+                isDemo,
+                now,
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                hmacVerified: hmacResult.valid,
+                safeBalance,
+                safeEquity,
+            });
+        }
 
         return NextResponse.json({
             success: true,
@@ -920,20 +957,25 @@ async function handleVerifyLicense(
             return demoOnlyLicenseResponse(rawAccount);
         }
 
-        await recordVerifyPresenceTelemetry({
-            userId: verifiedTradingAccount.userId,
-            account: verifiedTradingAccount,
-            rawAccount,
-            payload,
-            detectedBroker,
-            resolvedAccountType,
-            isDemo,
-            now,
-            syncSource: "EA_LICENSE_VERIFY_KEYLESS",
-            hmacVerified: hmacResult.valid,
-            safeBalance,
-            safeEquity,
-        });
+        const skipUnauthenticatedKeylessWrite =
+            isEaTelemetryHmacConfigured() && !hmacResult.valid;
+
+        if (allowTelemetryWrite && !skipUnauthenticatedKeylessWrite) {
+            await recordVerifyPresenceTelemetry({
+                userId: verifiedTradingAccount.userId,
+                account: verifiedTradingAccount,
+                rawAccount,
+                payload,
+                detectedBroker,
+                resolvedAccountType,
+                isDemo,
+                now,
+                syncSource: "EA_LICENSE_VERIFY_KEYLESS",
+                hmacVerified: hmacResult.valid,
+                safeBalance,
+                safeEquity,
+            });
+        }
 
         const isIbVerified =
             verifiedTradingAccount.ibAttribution === "VERIFIED" ||

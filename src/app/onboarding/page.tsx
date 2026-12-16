@@ -78,7 +78,9 @@ export default async function OnboardingPage() {
                 ? ("MANUAL" as const)
                 : onboardingSettings.preferredSyncMethod === "EA_SYNC"
                   ? ("EA_SYNC" as const)
-                  : undefined,
+                  : onboardingSettings.preferredSyncMethod === "CLOUD_SYNC"
+                    ? ("CLOUD_SYNC" as const)
+                    : undefined,
     };
 
     return <OnboardingClient initialData={initialData} />;

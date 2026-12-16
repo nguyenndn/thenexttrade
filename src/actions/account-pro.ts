@@ -1,6 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
 import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import {
@@ -17,9 +18,19 @@ import {
     notifyAdminsOfNewAccount,
     notifyAdminsOfVipRequest,
 } from "@/lib/admin/admin-notification.server";
+import { getUserProAccess } from "@/lib/pro-access";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
 import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
+
+async function acquireUserQuotaLock(
+    tx: { $executeRaw?: Prisma.TransactionClient["$executeRaw"] },
+    userId: string
+): Promise<void> {
+    if (typeof tx.$executeRaw === "function") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota:${userId}`}))`;
+    }
+}
 
 // ============================================================================
 // CREATE PARTNER PRO ACCOUNT — Unified flow for Account Hub
@@ -195,8 +206,6 @@ export async function createPartnerProAccount(
     const registrationType = normalizeVipRegistrationType(
         formData.get("registrationType") as string | null
     );
-    const verifiedAccountType =
-        formData.get("verifiedAccountType") === "REAL" ? "REAL" : undefined;
 
     const {
         broker,
@@ -245,6 +254,19 @@ export async function createPartnerProAccount(
             },
             select: { id: true, server: true, accountType: true },
         });
+
+        if (
+            existingAccount &&
+            isDemoTradingAccount({
+                accountType: existingAccount.accountType,
+                server: existingAccount.server,
+                broker,
+            })
+        ) {
+            return {
+                error: "Demo accounts are not eligible for Partner Pro. Please use Free Account for instant Demo EA approval.",
+            };
+        }
 
         // 1. Check if this specific account already has an ACTIVE/GRACE entitlement
         const existingAccountPro = existingAccount
@@ -298,14 +320,11 @@ export async function createPartnerProAccount(
 
         if (existingAccount) {
             tradingAccountId = existingAccount.id;
-            if ((server && !existingAccount.server) || verifiedAccountType) {
+            if (server && !existingAccount.server) {
                 await prisma.tradingAccount.update({
                     where: { id: existingAccount.id },
                     data: {
-                        ...(server && !existingAccount.server ? { server } : {}),
-                        ...(verifiedAccountType
-                            ? { accountType: verifiedAccountType }
-                            : {}),
+                        server,
                     },
                 });
             }
@@ -322,9 +341,6 @@ export async function createPartnerProAccount(
                     platform: "MT5",
                     balance: parseFloat(balance) || 0,
                     currency: "USD",
-                    ...(verifiedAccountType
-                        ? { accountType: verifiedAccountType }
-                        : {}),
                     apiKey,
                     color: "hsl(var(--primary))",
                 },
@@ -401,8 +417,7 @@ export async function createPartnerProAccount(
             broker,
             accountNumber,
             server: server || existingAccount?.server || null,
-            accountType:
-                verifiedAccountType || existingAccount?.accountType || null,
+            accountType: existingAccount?.accountType || null,
             balance,
             email,
             telegramId,
@@ -483,6 +498,18 @@ export async function upgradeToPartnerPro(
 
     if (!account) return { error: "Account not found" };
 
+    if (
+        isDemoTradingAccount({
+            accountType: account.accountType,
+            server: account.server,
+            broker: account.broker,
+        })
+    ) {
+        return {
+            error: "Demo accounts are not eligible for Partner Pro. Please connect a Live (Real) Partner broker account instead.",
+        };
+    }
+
     // 3. Validate user-submitted fields only
     const parsed = upgradeFormSchema.safeParse({
         email: formData.get("email") as string,
@@ -500,13 +527,19 @@ export async function upgradeToPartnerPro(
 
     const { email, telegramId, fullName, country, screenshotUrl } = parsed.data;
 
+    if (parsed.data.server && isDemoTradingAccount({ server: parsed.data.server })) {
+        return {
+            error: "Demo accounts are not eligible for Partner Pro. Please connect a Live (Real) Partner broker account instead.",
+        };
+    }
+
     const registrationType = normalizeVipRegistrationType(
         (formData.get("registrationType") as string | null) || "IB_TRANSFER"
     );
 
     // Normalize broker for VipRequest storage (admin-facing)
     const normalizedBroker = normalizeBroker(account.broker);
-    const accountNumber = account.accountNumber ?? "";
+    const accountNumber = (account.accountNumber ?? "").trim();
     const balanceStr = String(account.balance ?? 0);
 
     try {
@@ -522,105 +555,141 @@ export async function upgradeToPartnerPro(
             };
         }
 
-        // 4b. Block redundant requests when this account already has an ACTIVE/GRACE entitlement
-        const existingPro = await prisma.proEntitlement.findFirst({
-            where: {
-                userId: user.id,
-                status: { in: ["ACTIVE", "GRACE"] },
-                tradingAccountId: account.id,
-            },
-            select: { status: true },
-        });
-        if (existingPro) {
-            return {
-                error: `This account already has ${existingPro.status.toLowerCase()} Pro access. No further upgrade request is needed.`,
-            };
-        }
-
-        // Auto-link if an unlinked approved ProEntitlement matches this broker & accountNumber
-        if (account.accountNumber) {
-            const unlinkedPro = await prisma.proEntitlement.findFirst({
+        if (accountNumber) {
+            const otherUserAccount = await prisma.tradingAccount.findFirst({
                 where: {
-                    userId: user.id,
-                    status: { in: ["ACTIVE", "GRACE"] },
-                    tradingAccountId: null,
-                    accountNumber: account.accountNumber,
                     broker: { equals: normalizedBroker, mode: "insensitive" },
+                    accountNumber,
+                    userId: { not: user.id },
                 },
+                select: { id: true },
             });
-            if (unlinkedPro) {
-                await prisma.proEntitlement.update({
-                    where: { id: unlinkedPro.id },
-                    data: { tradingAccountId: account.id },
-                });
-                await notifyAdminsOfNewAccount({
-                    accountId: account.id,
-                    userId: user.id,
-                    broker: normalizedBroker,
-                    accountNumber: account.accountNumber,
-                    server: parsed.data.server || null,
-                    userEmail: email,
-                    userName: fullName || null,
-                });
-                revalidatePath("/dashboard/accounts");
-                revalidatePath("/dashboard");
-                revalidatePath("/dashboard/pro");
+            if (otherUserAccount) {
                 return {
-                    success: true,
-                    accountId: account.id,
-                    isNewAccount: false,
+                    error: "This account number is already registered by another user.",
                 };
             }
         }
 
-        // 4c. Block duplicate pending VipRequest for this exact account
-        const existingRequest = await prisma.vipRequest.findFirst({
-            where: {
-                userId: user.id,
-                tradingAccountId: account.id,
-                status: "PENDING",
-            },
+        const effectiveBroker = normalizedBroker || account.broker || "";
+
+        const txOutcome = await prisma.$transaction(async (tx) => {
+            await acquireUserQuotaLock(tx, user.id);
+
+            // 4b. Block redundant requests when this account already has an ACTIVE/GRACE entitlement
+            const existingPro = await tx.proEntitlement.findFirst({
+                where: {
+                    userId: user.id,
+                    status: { in: ["ACTIVE", "GRACE"] },
+                    tradingAccountId: account.id,
+                },
+                select: { status: true },
+            });
+            if (existingPro) {
+                return {
+                    kind: "ERROR" as const,
+                    error: `This account already has ${existingPro.status.toLowerCase()} Pro access. No further upgrade request is needed.`,
+                };
+            }
+
+            // Auto-link if an unlinked approved ProEntitlement matches this broker & accountNumber
+            if (accountNumber) {
+                const unlinkedPro = await tx.proEntitlement.findFirst({
+                    where: {
+                        userId: user.id,
+                        status: { in: ["ACTIVE", "GRACE"] },
+                        tradingAccountId: null,
+                        accountNumber,
+                        broker: { equals: normalizedBroker, mode: "insensitive" },
+                    },
+                });
+                if (unlinkedPro) {
+                    await tx.proEntitlement.update({
+                        where: { id: unlinkedPro.id },
+                        data: { tradingAccountId: account.id },
+                    });
+                    return { kind: "AUTO_LINKED" as const };
+                }
+            }
+
+            // 4c. Block duplicate pending VipRequest for this exact account
+            const existingRequest = await tx.vipRequest.findFirst({
+                where: {
+                    userId: user.id,
+                    tradingAccountId: account.id,
+                    status: "PENDING",
+                },
+            });
+
+            if (existingRequest) {
+                return {
+                    kind: "ERROR" as const,
+                    error: "You already have a pending verification request for this account. Please wait for review.",
+                };
+            }
+
+            // 4d. Update server only if not already set
+            if (parsed.data.server && !account.server) {
+                await tx.tradingAccount.update({
+                    where: { id: account.id },
+                    data: { server: parsed.data.server },
+                });
+            }
+
+            // 5. Create VipRequest linked to the EXISTING TradingAccount
+            const vipRequest = await tx.vipRequest.create({
+                data: {
+                    userId: user.id,
+                    tradingAccountId: account.id,
+                    broker: effectiveBroker,
+                    accountNumber,
+                    balance: balanceStr,
+                    email,
+                    telegramId,
+                    fullName: fullName || null,
+                    country: country || null,
+                    screenshotUrl: screenshotUrl || null,
+                    registrationType,
+                },
+            });
+
+            return {
+                kind: "CREATED" as const,
+                vipRequestId: vipRequest.id,
+            };
         });
 
-        if (existingRequest) {
+        if (txOutcome.kind === "ERROR") {
+            return { error: txOutcome.error };
+        }
+
+        if (txOutcome.kind === "AUTO_LINKED") {
+            await notifyAdminsOfNewAccount({
+                accountId: account.id,
+                userId: user.id,
+                broker: normalizedBroker,
+                accountNumber,
+                server: parsed.data.server || null,
+                userEmail: email,
+                userName: fullName || null,
+            });
+            revalidatePath("/dashboard/accounts");
+            revalidatePath("/dashboard");
+            revalidatePath("/dashboard/pro");
             return {
-                error: "You already have a pending verification request for this account. Please wait for review.",
+                success: true,
+                accountId: account.id,
+                isNewAccount: false,
             };
         }
 
-        // 4d. Update server only if not already set
-        if (parsed.data.server && !account.server) {
-            await prisma.tradingAccount.update({
-                where: { id: account.id },
-                data: { server: parsed.data.server },
-            });
-        }
-
-        // 5. Create VipRequest linked to the EXISTING TradingAccount
-        const vipRequest = await prisma.vipRequest.create({
-            data: {
-                userId: user.id,
-                tradingAccountId: account.id,
-                broker: normalizedBroker || account.broker || "",
-                accountNumber,
-                balance: balanceStr,
-                email,
-                telegramId,
-                fullName: fullName || null,
-                country: country || null,
-                screenshotUrl: screenshotUrl || null,
-                registrationType,
-            },
-        });
-
         // 6. Link latest IbLead (fire-and-forget)
-        const effectiveBroker = normalizedBroker || account.broker || "";
         linkIbLeadToVipRequest(effectiveBroker).catch(() => {});
 
         return await finalizePartnerProExnessAndNotify({
             userId: user.id,
             tradingAccountId: account.id,
-            vipRequestId: vipRequest.id,
+            vipRequestId: txOutcome.vipRequestId,
             broker: effectiveBroker,
             accountNumber,
             server: parsed.data.server || account.server || null,
@@ -661,21 +730,16 @@ export async function saveOptionalVipTelegramId(
             },
         });
 
-        const activeEntitlement = await prisma.proEntitlement.findFirst({
-            where: {
-                userId: user.id,
-                status: { in: ["ACTIVE", "GRACE"] },
-                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-            select: { id: true },
-        });
+        const proAccess = await getUserProAccess(user.id);
+        const canAccessVip =
+            proAccess.isPro && proAccess.policyState !== "PAUSED";
 
         revalidatePath("/dashboard/accounts");
         revalidatePath("/dashboard/pro");
 
         return {
             success: true,
-            vipLink: activeEntitlement
+            vipLink: canAccessVip
                 ? process.env.VIP_TELEGRAM_URL || null
                 : null,
         };

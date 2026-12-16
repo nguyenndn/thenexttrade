@@ -26,7 +26,7 @@ export default function AuthCodeErrorPage() {
 
                 <div className="flex flex-col gap-3">
                     <Link
-                        href="/auth/forgot-password"
+                        href="/auth/login"
                         className={buttonVariants({
                             variant: "primary",
                             size: "smd",
@@ -34,10 +34,10 @@ export default function AuthCodeErrorPage() {
                                 "w-full h-auto min-h-9 py-2 bg-gold hover:bg-amber-600 !text-white font-bold rounded-lg text-center shadow-md shadow-amber-500/20",
                         })}
                     >
-                        Try Resetting Password Again
+                        Back to Login
                     </Link>
                     <Link
-                        href="/auth/login"
+                        href="/auth/forgot-password"
                         className={buttonVariants({
                             variant: "outline",
                             size: "smd",
@@ -45,7 +45,7 @@ export default function AuthCodeErrorPage() {
                                 "w-full h-auto min-h-9 py-2 bg-gray-50/80 dark:bg-[#151925] border border-gray-200 dark:border-white/10 hover:bg-gray-100 dark:hover:bg-white/5 text-slate-700 dark:text-white font-bold rounded-lg text-center",
                         })}
                     >
-                        Back to Login
+                        Reset Password
                     </Link>
                 </div>
             </div>

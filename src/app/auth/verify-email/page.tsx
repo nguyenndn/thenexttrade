@@ -7,11 +7,17 @@ import { Logo } from "@/components/ui/Logo";
 import { Mail, ArrowRight, RefreshCcw, ShieldCheck } from "lucide-react";
 import { verifyOtpAction, resendOtpAction } from "@/app/auth/actions";
 import Link from "next/link";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 
 function VerifyEmailForm() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const email = searchParams.get("email") || "";
+    const rawNext =
+        searchParams.get("next") ||
+        searchParams.get("returnUrl") ||
+        searchParams.get("redirect");
+    const nextPath = sanitizeNextPath(rawNext, "") || null;
 
     const [otp, setOtp] = useState("");
     const [loading, setLoading] = useState(false);
@@ -53,6 +59,7 @@ function VerifyEmailForm() {
         const formData = new FormData();
         formData.append("email", email);
         formData.append("otp", otp);
+        if (nextPath) formData.append("next", nextPath);
 
         const result = await verifyOtpAction(formData);
 
@@ -72,6 +79,7 @@ function VerifyEmailForm() {
 
         const formData = new FormData();
         formData.append("email", email);
+        if (nextPath) formData.append("next", nextPath);
 
         const result = await resendOtpAction(formData);
 
@@ -86,6 +94,11 @@ function VerifyEmailForm() {
     };
 
     if (!email) return null; // Prevent rendering if redirecting
+
+    const signupBackParams = new URLSearchParams();
+    if (email) signupBackParams.set("email", email);
+    if (nextPath) signupBackParams.set("next", nextPath);
+    const signupBackHref = `/auth/signup?${signupBackParams.toString()}`;
 
     return (
         <div className="w-full max-w-[480px] mx-auto bg-white dark:bg-[#1E2028] p-5 sm:p-8 rounded-xl border border-gray-200 dark:border-white/10 shadow-sm transition-colors duration-300">
@@ -177,9 +190,20 @@ function VerifyEmailForm() {
                     </Button>
                 </div>
 
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                    Can&apos;t find the email? Check your Spam or Promotions folder, or contact{" "}
+                    <a
+                        href="mailto:support@thenexttrade.app"
+                        className="font-semibold text-amber-600 dark:text-gold hover:underline"
+                    >
+                        support@thenexttrade.app
+                    </a>
+                    .
+                </p>
+
                 <div className="pt-4 border-t border-gray-200 dark:border-white/10">
                     <Link
-                        href="/auth/signup"
+                        href={signupBackHref}
                         className="text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white flex items-center justify-center gap-1 transition-colors"
                     >
                         Use a different email <ArrowRight size={14} />

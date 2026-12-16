@@ -27,10 +27,10 @@ const WELCOME_GUIDE_SESSION_KEY = "tnt_welcome_guide_modal_dismissed_session";
 
 function isWelcomeGuidePreview(): boolean {
     if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
     return (
-        new URLSearchParams(window.location.search).get(
-            "previewWelcomeGuide"
-        ) === "1"
+        params.get("welcome") === "1" ||
+        params.get("previewWelcomeGuide") === "1"
     );
 }
 

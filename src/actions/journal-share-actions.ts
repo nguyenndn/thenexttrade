@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 
 const shareSettingsSchema = z.object({
@@ -26,10 +26,7 @@ export async function updateShareSettings(
     }
 
     // Auth check: require logged-in user
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
         return { success: false, error: "Unauthorized" };

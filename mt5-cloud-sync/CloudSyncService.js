@@ -23,7 +23,7 @@ const {
  *
  * Designed for mobile-only users (without PC/EA) who provide:
  * - serverName (e.g. "STARTRADERFinancial-Demo", "Exness-MT5Real", "ICMarketsSC-Demo")
- * - login      (Account ID, e.g. "1610076507")
+ * - login      (Account ID)
  * - password   (Master Password or Investor Password / passview)
  * - from / to  (Date range for trade history sync)
  *
@@ -115,44 +115,9 @@ class CloudSyncService {
       return { success: false, error: 'Password (or Passview/Investor password) is required' };
     }
 
-    const cleanServer = String(serverName).trim();
-    const loginRes = await this.loginVm.f({
-      brokerId: brokerId || cleanServer,
-      accountType,
-      login: String(login).trim(),
-      password: String(password).trim(),
-      serverName: cleanServer,
-      savePassword: true
-    });
-
-    if (!loginRes.success) {
-      return loginRes;
-    }
-
-    const acc = loginRes.account;
-    const isInvestor = Number(acc.rights) === NetworkManager.USER_RIGHT_INVESTOR;
-
     return {
-      success: true,
-      account: {
-        login: acc.login,
-        name: acc.name,
-        server: acc.server,
-        company: acc.company,
-        currency: acc.currency,
-        balance: acc.balance,
-        equity: acc.equity,
-        marginFree: acc.marginFree,
-        leverage: acc.leverage,
-        demo: acc.demo,
-        real: acc.real,
-        isInvestor,
-        tradeAllowed: !isInvestor,
-        accessPoint: acc.accessPoint,
-        tcpLatencyMs: acc.tcpLatencyMs
-      },
-      tcpCheck: loginRes.tcpCheck,
-      trace: loginRes.trace
+      success: false,
+      error: 'Offline APK login simulation is disabled; live MT5 verification is required.'
     };
   }
 

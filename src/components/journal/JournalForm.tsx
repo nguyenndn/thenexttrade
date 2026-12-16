@@ -98,6 +98,9 @@ export default function JournalForm({
         entryDate: initialData?.entryDate
             ? format(new Date(initialData.entryDate), "yyyy-MM-dd'T'HH:mm")
             : "",
+        exitDate: initialData?.exitDate
+            ? format(new Date(initialData.exitDate), "yyyy-MM-dd'T'HH:mm")
+            : "",
         status: initialData?.status || "OPEN",
         result: initialData?.result || "",
         pnl:
@@ -436,8 +439,20 @@ export default function JournalForm({
             });
 
             // Convert numbers
+            const entryDateIso = formData.entryDate
+                ? new Date(formData.entryDate).toISOString()
+                : undefined;
+            const exitDateIso =
+                formData.status === "CLOSED"
+                    ? formData.exitDate
+                        ? new Date(formData.exitDate).toISOString()
+                        : entryDateIso || null
+                    : null;
+
             const payload: any = {
                 ...formData,
+                entryDate: entryDateIso,
+                exitDate: exitDateIso,
                 images: currentImages,
                 entryPrice: parseFloat(formData.entryPrice),
                 exitPrice: formData.exitPrice
@@ -490,6 +505,7 @@ export default function JournalForm({
                 delete payload.commission;
                 delete payload.swap;
                 delete payload.entryDate;
+                delete payload.exitDate;
                 delete payload.status;
                 delete payload.result;
                 delete payload.accountId;
@@ -654,6 +670,14 @@ export default function JournalForm({
                                         ))}
                                     </SelectContent>
                                 </Select>
+                                {(accounts.length === 0 || !formData.accountId) && (
+                                    <p className="text-[11px] font-medium text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                                        <AlertCircle size={12} className="shrink-0" />
+                                        <span>
+                                            Unassigned trade — connect or select an MT5 account to track per-account stats.
+                                        </span>
+                                    </p>
+                                )}
                             </div>
 
 
@@ -674,7 +698,7 @@ export default function JournalForm({
 
                             <div className="space-y-1.5">
                                 <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
-                                    Date & Time
+                                    Entry Date & Time (Local time)
                                 </label>
                                 <input
                                     type="datetime-local"
@@ -682,7 +706,7 @@ export default function JournalForm({
                                     value={formData.entryDate}
                                     onChange={handleChange}
                                     disabled={isSynced}
-                                    className={`w-full h-10 px-3 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-dashboard focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none font-mono tabular-nums text-xs sm:text-sm transition-all ${isSynced ? "opacity-60 cursor-not-allowed" : ""}`}
+                                    className={`w-full h-10 px-3 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-dashboard focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums text-xs sm:text-sm transition-all ${isSynced ? "opacity-60 cursor-not-allowed" : ""}`}
                                     required
                                 />
                             </div>
@@ -744,6 +768,25 @@ export default function JournalForm({
                                     </SelectContent>
                                 </Select>
                             </div>
+
+                            {formData.status === "CLOSED" && (
+                                <div className="col-span-1 md:col-span-2 space-y-1.5">
+                                    <label className="text-xs font-bold text-gray-700 dark:text-gray-300">
+                                        Exit Date & Time (Local time)
+                                    </label>
+                                    <input
+                                        type="datetime-local"
+                                        name="exitDate"
+                                        value={formData.exitDate}
+                                        onChange={handleChange}
+                                        disabled={isSynced}
+                                        className={`w-full h-10 px-3 rounded-lg bg-gray-50/80 dark:bg-[#151925] border border-dashboard focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none tabular-nums text-xs sm:text-sm transition-all ${isSynced ? "opacity-60 cursor-not-allowed" : ""}`}
+                                    />
+                                    <p className="text-[11px] text-gray-500 dark:text-gray-400">
+                                        Optional — defaults to Entry Date & Time if left blank.
+                                    </p>
+                                </div>
+                            )}
                         </div>
                     </div>
 

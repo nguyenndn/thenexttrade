@@ -28,6 +28,11 @@ const limiter = rateLimit({
     interval: 60000, // 1 minute
 });
 
+const ipLimiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60000,
+});
+
 const MAX_TRADES_PER_REQUEST = 500;
 const MAX_DECOMPRESSED_BYTES = 5 * 1024 * 1024; // 5 MB
 const MAX_COMPRESSED_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -52,15 +57,17 @@ function isPayloadTooLargeError(err: unknown): boolean {
 
 export async function POST(request: NextRequest) {
     try {
-        // Rate limit by sync key or client IP BEFORE decompressing or reading body
+        // Rate limit by client IP AND sync key BEFORE decompressing or reading body
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
         const rawKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key") ||
             "";
-        const rateLimitToken =
-            rawKey || `ip:${getClientIpFromHeaders(request.headers, "anon")}`;
         try {
-            await limiter.check(30, rateLimitToken); // 30 requests per minute per key/IP
+            await ipLimiter.check(120, `ea-trades-ip:${clientIp}`);
+            if (rawKey) {
+                await limiter.check(30, rawKey); // 30 requests per minute per key
+            }
         } catch {
             return NextResponse.json(
                 { error: "Rate limit exceeded" },

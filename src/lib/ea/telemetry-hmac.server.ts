@@ -1,8 +1,14 @@
 import { createHmac, timingSafeEqual } from "crypto";
+import { getRedisClient } from "@/lib/redis";
 
 export const EA_TELEMETRY_TIMESTAMP_HEADER = "X-EA-Timestamp";
 export const EA_TELEMETRY_SIGNATURE_HEADER = "X-EA-Signature";
+export const EA_TELEMETRY_NONCE_HEADER = "X-EA-Nonce";
 export const EA_TELEMETRY_MAX_SKEW_SECONDS = 300; // 5 minutes
+
+const EA_TELEMETRY_NONCE_TTL_SECONDS = 300;
+const MAX_MAP_SIZE = 5000;
+const nonceMemoryStore = new Map<string, number>();
 
 const UNIX_SECONDS_PATTERN = /^\d{9,11}$/;
 const HEX_SHA256_PATTERN = /^[0-9a-f]{64}$/i;
@@ -132,4 +138,82 @@ export function verifyEaTelemetrySignature(
     }
 
     return { valid: false, reason: "invalid_signature" };
+}
+
+export function isEaTelemetryHmacConfigured(
+    primarySecret?: string,
+    previousSecret?: string
+): boolean {
+    const primary = (
+        primarySecret ??
+        process.env.EA_TELEMETRY_HMAC_SECRET ??
+        ""
+    ).trim();
+    const previous = (
+        previousSecret ??
+        process.env.EA_TELEMETRY_HMAC_SECRET_PREVIOUS ??
+        ""
+    ).trim();
+    return Boolean(primary || previous);
+}
+
+function consumeNonceInMemory(nonce: string, nowMs: number): boolean {
+    const existingExpiry = nonceMemoryStore.get(nonce);
+    if (existingExpiry !== undefined) {
+        if (existingExpiry > nowMs) {
+            return false;
+        }
+        nonceMemoryStore.delete(nonce);
+    }
+
+    if (nonceMemoryStore.size >= MAX_MAP_SIZE) {
+        for (const [key, expiresAt] of nonceMemoryStore.entries()) {
+            if (expiresAt <= nowMs) {
+                nonceMemoryStore.delete(key);
+            }
+        }
+        while (nonceMemoryStore.size >= MAX_MAP_SIZE) {
+            const oldestKey = nonceMemoryStore.keys().next().value;
+            if (oldestKey === undefined) break;
+            nonceMemoryStore.delete(oldestKey);
+        }
+    }
+
+    nonceMemoryStore.set(nonce, nowMs + EA_TELEMETRY_NONCE_TTL_SECONDS * 1000);
+    return true;
+}
+
+/**
+ * Atomically consumes a telemetry nonce (300s TTL) to prevent replay attacks.
+ * Uses Redis `SET key "1" EX 300 NX` when available, with a bounded Map fallback.
+ */
+export async function consumeEaTelemetryNonce(
+    nonce: string,
+    nowMs: number = Date.now()
+): Promise<boolean> {
+    const trimmed = nonce.trim();
+    if (!trimmed || trimmed.length > 256) {
+        return false;
+    }
+
+    const redis = getRedisClient();
+    if (redis) {
+        try {
+            const result = await redis.set(
+                `ea-telemetry-nonce:${trimmed}`,
+                "1",
+                "EX",
+                EA_TELEMETRY_NONCE_TTL_SECONDS,
+                "NX"
+            );
+            return result === "OK";
+        } catch (err) {
+            console.warn(
+                "[EA Telemetry] Redis nonce check failed, falling back to memory store:",
+                err instanceof Error ? err.message : String(err)
+            );
+        }
+    }
+
+    return consumeNonceInMemory(trimmed, nowMs);
 }

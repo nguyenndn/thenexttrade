@@ -15,6 +15,14 @@ interface ProGateProps {
     previewCount?: number;
 }
 
+const USER_LEVEL_PRO_FEATURES = new Set([
+    "edge-leak",
+    "rule-violations",
+    "ai-coach",
+    "advanced-analytics",
+    "export",
+]);
+
 /**
  * Wraps Pro-only content. Shows children for Pro users,
  * shows a blurred preview + upgrade CTA for free users.
@@ -28,14 +36,21 @@ export function ProGate({
 }: ProGateProps) {
     const {
         isPro,
+        status,
         loading,
         getAccountStatus,
         policyState: globalPolicyState,
     } = useProAccess();
 
-    // Account-scoped check: if accountId is provided, check that specific account
+    // Account-scoped check: if accountId is provided, check that specific account,
+    // except for user-level Pro features when global Pro (Trial or Partner Pro) is active.
     const accountStatus = accountId ? getAccountStatus(accountId) : null;
-    const isUnlocked = accountId ? (accountStatus?.isPro ?? false) : isPro;
+    const isUserLevelFeature = Boolean(
+        feature && USER_LEVEL_PRO_FEATURES.has(feature)
+    );
+    const isUnlocked = accountId
+        ? Boolean(accountStatus?.isPro) || (isUserLevelFeature && isPro)
+        : isPro;
 
     if (loading) {
         return (
@@ -49,20 +64,29 @@ export function ProGate({
 
     if (fallback) return <>{fallback}</>;
 
+    const effectiveStatus = isUserLevelFeature
+        ? status
+        : (accountStatus?.status ?? status);
+    const hasPartnerEntitlement =
+        effectiveStatus === "ACTIVE" || effectiveStatus === "GRACE";
+    const effectivePolicyState = isUserLevelFeature
+        ? globalPolicyState
+        : (accountStatus?.policyState ?? globalPolicyState);
+
     return (
         <ProTeaser
             feature={feature}
-            policyState={accountStatus?.policyState ?? globalPolicyState}
+            isPaused={hasPartnerEntitlement && effectivePolicyState === "PAUSED"}
         />
     );
 }
 
 function ProTeaser({
     feature,
-    policyState,
+    isPaused,
 }: {
     feature?: string;
-    policyState: "ACTIVE" | "WARNED" | "PAUSED";
+    isPaused: boolean;
 }) {
     const featureLabels: Record<string, string> = {
         "ai-coach": "AI Weekly Coach",
@@ -73,10 +97,9 @@ function ProTeaser({
     };
 
     const label = feature ? featureLabels[feature] || feature : "This feature";
-    const isPaused = policyState === "PAUSED";
     const title = isPaused
         ? "Your VIP access is paused"
-        : "Your trial ended";
+        : "Your 7-day trial has ended";
     const description = isPaused
         ? "Your journal history stays 100% safe. VIP pauses automatically during idle breaks or low balances and restores as soon as your account meets the active policy below."
         : `Your 7-day trial has ended. Continue using ${label} by activating VIP access.`;

@@ -67,7 +67,7 @@ export default function AuthLayout({
     const bottomItems = [
         {
             icon: Calculator,
-            label: "18 Risk Calculators",
+            label: "17 Risk Calculators",
             desc: "Position size & pip valuation",
             color: "text-emerald-600 dark:text-emerald-400",
         },
@@ -80,7 +80,7 @@ export default function AuthLayout({
         {
             icon: Crown,
             label: "VIP Partner EAs",
-            desc: "GoldScalperNinja & Phoenix",
+            desc: "GoldScalperNinja & GSN SNR System",
             color: "text-amber-600 dark:text-gold",
         },
     ];

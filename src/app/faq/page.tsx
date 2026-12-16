@@ -21,7 +21,7 @@ export const revalidate = 86400;
 export const metadata: Metadata = {
     title: "Frequently Asked Questions (FAQ)",
     description:
-        "Find answers to all your questions about TheNextTrade platform, 1-Click Cloud Sync, Trade Manager EA, Trading Journal, AI coach, 18 free calculators, and risk management.",
+        "Find answers to all your questions about TheNextTrade platform, 1-Click Cloud Sync, Trade Manager EA, Trading Journal, AI coach, 17 free calculators, and risk management.",
     alternates: {
         canonical: "/faq",
     },
@@ -53,11 +53,11 @@ const FAQ_GROUPS = [
         items: [
             {
                 question: "What is TheNextTrade?",
-                answer: "TheNextTrade is a trading journal and rule-tracking platform. It helps you follow your own rules by showing you where you break them. We provide automated MT5 trade sync via 1-Click Cloud Sync or Trade Manager EA, EdgeLeakDetector and RuleViolationTracker analytics, and 18 free risk calculators to protect your capital and build consistent habits.",
+                answer: "TheNextTrade is a trading journal and rule-tracking platform. It helps you follow your own rules by showing you where you break them. We provide automated MT5 trade sync via 1-Click Cloud Sync or Trade Manager EA, EdgeLeakDetector and RuleViolationTracker analytics, and 17 free risk calculators to protect your capital and build consistent habits.",
             },
             {
                 question: "Is the platform free to use?",
-                answer: "Yes. All 18 tools (Market Hours, Economic Calendar, calculators), Trade Manager EA download, and all core dashboard features (analytics, journal, calendar, leaderboard, challenges, and replay) work on the Free plan, with up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved immediately for testing EAs on Demo). New users also get a 7-Day Trial with the same 3-account cap that unlocks Pro Intelligence & AI tools (Edge Leak Detector, Rule Violation Tracker, AI Weekly Coach, and Cognitive Bias Profiler). Verified Partner IB Real removes the 3-account cap and unlocks Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and Loyalty USDT rewards ($200+ balance and 2.0 lots per 30 days after the 30-day starter grace) at $0 subscription under one of our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets).",
+                answer: "Yes. All 17 tools (Market Hours, Economic Calendar, calculators), Trade Manager EA download, and all core dashboard features (analytics, journal, calendar, leaderboard, challenges, and replay) work on the Free plan, with up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved immediately for testing EAs on Demo). New users also get a 7-Day Trial with the same 3-account cap that unlocks Pro Intelligence & AI tools (Edge Leak Detector, Rule Violation Tracker, AI Weekly Coach, and Cognitive Bias Profiler). Verified Partner IB Real removes the 3-account cap and unlocks Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and Loyalty USDT rewards ($200+ balance and 2.0 lots per 30 days after the 30-day starter grace) at $0 subscription under one of our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets).",
             },
             {
                 question: "Why does an IB-funded platform push strict stop-losses instead of overtrading?",
@@ -122,12 +122,12 @@ const FAQ_GROUPS = [
                 answer: "Yes. Both the Free plan and 7-Day Trial support up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved immediately for testing EAs on Demo). Connecting a verified Partner IB Real account under Exness, Vantage, VT Markets, or Ultima Markets removes the 3-account cap and unlocks unlimited live accounts so you can track multiple brokers and strategies in one workspace.",
             },
             {
-                question: "How do I get GoldScalperNinja EA, GSN Trade Manager, and GSN Shadow Matrix for free?",
-                answer: "Trade Manager EA (GSN Trade Manager) is free to download for all users. Live EA .ex5 licenses for GoldScalperNinja EA and GSN Shadow Matrix, along with unlimited live accounts, VIP Telegram, and Loyalty USDT rewards, unlock at $0 subscription through our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets). Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, and Vantage, VT Markets, or Ultima Markets accounts are verified cleanly. Maintain $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace) to keep Partner IB Pro active.",
+                question: "How do I get GoldScalperNinja EA, GSN Trade Manager, GSN Shadow Matrix, and GSN SNR System for free?",
+                answer: "GSN Trade Manager is free to download for all users. Live EA .ex5 licenses for GoldScalperNinja EA, GSN Shadow Matrix, and GSN SNR System, along with unlimited live accounts, VIP Telegram, and Loyalty USDT rewards, unlock at $0 subscription through our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets). Exness Real accounts under our Partner IB are verified and auto-approved instantly via the Exness Partner API, and Vantage, VT Markets, or Ultima Markets accounts are verified cleanly. Maintain $200+ balance and 2.0 lots per 30 days (after the 30-day starter grace) to keep Partner IB Pro active.",
             },
             {
                 question: "Do I need a VPS for MT5 automation?",
-                answer: "For automated execution systems like GoldScalperNinja EA and GSN Shadow Matrix, a Windows VPS is recommended to ensure 24/5 continuous connectivity. For GSN Trade Manager, it can be run locally during your active manual trading hours.",
+                answer: "For automated execution systems like GoldScalperNinja EA, GSN Shadow Matrix, and GSN SNR System, a Windows VPS is recommended to ensure 24/5 continuous connectivity. For GSN Trade Manager, it can be run locally during your active manual trading hours.",
             },
             {
                 question: "What is the recommended minimum balance to run the EAs?",
@@ -139,7 +139,7 @@ const FAQ_GROUPS = [
             },
             {
                 question: "Do these EAs pause during high-impact news?",
-                answer: "Yes, both GoldScalperNinja EA and GSN Shadow Matrix include a built-in Economic News Filter that automatically pauses opening new orders around major events like NFP, CPI, and FOMC rate releases.",
+                answer: "GoldScalperNinja EA includes a built-in MT5 Economic Calendar filter that pauses opening new cycles around major USD releases like NFP, CPI, and FOMC while managing open trades. GSN Shadow Matrix provides a manual Last Round switch to close the active basket cleanly before high-impact news, and GSN SNR System lets you pause pending orders or use its daily loss limit before major releases.",
             },
         ],
     },
@@ -154,7 +154,7 @@ const FAQ_GROUPS = [
         items: [
             {
                 question: "What calculators are free?",
-                answer: "All 18 calculators and utilities (including Position Size, Risk/Reward, Pip Value, Margin, Compounding, Fibonacci, Pivot Points, and Correlation Matrix) are 100% free and open to everyone with no signup required.",
+                answer: "All 17 calculators and utilities (including Position Size, Risk/Reward, Pip Value, Margin, Compounding, Fibonacci, Pivot Points, and Correlation Matrix) are 100% free and open to everyone with no signup required.",
             },
             {
                 question: "How do I calculate position size?",
@@ -232,7 +232,7 @@ export default async function FAQPage() {
                             <span className="text-amber-600 dark:text-gold">Questions</span>
                         </h1>
                         <p className="text-base sm:text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto font-medium tabular-nums">
-                            Direct answers on 1-Click Cloud Sync, Trade Manager EA, account limits, 18 free risk calculators, and Partner IB Pro unlock.
+                            Direct answers on 1-Click Cloud Sync, Trade Manager EA, account limits, 17 free risk calculators, and Partner IB Pro unlock.
                         </p>
                     </div>
 
@@ -274,7 +274,7 @@ export default async function FAQPage() {
                                             Calculators
                                         </div>
                                         <div className="text-sm font-black tabular-nums text-gray-900 dark:text-white mt-0.5">
-                                            18 Free
+                                            17 Free
                                         </div>
                                     </div>
                                     <div className="p-3 bg-gray-50/80 dark:bg-[#151925]">

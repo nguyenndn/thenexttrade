@@ -57,7 +57,7 @@ export function NotificationItem({
             );
             if (
                 typeof window !== "undefined" &&
-                !window.location.pathname.startsWith("/dashboard")
+                window.location.pathname !== "/dashboard"
             ) {
                 router.push("/dashboard?action=coach-plan");
             }

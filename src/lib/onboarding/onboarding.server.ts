@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { notifyUserOfProTrialStarted } from "@/lib/pro-trial-notifications.server";
 
@@ -10,7 +11,12 @@ export interface OnboardingState {
     /** Trading goal chosen in step 2 */
     tradingGoal?: string;
     /** Preferred sync method chosen in step 3 */
-    preferredSyncMethod?: "EA_SYNC" | "MANUAL";
+    preferredSyncMethod?: "CLOUD_SYNC" | "EA_SYNC" | "MANUAL";
+    /** First session wizard state stored under onboarding.firstSession */
+    firstSession?: {
+        completedAt?: string;
+        [key: string]: unknown;
+    };
     /** When onboarding was completed */
     completedAt?: string;
     /** When onboarding was skipped */
@@ -59,11 +65,58 @@ export async function updateOnboardingSettings(
     await prisma.user.upsert({
         where: { id: userId },
         update: {
-            settings: nextSettings,
+            settings: nextSettings as Prisma.InputJsonValue,
         },
         create: {
             id: userId,
-            settings: nextSettings,
+            settings: nextSettings as Prisma.InputJsonValue,
+        },
+    });
+}
+
+async function persistOnboardingDoneSettings(
+    userId: string,
+    patch: Partial<OnboardingState>
+): Promise<void> {
+    const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { settings: true },
+    });
+
+    const existingSettings = (user?.settings as Record<string, unknown>) || {};
+    const existingOnboarding =
+        (existingSettings.onboarding as OnboardingState) || {};
+    const existingFirstSession = existingOnboarding.firstSession || {};
+    const existingWelcome =
+        (existingSettings.welcomeGuideModal as
+            | Record<string, unknown>
+            | undefined) || {};
+    const now = new Date().toISOString();
+
+    const nextSettings = {
+        ...existingSettings,
+        onboarding: {
+            ...existingOnboarding,
+            ...patch,
+            firstSession: {
+                ...existingFirstSession,
+                completedAt: existingFirstSession.completedAt || now,
+            },
+        },
+        welcomeGuideModal:
+            existingWelcome.seen === true
+                ? existingWelcome
+                : { seen: true, seenAt: now },
+    };
+
+    await prisma.user.upsert({
+        where: { id: userId },
+        update: {
+            settings: nextSettings as Prisma.InputJsonValue,
+        },
+        create: {
+            id: userId,
+            settings: nextSettings as Prisma.InputJsonValue,
         },
     });
 }
@@ -78,7 +131,7 @@ export async function completeOnboarding(userId: string): Promise<void> {
     const current = await getOnboardingState(userId);
     if (current.completedAt) return;
 
-    await updateOnboardingSettings(userId, {
+    await persistOnboardingDoneSettings(userId, {
         completedAt: new Date().toISOString(),
         lastCompletedStep: 4,
     });
@@ -91,7 +144,7 @@ export async function completeOnboarding(userId: string): Promise<void> {
  * Mark onboarding as skipped
  */
 export async function skipOnboarding(userId: string): Promise<void> {
-    await updateOnboardingSettings(userId, {
+    await persistOnboardingDoneSettings(userId, {
         skippedAt: new Date().toISOString(),
     });
 

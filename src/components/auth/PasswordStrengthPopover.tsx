@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, X } from "lucide-react";
+import { Check, Sparkles, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export type PasswordStrengthLevel = "empty" | "weak" | "fair" | "good" | "strong";
@@ -10,6 +10,7 @@ export interface PasswordCriterion {
     id: "length" | "number" | "lowercase" | "uppercase" | "special";
     label: string;
     met: boolean;
+    optional?: boolean;
 }
 
 export interface PasswordStrengthResult {
@@ -21,12 +22,12 @@ export interface PasswordStrengthResult {
 }
 
 /**
- * Evaluates password strength against 5 security criteria:
- * 1. At least 10 characters (matches auth validation min 10)
- * 2. At least one number
- * 3. At least one lowercase letter
- * 4. At least one uppercase letter
- * 5. At least one special character
+ * Evaluates password strength against passwordSchema (required) + 1 optional tip:
+ * 1. At least 10 characters (required, matches auth validation min 10)
+ * 2. At least one number (required)
+ * 3. At least one lowercase letter (required)
+ * 4. At least one uppercase letter (required)
+ * 5. At least one special character (optional recommendation tip)
  */
 export function evaluatePasswordStrength(password: string = ""): PasswordStrengthResult {
     const pwd = typeof password === "string" ? password : "";
@@ -59,8 +60,9 @@ export function evaluatePasswordStrength(password: string = ""): PasswordStrengt
         },
         {
             id: "special",
-            label: "At least one special character",
+            label: "At least one special character (optional tip)",
             met: hasSpecial,
+            optional: true,
         },
     ];
 
@@ -75,6 +77,9 @@ export function evaluatePasswordStrength(password: string = ""): PasswordStrengt
     }
 
     const metCount = criteria.filter((c) => c.met).length;
+    const allRequiredMet = criteria
+        .filter((c) => !c.optional)
+        .every((c) => c.met);
 
     if (metCount === 0) {
         return {
@@ -90,11 +95,11 @@ export function evaluatePasswordStrength(password: string = ""): PasswordStrengt
     let level: PasswordStrengthLevel = "weak";
     let label = "Weak";
 
-    if (metCount === 5) {
+    if (allRequiredMet && hasSpecial) {
         score = 4;
         level = "strong";
         label = "Strong";
-    } else if (metCount === 4) {
+    } else if (allRequiredMet || metCount === 4) {
         score = 3;
         level = "good";
         label = "Good";
@@ -113,7 +118,7 @@ export function evaluatePasswordStrength(password: string = ""): PasswordStrengt
         level,
         label,
         criteria,
-        allMet: metCount === 5,
+        allMet: allRequiredMet,
     };
 }
 
@@ -244,6 +249,12 @@ export function PasswordStrengthPopover({
                             <Check
                                 size={14}
                                 className="text-emerald-500 dark:text-emerald-400 shrink-0 stroke-[2.5]"
+                                aria-hidden="true"
+                            />
+                        ) : item.optional ? (
+                            <Sparkles
+                                size={14}
+                                className="text-amber-500 dark:text-gold shrink-0"
                                 aria-hidden="true"
                             />
                         ) : (

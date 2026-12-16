@@ -93,7 +93,9 @@ describe("SignupPage - Step 3 Password Strength Indicator", () => {
         expect(popover.parentElement?.className).toContain("z-30");
         expect(screen.getByText("PASSWORD STRENGTH")).toBeDefined();
         expect(screen.getByText("At least 10 characters")).toBeDefined();
-        expect(screen.getByText("At least one special character")).toBeDefined();
+        expect(
+            screen.getByText("At least one special character (optional tip)")
+        ).toBeDefined();
     });
 
     it("dynamically updates password strength as user types in password input", async () => {

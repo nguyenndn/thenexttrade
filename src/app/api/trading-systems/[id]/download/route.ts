@@ -29,6 +29,12 @@ export async function GET(
             return new NextResponse("Unauthorized", { status: 401 });
         }
 
+        if (!(await verifyMfaSatisfied(supabase))) {
+            return new NextResponse("Forbidden — MFA verification required", {
+                status: 403,
+            });
+        }
+
         // Get product
         const product = await prisma.eAProduct.findUnique({
             where: { id },

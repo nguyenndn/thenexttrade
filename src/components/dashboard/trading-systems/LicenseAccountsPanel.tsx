@@ -20,9 +20,11 @@ import {
     Edit3,
     Crown,
     Send,
+    AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { cn } from "@/lib/utils";
 import {
     submitMultipleAccountRequests,
@@ -177,6 +179,9 @@ export function LicenseAccountsPanel({
     const [savingAccountNumId, setSavingAccountNumId] = useState<string | null>(
         null
     );
+    const [exnessNotFoundNotice, setExnessNotFoundNotice] = useState(false);
+    const [confirmRemoveItem, setConfirmRemoveItem] =
+        useState<AccountLicenseItem | null>(null);
 
     // Accounts that can be selected to request EA authorization
     const eligibleAccounts = userTradingAccounts.filter(
@@ -219,18 +224,26 @@ export function LicenseAccountsPanel({
             } else {
                 const autoApproved = res.autoApprovedCount ?? 0;
                 const submitted = res.submittedCount ?? 0;
-                if (autoApproved > 0 && autoApproved === submitted) {
-                    toast.success(
-                        `${autoApproved} verified Demo account(s) approved instantly for EA access!`
-                    );
-                } else if (autoApproved > 0) {
-                    toast.success(
-                        `${autoApproved} Demo account(s) approved instantly; ${submitted - autoApproved} account(s) submitted for Admin review.`
+                if (res.exnessStatus === "NOT_FOUND") {
+                    setExnessNotFoundNotice(true);
+                    toast.warning(
+                        "Auto-verify failed (email did not match Exness). Connect your MT5 Investor Password in Accounts for instant Exness auto-approval, or wait for Admin review."
                     );
                 } else {
-                    toast.success(
-                        `Submitted ${submitted} trading account(s) for Admin approval.`
-                    );
+                    setExnessNotFoundNotice(false);
+                    if (autoApproved > 0 && autoApproved === submitted) {
+                        toast.success(
+                            `${autoApproved} verified account(s) approved instantly for EA access!`
+                        );
+                    } else if (autoApproved > 0) {
+                        toast.success(
+                            `${autoApproved} account(s) approved instantly; ${submitted - autoApproved} account(s) submitted for Admin review.`
+                        );
+                    } else {
+                        toast.success(
+                            `Submitted ${submitted} trading account(s) for Admin approval.`
+                        );
+                    }
                 }
                 setSelectedAccountIds([]);
                 setShowAddForm(false);
@@ -268,6 +281,14 @@ export function LicenseAccountsPanel({
         } finally {
             setBusyId(null);
         }
+    };
+
+    const requestRemoveOrCancel = (item: AccountLicenseItem) => {
+        if (item.status === "PENDING") {
+            void handleRemoveOrCancel(item);
+            return;
+        }
+        setConfirmRemoveItem(item);
     };
 
     const handleSaveAccountNumber = async (tradingAccountId: string) => {
@@ -406,6 +427,47 @@ export function LicenseAccountsPanel({
                     )}
                 </div>
             </div>
+
+            {exnessNotFoundNotice && (
+                <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                >
+                    <div className="flex items-start gap-2.5 min-w-0">
+                        <AlertTriangle
+                            size={16}
+                            className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"
+                        />
+                        <p className="text-xs font-medium text-amber-900 dark:text-amber-200 leading-relaxed">
+                            Auto-verify failed (email did not match Exness). Connect your MT5 Investor Password in Accounts for instant Exness auto-approval, or wait for Admin review.
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                            href="/dashboard/accounts?action=add"
+                            className={cn(
+                                buttonVariants({
+                                    variant: "gold",
+                                    size: "sm",
+                                }),
+                                "rounded-lg h-8 px-3 text-xs font-bold inline-flex items-center gap-1.5"
+                            )}
+                        >
+                            <span>Connect MT5 Investor Password</span>
+                            <ArrowRight size={13} />
+                        </Link>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setExnessNotFoundNotice(false)}
+                            className="rounded-lg h-8 text-xs"
+                        >
+                            Dismiss
+                        </Button>
+                    </div>
+                </div>
+            )}
 
             {showWebRequestGuide && (
                 <div className="p-3.5 rounded-lg bg-gold/5 dark:bg-gold/[0.06] border border-gold/20 space-y-2.5">
@@ -849,7 +911,7 @@ export function LicenseAccountsPanel({
                                             }
                                             disabled={busyId === item.id}
                                             onClick={() =>
-                                                handleRemoveOrCancel(item)
+                                                requestRemoveOrCancel(item)
                                             }
                                             className="h-6 px-2 rounded-lg text-[10px] text-gray-500 hover:text-rose-600 dark:text-gray-300 dark:hover:text-rose-400 hover:bg-rose-500/10 border-dashboard dark:border-white/10 shrink-0"
                                         >
@@ -983,7 +1045,7 @@ export function LicenseAccountsPanel({
                                             }
                                             disabled={busyId === item.id}
                                             onClick={() =>
-                                                handleRemoveOrCancel(item)
+                                                requestRemoveOrCancel(item)
                                             }
                                             className={cn(
                                                 "rounded-lg h-8 px-3 text-xs",
@@ -1005,6 +1067,27 @@ export function LicenseAccountsPanel({
                     </div>
                 </>
             )}
+
+            <ConfirmDialog
+                isOpen={Boolean(confirmRemoveItem)}
+                title={`Remove Account #${confirmRemoveItem?.accountNumber ?? ""}?`}
+                description={`Removing #${confirmRemoveItem?.accountNumber ?? ""} (${confirmRemoveItem?.broker ?? ""}) will immediately revoke MT5 EA access and any linked Partner Pro or Trial entitlement for this account.`}
+                confirmText="Remove Account"
+                cancelText="Cancel"
+                variant="danger"
+                isLoading={Boolean(
+                    confirmRemoveItem && busyId === confirmRemoveItem.id
+                )}
+                onCancel={() => {
+                    if (!busyId) setConfirmRemoveItem(null);
+                }}
+                onConfirm={async () => {
+                    if (!confirmRemoveItem) return;
+                    const target = confirmRemoveItem;
+                    await handleRemoveOrCancel(target);
+                    setConfirmRemoveItem(null);
+                }}
+            />
         </div>
     );
 }

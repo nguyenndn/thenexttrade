@@ -1,8 +1,35 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireAdminAuth } from "@/lib/auth-cache";
+
+const updateEABrokerSchema = z
+    .object({
+        name: z.string().trim().min(1, "Broker name is required").max(120).optional(),
+        slug: z.string().trim().min(1, "Slug is required").max(60).optional(),
+        logo: z.string().trim().min(1, "Logo is required").max(500).optional(),
+        affiliateUrl: z
+            .string()
+            .trim()
+            .max(1000)
+            .refine(
+                (v) => v === "" || /^https?:\/\//i.test(v),
+                "Affiliate URL must be an http(s) URL"
+            )
+            .nullable()
+            .optional(),
+        ibCode: z.string().trim().max(120).nullable().optional(),
+        color: z
+            .string()
+            .trim()
+            .regex(/^#[0-9a-fA-F]{3,8}$/, "Invalid hex color")
+            .optional(),
+        isActive: z.boolean().optional(),
+        order: z.number().int().min(0).max(10000).optional(),
+    })
+    .strict();
 
 // ==========================================
 // EA BROKER ACTIONS
@@ -101,11 +128,42 @@ export async function updateEABroker(
 ) {
     try {
         await requireAdminAuth();
-        const updateData: any = { ...data };
-        if (data.slug) updateData.slug = data.slug.toUpperCase();
+
+        const parsedId = z.string().trim().min(1, "Invalid broker ID").safeParse(id);
+        if (!parsedId.success) {
+            return { success: false, error: "Invalid broker ID" };
+        }
+
+        const parsed = updateEABrokerSchema.safeParse(data);
+        if (!parsed.success) {
+            return {
+                success: false,
+                error: parsed.error.issues[0]?.message || "Invalid broker data",
+            };
+        }
+
+        const d = parsed.data;
+        const updateData: {
+            name?: string;
+            slug?: string;
+            logo?: string;
+            affiliateUrl?: string | null;
+            ibCode?: string | null;
+            color?: string;
+            isActive?: boolean;
+            order?: number;
+        } = {};
+        if (d.name !== undefined) updateData.name = d.name;
+        if (d.slug !== undefined) updateData.slug = d.slug.toUpperCase();
+        if (d.logo !== undefined) updateData.logo = d.logo;
+        if (d.affiliateUrl !== undefined) updateData.affiliateUrl = d.affiliateUrl || null;
+        if (d.ibCode !== undefined) updateData.ibCode = d.ibCode || null;
+        if (d.color !== undefined) updateData.color = d.color;
+        if (d.isActive !== undefined) updateData.isActive = d.isActive;
+        if (d.order !== undefined) updateData.order = d.order;
 
         const broker = await prisma.eABroker.update({
-            where: { id },
+            where: { id: parsedId.data },
             data: updateData,
         });
 
@@ -113,9 +171,9 @@ export async function updateEABroker(
         revalidatePath("/admin/trading-systems/brokers");
         revalidatePath("/dashboard/trading-systems");
         return { success: true, data: broker };
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Failed to update EA broker:", error);
-        if (error?.code === "P2002") {
+        if ((error as { code?: string })?.code === "P2002") {
             return {
                 success: false,
                 error: "A broker with this slug already exists",

@@ -418,7 +418,7 @@ export default async function RiskManagementPage() {
                         <p className="text-sm md:text-base text-gray-600 dark:text-gray-400 mb-6 max-w-md mx-auto font-medium leading-relaxed">
                             {academyEnabled
                                 ? "A structured framework covering position sizing, drawdown control, risk-of-ruin math, and emotional discipline."
-                                : "Run cold risk math before every entry using our 18 free forex calculators for position sizing, drawdown control, and risk-of-ruin."}
+                                : "Run cold risk math before every entry using our 17 free forex calculators for position sizing, drawdown control, and risk-of-ruin."}
                         </p>
                         <Link
                             href={academyEnabled ? "/academy" : "/tools"}

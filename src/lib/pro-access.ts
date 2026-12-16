@@ -1046,6 +1046,19 @@ export async function getUserProAccess(
         entitlements.find((e) => e.status === "GRACE") ||
         entitlements[0];
 
+    const resolvedAccounts: AccountProStatus[] = accounts.map((a) => {
+        if (a.status === "ACTIVE" || a.status === "GRACE") {
+            const acctPolicyState: PolicyState =
+                a.source === "MANUAL_ADMIN" ? "ACTIVE" : aggregatePolicyState;
+            return {
+                ...a,
+                policyState: acctPolicyState,
+                isPro: a.source === "MANUAL_ADMIN" ? true : acctPolicyState !== "PAUSED",
+            };
+        }
+        return a;
+    });
+
     return {
         isPro: effectiveIsPro,
         status: aggregateStatus,
@@ -1070,8 +1083,8 @@ export async function getUserProAccess(
             inGrace: fundingInGrace,
             expired: fundingExpired,
         },
-        activeAccountCount: effectiveIsPro ? accounts.filter((a) => a.isPro).length : 0,
-        accounts,
+        activeAccountCount: effectiveIsPro ? resolvedAccounts.filter((a) => a.isPro).length : 0,
+        accounts: resolvedAccounts,
     };
 }
 

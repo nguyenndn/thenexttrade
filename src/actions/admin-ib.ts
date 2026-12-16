@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { verifyAdminSession } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
@@ -9,6 +10,20 @@ import {
 } from "@/lib/admin/ib/product-usage.server";
 import { ToolAccessSource } from "@prisma/client";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+
+const bulkExtendGraceSchema = z
+    .object({
+        userIds: z
+            .array(z.string().trim().min(1))
+            .min(1, "No users selected")
+            .max(500, "Too many users selected"),
+        days: z
+            .number()
+            .int("Days must be a whole number")
+            .min(1, "Days must be between 1 and 365")
+            .max(365, "Days must be between 1 and 365"),
+    })
+    .strict();
 
 async function verifyAdmin() {
     const res = await verifyAdminSession();
@@ -116,15 +131,22 @@ export async function adminBulkExtendGracePeriodAction(params: {
 }) {
     const admin = await verifyAdmin();
     if (!admin) return { error: "Unauthorized / Forbidden" };
-    if (!params.userIds || params.userIds.length === 0) {
-        return { error: "No users selected" };
+
+    const parsed = bulkExtendGraceSchema.safeParse(params);
+    if (!parsed.success) {
+        return {
+            error: parsed.error.issues[0]?.message || "Invalid parameters",
+        };
     }
+
+    const userIds = Array.from(new Set(parsed.data.userIds));
+    const days = parsed.data.days;
 
     try {
         const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + params.days);
+        expiresAt.setDate(expiresAt.getDate() + days);
 
-        for (const userId of params.userIds) {
+        for (const userId of userIds) {
             // Check trading accounts for this user
             const accounts = await prisma.tradingAccount.findMany({
                 where: { userId },
@@ -191,7 +213,7 @@ export async function adminBulkExtendGracePeriodAction(params: {
                     userId,
                     type: "VIP_APPROVED",
                     title: "Grace Period Extended",
-                    message: `Your VIP grace period has been extended by ${params.days} days by Administrator.`,
+                    message: `Your VIP grace period has been extended by ${days} days by Administrator.`,
                     link: "/dashboard/accounts",
                 },
             });
@@ -202,8 +224,8 @@ export async function adminBulkExtendGracePeriodAction(params: {
                 adminId: admin.id,
                 action: "BULK_EXTEND_GRACE_PERIOD",
                 targetType: "USER_BATCH",
-                targetId: params.userIds.join(","),
-                details: { count: params.userIds.length, days: params.days },
+                targetId: userIds.join(","),
+                details: { count: userIds.length, days },
             },
         });
 
@@ -213,7 +235,7 @@ export async function adminBulkExtendGracePeriodAction(params: {
         revalidatePath("/dashboard");
         revalidatePath("/dashboard/accounts");
         revalidatePath("/dashboard/trading-systems");
-        return { success: true, count: params.userIds.length };
+        return { success: true, count: userIds.length };
     } catch (err: unknown) {
         console.error("adminBulkExtendGracePeriodAction error:", err);
         return {

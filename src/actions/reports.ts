@@ -6,7 +6,12 @@ import { ReportType } from "@prisma/client";
 import { recordEdgeEventOnce } from "@/lib/edge-awards";
 import { generateWeeklyActionPlan } from "@/lib/coach/weekly-action-plan.server";
 
-export async function getReports(type: ReportType, page = 1, limit = 10) {
+export async function getReports(
+    type: ReportType,
+    page = 1,
+    limit = 10,
+    _accountId?: string
+) {
     const user = await getAuthUser();
     if (!user) return { reports: [], total: 0 };
 
@@ -138,10 +143,15 @@ export async function generateMyWeeklyReview(accountId?: string) {
     // B1: Report periods are grouped in UTC (matching stored UTC trade timestamps)
     const timezone = "Etc/UTC";
 
+    // TradingReport is currently user-scoped (@@unique([userId, type, periodStart]),
+    // no accountId column), so reports must stay USD-normalized across accounts
+    // rather than storing a single account's raw (e.g. USC) currency.
+    void validatedAccountId;
+
     try {
         const result = await generateWeeklyReportForUser(
             user.id,
-            validatedAccountId,
+            undefined,
             timezone,
             true // current week
         );
@@ -257,10 +267,14 @@ export async function generateMyMonthlyReview(accountId?: string) {
 
     const timezone = "Etc/UTC";
 
+    // TradingReport is currently user-scoped without an accountId column, so
+    // keep stored metrics USD-normalized across accounts.
+    void validatedAccountId;
+
     try {
         const result = await generateMonthlyReportForUser(
             user.id,
-            validatedAccountId,
+            undefined,
             timezone,
             true // current month
         );

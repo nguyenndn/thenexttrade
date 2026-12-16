@@ -8,11 +8,17 @@ import {
     notifyAdminsOfVipRequest,
 } from "@/lib/admin/admin-notification.server";
 import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
+import { getUserProAccess } from "@/lib/pro-access";
 import { revalidatePath } from "next/cache";
-import { createPartnerProAccount, upgradeToPartnerPro } from "./account-pro";
+import {
+    createPartnerProAccount,
+    saveOptionalVipTelegramId,
+    upgradeToPartnerPro,
+} from "./account-pro";
 
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
+vi.mock("@/lib/prisma", () => {
+    const prismaMock: Record<string, unknown> = {
+        $executeRaw: vi.fn(),
         tradingAccount: {
             findFirst: vi.fn(),
             create: vi.fn(),
@@ -28,8 +34,25 @@ vi.mock("@/lib/prisma", () => ({
             findFirst: vi.fn(),
             create: vi.fn(),
         },
-    },
-}));
+        profile: {
+            upsert: vi.fn(),
+        },
+    };
+    prismaMock.$transaction = vi.fn(
+        async (cb: (tx: typeof prismaMock) => Promise<unknown>) => cb(prismaMock)
+    );
+    return { prisma: prismaMock };
+});
+
+vi.mock("@/lib/pro-access", async () => {
+    const actual = await vi.importActual<typeof import("@/lib/pro-access")>(
+        "@/lib/pro-access"
+    );
+    return {
+        ...actual,
+        getUserProAccess: vi.fn(),
+    };
+});
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
@@ -76,6 +99,15 @@ describe("Partner Pro Account Actions", () => {
         (tryAutoApproveExnessRealAccount as any).mockResolvedValue({
             outcome: "SKIPPED",
             reason: "UNCONFIGURED",
+        });
+        (getUserProAccess as any).mockResolvedValue({
+            isPro: false,
+            status: "NONE",
+            source: null,
+            expiresAt: null,
+            policyState: "PAUSED",
+            activeAccountCount: 0,
+            accounts: [],
         });
     });
 
@@ -378,6 +410,33 @@ describe("Partner Pro Account Actions", () => {
             expect(revalidatePath).toHaveBeenCalledWith("/admin/ib/traders");
         });
 
+        it("ignores client-supplied verifiedAccountType=REAL when existing DB account is DEMO", async () => {
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce(null)
+                .mockResolvedValueOnce({
+                    id: "existing-demo-acc",
+                    server: "Exness-MT5Real48",
+                    accountType: "DEMO",
+                });
+
+            const formData = new FormData();
+            formData.set("broker", "EXNESS");
+            formData.set("accountNumber", "452022125");
+            formData.set("balance", "1000");
+            formData.set("email", "trader@example.com");
+            formData.set("telegramId", "@trader123");
+            formData.set("fullName", "Trader Test");
+            formData.set("country", "VN");
+            formData.set("verifiedAccountType", "REAL");
+            formData.set("cf-turnstile-response", "mock-token");
+
+            const result = await createPartnerProAccount(formData);
+            expect(result.error).toContain("Demo accounts are not eligible");
+            expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+            expect(prisma.vipRequest.create).not.toHaveBeenCalled();
+            expect(tryAutoApproveExnessRealAccount).not.toHaveBeenCalled();
+        });
+
         it("keeps Exness REAL request PENDING and passes exnessStatusNote when Exness API returns NOT_FOUND", async () => {
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
             (prisma.proEntitlement.findFirst as any).mockResolvedValue(null);
@@ -467,11 +526,13 @@ describe("Partner Pro Account Actions", () => {
         });
 
         it("returns error when target account already has active Partner Pro access", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "acc-already-pro",
-                broker: "Exness",
-                accountNumber: "257342963",
-            });
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "acc-already-pro",
+                    broker: "Exness",
+                    accountNumber: "257342963",
+                })
+                .mockResolvedValueOnce(null);
 
             (prisma.proEntitlement.findFirst as any).mockResolvedValueOnce({
                 id: "existing-active-ent",
@@ -487,13 +548,37 @@ describe("Partner Pro Account Actions", () => {
             expect(result.error).toContain("already has active Pro access");
         });
 
+        it("rejects upgradeToPartnerPro when (broker, accountNumber) is registered by another user", async () => {
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "acc-dupe-upgrade",
+                    broker: "Exness",
+                    accountNumber: "257342963",
+                    balance: 500,
+                })
+                .mockResolvedValueOnce({
+                    id: "other-user-exness-acc",
+                });
+
+            const formData = new FormData();
+            formData.set("email", "trader@example.com");
+            formData.set("telegramId", "@trader123");
+            formData.set("cf-turnstile-response", "mock-token");
+
+            const result = await upgradeToPartnerPro("acc-dupe-upgrade", formData);
+            expect(result.error).toContain("already registered by another user");
+            expect(prisma.vipRequest.create).not.toHaveBeenCalled();
+        });
+
         it("auto-links unlinked Pro record when upgrading an account", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "existing-free-acc-id",
-                broker: "Vantage",
-                accountNumber: "12345678",
-                balance: 500,
-            });
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "existing-free-acc-id",
+                    broker: "Vantage",
+                    accountNumber: "12345678",
+                    balance: 500,
+                })
+                .mockResolvedValueOnce(null);
 
             (prisma.proEntitlement.findFirst as any)
                 .mockResolvedValueOnce(null) // existingPro check
@@ -528,12 +613,14 @@ describe("Partner Pro Account Actions", () => {
         });
 
         it("creates a new VIP request when upgrading an account with no pre-existing entitlement", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "free-acc-upgrade",
-                broker: "Exness",
-                accountNumber: "998877",
-                balance: 1000,
-            });
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "free-acc-upgrade",
+                    broker: "Exness",
+                    accountNumber: "998877",
+                    balance: 1000,
+                })
+                .mockResolvedValueOnce(null);
 
             (prisma.proEntitlement.findFirst as any)
                 .mockResolvedValueOnce(null) // existingPro check
@@ -554,6 +641,10 @@ describe("Partner Pro Account Actions", () => {
 
             expect(result.success).toBe(true);
             expect(result.accountId).toBe("free-acc-upgrade");
+            expect(
+                (prisma as unknown as { $executeRaw: ReturnType<typeof vi.fn> })
+                    .$executeRaw
+            ).toHaveBeenCalledTimes(1);
             expect(prisma.vipRequest.create).toHaveBeenCalledWith(
                 expect.objectContaining({
                     data: expect.objectContaining({
@@ -566,14 +657,16 @@ describe("Partner Pro Account Actions", () => {
         });
 
         it("auto-approves Exness REAL account on upgradeToPartnerPro", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "free-exness-real",
-                broker: "Exness",
-                server: "Exness-MT5Real12",
-                accountType: "REAL",
-                accountNumber: "452022126",
-                balance: 2500,
-            });
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "free-exness-real",
+                    broker: "Exness",
+                    server: "Exness-MT5Real12",
+                    accountType: "REAL",
+                    accountNumber: "452022126",
+                    balance: 2500,
+                })
+                .mockResolvedValueOnce(null);
             (prisma.proEntitlement.findFirst as any)
                 .mockResolvedValueOnce(null)
                 .mockResolvedValueOnce(null);
@@ -624,14 +717,16 @@ describe("Partner Pro Account Actions", () => {
         });
 
         it("keeps Exness REAL upgrade PENDING with exnessStatusNote when NOT_FOUND", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "free-exness-not-found",
-                broker: "Exness",
-                server: "Exness-MT5Real12",
-                accountType: "REAL",
-                accountNumber: "111222333",
-                balance: 500,
-            });
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "free-exness-not-found",
+                    broker: "Exness",
+                    server: "Exness-MT5Real12",
+                    accountType: "REAL",
+                    accountNumber: "111222333",
+                    balance: 500,
+                })
+                .mockResolvedValueOnce(null);
             (prisma.proEntitlement.findFirst as any)
                 .mockResolvedValueOnce(null)
                 .mockResolvedValueOnce(null);
@@ -675,22 +770,16 @@ describe("Partner Pro Account Actions", () => {
             );
         });
 
-        it("skips Exness API auto-approve when upgrading a Demo Exness account", async () => {
-            (prisma.tradingAccount.findFirst as any).mockResolvedValue({
-                id: "free-exness-demo",
-                broker: "Exness",
-                server: "Exness-MT5Trial7",
-                accountType: "DEMO",
-                accountNumber: "555666777",
-                balance: 10000,
-            });
-            (prisma.proEntitlement.findFirst as any)
-                .mockResolvedValueOnce(null)
-                .mockResolvedValueOnce(null);
-            (prisma.vipRequest.findFirst as any).mockResolvedValue(null);
-            (prisma.vipRequest.create as any).mockResolvedValue({
-                id: "vip-upgrade-demo",
-            });
+        it("rejects Demo accounts in upgradeToPartnerPro without creating VipRequest or calling Exness API", async () => {
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "free-exness-demo",
+                    broker: "Exness",
+                    server: "Exness-MT5Trial7",
+                    accountType: "DEMO",
+                    accountNumber: "555666777",
+                    balance: 10000,
+                });
 
             const formData = new FormData();
             formData.set("email", "trader@example.com");
@@ -699,9 +788,65 @@ describe("Partner Pro Account Actions", () => {
 
             const result = await upgradeToPartnerPro("free-exness-demo", formData);
 
-            expect(result.success).toBe(true);
+            expect(result.error).toContain("Demo accounts are not eligible for Partner Pro");
+            expect(prisma.vipRequest.create).not.toHaveBeenCalled();
             expect(tryAutoApproveExnessRealAccount).not.toHaveBeenCalled();
-            expect(notifyAdminsOfVipRequest).toHaveBeenCalledOnce();
+            expect(notifyAdminsOfVipRequest).not.toHaveBeenCalled();
+        });
+
+        it("rejects upgradeToPartnerPro when submitted server indicates a Demo server", async () => {
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce({
+                    id: "acc-unverified-server",
+                    broker: "Vantage",
+                    server: null,
+                    accountType: null,
+                    accountNumber: "555666778",
+                    balance: 1000,
+                });
+
+            const formData = new FormData();
+            formData.set("email", "trader@example.com");
+            formData.set("telegramId", "@trader123");
+            formData.set("server", "VantageInternational-Demo");
+            formData.set("cf-turnstile-response", "mock-token");
+
+            const result = await upgradeToPartnerPro("acc-unverified-server", formData);
+
+            expect(result.error).toContain("Demo accounts are not eligible for Partner Pro");
+            expect(prisma.vipRequest.create).not.toHaveBeenCalled();
+        });
+    });
+
+    describe("saveOptionalVipTelegramId policy gating", () => {
+        it("returns VIP_TELEGRAM_URL only when proAccess.isPro && proAccess.policyState !== PAUSED", async () => {
+            const origUrl = process.env.VIP_TELEGRAM_URL;
+            process.env.VIP_TELEGRAM_URL = "https://t.me/+vip-test";
+            try {
+                (prisma.profile.upsert as any).mockResolvedValue({ id: "prof-1" });
+                (getUserProAccess as any).mockResolvedValueOnce({
+                    isPro: true,
+                    policyState: "PAUSED",
+                });
+                const pausedRes = await saveOptionalVipTelegramId("@paused_user");
+                expect(pausedRes).toEqual({ success: true, vipLink: null });
+
+                (getUserProAccess as any).mockResolvedValueOnce({
+                    isPro: true,
+                    policyState: "ACTIVE",
+                });
+                const activeRes = await saveOptionalVipTelegramId("@active_user");
+                expect(activeRes).toEqual({
+                    success: true,
+                    vipLink: "https://t.me/+vip-test",
+                });
+            } finally {
+                if (origUrl === undefined) {
+                    delete process.env.VIP_TELEGRAM_URL;
+                } else {
+                    process.env.VIP_TELEGRAM_URL = origUrl;
+                }
+            }
         });
     });
 });

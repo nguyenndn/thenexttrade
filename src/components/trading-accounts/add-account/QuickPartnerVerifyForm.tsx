@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { AlertCircle, Check, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, AlertTriangle, ArrowRight, Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import { cn } from "@/lib/utils";
 import { PremiumInput } from "@/components/ui/PremiumInput";
 import { CountrySelect } from "@/components/ui/CountrySelect";
 import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
@@ -27,7 +29,7 @@ interface QuickPartnerVerifyFormProps {
     userName?: string;
     userTelegramId?: string;
     userCountry?: string;
-    onSuccess: (payload: { accountId?: string; apiKey?: string; autoApproved?: boolean }) => void;
+    onSuccess: (payload: { accountId?: string; apiKey?: string; autoApproved?: boolean; exnessStatus?: "APPROVED" | "NOT_FOUND" | "PENDING" }) => void;
     onCancel?: () => void;
     cancelLabel?: string;
 }
@@ -42,6 +44,10 @@ export function QuickPartnerVerifyForm({
     const [turnstileToken, setTurnstileToken] = useState("");
     const [turnstileResetKey, setTurnstileResetKey] = useState(0);
     const [error, setError] = useState<string | null>(null);
+    const [exnessNotFoundResult, setExnessNotFoundResult] = useState<{
+        accountId?: string;
+        apiKey?: string;
+    } | null>(null);
 
     const normalized = normalizeBrokerKey(account.broker);
     const brokerKey = (SUPPORTED_BROKERS as readonly string[]).includes(normalized) ? (normalized as SupportedBroker) : null;
@@ -71,8 +77,18 @@ export function QuickPartnerVerifyForm({
         startTransition(async () => {
             const result = await upgradeToPartnerPro(account.id, formData);
             if (result.error) { setError(result.error); setTurnstileResetKey((k) => k + 1); return; }
+            if (result.exnessStatus === "NOT_FOUND") {
+                toast.warning(
+                    "Auto-verify failed (email did not match Exness). Connect your MT5 Investor Password in Accounts for instant Exness auto-approval, or wait for Admin review."
+                );
+                setExnessNotFoundResult({
+                    accountId: result.accountId,
+                    apiKey: result.apiKey,
+                });
+                return;
+            }
             toast.success("Partner verification submitted!");
-            onSuccess({ accountId: result.accountId, apiKey: result.apiKey, autoApproved: result.autoApproved });
+            onSuccess({ accountId: result.accountId, apiKey: result.apiKey, autoApproved: result.autoApproved, exnessStatus: result.exnessStatus });
         });
     };
 
@@ -82,6 +98,65 @@ export function QuickPartnerVerifyForm({
         { label: "Server", value: account.server || "Live", cls: "font-semibold text-gray-800 dark:text-gray-100" },
         { label: "Verified Balance", value: account.balance != null ? `${account.currency || "USD"} ${account.balance.toLocaleString()}` : "Verified", cls: "font-bold text-emerald-600 dark:text-emerald-400 tabular-nums" },
     ];
+
+    if (exnessNotFoundResult) {
+        return (
+            <div className="space-y-4">
+                <div
+                    role="alert"
+                    className="p-4 rounded-xl bg-amber-50/80 dark:bg-amber-500/10 border border-amber-300/60 dark:border-amber-500/25 space-y-2.5"
+                >
+                    <div className="flex items-start gap-2.5">
+                        <AlertTriangle size={16} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                            <p className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                                Request Submitted — Pending Review
+                            </p>
+                            <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                                Auto-verify failed (email did not match Exness). Connect your MT5 Investor Password in Accounts for instant Exness auto-approval, or wait for Admin review.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+                    <Link
+                        href="/dashboard/accounts?action=add"
+                        onClick={() =>
+                            onSuccess({
+                                accountId: exnessNotFoundResult.accountId,
+                                apiKey: exnessNotFoundResult.apiKey,
+                                autoApproved: false,
+                                exnessStatus: "NOT_FOUND",
+                            })
+                        }
+                        className={cn(
+                            buttonVariants({ variant: "gold", size: "smd" }),
+                            "font-bold inline-flex items-center justify-center gap-1.5"
+                        )}
+                    >
+                        <span>Connect MT5 Investor Password</span>
+                        <ArrowRight size={14} />
+                    </Link>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="smd"
+                        onClick={() =>
+                            onSuccess({
+                                accountId: exnessNotFoundResult.accountId,
+                                apiKey: exnessNotFoundResult.apiKey,
+                                autoApproved: false,
+                                exnessStatus: "NOT_FOUND",
+                            })
+                        }
+                        className="font-bold"
+                    >
+                        Done
+                    </Button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <form onSubmit={handleSubmit} className="space-y-4">

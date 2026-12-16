@@ -15,7 +15,9 @@ const OnboardingPostSchema = z
         action: z.enum(["step", "complete", "skip"]),
         lastCompletedStep: z.number().int().min(1).max(4).optional(),
         tradingGoal: z.string().trim().min(1).max(100).optional(),
-        preferredSyncMethod: z.enum(["EA_SYNC", "MANUAL"]).optional(),
+        preferredSyncMethod: z
+            .enum(["CLOUD_SYNC", "EA_SYNC", "MANUAL"])
+            .optional(),
         completedAt: z.string().datetime().optional(),
         skippedAt: z.string().datetime().optional(),
     })

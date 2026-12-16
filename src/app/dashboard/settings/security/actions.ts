@@ -2,6 +2,7 @@
 
 import { createClient as createStatelessSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { getActiveSessions, clearOtherSessions } from "@/lib/session";
@@ -19,16 +20,14 @@ async function getClientIP(): Promise<string> {
 // ==========================================
 
 export async function updatePassword(formData: FormData) {
-    const supabase = await createClient();
-
     // 1. Check Auth
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
-    if (!user || !user.email) {
+    if (!user || !user.email || user.isImpersonated) {
         return { error: "Unauthorized" };
     }
+
+    const supabase = await createClient();
 
     const ip = await getClientIP();
     if (await checkAuthRateLimit("update_password", ip, user.email)) {
@@ -95,10 +94,7 @@ export async function updatePassword(formData: FormData) {
 // ==========================================
 
 export async function fetchUserSessions() {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) return [];
 
@@ -106,12 +102,11 @@ export async function fetchUserSessions() {
 }
 
 export async function revokeOtherSessions() {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
-    if (!user) return { error: "Unauthorized" };
+    if (!user || user.isImpersonated) return { error: "Unauthorized" };
+
+    const supabase = await createClient();
 
     // Revoke the actual refresh tokens first — Supabase has no per-session
     // revoke, so "others" is the narrowest scope available.
@@ -139,14 +134,16 @@ export async function revokeOtherSessions() {
 // ==========================================
 
 export async function getTwoFactorStatus() {
+    const user = await getAuthUser();
+
+    if (!user || user.isImpersonated) return { isEnabled: false };
+
     const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const { data: factorsData, error: factorsError } =
+        await supabase.auth.mfa.listFactors();
+    if (factorsError) return { isEnabled: false };
 
-    if (!user) return { isEnabled: false };
-
-    const factors = user.factors || [];
+    const factors = factorsData?.all || [];
     const totp = factors.find(
         (f) => f.factor_type === "totp" && f.status === "verified"
     );
@@ -155,6 +152,9 @@ export async function getTwoFactorStatus() {
 }
 
 export async function startTwoFactorSetup() {
+    const user = await getAuthUser();
+    if (!user || user.isImpersonated) return { error: "Unauthorized" };
+
     const supabase = await createClient();
     const { data: factorsData, error: factorsError } =
         await supabase.auth.mfa.listFactors();
@@ -191,17 +191,15 @@ export async function startTwoFactorSetup() {
 }
 
 export async function verifyTwoFactorSetup(factorId: string, code: string) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { error: "Unauthorized" };
+    const user = await getAuthUser();
+    if (!user || user.isImpersonated) return { error: "Unauthorized" };
 
     const ip = await getClientIP();
-    if (await checkAuthRateLimit("verify_2fa", ip, user.email)) {
+    if (await checkAuthRateLimit("verify_2fa", ip, user.email ?? undefined)) {
         return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
+    const supabase = await createClient();
     const { data: challenge, error: challengeErr } =
         await supabase.auth.mfa.challenge({ factorId });
     if (challengeErr) return { error: challengeErr.message };
@@ -220,18 +218,20 @@ export async function verifyTwoFactorSetup(factorId: string, code: string) {
 }
 
 export async function disableTwoFactor(code?: string) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-    if (!user) return { error: "Unauthorized" };
+    const user = await getAuthUser();
+    if (!user || user.isImpersonated) return { error: "Unauthorized" };
 
     const ip = await getClientIP();
-    if (await checkAuthRateLimit("disable_2fa", ip, user.email)) {
+    if (await checkAuthRateLimit("disable_2fa", ip, user.email ?? undefined)) {
         return { error: AUTH_ERRORS.RATE_LIMIT_GENERIC };
     }
 
-    const factors = user.factors || [];
+    const supabase = await createClient();
+    const { data: factorsData, error: factorsError } =
+        await supabase.auth.mfa.listFactors();
+    if (factorsError) return { error: factorsError.message };
+
+    const factors = factorsData?.all || [];
     const totpFactor = factors.find(
         (f) => f.factor_type === "totp" && f.status === "verified"
     );

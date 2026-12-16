@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth-cache";
 import { rateLimit } from "@/lib/rate-limit";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { toPublicErrorMessage } from "@/lib/errors/public-error";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -342,11 +343,14 @@ export async function GET(request: NextRequest) {
             force,
         });
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         return NextResponse.json(
             {
                 success: false,
-                error: error?.message || "Failed to search MT5 brokers and servers",
+                error: toPublicErrorMessage(
+                    error,
+                    "Failed to search MT5 brokers and servers"
+                ),
             },
             { status: 500 }
         );
@@ -393,11 +397,14 @@ export async function POST(request: NextRequest) {
             force,
         });
         return NextResponse.json(result);
-    } catch (error: any) {
+    } catch (error: unknown) {
         return NextResponse.json(
             {
                 success: false,
-                error: error?.message || "Failed to search MT5 brokers and servers",
+                error: toPublicErrorMessage(
+                    error,
+                    "Failed to search MT5 brokers and servers"
+                ),
             },
             { status: 500 }
         );

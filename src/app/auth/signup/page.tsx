@@ -41,7 +41,7 @@ function SignupPageContent() {
     const [isPasswordFocused, setIsPasswordFocused] = useState(false);
     const blurTimeoutRef = useRef<NodeJS.Timeout | null>(null);
     const [fullName, setFullName] = useState("");
-    const [email, setEmail] = useState("");
+    const [email, setEmail] = useState(() => searchParams.get("email") || "");
     const [country, setCountry] = useState("");
     const [notify, setNotify] = useState(false);
     const [termsAccepted, setTermsAccepted] = useState(false);
@@ -179,6 +179,9 @@ function SignupPageContent() {
         formData.set("termsAccepted", termsAccepted ? "on" : "");
         formData.set("notify", notify ? "on" : "");
         formData.set("cf-turnstile-response", turnstileToken);
+        if (nextPath) {
+            formData.set("next", nextPath);
+        }
 
         trackEvent("sign_up_submitted", { country, notify: notify ? 1 : 0 });
         const result = await signup(formData);
@@ -189,9 +192,9 @@ function SignupPageContent() {
             setTurnstileResetKey((k) => k + 1);
         } else if (result?.requiresVerification) {
             trackEvent("sign_up_verification_required", { country });
-            router.push(
-                `/auth/verify-email?email=${encodeURIComponent(result.email)}`
-            );
+            const verifyParams = new URLSearchParams({ email: result.email });
+            if (nextPath) verifyParams.set("next", nextPath);
+            router.push(`/auth/verify-email?${verifyParams.toString()}`);
             return;
         } else if (result?.success) {
             trackEvent("sign_up_completed", { country });

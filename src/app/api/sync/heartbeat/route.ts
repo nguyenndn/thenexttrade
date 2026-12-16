@@ -6,11 +6,17 @@ import { rateLimit } from "@/lib/rate-limit";
 import { normalizeSyncApiKey } from "@/lib/utils/api-key";
 import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
 import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 const MAX_BODY_BYTES = 1 * 1024 * 1024;
 const MAX_ACCOUNTS_PER_REQUEST = 25;
 
 const limiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60000,
+});
+
+const ipLimiter = rateLimit({
     uniqueTokenPerInterval: 500,
     interval: 60000,
 });
@@ -32,6 +38,16 @@ function parseNumeric(val: unknown): number | undefined {
  */
 export async function POST(request: NextRequest) {
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
+        try {
+            await ipLimiter.check(120, `sync-heartbeat-ip:${clientIp}`);
+        } catch {
+            return NextResponse.json(
+                { error: "Rate limit exceeded" },
+                { status: 429 }
+            );
+        }
+
         const rawApiKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key");

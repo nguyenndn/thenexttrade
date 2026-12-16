@@ -878,7 +878,7 @@ export function buildSignupOtpEmailHtml(data: AuthOtpEmailData): string {
 
     <div style="text-align: center; margin: 28px 0 16px 0;">
       <a href="${sanitizeEmailHref(data.confirmUrl)}" style="${GOLD_CTA_BUTTON_STYLE}">
-        Confirm Email Address →
+        Enter Verification Code →
       </a>
     </div>
   </div>

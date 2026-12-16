@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/auth-cache";
 import { prisma } from "@/lib/prisma";
 import { submitAccountSchema } from "@/lib/validations/ea-license";
 import { AccountStatus } from "@prisma/client";
@@ -22,15 +22,9 @@ import { isExnessBroker } from "@/lib/ea/exness-partner-api.server";
 import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
 
 function resolveUserDisplayName(user: {
-    user_metadata?: Record<string, unknown>;
+    name?: string | null;
 }): string | null {
-    if (typeof user.user_metadata?.full_name === "string") {
-        return user.user_metadata.full_name;
-    }
-    if (typeof user.user_metadata?.name === "string") {
-        return user.user_metadata.name;
-    }
-    return null;
+    return user.name?.trim() || null;
 }
 
 async function finalizeRealLicenseExnessAndNotify(params: {
@@ -184,13 +178,19 @@ function isCloudVerifiedDemoAccount(acc: {
     );
 }
 
+export interface SubmitMultipleAccountRequestsResult {
+    success?: boolean;
+    error?: string;
+    submittedCount?: number;
+    autoApprovedCount?: number;
+    exnessNotFoundCount?: number;
+    exnessStatus?: "APPROVED" | "NOT_FOUND" | "PENDING";
+}
+
 export async function submitMultipleAccountRequests(
     tradingAccountIds: string[]
-) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+): Promise<SubmitMultipleAccountRequestsResult> {
+    const user = await getAuthUser();
 
     if (!user) {
         return { error: "Unauthorized" };
@@ -231,6 +231,8 @@ export async function submitMultipleAccountRequests(
 
         let submittedCount = 0;
         let autoApprovedCount = 0;
+        let exnessNotFoundCount = 0;
+        let exnessStatus: "APPROVED" | "NOT_FOUND" | "PENDING" | undefined;
         let hasExnessAutoApproved = false;
         let missingBrokerCount = 0;
         let lastAutoApproveError: string | null = null;
@@ -255,12 +257,7 @@ export async function submitMultipleAccountRequests(
             if (isVerifiedDemo) {
                 const autoRes = await autoApproveVerifiedDemoAccount({
                     userId: user.id,
-                    userName:
-                        (typeof user.user_metadata?.full_name === "string"
-                            ? user.user_metadata.full_name
-                            : typeof user.user_metadata?.name === "string"
-                              ? user.user_metadata.name
-                              : null) || null,
+                    userName: userFullName,
                     userEmail: user.email || null,
                     tradingAccountId: acc.id,
                     accountNumber: cleanAccountNumber,
@@ -340,6 +337,14 @@ export async function submitMultipleAccountRequests(
                     autoApprovedCount++;
                     hasExnessAutoApproved = true;
                 }
+                if (outcome.exnessStatus === "NOT_FOUND") {
+                    exnessNotFoundCount++;
+                    exnessStatus = "NOT_FOUND";
+                } else if (outcome.exnessStatus === "APPROVED" && exnessStatus !== "NOT_FOUND") {
+                    exnessStatus = "APPROVED";
+                } else if (outcome.exnessStatus === "PENDING" && !exnessStatus) {
+                    exnessStatus = "PENDING";
+                }
             }
         }
 
@@ -372,6 +377,8 @@ export async function submitMultipleAccountRequests(
             success: true,
             submittedCount,
             autoApprovedCount,
+            exnessNotFoundCount,
+            ...(exnessStatus ? { exnessStatus } : {}),
         };
     } catch (error) {
         console.error("submitMultipleAccountRequests error:", error);
@@ -389,10 +396,7 @@ export interface SubmitAccountRequestResult {
 export async function submitAccountRequest(
     data: z.infer<typeof submitAccountSchema>
 ): Promise<SubmitAccountRequestResult> {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
         return { error: "Unauthorized" };
@@ -479,12 +483,7 @@ export async function submitAccountRequest(
         if (matchedDemoAcc) {
             const autoRes = await autoApproveVerifiedDemoAccount({
                 userId: user.id,
-                userName:
-                    (typeof user.user_metadata?.full_name === "string"
-                        ? user.user_metadata.full_name
-                        : typeof user.user_metadata?.name === "string"
-                          ? user.user_metadata.name
-                          : null) || null,
+                userName: resolveUserDisplayName(user),
                 userEmail: user.email || null,
                 tradingAccountId: matchedDemoAcc.id,
                 accountNumber: cleanAccountNumber,
@@ -586,10 +585,7 @@ export async function submitAccountRequest(
 }
 
 export async function cancelAccountRequest(licenseId: string) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
         return { success: false, error: "Unauthorized" };
@@ -632,10 +628,7 @@ export async function removeAccount(
             broker?: string | null;
         }
 ) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
         return { success: false, error: "Unauthorized" };
@@ -771,20 +764,39 @@ export async function removeAccount(
                 let retained = false;
 
                 if (matchedAccountIds.length > 0) {
-                    await tx.proEntitlement.deleteMany({
+                    const entitlementMatchWhere = {
+                        userId: user.id,
+                        OR: [
+                            { tradingAccountId: { in: matchedAccountIds } },
+                            ...(removedAccountNumber
+                                ? [
+                                      {
+                                          tradingAccountId: null,
+                                          accountNumber: removedAccountNumber,
+                                      },
+                                  ]
+                                : []),
+                        ],
+                    };
+
+                    await tx.proEntitlement.updateMany({
                         where: {
-                            userId: user.id,
-                            OR: [
-                                { tradingAccountId: { in: matchedAccountIds } },
-                                ...(removedAccountNumber
-                                    ? [
-                                        {
-                                            tradingAccountId: null,
-                                            accountNumber: removedAccountNumber,
-                                        },
-                                    ]
-                                    : []),
-                            ],
+                            ...entitlementMatchWhere,
+                            status: { in: ["REVOKED", "EXPIRED"] },
+                        },
+                        data: {
+                            tradingAccountId: null,
+                        },
+                    });
+
+                    await tx.proEntitlement.updateMany({
+                        where: {
+                            ...entitlementMatchWhere,
+                            status: { in: ["ACTIVE", "GRACE"] },
+                        },
+                        data: {
+                            status: "REVOKED",
+                            tradingAccountId: null,
                         },
                     });
 
@@ -792,6 +804,7 @@ export async function removeAccount(
                         where: {
                             userId: user.id,
                             tradingAccountId: { in: matchedAccountIds },
+                            product: { isFree: false },
                         },
                         data: {
                             status: "REVOKED",
@@ -913,10 +926,7 @@ export async function updateTradingAccountLoginNumber(
     tradingAccountId: string,
     accountNumber: string
 ) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser();
 
     if (!user) {
         return { error: "Unauthorized" };

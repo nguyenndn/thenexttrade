@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireAdminAuth } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
@@ -181,6 +182,26 @@ export async function fetchAdminLoyaltyData(filters?: {
   }
 }
 
+const processClaimSchema = z
+  .object({
+    claimId: z.string().trim().min(1, "Invalid claim ID"),
+    action: z.enum(["APPROVE", "REJECT", "COMPLETE"], {
+      error: "Invalid claim action",
+    }),
+    transactionRef: z.string().trim().max(255).optional(),
+    adminNotes: z.string().trim().max(1000).optional(),
+  })
+  .strict();
+
+const CLAIM_ACTION_TO_STATUS: Record<
+  ProcessClaimInput["action"],
+  LoyaltyClaimStatus
+> = {
+  APPROVE: "APPROVED",
+  COMPLETE: "COMPLETED",
+  REJECT: "REJECTED",
+};
+
 /**
  * Process a loyalty claim (APPROVE, COMPLETE with TxID, or REJECT with reason)
  */
@@ -191,7 +212,16 @@ export async function processAdminClaim(input: ProcessClaimInput): Promise<{
 }> {
   try {
     const adminUser = await requireAdmin();
-    const { claimId, action, transactionRef, adminNotes } = input;
+
+    const parsed = processClaimSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message || "Invalid claim payload.",
+      };
+    }
+
+    const { claimId, action, transactionRef, adminNotes } = parsed.data;
 
     const existing = await prisma.loyaltyClaim.findUnique({
       where: { id: claimId },
@@ -202,17 +232,14 @@ export async function processAdminClaim(input: ProcessClaimInput): Promise<{
       return { success: false, error: "Loyalty claim record not found." };
     }
 
-    let newStatus: LoyaltyClaimStatus = "PENDING";
-    if (action === "APPROVE") newStatus = "APPROVED";
-    if (action === "COMPLETE") newStatus = "COMPLETED";
-    if (action === "REJECT") newStatus = "REJECTED";
+    const newStatus = CLAIM_ACTION_TO_STATUS[action];
 
     const updated = await prisma.loyaltyClaim.update({
       where: { id: claimId },
       data: {
         status: newStatus,
-        transactionRef: transactionRef ? transactionRef.trim() : existing.transactionRef,
-        adminNotes: adminNotes ? adminNotes.trim() : existing.adminNotes,
+        transactionRef: transactionRef || existing.transactionRef,
+        adminNotes: adminNotes || existing.adminNotes,
         processedAt: new Date(),
         processedBy: adminUser.id,
       },

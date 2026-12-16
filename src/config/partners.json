@@ -26,7 +26,7 @@
             {
                 "active": true,
                 "name": "Vantage Markets",
-                "desc": "Raw ECN • Up to 1:2000 Leverage",
+                "desc": "Raw ECN • Up to 1:500 Leverage",
                 "badge": "Popular",
                 "badgeType": "green",
                 "logo": "/images/brokers/vantage.png",
@@ -35,7 +35,7 @@
                 "url": "https://www.vantagemarkets.com/open-live-account/?affid=MTExNDUx&invitecode=FzzbC6Qy",
                 "rating": 4.5,
                 "minDeposit": "$50",
-                "maxLeverage": "1:2000",
+                "maxLeverage": "1:500",
                 "regulation": "ASIC, FCA, FSCA, VFSC",
                 "features": [
                     "0.0-pip Raw ECN ($6/lot RT)",

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { verifyMfaSatisfied } from "@/lib/api-auth";
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
@@ -39,6 +40,13 @@ export async function POST(request: Request) {
     } = await supabase.auth.getUser();
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403 }
+        );
     }
 
     // Per-user rate limit: 30 uploads per 5 minutes (memory fallback rejects at >= limit)

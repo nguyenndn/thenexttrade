@@ -17,7 +17,13 @@ import {
 } from "@/lib/ea/demo-auto-approve.server";
 import { captureCapitalSnapshot } from "@/lib/admin/ib/capital.server";
 import { tryAutoApproveExnessRealAccount } from "@/lib/ea/exness-auto-approve.server";
-import { addAndVerifyTradingAccount } from "./cloud-sync";
+import { getUserProAccess } from "@/lib/pro-access";
+import {
+    addAndVerifyTradingAccount,
+    cancelCloudSyncJob,
+    saveCloudSyncCredentials,
+    triggerCloudSync,
+} from "./cloud-sync";
 import { saveOptionalVipTelegramId } from "./account-pro";
 import { GET as searchBrokersGet } from "@/app/api/mt5/brokers/search/route";
 
@@ -82,17 +88,18 @@ vi.mock("@/lib/rate-limit", () => ({
     }),
 }));
 
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
-        $transaction: vi.fn(async (operations: Promise<unknown>[]) =>
-            Promise.all(operations)
-        ),
+vi.mock("@/lib/prisma", () => {
+    const prismaMock: Record<string, unknown> = {
+        $executeRaw: vi.fn(),
         tradingAccount: {
             count: vi.fn(),
             findFirst: vi.fn(),
             create: vi.fn(),
             update: vi.fn(),
             delete: vi.fn(),
+        },
+        tradingAccountCredential: {
+            upsert: vi.fn(),
         },
         user: {
             findUnique: vi.fn(),
@@ -105,7 +112,16 @@ vi.mock("@/lib/prisma", () => ({
             findFirst: vi.fn(),
         },
         vipRequest: {
+            findFirst: vi.fn(),
             create: vi.fn(),
+        },
+        mt5ImportJob: {
+            findUnique: vi.fn(),
+            findFirst: vi.fn(),
+            findMany: vi.fn(),
+            create: vi.fn(),
+            update: vi.fn(),
+            updateMany: vi.fn(),
         },
         eALicense: {
             findFirst: vi.fn(),
@@ -118,8 +134,16 @@ vi.mock("@/lib/prisma", () => ({
         syncHistory: {
             create: vi.fn(),
         },
-    },
-}));
+    };
+    prismaMock.$transaction = vi.fn(
+        async (
+            arg:
+                | Promise<unknown>[]
+                | ((tx: typeof prismaMock) => Promise<unknown>)
+        ) => (typeof arg === "function" ? arg(prismaMock) : Promise.all(arg))
+    );
+    return { prisma: prismaMock };
+});
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
@@ -429,7 +453,12 @@ describe("addAndVerifyTradingAccount Smart Connect Pro Auto-Detection", () => {
             email: mockUser.email,
             fullName: mockUser.name,
             tradingAccountId: "acc-exness-1",
+            mt5OwnershipVerified: true,
         });
+        expect(
+            (prisma as unknown as { $executeRaw: ReturnType<typeof vi.fn> })
+                .$executeRaw
+        ).toHaveBeenCalledTimes(1);
         expect(notifyAdminsOfExnessAutoApprove).toHaveBeenCalledWith(
             expect.objectContaining({
                 userId: mockUser.id,
@@ -789,13 +818,19 @@ describe("saveOptionalVipTelegramId", () => {
         expect(prisma.profile.upsert).not.toHaveBeenCalled();
     });
 
-    it("upserts profile telegramId and returns vipLink only when user has ACTIVE/GRACE proEntitlement", async () => {
+    it("upserts profile telegramId and returns vipLink only when user has active non-PAUSED Pro access", async () => {
         vi.mocked(getAuthUser).mockResolvedValue({ id: "u-1" } as never);
         vi.mocked(prisma.profile.upsert).mockResolvedValue({ id: "prof-1" } as never);
 
-        vi.mocked(prisma.proEntitlement.findFirst).mockResolvedValueOnce({
-            id: "ent-1",
-        } as never);
+        vi.mocked(getUserProAccess).mockResolvedValueOnce({
+            isPro: true,
+            status: "ACTIVE",
+            source: "IB_VERIFIED",
+            expiresAt: null,
+            policyState: "ACTIVE",
+            activeAccountCount: 1,
+            accounts: [],
+        });
         const entitledRes = await saveOptionalVipTelegramId("  @vip_trader  ");
         expect(prisma.profile.upsert).toHaveBeenCalledWith({
             where: { userId: "u-1" },
@@ -807,11 +842,267 @@ describe("saveOptionalVipTelegramId", () => {
             vipLink: "https://t.me/+vip-invite-test",
         });
 
-        vi.mocked(prisma.proEntitlement.findFirst).mockResolvedValueOnce(null);
+        vi.mocked(getUserProAccess).mockResolvedValueOnce({
+            isPro: true,
+            status: "ACTIVE",
+            source: "IB_VERIFIED",
+            expiresAt: null,
+            policyState: "PAUSED",
+            activeAccountCount: 1,
+            accounts: [],
+        });
+        const pausedRes = await saveOptionalVipTelegramId("@paused_trader");
+        expect(pausedRes).toEqual({
+            success: true,
+            vipLink: null,
+        });
+
+        vi.mocked(getUserProAccess).mockResolvedValueOnce({
+            isPro: false,
+            status: "NONE",
+            source: null,
+            expiresAt: null,
+            policyState: "PAUSED",
+            activeAccountCount: 0,
+            accounts: [],
+        });
         const freeRes = await saveOptionalVipTelegramId("@free_trader");
         expect(freeRes).toEqual({
             success: true,
             vipLink: null,
+        });
+    });
+});
+
+describe("saveCloudSyncCredentials validation and Demo update guard", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(getAuthUser).mockResolvedValue({ id: "user-cred-1" } as never);
+    });
+
+    it("rejects oversized credential fields via Zod", async () => {
+        const res = await saveCloudSyncCredentials(
+            "acc-1",
+            "p".repeat(201),
+            "Exness-MT5Real"
+        );
+        expect(res.success).toBe(false);
+        expect(prisma.tradingAccount.findFirst).not.toHaveBeenCalled();
+    });
+
+    it("blocks switching a non-Demo account to a Demo server when 3 Demo accounts already exist", async () => {
+        vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValueOnce({
+            id: "acc-live-1",
+            accountNumber: "12345",
+            server: "Exness-MT5Real48",
+            broker: "Exness",
+            accountType: "REAL",
+            currency: "USD",
+            ibAttribution: "UNVERIFIED",
+            totalTrades: 0,
+            proEntitlement: null,
+            _count: { journalEntries: 0 },
+            credential: null,
+        } as never);
+        vi.mocked(prisma.tradingAccount.count).mockResolvedValueOnce(3);
+
+        const res = await saveCloudSyncCredentials(
+            "acc-live-1",
+            "InvestorPass1!",
+            "Exness-MT5Trial8",
+            "Exness"
+        );
+        expect(res.success).toBe(false);
+        expect(res.error).toContain("3 active Demo accounts");
+        expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+    });
+});
+
+describe("UX-01, UX-06, and UX-09 Cloud Sync behavior", () => {
+    const cloudSyncInstance = CloudSyncService.getInstance();
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(getAuthUser).mockResolvedValue({
+            id: "user-ux-1",
+            email: "trader@example.com",
+            name: "Trader UX",
+        } as never);
+        vi.spyOn(cloudSyncInstance, "hasWarmTradeCache").mockResolvedValue(true);
+    });
+
+    afterEach(() => {
+        vi.restoreAllMocks();
+    });
+
+    it("UX-06: returns actionable Partner Real guidance when 3 Free accounts already exist", async () => {
+        vi.mocked(prisma.tradingAccount.count).mockResolvedValueOnce(3);
+        vi.mocked(getUserProAccess).mockResolvedValueOnce({
+            isPro: false,
+            status: "NONE",
+            source: null,
+            expiresAt: null,
+            policyState: "PAUSED",
+            activeAccountCount: 0,
+            accounts: [],
+        });
+
+        const partnerRes = await addAndVerifyTradingAccount({
+            accountNumber: "452022999",
+            server: "Exness-MT5Real48",
+            broker: "Exness",
+            investorPassword: "InvestorPassword123",
+        });
+
+        expect(partnerRes.success).toBe(false);
+        if (!partnerRes.success) {
+            expect(partnerRes.code).toBe("QUOTA_EXCEEDED");
+            expect(partnerRes.error).toContain("Remove 1 Demo or unused account first");
+        }
+
+        vi.mocked(prisma.tradingAccount.count).mockResolvedValueOnce(3);
+        vi.mocked(getUserProAccess).mockResolvedValueOnce({
+            isPro: false,
+            status: "NONE",
+            source: null,
+            expiresAt: null,
+            policyState: "PAUSED",
+            activeAccountCount: 0,
+            accounts: [],
+        });
+
+        const demoRes = await addAndVerifyTradingAccount({
+            accountNumber: "111222333",
+            server: "Exness-MT5Trial7",
+            broker: "Exness",
+            investorPassword: "InvestorPassword123",
+        });
+
+        expect(demoRes.success).toBe(false);
+        if (!demoRes.success) {
+            expect(demoRes.code).toBe("QUOTA_EXCEEDED");
+            expect(demoRes.error).toContain("Free tier is limited to 3 connected accounts");
+        }
+    });
+
+    it("UX-09: marks cancelCloudSyncJob as USER_CANCELLED when userCancelled is true, and JOB_TIMEOUT for timeout reason", async () => {
+        vi.mocked(prisma.mt5ImportJob.findMany).mockResolvedValue([
+            { id: "job-cancel-1" },
+        ] as never);
+        vi.mocked(prisma.mt5ImportJob.updateMany).mockResolvedValue({
+            count: 1,
+        } as never);
+
+        const userCancelRes = await cancelCloudSyncJob(
+            "acc-cancel-1",
+            "Sync stopped by user.",
+            { userCancelled: true }
+        );
+        expect(userCancelRes.success).toBe(true);
+        expect(prisma.mt5ImportJob.updateMany).toHaveBeenLastCalledWith({
+            where: { id: { in: ["job-cancel-1"] } },
+            data: expect.objectContaining({
+                status: "FAILED",
+                errorCode: "USER_CANCELLED",
+                errorMessage: "Sync stopped by user.",
+            }),
+        });
+
+        await cancelCloudSyncJob(
+            "acc-cancel-1",
+            "Cloud sync timed out after 10m in queue."
+        );
+        expect(prisma.mt5ImportJob.updateMany).toHaveBeenLastCalledWith({
+            where: { id: { in: ["job-cancel-1"] } },
+            data: expect.objectContaining({
+                status: "FAILED",
+                errorCode: "JOB_TIMEOUT",
+            }),
+        });
+    });
+
+    it("UX-01: calls tryAutoApproveExnessRealAccount with mt5OwnershipVerified: true after REAL Exness Cloud Sync completes", async () => {
+        vi.mocked(prisma.tradingAccount.findFirst).mockResolvedValueOnce({
+            id: "acc-exness-verify",
+            userId: "user-ux-1",
+            accountNumber: "452022888",
+            server: "Exness-MT5Real48",
+            broker: "Exness",
+            currency: "USD",
+            platform: "MT5",
+            syncOpenTrades: true,
+            lastSync: null,
+            credential: {
+                encryptedPassword: "enc:InvestorPassword123",
+                keyVersion: "v1",
+            },
+        } as never);
+        vi.mocked(prisma.mt5ImportJob.findFirst).mockResolvedValueOnce(null);
+        vi.mocked(prisma.mt5ImportJob.findUnique).mockResolvedValue({
+            status: "PENDING",
+        } as never);
+        vi.mocked(prisma.mt5ImportJob.create).mockResolvedValueOnce({
+            id: "verify_test_exness",
+        } as never);
+        vi.mocked(prisma.mt5ImportJob.update).mockResolvedValue({
+            id: "verify_test_exness",
+        } as never);
+        vi.mocked(prisma.tradingAccount.update).mockResolvedValue({
+            id: "acc-exness-verify",
+        } as never);
+        vi.mocked(prisma.user.findUnique).mockResolvedValue({
+            name: "Trader UX",
+            email: "trader@example.com",
+        } as never);
+        vi.mocked(prisma.vipRequest.findFirst).mockResolvedValue({
+            id: "vip-pending-1",
+        } as never);
+        vi.spyOn(cloudSyncInstance, "step2GetHistoryAndSync").mockResolvedValueOnce({
+            success: true,
+            syncEnvelope: {
+                server: "Exness-MT5Real48",
+                broker: "Exness",
+                currency: "USD",
+                balance: 1000,
+                equity: 1000,
+                accountTradeMode: 2,
+                accountTradeModeSource: "MT5_NATIVE",
+                trades: [],
+            },
+        });
+        vi.mocked(tryAutoApproveExnessRealAccount).mockResolvedValueOnce({
+            outcome: "APPROVED",
+            licenseId: "lic-exn-ux1",
+            tradingAccountId: "acc-exness-verify",
+            vipRequestId: "vip-pending-1",
+            verification: {
+                outcome: "FOUND",
+                source: "CLIENT_ACCOUNTS_REPORT",
+                accountNumber: "452022888",
+                partnerCode: "p_ux",
+                clientUid: "uid_ux",
+                clientAccountType: "Standard",
+                volumeLots: 1.5,
+                rewardUsd: 5,
+            },
+        });
+
+        const res = await triggerCloudSync("acc-exness-verify", "7", undefined, {
+            jobKind: "verify",
+        });
+        expect(res.success).toBe(true);
+
+        await vi.waitFor(() => {
+            expect(tryAutoApproveExnessRealAccount).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    userId: "user-ux-1",
+                    accountNumber: "452022888",
+                    broker: "EXNESS",
+                    tradingAccountId: "acc-exness-verify",
+                    vipRequestId: "vip-pending-1",
+                    mt5OwnershipVerified: true,
+                })
+            );
         });
     });
 });

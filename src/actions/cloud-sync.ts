@@ -2,6 +2,8 @@
 
 import path from "path";
 import { after } from "next/server";
+import { z } from "zod";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
@@ -259,6 +261,22 @@ function getApkCloudSyncService() {
     return CloudSyncService.getInstance();
 }
 
+const saveCloudSyncCredentialsSchema = z.object({
+    accountId: z.string().trim().min(1).max(100),
+    investorPassword: z.string().max(200).optional(),
+    server: z.string().max(100).optional(),
+    broker: z.string().max(100).optional(),
+});
+
+async function acquireUserQuotaLock(
+    tx: { $executeRaw?: Prisma.TransactionClient["$executeRaw"] },
+    userId: string
+): Promise<void> {
+    if (typeof tx.$executeRaw === "function") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota:${userId}`}))`;
+    }
+}
+
 export async function saveCloudSyncCredentials(
     accountId: string,
     investorPassword?: string,
@@ -270,13 +288,31 @@ export async function saveCloudSyncCredentials(
         return { success: false, error: "Unauthorized" };
     }
 
+    const parsed = saveCloudSyncCredentialsSchema.safeParse({
+        accountId,
+        investorPassword,
+        server,
+        broker,
+    });
+    if (!parsed.success) {
+        return {
+            success: false,
+            error:
+                parsed.error.issues[0]?.message ||
+                "Invalid credential parameters.",
+        };
+    }
+
+    const validAccountId = parsed.data.accountId;
+
     const account = await prisma.tradingAccount.findFirst({
-        where: { id: accountId, userId: user.id },
+        where: { id: validAccountId, userId: user.id },
         select: {
             id: true,
             accountNumber: true,
             server: true,
             broker: true,
+            accountType: true,
             currency: true,
             ibAttribution: true,
             totalTrades: true,
@@ -294,13 +330,13 @@ export async function saveCloudSyncCredentials(
         return { success: false, error: "Account not found or access denied." };
     }
 
-    const trimmedPassword = investorPassword?.trim();
+    const trimmedPassword = parsed.data.investorPassword?.trim();
     if (!trimmedPassword && !account.credential) {
         return { success: false, error: "INVESTOR PASSWORD ( Password also accept ) is required." };
     }
 
-    const trimmedServer = server?.trim() || "";
-    const trimmedBroker = broker?.trim() || "";
+    const trimmedServer = parsed.data.server?.trim() || "";
+    const trimmedBroker = parsed.data.broker?.trim() || "";
     const effectiveServer = trimmedServer || account.server;
     if (!effectiveServer) {
         return {
@@ -365,35 +401,83 @@ export async function saveCloudSyncCredentials(
             };
         }
 
-        if (trimmedPassword) {
-            const encryptedPassword = encryptPassword(trimmedPassword);
-            await prisma.tradingAccountCredential.upsert({
-                where: { accountId: account.id },
-                create: {
-                    accountId: account.id,
-                    encryptedPassword,
-                    keyVersion: "v1",
-                },
-                update: {
-                    encryptedPassword,
-                    keyVersion: "v1",
-                    updatedAt: new Date(),
+        const nextServer =
+            trimmedServer && (!identityLocked || !existingServer)
+                ? trimmedServer
+                : account.server;
+        const nextBroker =
+            detectedBroker && (!identityLocked || !account.broker)
+                ? detectedBroker
+                : account.broker;
+        const wasDemo = isDemoTradingAccount({
+            accountType: account.accountType,
+            server: account.server,
+            broker: account.broker,
+        });
+        const willBeDemo = isDemoTradingAccount({
+            accountType: account.accountType,
+            server: nextServer,
+            broker: nextBroker,
+        });
+
+        const demoLimitErr = await prisma.$transaction(async (tx) => {
+            if (!wasDemo && willBeDemo) {
+                await acquireUserQuotaLock(tx, user.id);
+                const demoCount = await tx.tradingAccount.count({
+                    where: {
+                        userId: user.id,
+                        id: { not: account.id },
+                        OR: [
+                            { accountType: { equals: "DEMO", mode: "insensitive" } },
+                            { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                            { server: { contains: "demo", mode: "insensitive" } },
+                            { server: { contains: "trial", mode: "insensitive" } },
+                            { server: { contains: "contest", mode: "insensitive" } },
+                            { server: { contains: "evaluation", mode: "insensitive" } },
+                        ],
+                    },
+                });
+                if (demoCount >= 3) {
+                    return "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.";
+                }
+            }
+
+            if (trimmedPassword) {
+                const encryptedPassword = encryptPassword(trimmedPassword);
+                await tx.tradingAccountCredential.upsert({
+                    where: { accountId: account.id },
+                    create: {
+                        accountId: account.id,
+                        encryptedPassword,
+                        keyVersion: "v1",
+                    },
+                    update: {
+                        encryptedPassword,
+                        keyVersion: "v1",
+                        updatedAt: new Date(),
+                    },
+                });
+            }
+
+            await tx.tradingAccount.update({
+                where: { id: account.id },
+                data: {
+                    syncSource: "CLOUD_WORKER",
+                    ...(trimmedServer && (!identityLocked || !existingServer)
+                        ? { server: trimmedServer }
+                        : {}),
+                    ...(detectedBroker && (!identityLocked || !account.broker)
+                        ? { broker: detectedBroker }
+                        : {}),
                 },
             });
-        }
 
-        await prisma.tradingAccount.update({
-            where: { id: account.id },
-            data: {
-                syncSource: "CLOUD_WORKER",
-                ...(trimmedServer && (!identityLocked || !existingServer)
-                    ? { server: trimmedServer }
-                    : {}),
-                ...(detectedBroker && (!identityLocked || !account.broker)
-                    ? { broker: detectedBroker }
-                    : {}),
-            },
+            return null;
         });
+
+        if (demoLimitErr) {
+            return { success: false, error: demoLimitErr };
+        }
 
         revalidatePath("/dashboard/accounts");
         return { success: true };
@@ -1022,6 +1106,13 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         }
 
         let autoApprovedDemo = false;
+        const isDemoResolved =
+            resolvedAccountType === "DEMO" ||
+            isDemoTradingAccount({
+                accountType: resolvedAccountType,
+                server,
+                broker: detectedBroker || broker,
+            });
         if (resolvedAccountType === "DEMO" && shouldAutoApproveDemo) {
             try {
                 const dbUser = await prisma.user.findUnique({
@@ -1069,13 +1160,102 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             }
         }
 
+        let autoApprovedExness = false;
+        const isExness =
+            resolveSmartConnectPartnerBroker(
+                detectedBroker || broker || server
+            ) === "EXNESS";
+        if (!isDemoResolved && isExness) {
+            try {
+                const [dbUser, pendingVip] = await Promise.all([
+                    prisma.user.findUnique({
+                        where: { id: userId },
+                        select: { name: true, email: true },
+                    }),
+                    typeof prisma.vipRequest?.findFirst === "function"
+                        ? prisma.vipRequest
+                              .findFirst({
+                                  where: {
+                                      userId,
+                                      status: "PENDING",
+                                      OR: [
+                                          { tradingAccountId: accountId },
+                                          { accountNumber },
+                                      ],
+                                  },
+                                  orderBy: { createdAt: "desc" },
+                                  select: { id: true },
+                              })
+                              .catch(() => null)
+                        : Promise.resolve(null),
+                ]);
+
+                const exnessRes = await tryAutoApproveExnessRealAccount({
+                    userId,
+                    accountNumber,
+                    broker: "EXNESS",
+                    server,
+                    accountType: "REAL",
+                    email: dbUser?.email,
+                    fullName: dbUser?.name,
+                    tradingAccountId: accountId,
+                    vipRequestId: pendingVip?.id ?? null,
+                    mt5OwnershipVerified: true,
+                });
+
+                if (exnessRes.outcome === "APPROVED") {
+                    autoApprovedExness = true;
+                    await notifyAdminsOfExnessAutoApprove({
+                        userId,
+                        accountNumber,
+                        broker: "EXNESS",
+                        accountType:
+                            exnessRes.verification?.clientAccountType || "REAL",
+                        userEmail: dbUser?.email,
+                        userName: dbUser?.name || null,
+                        partnerCode:
+                            exnessRes.verification?.partnerCode ?? null,
+                        clientUid: exnessRes.verification?.clientUid ?? null,
+                        volumeLots: exnessRes.verification?.volumeLots ?? null,
+                        rewardAmount: exnessRes.verification?.rewardUsd ?? null,
+                        licenseId: exnessRes.licenseId,
+                        vipRequestId: exnessRes.vipRequestId ?? null,
+                        sourceFlow: "vip_request",
+                    }).catch(() => {});
+
+                    await prisma.mt5ImportJob
+                        .update({
+                            where: { id: jobId },
+                            data: {
+                                message:
+                                    "Exness Real account verified & Partner Pro auto-approved!",
+                            },
+                        })
+                        .catch(() => {});
+                }
+            } catch (exnessApproveErr) {
+                console.warn(
+                    `[CloudSync] Non-fatal Exness auto-approve failed for job ${jobId}:`,
+                    exnessApproveErr
+                );
+            }
+        }
+
         try {
             revalidatePath("/dashboard/accounts");
             revalidatePath("/dashboard");
             revalidatePath("/dashboard/journal");
             revalidatePath("/dashboard/analytics");
-            if (autoApprovedDemo) {
+            if (autoApprovedDemo || autoApprovedExness) {
                 revalidatePath("/dashboard/trading-systems");
+            }
+            if (autoApprovedExness) {
+                revalidatePath("/dashboard/pro");
+                revalidatePath("/admin/ib");
+                revalidatePath("/admin/ib/pipeline");
+                revalidatePath("/admin/ib/traders");
+                revalidatePath("/admin/trading-systems");
+                revalidatePath("/admin/trading-systems/accounts");
             }
         } catch {
             // Ignore if executed outside Next.js request/after context
@@ -1509,11 +1689,27 @@ export async function revealTradingAccountPassword(accountId: string): Promise<{
     };
 }
 
-export async function cancelCloudSyncJob(accountId: string, reason?: string) {
+export async function cancelCloudSyncJob(
+    accountId: string,
+    reasonOrOptions?: string | { reason?: string; userCancelled?: boolean },
+    maybeOptions?: { userCancelled?: boolean }
+) {
     const user = await getAuthUser();
     if (!user) {
         return { success: false, error: "Unauthorized" };
     }
+
+    const reason =
+        typeof reasonOrOptions === "string"
+            ? reasonOrOptions
+            : reasonOrOptions?.reason;
+    const explicitUserCancelled =
+        typeof reasonOrOptions === "object" && reasonOrOptions !== null
+            ? reasonOrOptions.userCancelled
+            : maybeOptions?.userCancelled;
+    const isUserCancelled =
+        explicitUserCancelled === true ||
+        (explicitUserCancelled === undefined && !reason);
 
     const activeJobs = await prisma.mt5ImportJob.findMany({
         where: {
@@ -1547,7 +1743,7 @@ export async function cancelCloudSyncJob(accountId: string, reason?: string) {
         },
         data: {
             status: "FAILED",
-            errorCode: reason ? "JOB_TIMEOUT" : "USER_CANCELLED",
+            errorCode: isUserCancelled ? "USER_CANCELLED" : "JOB_TIMEOUT",
             errorMessage: reason || "Sync cancelled by user.",
             completedAt: new Date(),
         },
@@ -1682,10 +1878,18 @@ export async function addAndVerifyTradingAccount(
     if (existingCount >= 3) {
         const proAccess = await getUserProAccess(user.id);
         if (!hasVerifiedPartnerPro(proAccess)) {
+            const isPotentialPartnerReal =
+                !isDemoTradingAccount({
+                    server,
+                    broker: inputBroker || undefined,
+                }) &&
+                resolveSmartConnectPartnerBroker(inputBroker || server) !== null;
             return {
                 success: false,
                 code: "QUOTA_EXCEEDED",
-                error: "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                error: isPotentialPartnerReal
+                    ? "Free plan supports up to 3 accounts. Remove 1 Demo or unused account first (or submit your existing account for Partner Pro) to add this Live Partner account."
+                    : "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
             };
         }
     }
@@ -1936,21 +2140,6 @@ export async function addAndVerifyTradingAccount(
     };
 
     try {
-        // Auto-generate user-level syncApiKey if missing
-        const existingUser = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { syncApiKey: true },
-        });
-        if (!existingUser?.syncApiKey) {
-            await prisma.user.update({
-                where: { id: user.id },
-                data: {
-                    syncApiKey: generateSyncApiKey(),
-                    syncApiKeyCreatedAt: syncTime,
-                },
-            });
-        }
-
         const encryptedPassword = encryptPassword(investorPassword);
         const legacyApiKey = generateApiKey();
         const savedAccountName =
@@ -1961,46 +2150,137 @@ export async function addAndVerifyTradingAccount(
             ) ||
             initialAccountName;
 
-        createdAccount = await prisma.tradingAccount.create({
-            data: {
-                userId: user.id,
-                name: savedAccountName,
-                broker: detectedBroker,
-                server: resolvedServer,
-                accountNumber,
-                balance: Number.isFinite(balance) ? balance : 0,
-                equity: Number.isFinite(equity)
-                    ? equity
-                    : Number.isFinite(balance)
-                      ? balance
-                      : 0,
-                currency: resolvedCurrency,
-                leverage,
-                platform,
-                isDefault: false,
-                apiKey: legacyApiKey,
-                color,
-                syncSource: "CLOUD_WORKER",
-                status: "CONNECTED",
-                lastSync: syncTime,
-                lastHeartbeat: syncTime,
-                accountType: verifiedAccountType,
-                credential: {
-                    create: {
-                        encryptedPassword,
-                        keyVersion: "v1",
+        const txOutcome = await prisma.$transaction(async (tx) => {
+            await acquireUserQuotaLock(tx, user.id);
+
+            const txCount = await tx.tradingAccount.count({
+                where: { userId: user.id },
+            });
+            if (txCount >= 3) {
+                const proAccess = await getUserProAccess(user.id);
+                if (!hasVerifiedPartnerPro(proAccess)) {
+                    const isVerifiedPartnerReal =
+                        verifiedAccountType !== "DEMO" &&
+                        resolveSmartConnectPartnerBroker(
+                            detectedBroker || resolvedServer
+                        ) !== null;
+                    return {
+                        errorResult: {
+                            success: false as const,
+                            code: "QUOTA_EXCEEDED" as const,
+                            error: isVerifiedPartnerReal
+                                ? "Free plan supports up to 3 accounts. Remove 1 Demo or unused account first (or submit your existing account for Partner Pro) to add this Live Partner account."
+                                : "Free tier is limited to 3 connected accounts. Upgrade to Partner Pro for unlimited accounts.",
+                        },
+                    };
+                }
+            }
+
+            const txDuplicate = await tx.tradingAccount.findFirst({
+                where: {
+                    userId: user.id,
+                    accountNumber,
+                },
+                select: { id: true },
+            });
+            if (txDuplicate) {
+                return {
+                    errorResult: {
+                        success: false as const,
+                        code: "DUPLICATE_ACCOUNT" as const,
+                        error: `An account with number ${accountNumber} already exists.`,
+                    },
+                };
+            }
+
+            if (verifiedAccountType === "DEMO") {
+                const txDemoCount = await tx.tradingAccount.count({
+                    where: {
+                        userId: user.id,
+                        OR: [
+                            { accountType: { equals: "DEMO", mode: "insensitive" } },
+                            { accountType: { equals: "CONTEST", mode: "insensitive" } },
+                            { server: { contains: "demo", mode: "insensitive" } },
+                            { server: { contains: "trial", mode: "insensitive" } },
+                            { server: { contains: "contest", mode: "insensitive" } },
+                            { server: { contains: "evaluation", mode: "insensitive" } },
+                        ],
+                    },
+                });
+                if (txDemoCount >= 3) {
+                    return {
+                        errorResult: {
+                            success: false as const,
+                            code: "DEMO_LIMIT_REACHED" as const,
+                            error: "You can have up to 3 active Demo accounts at a time. Remove an existing Demo account before adding a new one.",
+                        },
+                    };
+                }
+            }
+
+            // Auto-generate user-level syncApiKey if missing
+            const existingUser = await tx.user.findUnique({
+                where: { id: user.id },
+                select: { syncApiKey: true },
+            });
+            if (!existingUser?.syncApiKey) {
+                await tx.user.update({
+                    where: { id: user.id },
+                    data: {
+                        syncApiKey: generateSyncApiKey(),
+                        syncApiKeyCreatedAt: syncTime,
+                    },
+                });
+            }
+
+            const created = await tx.tradingAccount.create({
+                data: {
+                    userId: user.id,
+                    name: savedAccountName,
+                    broker: detectedBroker,
+                    server: resolvedServer,
+                    accountNumber,
+                    balance: Number.isFinite(balance) ? balance : 0,
+                    equity: Number.isFinite(equity)
+                        ? equity
+                        : Number.isFinite(balance)
+                          ? balance
+                          : 0,
+                    currency: resolvedCurrency,
+                    leverage,
+                    platform,
+                    isDefault: false,
+                    apiKey: legacyApiKey,
+                    color,
+                    syncSource: "CLOUD_WORKER",
+                    status: "CONNECTED",
+                    lastSync: syncTime,
+                    lastHeartbeat: syncTime,
+                    accountType: verifiedAccountType,
+                    credential: {
+                        create: {
+                            encryptedPassword,
+                            keyVersion: "v1",
+                        },
                     },
                 },
-            },
-            select: {
-                id: true,
-                name: true,
-                accountNumber: true,
-                server: true,
-                broker: true,
-                accountType: true,
-            },
+                select: {
+                    id: true,
+                    name: true,
+                    accountNumber: true,
+                    server: true,
+                    broker: true,
+                    accountType: true,
+                },
+            });
+
+            return { createdAccount: created };
         });
+
+        if ("errorResult" in txOutcome && txOutcome.errorResult) {
+            return txOutcome.errorResult;
+        }
+        createdAccount = txOutcome.createdAccount;
     } catch (err: unknown) {
         console.error(
             "[CloudSync] addAndVerifyTradingAccount create error:",
@@ -2187,6 +2467,7 @@ export async function addAndVerifyTradingAccount(
                     email: user.email,
                     fullName: user.name,
                     tradingAccountId: createdAccount.id,
+                    mt5OwnershipVerified: true,
                 });
 
                 if (exnessRes.outcome === "APPROVED") {

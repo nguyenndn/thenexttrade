@@ -2,9 +2,30 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getUserQuotaUsage } from "@/lib/ai-gateway/quota-service";
 import { normalizeSyncApiKey } from "@/lib/utils/api-key";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
+
+const aiUsageIpLimiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60_000,
+});
 
 export async function GET(request: NextRequest) {
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
+        try {
+            await aiUsageIpLimiter.check(120, `ai-usage-ip:${clientIp}`);
+        } catch {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "RATE_LIMIT_EXCEEDED",
+                    message: "Too many requests. Please try again shortly.",
+                },
+                { status: 429 }
+            );
+        }
+
         const authHeader = request.headers.get("Authorization");
         if (!authHeader?.startsWith("Bearer ")) {
             return NextResponse.json(

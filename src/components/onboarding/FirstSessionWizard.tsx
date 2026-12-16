@@ -14,6 +14,7 @@ import {
     ChevronRight,
     X,
     Mail,
+    Cloud,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -192,6 +193,14 @@ export function FirstSessionWizard({
         });
     };
 
+    const handleUseCloudSync = () => {
+        startTransition(async () => {
+            await saveFirstSessionSyncMethodAction("CLOUD_SYNC");
+            onOpenChange(false);
+            router.push("/dashboard/accounts?action=add&method=cloud");
+        });
+    };
+
     const handleContinueAnyway = () => {
         if (!mobileFallbackMethod) return;
         startTransition(async () => {
@@ -256,6 +265,7 @@ export function FirstSessionWizard({
                     {mobileFallbackMethod ? (
                         <StepMobileSyncFallback
                             method={mobileFallbackMethod}
+                            onUseCloudSync={handleUseCloudSync}
                             onSendLink={handleSendLink}
                             onLogManually={handleLogManually}
                             onContinueAnyway={handleContinueAnyway}
@@ -420,15 +430,26 @@ function StepChooseSyncMethod({
         badgeClass: string;
     }[] = [
         {
+            method: "CLOUD_SYNC",
+            label: "1-Click Cloud Sync",
+            badge: "Recommended · Mobile & No VPS",
+            description:
+                "Connect any MT5 broker from your phone or desktop browser using your read-only Investor Password. No VPS required.",
+            href: "/dashboard/accounts?action=add&method=cloud",
+            icon: <Cloud size={20} className="text-amber-500" />,
+            badgeClass:
+                "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+        },
+        {
             method: "EA_SYNC",
             label: "Trade Manager EA",
-            badge: "Recommended",
+            badge: "PC / VPS",
             description:
                 "Unified MT5 Expert Advisor. Handles execution, trend matrix, and real-time trade synchronization directly from MT5 chart or VPS.",
             href: "/dashboard/accounts?setup=sync&method=ea&source=first-session",
             icon: <Zap size={20} className="text-amber-500" />,
             badgeClass:
-                "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+                "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
         },
         {
             method: "MANUAL",
@@ -522,6 +543,14 @@ function StepBringFirstData({
             icon?: React.ReactNode;
         }
     > = {
+        CLOUD_SYNC: {
+            title: "Connect via 1-Click Cloud Sync",
+            description:
+                "Enter your MT5 account number, server, and read-only Investor Password from any phone or desktop browser. No VPS required.",
+            cta: "Open Cloud Sync",
+            href: "/dashboard/accounts?action=add&method=cloud",
+            icon: <Cloud size={20} className="text-amber-600 dark:text-gold" />,
+        },
         EA_SYNC: {
             title: "Verify Trade Manager EA Sync",
             description:
@@ -646,6 +675,7 @@ function StepReviewDashboard({
 
 interface StepMobileSyncFallbackProps {
     method: "EA_SYNC";
+    onUseCloudSync: () => void;
     onSendLink: () => void;
     onLogManually: () => void;
     onContinueAnyway: () => void;
@@ -654,6 +684,7 @@ interface StepMobileSyncFallbackProps {
 }
 
 function StepMobileSyncFallback({
+    onUseCloudSync,
     onSendLink,
     onLogManually,
     onContinueAnyway,
@@ -673,21 +704,35 @@ function StepMobileSyncFallback({
                             Desktop Required for {setupName}
                         </h3>
                         <p className="mt-1.5 text-xs text-gray-600 dark:text-gray-400 leading-relaxed font-semibold tabular-nums">
-                            Because MetaTrader 5 auto-syncing requires running
-                            our local helper app, setup must be completed on a{" "}
-                            <strong>Windows Desktop or VPS</strong>.
+                            Trade Manager EA runs on a{" "}
+                            <strong>Windows Desktop or VPS</strong>. Need to
+                            sync from mobile right now?{" "}
+                            <strong>1-Click Cloud Sync</strong> works from any
+                            phone browser without needing a VPS.
                         </p>
                     </div>
                 </div>
             </div>
 
             <div className="space-y-2">
+                {/* Action 0: Switch to 1-Click Cloud Sync */}
+                <Button
+                    size="smd"
+                    onClick={onUseCloudSync}
+                    disabled={isPending}
+                    className="w-full bg-gold hover:bg-amber-600 !text-white font-bold rounded-lg flex items-center justify-center gap-2"
+                >
+                    <Cloud className="w-4 h-4 shrink-0" />
+                    Use 1-Click Cloud Sync (Mobile)
+                </Button>
+
                 {/* Action 1: Send desktop link */}
                 <Button
+                    variant="outline"
                     size="smd"
                     onClick={onSendLink}
                     disabled={isPending || linkSent}
-                    className="w-full bg-gold hover:bg-amber-600 !text-white font-bold rounded-lg flex items-center justify-center gap-2"
+                    className="w-full font-bold rounded-lg border-gold/30 text-amber-600 dark:text-gold hover:bg-gold/10 flex items-center justify-center gap-2"
                 >
                     <Mail className="w-4 h-4 shrink-0" />
                     {linkSent

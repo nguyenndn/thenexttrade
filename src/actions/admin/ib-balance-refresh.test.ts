@@ -7,8 +7,8 @@ import {
     getBalanceRefreshJobStatus,
     startBalanceRefreshBackgroundJob,
     stopBalanceRefreshBackgroundJob,
-    resetBalanceRefreshJobForTest,
 } from "./ib-balance-refresh";
+import { resetBalanceRefreshJobForTest } from "@/lib/admin/ib-balance-refresh-state";
 import { prisma } from "@/lib/prisma";
 import { verifyAdminSession } from "@/lib/auth-cache";
 import { getInvestorPasswordForAccount } from "@/lib/credentials/investor-password.server";

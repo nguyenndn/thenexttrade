@@ -20,6 +20,13 @@ import {
     getUserQuotaUsage,
     reserveAiRequest,
 } from "@/lib/ai-gateway/quota-service";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
+
+const aiAnalyzeIpLimiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60_000,
+});
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_SNAPSHOT_BYTES = 32 * 1024;
@@ -62,6 +69,20 @@ function usagePayload(quota: Awaited<ReturnType<typeof getUserQuotaUsage>>) {
 export async function POST(request: NextRequest) {
     let activeRequestId: string | undefined;
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
+        try {
+            await aiAnalyzeIpLimiter.check(60, `ai-analyze-ip:${clientIp}`);
+        } catch {
+            return NextResponse.json(
+                {
+                    ok: false,
+                    error_code: "RATE_LIMIT_EXCEEDED",
+                    message: "Too many requests. Please try again shortly.",
+                },
+                { status: 429 }
+            );
+        }
+
         const authHeader = request.headers.get("Authorization");
         if (!authHeader?.startsWith("Bearer ")) {
             return NextResponse.json(

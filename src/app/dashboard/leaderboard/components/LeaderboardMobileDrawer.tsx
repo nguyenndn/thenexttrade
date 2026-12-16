@@ -15,10 +15,12 @@ import type { SidebarDataResponse } from "../actions";
 
 interface LeaderboardMobileDrawerProps {
     initialData: SidebarDataResponse;
+    hasDemoAccount?: boolean;
 }
 
 export function LeaderboardMobileDrawer({
     initialData,
+    hasDemoAccount,
 }: LeaderboardMobileDrawerProps) {
     return (
         <Sheet>
@@ -49,7 +51,12 @@ export function LeaderboardMobileDrawer({
                     </SheetDescription>
                 </SheetHeader>
                 <div className="mt-4">
-                    <LeaderboardSidebar initialData={initialData} />
+                    <LeaderboardSidebar
+                        initialData={initialData}
+                        hasDemoAccount={
+                            hasDemoAccount ?? initialData.hasDemoAccount
+                        }
+                    />
                 </div>
             </SheetContent>
         </Sheet>

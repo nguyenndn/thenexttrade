@@ -222,11 +222,11 @@ export default function JournalList({
 
     // Available Columns Configuration
     const columnsConfig = [
-        { id: "date", label: "Date" },
+        { id: "date", label: "Date (UTC)" },
         { id: "symbol", label: "Symbol" },
         { id: "type", label: "Type" },
-        { id: "openTime", label: "Open Time" },
-        { id: "closeTime", label: "Close Time" },
+        { id: "openTime", label: "Open Time (UTC)" },
+        { id: "closeTime", label: "Close Time (UTC)" },
         { id: "volume", label: "Volume" },
         { id: "commission", label: "Commission" },
         { id: "swap", label: "Swap" },
@@ -751,7 +751,10 @@ export default function JournalList({
                                                                     >
                                                                         {col.id ===
                                                                             "date" && (
-                                                                            <span className="font-mono tabular-nums text-gray-600 dark:text-gray-300">
+                                                                            <span
+                                                                                className="tabular-nums text-gray-600 dark:text-gray-300"
+                                                                                title={`UTC: ${utcTime(entry.entryDate, "yyyy-MM-dd HH:mm")} UTC · Local: ${new Date(entry.entryDate).toLocaleString()}`}
+                                                                            >
                                                                                 {utcTime(
                                                                                     entry.entryDate,
                                                                                     "dd MMM yyyy"
@@ -776,20 +779,40 @@ export default function JournalList({
                                                                         )}
                                                                         {col.id ===
                                                                             "openTime" && (
-                                                                            <span className="font-mono tabular-nums text-gray-600 dark:text-gray-300">
+                                                                            <span
+                                                                                className="tabular-nums text-gray-600 dark:text-gray-300"
+                                                                                title={`UTC: ${utcTime(entry.entryDate, "yyyy-MM-dd HH:mm")} UTC · Local: ${new Date(entry.entryDate).toLocaleString()}`}
+                                                                            >
                                                                                 {utcTime(
                                                                                     entry.entryDate
-                                                                                )}
+                                                                                )}{" "}
+                                                                                <span className="text-[10px] text-gray-400">
+                                                                                    UTC
+                                                                                </span>
                                                                             </span>
                                                                         )}
                                                                         {col.id ===
                                                                             "closeTime" && (
-                                                                            <span className="font-mono tabular-nums text-gray-600 dark:text-gray-300">
-                                                                                {entry.exitDate
-                                                                                    ? utcTime(
-                                                                                          entry.exitDate
-                                                                                      )
-                                                                                    : "-"}
+                                                                            <span
+                                                                                className="tabular-nums text-gray-600 dark:text-gray-300"
+                                                                                title={
+                                                                                    entry.exitDate
+                                                                                        ? `UTC: ${utcTime(entry.exitDate, "yyyy-MM-dd HH:mm")} UTC · Local: ${new Date(entry.exitDate).toLocaleString()}`
+                                                                                        : undefined
+                                                                                }
+                                                                            >
+                                                                                {entry.exitDate ? (
+                                                                                    <>
+                                                                                        {utcTime(
+                                                                                            entry.exitDate
+                                                                                        )}{" "}
+                                                                                        <span className="text-[10px] text-gray-400">
+                                                                                            UTC
+                                                                                        </span>
+                                                                                    </>
+                                                                                ) : (
+                                                                                    "-"
+                                                                                )}
                                                                             </span>
                                                                         )}
                                                                         {col.id ===
@@ -1080,12 +1103,16 @@ export default function JournalList({
                                                         </span>
                                                     </div>
 
-                                                    <div className="flex items-center gap-0.5 text-xs font-medium text-slate-500 dark:text-gray-400 shrink-0 whitespace-nowrap">
+                                                    <div
+                                                        className="flex items-center gap-0.5 text-xs font-medium text-slate-500 dark:text-gray-400 shrink-0 whitespace-nowrap"
+                                                        title={`UTC: ${utcTime(entry.exitDate || entry.entryDate, "yyyy-MM-dd HH:mm")} UTC · Local: ${new Date(entry.exitDate || entry.entryDate).toLocaleString()}`}
+                                                    >
                                                         <span>
                                                             {utcTime(
                                                                 entry.exitDate || entry.entryDate,
                                                                 "MMM dd, yyyy"
-                                                            )}
+                                                            )}{" "}
+                                                            UTC
                                                         </span>
                                                         <ChevronRight
                                                             size={13}

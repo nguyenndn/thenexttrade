@@ -52,7 +52,7 @@ function getSafeNotificationLink(
 ): { href: string; isExternal: boolean } | null {
     if (!rawLink) return null;
     const trimmed = rawLink.trim();
-    if (!trimmed || trimmed === "/dashboard") return null;
+    if (!trimmed) return null;
 
     if (
         trimmed.startsWith("/") &&

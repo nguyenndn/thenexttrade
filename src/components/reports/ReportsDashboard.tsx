@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import {
     format,
     startOfMonth,
@@ -208,24 +209,25 @@ function resolveReportTypeParam(rawType?: string | null): string {
 
 export function ReportsDashboard({
     initialType: initialTypeProp,
+    accountId: accountIdProp,
 }: {
     initialType?: string;
+    accountId?: string;
 } = {}) {
     const now = new Date();
+    const searchParams = useSearchParams();
+    const urlAccountId = searchParams.get("accountId");
+    const activeAccountId = urlAccountId || accountIdProp || "";
 
     // Read ?type= from server prop or URL to auto-select tab (e.g. from mission CTA or deep link)
-    const searchParamsHook =
-        typeof window !== "undefined"
-            ? new URLSearchParams(window.location.search)
-            : null;
     const initialType = resolveReportTypeParam(
-        initialTypeProp ?? searchParamsHook?.get("type")
+        initialTypeProp ?? searchParams.get("type")
     );
 
     const [selectedType, setSelectedType] = useState<string>(initialType);
     const [dateRange, setDateRange] = useState({
-        start: startOfMonth(subMonths(now, 1)),
-        end: endOfMonth(subMonths(now, 1)),
+        start: startOfMonth(now),
+        end: now,
     });
     const [isGenerating, setIsGenerating] = useState(false);
     const [previewData, setPreviewData] = useState<ReportPreviewData | null>(
@@ -257,6 +259,13 @@ export function ReportsDashboard({
         selectedType === "tax" ||
         selectedType === "backup";
 
+    // Clear stale previews if account filter changes
+    useEffect(() => {
+        setPreviewData(null);
+        setCsvPreview(null);
+        setCsvEditedData(null);
+    }, [activeAccountId]);
+
     // Auto-load initial report type on mount (respecting ?type= query param)
     useEffect(() => {
         const urlType =
@@ -283,6 +292,7 @@ export function ReportsDashboard({
             setPreviewData(null);
             setCsvPreview(null);
             setCsvEditedData(null);
+            setLastGenerateResult(null);
         }
 
         // Auto-load review reports
@@ -298,7 +308,8 @@ export function ReportsDashboard({
                 const { reports, total } = await fetchReports(
                     reportKind,
                     1,
-                    20
+                    20,
+                    activeAccountId || undefined
                 );
                 setReviewReports(reports);
                 setReviewTotal(total);
@@ -322,18 +333,14 @@ export function ReportsDashboard({
         try {
             setIsGenerating(true);
 
-            const currentSearch =
-                typeof window !== "undefined"
-                    ? new URLSearchParams(window.location.search)
-                    : null;
             const cookieMatch =
                 typeof document !== "undefined"
                     ? document.cookie.match(
                           /(?:^|;\s*)last_account_id=([^;]+)/
                       )
                     : null;
-            const activeAccountId =
-                currentSearch?.get("accountId") || cookieMatch?.[1] || "";
+            const resolvedAccountId =
+                activeAccountId || cookieMatch?.[1] || "";
 
             if (selectedType === "trades" || selectedType === "tax") {
                 // CSV preview instead of direct download
@@ -342,8 +349,8 @@ export function ReportsDashboard({
                     startDate: format(dateRange.start, "yyyy-MM-dd"),
                     endDate: format(dateRange.end, "yyyy-MM-dd"),
                 });
-                if (activeAccountId && activeAccountId !== "all") {
-                    params.set("accountId", activeAccountId);
+                if (resolvedAccountId && resolvedAccountId !== "all") {
+                    params.set("accountId", resolvedAccountId);
                 }
 
                 const response = await fetch(`/api/export/csv?${params}`);
@@ -371,8 +378,8 @@ export function ReportsDashboard({
                     startDate: format(dateRange.start, "yyyy-MM-dd"),
                     endDate: format(dateRange.end, "yyyy-MM-dd"),
                 });
-                if (activeAccountId && activeAccountId !== "all") {
-                    params.set("accountId", activeAccountId);
+                if (resolvedAccountId && resolvedAccountId !== "all") {
+                    params.set("accountId", resolvedAccountId);
                 }
 
                 const response = await fetch(
@@ -470,7 +477,12 @@ export function ReportsDashboard({
         if (!missingKind) return;
         try {
             const { getReports: fetchReports } = await import("@/actions/reports");
-            const { reports } = await fetchReports(missingKind, 1, 1);
+            const { reports } = await fetchReports(
+                missingKind,
+                1,
+                1,
+                activeAccountId || undefined
+            );
             if (missingKind === "WEEKLY") {
                 setLatestWeeklyReport(reports[0] ?? null);
                 setLoadedKinds((prev) => ({ ...prev, weekly: true }));
@@ -667,6 +679,7 @@ export function ReportsDashboard({
                                         ? "WEEKLY"
                                         : "MONTHLY"
                                 }
+                                accountId={activeAccountId || undefined}
                                 className="flex-1 sm:flex-none justify-center px-2 sm:px-4 gap-1.5 sm:gap-2 whitespace-nowrap"
                                 onResult={(result) => {
                                     setLastGenerateResult(result);
@@ -679,38 +692,40 @@ export function ReportsDashboard({
                     </div>
 
                     {/* No-data inline notice */}
-                    {lastGenerateResult?.code === "NO_TRADES_THIS_WEEK" &&
-                        selectedType === "weekly-review" && (
-                            <div className="flex items-start gap-3 bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-500/20 rounded-xl p-4">
-                                <AlertTriangle
-                                    size={18}
-                                    className="text-amber-500 mt-0.5 shrink-0"
-                                />
-                                <div className="flex-1">
-                                    <p className="text-sm font-bold text-gray-800 dark:text-white">
-                                        Not enough trade data yet
-                                    </p>
-                                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                                        Add at least one trade for this week,
-                                        then generate your weekly review to find
-                                        your strongest setup and biggest leak.
-                                    </p>
-                                    <Link href="/dashboard/journal?action=log-trade">
-                                        <Button
-                                            variant="primary"
-                                            size="smd"
-                                            className="mt-2"
-                                        >
-                                            <PenLine
-                                                size={13}
-                                                className="mr-1"
-                                            />{" "}
-                                            Log Trade
-                                        </Button>
-                                    </Link>
-                                </div>
+                    {((lastGenerateResult?.code === "NO_TRADES_THIS_WEEK" &&
+                        selectedType === "weekly-review") ||
+                        (lastGenerateResult?.code === "NO_TRADES_THIS_MONTH" &&
+                            selectedType === "monthly-review")) && (
+                        <div className="flex items-start gap-3 bg-amber-50 dark:bg-amber-900/15 border border-amber-200 dark:border-amber-500/20 rounded-xl p-4">
+                            <AlertTriangle
+                                size={18}
+                                className="text-amber-500 mt-0.5 shrink-0"
+                            />
+                            <div className="flex-1">
+                                <p className="text-sm font-bold text-gray-800 dark:text-white">
+                                    Not enough trade data yet
+                                </p>
+                                <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                                    {selectedType === "weekly-review"
+                                        ? "Add at least one trade for this week, then generate your weekly review to find your strongest setup and biggest leak."
+                                        : "Add at least one trade for this month, then generate your monthly review to track your big-picture performance."}
+                                </p>
+                                <Link href="/dashboard/journal?action=log-trade">
+                                    <Button
+                                        variant="primary"
+                                        size="smd"
+                                        className="mt-2"
+                                    >
+                                        <PenLine
+                                            size={13}
+                                            className="mr-1"
+                                        />{" "}
+                                        Log Trade
+                                    </Button>
+                                </Link>
                             </div>
-                        )}
+                        </div>
+                    )}
 
                     {/* Mission reward panel */}
                     {lastGenerateResult?.missionReward?.claimable && (

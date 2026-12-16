@@ -1,5 +1,5 @@
 import { revalidatePath } from "next/cache";
-import { AccountStatus } from "@prisma/client";
+import { AccountStatus, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { detectBroker } from "@/lib/ea/broker-detection";
 import { syncLicenseBackupOrQueue } from "@/lib/ea/license-github-sync-outbox.server";
@@ -33,6 +33,17 @@ export interface CheckDemoEligibilityOptions {
     excludeTradingAccountId?: string;
     /** Override current time for deterministic tests. */
     now?: Date;
+    /** Optional transaction client so checks run inside the same advisory-locked transaction. */
+    db?: Prisma.TransactionClient;
+}
+
+async function acquireUserQuotaLock(
+    tx: { $executeRaw?: Prisma.TransactionClient["$executeRaw"] },
+    userId: string
+): Promise<void> {
+    if (typeof tx.$executeRaw === "function") {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`quota:${userId}`}))`;
+    }
 }
 
 /**
@@ -47,6 +58,7 @@ export async function checkDemoAccountEligibility(
 ): Promise<DemoEligibilityResult> {
     const nowMs = (options?.now ?? new Date()).getTime();
     const excludeId = options?.excludeTradingAccountId?.trim() || undefined;
+    const db = options?.db ?? prisma;
 
     const [
         activeDemoLicenseCount,
@@ -54,14 +66,14 @@ export async function checkDemoAccountEligibility(
         latestAudit,
         latestLicense,
     ] = await Promise.all([
-        prisma.eALicense.count({
+        db.eALicense.count({
             where: {
                 userId,
                 status: AccountStatus.APPROVED,
                 approvedBy: SYSTEM_DEMO_APPROVED_BY,
             },
         }),
-        prisma.tradingAccount.count({
+        db.tradingAccount.count({
             where: {
                 userId,
                 ...(excludeId ? { id: { not: excludeId } } : {}),
@@ -75,7 +87,7 @@ export async function checkDemoAccountEligibility(
                 ],
             },
         }),
-        prisma.auditLog.findFirst({
+        db.auditLog.findFirst({
             where: {
                 adminId: userId,
                 action: DEMO_AUTO_APPROVE_AUDIT_ACTION,
@@ -83,7 +95,7 @@ export async function checkDemoAccountEligibility(
             orderBy: { createdAt: "desc" },
             select: { createdAt: true },
         }),
-        prisma.eALicense.findFirst({
+        db.eALicense.findFirst({
             where: {
                 userId,
                 approvedBy: SYSTEM_DEMO_APPROVED_BY,
@@ -205,137 +217,168 @@ export async function autoApproveVerifiedDemoAccount(
         detectedFromServer ||
         "MT5 Demo";
 
-    const [existingLicense, otherUserAccount] = await Promise.all([
-        prisma.eALicense.findFirst({
-            where: {
-                broker: { equals: cleanBroker, mode: "insensitive" },
-                accountNumber: cleanAccountNumber,
-            },
-        }),
-        prisma.tradingAccount.findFirst({
-            where: {
-                accountNumber: cleanAccountNumber,
-                broker: { equals: cleanBroker, mode: "insensitive" },
-                userId: { not: params.userId },
-            },
-            select: { id: true },
-        }),
-    ]);
-
-    if (
-        (existingLicense && existingLicense.userId !== params.userId) ||
-        otherUserAccount
-    ) {
-        return {
-            success: false,
-            code: "DUPLICATE_ACCOUNT",
-            error: `Account #${cleanAccountNumber} (${cleanBroker}) is already registered by another user.`,
-        };
-    }
-
-    if (
-        existingLicense &&
-        (existingLicense.status === AccountStatus.SUSPENDED ||
-            existingLicense.status === AccountStatus.REJECTED)
-    ) {
-        return {
-            success: false,
-            code: "ACCOUNT_BLOCKED",
-            error:
-                existingLicense.rejectReason ||
-                "This account was suspended or rejected by Admin and cannot be auto-approved.",
-        };
-    }
-
-    if (existingLicense && existingLicense.status === AccountStatus.APPROVED) {
-        return {
-            success: true,
-            licenseId: existingLicense.id,
-            alreadyApproved: true,
-            githubSynced: false,
-            githubSkipped: true,
-            note: "Demo EA license is already active.",
-        };
-    }
-
     const now = params.now ?? new Date();
-    const eligibility = await checkDemoAccountEligibility(params.userId, {
-        excludeTradingAccountId: params.tradingAccountId || undefined,
-        now,
+
+    const txOutcome = await prisma.$transaction(async (tx) => {
+        await acquireUserQuotaLock(tx, params.userId);
+
+        const [existingLicense, otherUserAccount] = await Promise.all([
+            tx.eALicense.findFirst({
+                where: {
+                    broker: { equals: cleanBroker, mode: "insensitive" },
+                    accountNumber: cleanAccountNumber,
+                },
+            }),
+            tx.tradingAccount.findFirst({
+                where: {
+                    accountNumber: cleanAccountNumber,
+                    broker: { equals: cleanBroker, mode: "insensitive" },
+                    userId: { not: params.userId },
+                },
+                select: { id: true },
+            }),
+        ]);
+
+        if (
+            (existingLicense && existingLicense.userId !== params.userId) ||
+            otherUserAccount
+        ) {
+            return {
+                done: true as const,
+                result: {
+                    success: false as const,
+                    code: "DUPLICATE_ACCOUNT" as const,
+                    error: `Account #${cleanAccountNumber} (${cleanBroker}) is already registered by another user.`,
+                },
+            };
+        }
+
+        if (
+            existingLicense &&
+            (existingLicense.status === AccountStatus.SUSPENDED ||
+                existingLicense.status === AccountStatus.REJECTED)
+        ) {
+            return {
+                done: true as const,
+                result: {
+                    success: false as const,
+                    code: "ACCOUNT_BLOCKED" as const,
+                    error:
+                        existingLicense.rejectReason ||
+                        "This account was suspended or rejected by Admin and cannot be auto-approved.",
+                },
+            };
+        }
+
+        if (existingLicense && existingLicense.status === AccountStatus.APPROVED) {
+            return {
+                done: true as const,
+                result: {
+                    success: true as const,
+                    licenseId: existingLicense.id,
+                    alreadyApproved: true,
+                    githubSynced: false,
+                    githubSkipped: true,
+                    note: "Demo EA license is already active.",
+                },
+            };
+        }
+
+        const eligibility = await checkDemoAccountEligibility(params.userId, {
+            excludeTradingAccountId: params.tradingAccountId || undefined,
+            now,
+            db: tx,
+        });
+
+        if (!eligibility.allowed) {
+            return {
+                done: true as const,
+                result: {
+                    success: false as const,
+                    code: eligibility.code,
+                    error: eligibility.error,
+                    ...(eligibility.retryAfterMinutes !== undefined
+                        ? { retryAfterMinutes: eligibility.retryAfterMinutes }
+                        : {}),
+                },
+            };
+        }
+
+        const identity = await resolveLicenseUserIdentity({
+            userId: params.userId,
+            accountNumber: cleanAccountNumber,
+        });
+        const approvedNote = formatApprovedLicenseNote({
+            ...identity,
+            accountType: "DEMO",
+        });
+
+        const savedLicense = existingLicense
+            ? await tx.eALicense.update({
+                  where: { id: existingLicense.id },
+                  data: {
+                      broker: cleanBroker,
+                      status: AccountStatus.APPROVED,
+                      isVerified: true,
+                      verifiedAt: now,
+                      approvedAt: now,
+                      approvedBy: SYSTEM_DEMO_APPROVED_BY,
+                      startDate: now,
+                      expiryDate: null,
+                      note: approvedNote,
+                      rejectReason: null,
+                      rejectedAt: null,
+                      rejectedBy: null,
+                  },
+                  select: { id: true },
+              })
+            : await tx.eALicense.create({
+                  data: {
+                      userId: params.userId,
+                      broker: cleanBroker,
+                      accountNumber: cleanAccountNumber,
+                      status: AccountStatus.APPROVED,
+                      isVerified: true,
+                      verifiedAt: now,
+                      approvedAt: now,
+                      approvedBy: SYSTEM_DEMO_APPROVED_BY,
+                      startDate: now,
+                      expiryDate: null,
+                      note: approvedNote,
+                  },
+                  select: { id: true },
+              });
+
+        // Durable 30-minute cooldown audit trail (persists even if user deletes the Demo account)
+        await tx.auditLog.create({
+            data: {
+                adminId: params.userId,
+                action: DEMO_AUTO_APPROVE_AUDIT_ACTION,
+                targetType: "EALicense",
+                targetId: savedLicense.id,
+                details: {
+                    tradingAccountId: params.tradingAccountId || null,
+                    accountNumber: cleanAccountNumber,
+                    broker: cleanBroker,
+                    server: params.server || null,
+                    approvedBy: SYSTEM_DEMO_APPROVED_BY,
+                },
+            },
+        });
+
+        return {
+            done: false as const,
+            licenseId: savedLicense.id,
+            identity,
+            approvedNote,
+        };
     });
 
-    if (!eligibility.allowed) {
-        return {
-            success: false,
-            code: eligibility.code,
-            error: eligibility.error,
-            ...(eligibility.retryAfterMinutes !== undefined
-                ? { retryAfterMinutes: eligibility.retryAfterMinutes }
-                : {}),
-        };
+    if (txOutcome.done) {
+        return txOutcome.result;
     }
 
-    const identity = await resolveLicenseUserIdentity({
-        userId: params.userId,
-        accountNumber: cleanAccountNumber,
-    });
-    const approvedNote = formatApprovedLicenseNote({
-        ...identity,
-        accountType: "DEMO",
-    });
-
-    const savedLicense = existingLicense
-        ? await prisma.eALicense.update({
-              where: { id: existingLicense.id },
-              data: {
-                  broker: cleanBroker,
-                  status: AccountStatus.APPROVED,
-                  isVerified: true,
-                  verifiedAt: now,
-                  approvedAt: now,
-                  approvedBy: SYSTEM_DEMO_APPROVED_BY,
-                  startDate: now,
-                  expiryDate: null,
-                  note: approvedNote,
-                  rejectReason: null,
-                  rejectedAt: null,
-                  rejectedBy: null,
-              },
-              select: { id: true },
-          })
-        : await prisma.eALicense.create({
-              data: {
-                  userId: params.userId,
-                  broker: cleanBroker,
-                  accountNumber: cleanAccountNumber,
-                  status: AccountStatus.APPROVED,
-                  isVerified: true,
-                  verifiedAt: now,
-                  approvedAt: now,
-                  approvedBy: SYSTEM_DEMO_APPROVED_BY,
-                  startDate: now,
-                  expiryDate: null,
-                  note: approvedNote,
-              },
-              select: { id: true },
-          });
-
-    // Durable 30-minute cooldown audit trail (persists even if user deletes the Demo account)
-    await prisma.auditLog.create({
-        data: {
-            adminId: params.userId,
-            action: DEMO_AUTO_APPROVE_AUDIT_ACTION,
-            targetType: "EALicense",
-            targetId: savedLicense.id,
-            details: {
-                tradingAccountId: params.tradingAccountId || null,
-                accountNumber: cleanAccountNumber,
-                broker: cleanBroker,
-                server: params.server || null,
-                approvedBy: SYSTEM_DEMO_APPROVED_BY,
-            },
-        },
-    });
+    const { licenseId: savedLicenseId, identity, approvedNote } = txOutcome;
 
     const userLabel = formatSheetDisplayName({
         telegramId: identity.telegramId,
@@ -372,7 +415,7 @@ export async function autoApproveVerifiedDemoAccount(
 
     return {
         success: true,
-        licenseId: savedLicense.id,
+        licenseId: savedLicenseId,
         githubSynced: syncOutcome.githubSynced,
         githubSkipped: syncOutcome.githubSkipped,
         ...(syncOutcome.sheetSynced !== undefined

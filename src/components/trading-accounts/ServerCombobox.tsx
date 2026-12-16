@@ -53,6 +53,7 @@ export function ServerCombobox({
     const [isSearchingCache, setIsSearchingCache] = useState(false);
     const [isSearchingLive, setIsSearchingLive] = useState(false);
     const [lastLiveSearchedQuery, setLastLiveSearchedQuery] = useState("");
+    const [searchError, setSearchError] = useState<string | null>(null);
 
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -83,12 +84,14 @@ export function ServerCombobox({
         if (!isOpen || effectiveQuery.length < 2) {
             setServers([]);
             setIsSearchingCache(false);
+            setSearchError(null);
             return;
         }
 
         const controller = new AbortController();
         const timer = setTimeout(async () => {
             setIsSearchingCache(true);
+            setSearchError(null);
             try {
                 const params = new URLSearchParams({
                     q,
@@ -100,30 +103,41 @@ export function ServerCombobox({
                     `/api/mt5/brokers/search?${params.toString()}`,
                     { signal: controller.signal }
                 );
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data?.servers)) {
-                        const mapped: MT5ServerItem[] = data.servers.map(
-                            (s: {
-                                name?: string;
-                                serverName?: string;
-                                broker?: string;
-                                company?: string;
-                                isDemo?: boolean;
-                            }) => ({
-                                name: String(s.name || s.serverName || "").trim(),
-                                broker: s.broker || s.company || undefined,
-                                isDemo: Boolean(s.isDemo),
-                            })
-                        );
-                        setServers(mapped.filter((s) => Boolean(s.name)));
-                        if (data.queryCached && q) {
-                            setLastLiveSearchedQuery(q.toLowerCase());
-                        }
+                const data = await res.json().catch(() => null);
+                if (!res.ok || data?.success === false) {
+                    setSearchError(
+                        data?.error ||
+                            (res.status === 429
+                                ? "Too many search requests. Please wait a moment."
+                                : "Could not search cached servers. You can still type your exact server name.")
+                    );
+                    return;
+                }
+                if (Array.isArray(data?.servers)) {
+                    const mapped: MT5ServerItem[] = data.servers.map(
+                        (s: {
+                            name?: string;
+                            serverName?: string;
+                            broker?: string;
+                            company?: string;
+                            isDemo?: boolean;
+                        }) => ({
+                            name: String(s.name || s.serverName || "").trim(),
+                            broker: s.broker || s.company || undefined,
+                            isDemo: Boolean(s.isDemo),
+                        })
+                    );
+                    setServers(mapped.filter((s) => Boolean(s.name)));
+                    if (data.queryCached && q) {
+                        setLastLiveSearchedQuery(q.toLowerCase());
                     }
                 }
             } catch {
-                // Ignore abort errors
+                if (!controller.signal.aborted) {
+                    setSearchError(
+                        "Failed to search servers. You can still type your exact server name."
+                    );
+                }
             } finally {
                 if (!controller.signal.aborted) {
                     setIsSearchingCache(false);
@@ -145,6 +159,7 @@ export function ServerCombobox({
 
         setIsOpen(true);
         setIsSearchingLive(true);
+        setSearchError(null);
         try {
             const res = await fetch("/api/mt5/brokers/search", {
                 method: "POST",
@@ -155,28 +170,37 @@ export function ServerCombobox({
                     mode: "live",
                 }),
             });
-            if (res.ok) {
-                const data = await res.json();
-                if (Array.isArray(data?.servers)) {
-                    const mapped: MT5ServerItem[] = data.servers.map(
-                        (s: {
-                            name?: string;
-                            serverName?: string;
-                            broker?: string;
-                            company?: string;
-                            isDemo?: boolean;
-                        }) => ({
-                            name: String(s.name || s.serverName || "").trim(),
-                            broker: s.broker || s.company || undefined,
-                            isDemo: Boolean(s.isDemo),
-                        })
-                    );
-                    setServers(mapped.filter((s) => Boolean(s.name)));
-                    setLastLiveSearchedQuery(effectiveQuery.toLowerCase());
-                }
+            const data = await res.json().catch(() => null);
+            if (!res.ok || data?.success === false) {
+                setSearchError(
+                    data?.error ||
+                        (res.status === 429
+                            ? "Too many search requests. Please wait a moment."
+                            : "Live server lookup failed. You can still type your exact server name.")
+                );
+                return;
+            }
+            if (Array.isArray(data?.servers)) {
+                const mapped: MT5ServerItem[] = data.servers.map(
+                    (s: {
+                        name?: string;
+                        serverName?: string;
+                        broker?: string;
+                        company?: string;
+                        isDemo?: boolean;
+                    }) => ({
+                        name: String(s.name || s.serverName || "").trim(),
+                        broker: s.broker || s.company || undefined,
+                        isDemo: Boolean(s.isDemo),
+                    })
+                );
+                setServers(mapped.filter((s) => Boolean(s.name)));
+                setLastLiveSearchedQuery(effectiveQuery.toLowerCase());
             }
         } catch {
-            // Keep existing cached servers if network fails
+            setSearchError(
+                "Network error during server lookup. You can still type your exact server name."
+            );
         } finally {
             setIsSearchingLive(false);
         }
@@ -234,6 +258,7 @@ export function ServerCombobox({
         setSearch("");
         setServers([]);
         setLastLiveSearchedQuery("");
+        setSearchError(null);
         if (inputRef.current) inputRef.current.focus();
     };
 
@@ -295,7 +320,7 @@ export function ServerCombobox({
         };
     }, [shouldShowDropdown]);
 
-    // Close on click outside (checks both input trigger and portaled content)
+    // Commit typed custom server on click outside instead of wiping it
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
             const target = event.target as Node;
@@ -305,8 +330,18 @@ export function ServerCombobox({
                 contentRef.current && contentRef.current.contains(target);
 
             if (!isInsideTrigger && !isInsideContent) {
+                const trimmed = search.trim();
+                if (
+                    trimmed &&
+                    trimmed !== value &&
+                    !(excludeDemo && isDemoTradingAccount({ server: trimmed }))
+                ) {
+                    onChange(trimmed);
+                    setSearch(trimmed);
+                } else if (!trimmed) {
+                    setSearch(value || "");
+                }
                 setIsOpen(false);
-                setSearch(value || "");
             }
         }
 
@@ -316,7 +351,7 @@ export function ServerCombobox({
         return () => {
             document.removeEventListener("mousedown", handleClickOutside);
         };
-    }, [isOpen, value]);
+    }, [isOpen, value, search, excludeDemo, onChange]);
 
     return (
         <div className="w-full space-y-1.5" ref={containerRef}>
@@ -375,6 +410,17 @@ export function ServerCombobox({
                                 } else if (search.trim()) {
                                     handleSelectCustom();
                                 }
+                            } else if (e.key === "Tab") {
+                                const trimmed = search.trim();
+                                if (
+                                    trimmed &&
+                                    trimmed !== value &&
+                                    !(excludeDemo && isDemoTradingAccount({ server: trimmed }))
+                                ) {
+                                    onChange(trimmed);
+                                    setSearch(trimmed);
+                                }
+                                setIsOpen(false);
                             } else if (e.key === "Escape") {
                                 setIsOpen(false);
                                 setSearch(value || "");
@@ -458,6 +504,16 @@ export function ServerCombobox({
                                     </span>
                                 )}
                             </div>
+
+                            {searchError && (
+                                <div
+                                    role="alert"
+                                    className="px-3 py-2 bg-rose-50 dark:bg-rose-500/10 border-b border-rose-200 dark:border-rose-500/20 text-[11px] font-medium text-rose-700 dark:text-rose-300 flex items-center gap-1.5 shrink-0"
+                                >
+                                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                                    <span>{searchError}</span>
+                                </div>
+                            )}
 
                             {/* Custom Server Option */}
                             {search.trim() && !isExactMatch && (
@@ -601,6 +657,10 @@ export function ServerCombobox({
 
             {error ? (
                 <p className="text-[11px] font-medium text-red-500 mt-1">{error}</p>
+            ) : searchError && !isOpen ? (
+                <p role="alert" className="text-[11px] font-medium text-rose-600 dark:text-rose-400 mt-1">
+                    {searchError}
+                </p>
             ) : helperText ? (
                 <p className="text-[11px] text-gray-400 dark:text-gray-500 mt-1">
                     {helperText}

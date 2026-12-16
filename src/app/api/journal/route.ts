@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { requireAuth, verifyMfaSatisfied } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -35,14 +36,9 @@ const createEntrySchema = z.object({
 });
 
 export async function GET(request: Request) {
-    const supabase = await createClient();
-    const {
-        data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireAuth();
+    if (auth instanceof NextResponse) return auth;
+    const { user } = auth;
 
     const { searchParams } = new URL(request.url);
     const month = searchParams.get("month"); // Optional filter
@@ -73,6 +69,13 @@ export async function POST(request: Request) {
 
     if (!user) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    if (!(await verifyMfaSatisfied(supabase))) {
+        return NextResponse.json(
+            { error: "Forbidden — MFA verification required" },
+            { status: 403 }
+        );
     }
 
     try {

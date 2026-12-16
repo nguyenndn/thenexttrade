@@ -13,16 +13,16 @@ export async function verifyTurnstile(
     token: string,
     ip?: string
 ): Promise<{ success: boolean; error?: string }> {
+    const isProd = process.env.NODE_ENV === "production";
     const secretKey = process.env.TURNSTILE_SECRET_KEY;
     const disableTurnstile =
-        process.env.DISABLE_TURNSTILE === "true" ||
-        process.env.NEXT_PUBLIC_DISABLE_TURNSTILE === "true";
+        !isProd &&
+        (process.env.DISABLE_TURNSTILE === "true" ||
+            process.env.NEXT_PUBLIC_DISABLE_TURNSTILE === "true");
 
     if (disableTurnstile) {
         return { success: true };
     }
-
-    const isProd = process.env.NODE_ENV === "production";
 
     // Development bypass must happen server-side too. Some forms hide the
     // Turnstile widget locally, so the server can receive an empty token.

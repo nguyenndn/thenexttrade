@@ -14,12 +14,18 @@ import {
 import { isNonLiveTradingPayload } from "@/lib/trading-account-classification";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
 import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 const MAX_ACCOUNTS_PER_REQUEST = 25;
 const MAX_TRADES_PER_REQUEST = 500;
 
 const limiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60000,
+});
+
+const ipLimiter = rateLimit({
     uniqueTokenPerInterval: 500,
     interval: 60000,
 });
@@ -63,6 +69,16 @@ interface AccountSync {
  */
 export async function POST(request: NextRequest) {
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
+        try {
+            await ipLimiter.check(60, `sync-trades-ip:${clientIp}`);
+        } catch {
+            return NextResponse.json(
+                { error: "Rate limit exceeded" },
+                { status: 429 }
+            );
+        }
+
         const rawApiKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key");

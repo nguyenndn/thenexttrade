@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import { Building2, Bitcoin } from "lucide-react";
+import { Building2, Bitcoin, Crown } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/Tabs";
 import { trackBrokerClick } from "@/actions/ib-lead";
 import partnersData from "@/config/partners.json";
@@ -26,6 +26,20 @@ const CATEGORIES = [
         gridCols: "grid-cols-1 md:grid-cols-3 lg:grid-cols-3",
     },
 ];
+
+const PARTNER_PRO_BROKER_KEYS = new Set([
+    "exness",
+    "vantagemarkets",
+    "vantage",
+    "vtmarkets",
+    "ultimamarkets",
+]);
+
+function isPartnerProEligible(name: string): boolean {
+    return PARTNER_PRO_BROKER_KEYS.has(
+        name.toLowerCase().replace(/[^a-z0-9]/g, "")
+    );
+}
 
 export default function BrokersClient() {
     const searchParams = useSearchParams();
@@ -121,15 +135,42 @@ export default function BrokersClient() {
                         <div className={`grid ${cat.gridCols} gap-6`}>
                             {cat.data.items
                                 .filter((item) => item.active !== false)
-                                .map((item) => (
-                                    <PartnerCard
-                                        key={item.name}
-                                        item={item}
-                                        ctaLabel={cat.cta}
-                                        categoryKey={cat.key}
-                                        onTrackClick={handleTrackBrokerClick}
-                                    />
-                                ))}
+                                .map((item) => {
+                                    const isPartnerPro =
+                                        cat.key === "brokers" &&
+                                        isPartnerProEligible(item.name);
+                                    return (
+                                        <div
+                                            key={item.name}
+                                            className="flex flex-col h-full gap-2"
+                                        >
+                                            {isPartnerPro && (
+                                                <div className="flex flex-wrap items-center justify-between gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 dark:bg-gold/10 border border-amber-500/25 dark:border-gold/25">
+                                                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-black uppercase tracking-wider bg-amber-500/15 dark:bg-gold/20 text-amber-700 dark:text-gold border border-amber-500/25 shrink-0">
+                                                        <Crown
+                                                            size={11}
+                                                            className="shrink-0"
+                                                        />
+                                                        Partner Pro Eligible
+                                                    </span>
+                                                    <span className="text-[11px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">
+                                                        $200+ unlocks $0 Pro &amp; Live EAs
+                                                    </span>
+                                                </div>
+                                            )}
+                                            <div className="flex-1 min-h-0">
+                                                <PartnerCard
+                                                    item={item}
+                                                    ctaLabel={cat.cta}
+                                                    categoryKey={cat.key}
+                                                    onTrackClick={
+                                                        handleTrackBrokerClick
+                                                    }
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+                                })}
                         </div>
                     </TabsContent>
                 ))}

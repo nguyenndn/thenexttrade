@@ -106,6 +106,7 @@ export interface UserTradingAccountInfo {
 export interface SidebarDataResponse {
     showOnLeaderboard: boolean;
     accounts: UserTradingAccountInfo[];
+    hasDemoAccount?: boolean;
 }
 
 export async function getLeaderboardCurrentUserId(): Promise<string | null> {
@@ -1239,7 +1240,7 @@ export async function loadLeaderboardSidebarDataForUser(
             ? preloadedUserId
             : await getLeaderboardCurrentUserId();
     if (!userId) {
-        return { showOnLeaderboard: false, accounts: [] };
+        return { showOnLeaderboard: false, accounts: [], hasDemoAccount: false };
     }
 
     const now = new Date();
@@ -1309,6 +1310,9 @@ export async function loadLeaderboardSidebarDataForUser(
     ]);
 
     const accounts = rawAccounts.filter((acc) => isRealTradingAccount(acc));
+    const hasDemoAccount =
+        accounts.length === 0 &&
+        rawAccounts.some((acc) => !isRealTradingAccount(acc));
 
     const enrichedAccounts: UserTradingAccountInfo[] = accounts.map((acc) => {
         let daily = 0;
@@ -1342,5 +1346,6 @@ export async function loadLeaderboardSidebarDataForUser(
     return {
         showOnLeaderboard: user?.showOnLeaderboard ?? true,
         accounts: enrichedAccounts,
+        hasDemoAccount,
     };
 }

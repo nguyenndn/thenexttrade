@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Facebook, Youtube, Send, Instagram, Mail } from "lucide-react";
+import { TELEGRAM_CHANNEL_URL } from "@/config/telegram";
 
 const SOCIAL_LINKS = [
     {
@@ -14,7 +15,7 @@ const SOCIAL_LINKS = [
     },
     {
         icon: Send,
-        href: "https://t.me/thenexttrade",
+        href: TELEGRAM_CHANNEL_URL,
         label: "Telegram",
     },
     {

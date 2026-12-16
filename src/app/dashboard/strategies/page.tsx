@@ -1,9 +1,12 @@
 import { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { getAuthUser } from "@/lib/auth-cache";
 import { StrategyManager, StrategiesHubTab } from "@/components/strategies/StrategyManager";
+import { DashboardFilter } from "@/components/dashboard/DashboardFilter";
 import { getStrategies, getStrategyPerformance } from "@/actions/strategies";
 import { getTradingRulesList, getRulesComplianceStats } from "@/actions/rulebook";
+import { resolveDefaultAccountId } from "@/actions/main-account";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
@@ -51,17 +54,55 @@ export default async function StrategiesPage({
             ? (rawTab as StrategiesHubTab)
             : "strategies";
 
-    const [{ strategies, meta }, perfResult, rules, complianceStats, accounts] =
+    const [accounts, cookieStore] = await Promise.all([
+        prisma.tradingAccount.findMany({
+            where: { userId: user.id },
+            select: { id: true, name: true, accountNumber: true },
+            orderBy: { createdAt: "asc" },
+        }),
+        cookies(),
+    ]);
+
+    const rawSavedAccountId = cookieStore.get("last_account_id")?.value;
+    const isAllAccounts =
+        rawAccountId === "all" ||
+        (!rawAccountId && rawSavedAccountId === "all");
+
+    let effectiveAccountId: string | undefined;
+    if (isAllAccounts) {
+        effectiveAccountId = undefined;
+    } else if (
+        rawAccountId &&
+        accounts.some((acc) => acc.id === rawAccountId)
+    ) {
+        effectiveAccountId = rawAccountId;
+    } else {
+        const validSavedAccountId =
+            rawSavedAccountId &&
+            accounts.some((acc) => acc.id === rawSavedAccountId)
+                ? rawSavedAccountId
+                : undefined;
+        const resolvedDefault = await resolveDefaultAccountId(
+            user.id,
+            validSavedAccountId
+        );
+        effectiveAccountId =
+            resolvedDefault &&
+            accounts.some((acc) => acc.id === resolvedDefault)
+                ? resolvedDefault
+                : undefined;
+    }
+
+    const filterAccountId = isAllAccounts
+        ? "all"
+        : (effectiveAccountId ?? undefined);
+
+    const [{ strategies, meta }, perfResult, rules, complianceStats] =
         await Promise.all([
             getStrategies(page, limit),
-            getStrategyPerformance(rawAccountId),
+            getStrategyPerformance(effectiveAccountId),
             getTradingRulesList(),
-            getRulesComplianceStats(rawAccountId),
-            prisma.tradingAccount.findMany({
-                where: { userId: user.id },
-                select: { id: true, name: true, accountNumber: true },
-                orderBy: { createdAt: "asc" },
-            }),
+            getRulesComplianceStats(effectiveAccountId),
         ]);
 
     return (
@@ -75,6 +116,13 @@ export default async function StrategiesPage({
             initialRules={rules}
             initialComplianceStats={complianceStats}
             accounts={accounts}
+            currentAccountId={filterAccountId}
+            accountFilter={
+                <DashboardFilter
+                    currentAccountId={filterAccountId}
+                    hideDateFilter
+                />
+            }
         />
     );
 }

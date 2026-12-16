@@ -293,7 +293,7 @@ Because the repository is public and `thenexttrade.app` sits behind Cloudflare, 
 | `GITHUB_TOKEN` | ✅ | commits `accounts.csv` license backup via cron | GitHub PAT (`repo` scope on `ea-accounts`) |
 | `GITHUB_LICENSE_REPO` / `_PATH` / `_BRANCH` | ✅ | target for that backup | `nguyenndn/ea-accounts` / `accounts.csv` / `main` |
 | `GSN_SHEET_AUTO_SYNC_ENABLED` | ✅ | `true` — enables automatic Google Sheet license sync for `GoldScalperNinja_EA` | `true` |
-| `GSN_SHEET_WEBHOOK_URL` | ✅ | Standalone Google Apps Script Web App (`/exec`) URL | `https://script.google.com/macros/s/AKfycbxs5Nk0pz8EA_wkkKlBuzzMDQdw4_MITtxDWWrlnfIocKPBu7E1jpDfPQvxHiq-qA1W/exec` (`script.google.com` project `GSN_EA_Sheet_Webhook`, Script ID `1Y9f4IrC3RnxfydyJ6PJssW89RjNzJxQE6b0ThjnCU8FJjPIzb5qyDaZ1`; see `docs/DOCS_AUTO_KEY_GSN_EA_GOOGLE_SHEET.md`) |
+| `GSN_SHEET_WEBHOOK_URL` | ✅ | Standalone Google Apps Script Web App (`/exec`) URL | `<APPS_SCRIPT_WEBHOOK_URL>` (`script.google.com` project `GSN_EA_Sheet_Webhook`, Script ID `<SPREADSHEET_ID>`; see `docs/DOCS_AUTO_KEY_GSN_EA_GOOGLE_SHEET.md`) |
 | `GSN_SHEET_WEBHOOK_SECRET` | ✅ | shared webhook secret verified by `Code.gs` | Google Apps Script → Project Settings → Script Properties → `WEBHOOK_SECRET` (vaulted in `PRODUCTION-SECRETS.local.md`) |
 | `SECURITY_ALERT_TELEGRAM_BOT_TOKEN` / `_CHAT_ID` | – | security alerting (no-op when unset) | @BotFather |
 

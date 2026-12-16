@@ -20,9 +20,13 @@ import {
 
 interface LeaderboardSidebarProps {
     initialData: SidebarDataResponse;
+    hasDemoAccount?: boolean;
 }
 
-export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
+export function LeaderboardSidebar({
+    initialData,
+    hasDemoAccount,
+}: LeaderboardSidebarProps) {
     const [showOnLeaderboard, setShowOnLeaderboard] = useState(
         initialData.showOnLeaderboard
     );
@@ -145,8 +149,10 @@ export function LeaderboardSidebar({ initialData }: LeaderboardSidebarProps) {
                     </h4>
 
                     {accounts.length === 0 ? (
-                        <div className="text-center py-6 text-xs text-gray-500 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashed border-dashboard">
-                            No trading accounts connected yet.
+                        <div className="text-center py-6 px-3 text-xs text-gray-500 bg-gray-50/80 dark:bg-[#151925] rounded-lg border border-dashed border-dashboard">
+                            {(hasDemoAccount ?? initialData.hasDemoAccount)
+                                ? "Demo accounts cannot compete on the Live Leaderboard — connect a Real MT5 account to join."
+                                : "No trading accounts connected yet."}
                         </div>
                     ) : (
                         accounts.map((account) => (

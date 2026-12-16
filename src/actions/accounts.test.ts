@@ -8,6 +8,7 @@ import {
     createTradingAccount,
     deleteTradingAccount,
     regenerateAccountKey,
+    updateTradingAccount,
 } from "./accounts";
 
 const { mockSyncLicenseBackupOrQueue } = vi.hoisted(() => ({
@@ -18,11 +19,9 @@ vi.mock("@/lib/ea/license-github-sync-outbox.server", () => ({
     syncLicenseBackupOrQueue: mockSyncLicenseBackupOrQueue,
 }));
 
-vi.mock("@/lib/prisma", () => ({
-    prisma: {
-        $transaction: vi.fn(async (operations: Promise<unknown>[]) =>
-            Promise.all(operations)
-        ),
+vi.mock("@/lib/prisma", () => {
+    const prismaMock: Record<string, unknown> = {
+        $executeRaw: vi.fn(),
         tradingAccount: {
             findFirst: vi.fn(),
             findUnique: vi.fn(),
@@ -37,6 +36,7 @@ vi.mock("@/lib/prisma", () => ({
         },
         proEntitlement: {
             deleteMany: vi.fn(),
+            updateMany: vi.fn(),
         },
         vipRequest: {
             findMany: vi.fn(),
@@ -68,6 +68,7 @@ vi.mock("@/lib/prisma", () => ({
             deleteMany: vi.fn(),
         },
         eALicense: {
+            findFirst: vi.fn(),
             findMany: vi.fn(),
             count: vi.fn(),
             deleteMany: vi.fn(),
@@ -76,8 +77,16 @@ vi.mock("@/lib/prisma", () => ({
             findUnique: vi.fn(),
             update: vi.fn(),
         },
-    },
-}));
+    };
+    prismaMock.$transaction = vi.fn(
+        async (
+            arg:
+                | Promise<unknown>[]
+                | ((tx: typeof prismaMock) => Promise<unknown>)
+        ) => (typeof arg === "function" ? arg(prismaMock) : Promise.all(arg))
+    );
+    return { prisma: prismaMock };
+});
 
 vi.mock("@/lib/auth-cache", () => ({
     getAuthUser: vi.fn(),
@@ -280,6 +289,58 @@ describe("Trading Accounts Actions", () => {
             expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
         });
 
+        it("rejects cross-user duplicate (broker, accountNumber) in createTradingAccount and acquires quota advisory lock", async () => {
+            (prisma.tradingAccount.count as any).mockResolvedValue(1);
+            (prisma.tradingAccount.findFirst as any)
+                .mockResolvedValueOnce(null) // same-user check
+                .mockResolvedValueOnce({ id: "other-user-acc" }); // cross-user check
+
+            const result = await createTradingAccount({
+                name: "Hijacked Exness",
+                broker: "Exness",
+                accountNumber: "452022125",
+                balance: 500,
+                currency: "USD",
+            });
+
+            expect(result.error).toContain("already registered by another user");
+            expect(prisma.tradingAccount.create).not.toHaveBeenCalled();
+            expect(
+                (prisma as unknown as { $executeRaw: ReturnType<typeof vi.fn> })
+                    .$executeRaw
+            ).toHaveBeenCalledTimes(1);
+        });
+
+        it("blocks updateTradingAccount from switching a non-Demo account to a Demo server when 3 Demo accounts already exist", async () => {
+            (prisma.tradingAccount.findFirst as any).mockResolvedValueOnce({
+                id: "acc-non-demo",
+                accountNumber: "111222",
+                broker: "Exness",
+                server: "Exness-MT5Real48",
+                accountType: "REAL",
+                currency: "USD",
+                platform: "MT5",
+                ibAttribution: "UNVERIFIED",
+                totalTrades: 0,
+                proEntitlement: null,
+                _count: { journalEntries: 0 },
+            });
+            (prisma.eALicense.findFirst as any).mockResolvedValueOnce(null);
+            (prisma.tradingAccount.count as any).mockResolvedValueOnce(3);
+
+            const result = await updateTradingAccount("acc-non-demo", {
+                name: "Converted Demo",
+                broker: "Exness",
+                server: "Exness-MT5Trial8",
+                accountNumber: "111222",
+                balance: 1000,
+                currency: "USD",
+            });
+
+            expect(result.error).toContain("3 active Demo accounts");
+            expect(prisma.tradingAccount.update).not.toHaveBeenCalled();
+        });
+
         it("creates a new syncApiKey on user profile if user has none", async () => {
             (prisma.tradingAccount.count as any).mockResolvedValue(0);
             (prisma.tradingAccount.findFirst as any).mockResolvedValue(null);
@@ -352,6 +413,21 @@ describe("Trading Accounts Actions", () => {
                     where: expect.objectContaining({ userId: mockUser.id }),
                 })
             );
+            expect(prisma.proEntitlement.deleteMany).not.toHaveBeenCalled();
+            expect(prisma.proEntitlement.updateMany).toHaveBeenCalledWith({
+                where: {
+                    tradingAccountId: "acc-1",
+                    status: { in: ["REVOKED", "EXPIRED"] },
+                },
+                data: { tradingAccountId: null },
+            });
+            expect(prisma.proEntitlement.updateMany).toHaveBeenCalledWith({
+                where: {
+                    tradingAccountId: "acc-1",
+                    status: { in: ["ACTIVE", "GRACE"] },
+                },
+                data: { status: "REVOKED", tradingAccountId: null },
+            });
         });
 
         it("deletes Google Sheet row when deleting a trading account with an APPROVED EALicense", async () => {

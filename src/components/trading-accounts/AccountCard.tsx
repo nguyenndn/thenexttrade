@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import { cancelCloudSyncJob } from "@/actions/cloud-sync";
 import Link from "next/link";
-import { CloudSyncModal } from "./CloudSyncModal";
+import {
+    CloudSyncModal,
+    markCloudSyncJobHandledOnClient,
+} from "./CloudSyncModal";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -165,6 +168,12 @@ const ELIGIBILITY_CHIP: Record<
             "bg-gray-50 text-gray-500 border-dashboard/80 dark:bg-white/5 dark:text-gray-400",
         icon: "info",
     },
+    DEMO_ACCOUNT: {
+        label: "Standard Tier",
+        className:
+            "bg-gray-50 text-gray-500 border-dashboard/80 dark:bg-white/5 dark:text-gray-400",
+        icon: "info",
+    },
 };
 
 export function AccountCard({
@@ -194,6 +203,7 @@ export function AccountCard({
         !isSyncing &&
         latestJob &&
         latestJob.status === "FAILED" &&
+        latestJob.errorCode !== "USER_CANCELLED" &&
         (!account.lastSync ||
             new Date(latestJob.createdAt).getTime() > new Date(account.lastSync).getTime() ||
             (latestJob.completedAt && new Date(latestJob.completedAt).getTime() > new Date(account.lastSync).getTime()))
@@ -413,8 +423,15 @@ export function AccountCard({
                                 <DropdownMenuItem
                                     onClick={async () => {
                                         try {
-                                            await cancelCloudSyncJob(account.id, "Sync stopped by user.");
-                                            toast.info("Sync stopped.");
+                                            await cancelCloudSyncJob(
+                                                account.id,
+                                                "Sync stopped by user.",
+                                                { userCancelled: true }
+                                            );
+                                            markCloudSyncJobHandledOnClient(
+                                                latestJob?.id
+                                            );
+                                            toast.info("Sync stopped");
                                             onUpdate();
                                         } catch (err: any) {
                                             toast.error(err?.message || "Failed to stop sync.");

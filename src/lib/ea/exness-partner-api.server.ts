@@ -71,6 +71,7 @@ export type ExnessVerificationOutcome =
 export interface VerifyExnessIbRealAccountParams {
     accountNumber: string;
     email?: string | null;
+    mt5OwnershipVerified?: boolean;
     userIdForRateLimit?: string | null;
     bypassRateLimit?: boolean;
 }
@@ -638,13 +639,24 @@ export async function verifyExnessIbRealAccount(
         }
     }
 
+    const cleanEmail = params.email?.trim() || "";
+
+    if (params.mt5OwnershipVerified !== true) {
+        if (!cleanEmail) {
+            return {
+                outcome: "NOT_FOUND",
+                accountNumber: cleanAccountNumber,
+            };
+        }
+        return checkExnessClientAffiliation(cleanEmail, cleanAccountNumber);
+    }
+
     const accountReportOutcome =
         await findExnessClientAccount(cleanAccountNumber);
     if (accountReportOutcome.outcome !== "NOT_FOUND") {
         return accountReportOutcome;
     }
 
-    const cleanEmail = params.email?.trim() || "";
     if (!cleanEmail) {
         return accountReportOutcome;
     }

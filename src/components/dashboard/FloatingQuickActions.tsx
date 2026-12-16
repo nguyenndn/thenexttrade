@@ -83,6 +83,7 @@ const AnimatedFeedbackIcon = ({ isOpen }: { isOpen: boolean }) => {
 
 export function FloatingQuickActions() {
     const [isOpen, setIsOpen] = useState(false);
+    const [defaultType, setDefaultType] = useState<"BUG" | "FEATURE">("BUG");
     const [isMounted, setIsMounted] = useState(false);
     const { feedbackEnabled } = useSystemConfig();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -108,9 +109,13 @@ export function FloatingQuickActions() {
             document.removeEventListener("mousedown", handleClickOutside);
     }, [isOpen]);
 
-    // Listen for open-feedback event from MobileBottomTabBar
+    // Listen for open-feedback event from MobileBottomTabBar / Sidebar / MobileSidebar
     useEffect(() => {
-        const handler = () => setIsOpen(true);
+        const handler = (event: Event) => {
+            const detail = (event as CustomEvent<unknown>).detail;
+            setDefaultType(detail === "FEATURE" ? "FEATURE" : "BUG");
+            setIsOpen(true);
+        };
         window.addEventListener("open-feedback", handler);
         return () => window.removeEventListener("open-feedback", handler);
     }, []);
@@ -123,6 +128,7 @@ export function FloatingQuickActions() {
                 {isOpen && (
                     <FeedbackPanel
                         isOpen={isOpen}
+                        defaultType={defaultType}
                         onClose={() => setIsOpen(false)}
                     />
                 )}
@@ -135,7 +141,10 @@ export function FloatingQuickActions() {
                 <Button
                     variant="primary"
                     aria-label="Feedback & Support"
-                    onClick={() => setIsOpen(!isOpen)}
+                    onClick={() => {
+                        if (!isOpen) setDefaultType("BUG");
+                        setIsOpen(!isOpen);
+                    }}
                     className="w-14 h-14 rounded-full !p-0 shadow-lg shadow-amber-500/30 flex items-center justify-center"
                 >
                     <AnimatedFeedbackIcon isOpen={isOpen} />

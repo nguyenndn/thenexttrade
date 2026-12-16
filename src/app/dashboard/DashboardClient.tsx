@@ -89,6 +89,9 @@ export default function DashboardClient(data: DashboardPageData) {
             (firstSessionState.shouldAutoOpen || forceOpen) &&
             !firstSessionState.isCompleted
         ) {
+            if (!forceOpen && document.querySelector("[role='dialog']")) {
+                return;
+            }
             setShowFirstSession(true);
         }
     }, [firstSessionState]);

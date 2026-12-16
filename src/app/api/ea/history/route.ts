@@ -19,6 +19,11 @@ const limiter = rateLimit({
     interval: 60000,
 });
 
+const ipLimiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60000,
+});
+
 const MAX_TRADES_PER_REQUEST = 500;
 const MAX_BODY_BYTES = 5 * 1024 * 1024; // 5 MB
 
@@ -31,14 +36,16 @@ export interface HistorySyncErrorItem {
 // EA calls this to sync historical trades
 export async function POST(request: NextRequest) {
     try {
+        const clientIp = getClientIpFromHeaders(request.headers, "anon");
         const rawKey =
             request.headers.get("X-Sync-Key") ||
             request.headers.get("X-API-Key") ||
             "";
-        const rateLimitToken =
-            rawKey || `ip:${getClientIpFromHeaders(request.headers, "anon")}`;
         try {
-            await limiter.check(10, rateLimitToken); // Lower limit for history sync (heavy payload)
+            await ipLimiter.check(60, `ea-history-ip:${clientIp}`);
+            if (rawKey) {
+                await limiter.check(10, rawKey); // Lower limit for history sync (heavy payload)
+            }
         } catch {
             return NextResponse.json(
                 { error: "Rate limit exceeded" },

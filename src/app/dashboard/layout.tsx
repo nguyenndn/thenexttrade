@@ -3,7 +3,9 @@ import { getUserProAccess } from "@/lib/pro-access";
 import { prisma } from "@/lib/prisma";
 import { DashboardLayoutClient } from "./layout.client";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import type { OnboardingState } from "@/lib/onboarding/onboarding.server";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 import { getUserTradingDataState } from "@/lib/trading-data-state";
 import { dashboardMenuItems, dashboardMenuGroups } from "@/config/navigation";
 import {
@@ -62,6 +64,35 @@ async function getDisabledDashboardFlags(): Promise<string[]> {
     }
 }
 
+async function getRequestedDashboardPath(): Promise<string | null> {
+    try {
+        const headerList = await headers();
+        const rawUrl =
+            headerList.get("x-url") || headerList.get("x-original-url");
+        if (rawUrl) {
+            if (rawUrl.startsWith("/")) {
+                const safe = sanitizeNextPath(rawUrl, "");
+                return safe && safe !== "/dashboard" ? safe : null;
+            }
+            const parsed = new URL(rawUrl);
+            const safe = sanitizeNextPath(
+                `${parsed.pathname}${parsed.search}`,
+                ""
+            );
+            return safe && safe !== "/dashboard" ? safe : null;
+        }
+        const rawPath =
+            headerList.get("x-pathname") || headerList.get("x-invoke-path");
+        if (rawPath && rawPath.startsWith("/dashboard")) {
+            const safe = sanitizeNextPath(rawPath, "");
+            return safe && safe !== "/dashboard" ? safe : null;
+        }
+    } catch {
+        // Ignore header parsing errors
+    }
+    return null;
+}
+
 export default async function DashboardLayout({
     children,
 }: {
@@ -86,6 +117,7 @@ export default async function DashboardLayout({
         getDisabledDashboardFlags(),
     ]);
 
+    let onboardingDone = true;
     let cachedDataState: Awaited<ReturnType<typeof getUserTradingDataState>> | null =
         null;
     if (user && userBundle) {
@@ -93,7 +125,7 @@ export default async function DashboardLayout({
         const rawSettings =
             (dbUser?.settings as Record<string, unknown> | null) || {};
         const onboarding = (rawSettings.onboarding as OnboardingState) || {};
-        const onboardingDone = Boolean(
+        onboardingDone = Boolean(
             onboarding.completedAt || onboarding.skippedAt
         );
         if (!onboardingDone) {
@@ -102,7 +134,12 @@ export default async function DashboardLayout({
                 cachedDataState.accountCount === 0 &&
                 cachedDataState.tradeCount === 0
             ) {
-                redirect("/onboarding");
+                const requestedPath = await getRequestedDashboardPath();
+                redirect(
+                    requestedPath
+                        ? `/onboarding?next=${encodeURIComponent(requestedPath)}`
+                        : "/onboarding"
+                );
             }
         }
     }
@@ -113,6 +150,7 @@ export default async function DashboardLayout({
         const tourState = getDashboardTourState(dbUser?.settings);
         const welcomeState = getWelcomeGuideModalState(dbUser?.settings);
         if (
+            !onboardingDone &&
             !user.isImpersonated &&
             !welcomeState.seen &&
             !tourState.completed &&

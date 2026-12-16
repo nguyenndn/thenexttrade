@@ -83,6 +83,24 @@ const updateEntrySchema = journalSchema.partial().extend({
     notesPsychology: z.string().nullable().optional(),
 });
 
+const AUTOMATED_SYNC_SOURCES = [
+    "EA",
+    "EA_SYNC",
+    "EA_HISTORY",
+    "WEBHOOK",
+    "APP",
+    "CLOUD_WORKER",
+    "MT5_CLOUD",
+];
+
+const MANUAL_SYNC_SOURCE_FILTER: Prisma.JournalEntryWhereInput = {
+    syncSource: "MANUAL",
+};
+
+const SYNCED_BROKER_SOURCE_FILTER: Prisma.JournalEntryWhereInput = {
+    syncSource: { not: "MANUAL" },
+};
+
 const SYNCED_TRADE_ALLOWED_REFLECTION_FIELDS = new Set<string>([
     "notes",
     "images",
@@ -179,7 +197,7 @@ export async function getJournalEntries(
     }
 
     if (source === "EA") {
-        where.syncSource = { in: ["EA", "APP", "MT5_CLOUD"] };
+        where.syncSource = { in: AUTOMATED_SYNC_SOURCES };
     } else if (source === "MANUAL") {
         where.OR = [{ syncSource: "MANUAL" }, { syncSource: null }];
     }
@@ -713,18 +731,27 @@ export async function deleteJournalEntry(id: string) {
 
     try {
         const existing = await prisma.journalEntry.findFirst({
-            where: { id, userId: user.id },
+            where: {
+                id,
+                userId: user.id,
+            },
             select: { id: true, syncSource: true },
         });
         if (!existing) return { error: "Trade not found" };
-        if (existing.syncSource && existing.syncSource !== "MANUAL") {
+        const isManualEntry =
+            !existing.syncSource || existing.syncSource === "MANUAL";
+        if (!isManualEntry) {
             return { error: "Synced broker trades cannot be deleted." };
         }
 
         // Detach any MATCHED trade plan first — the DB SetNull would leave
         // it orphaned at status "MATCHED" pointing at a deleted entry.
         await prisma.tradePlan.updateMany({
-            where: { journalEntryId: id, userId: user.id },
+            where: {
+                journalEntryId: id,
+                userId: user.id,
+                journalEntry: MANUAL_SYNC_SOURCE_FILTER,
+            },
             data: { journalEntryId: null, status: "PLANNED" },
         });
 
@@ -767,16 +794,32 @@ export async function bulkDeleteJournalEntries(ids: string[]) {
     }
 
     try {
-        const affectedAccounts = await prisma.journalEntry.findMany({
-            where: { id: { in: ids }, userId: user.id },
-            select: { accountId: true },
-            distinct: ["accountId"],
-        });
+        const manualWhere: Prisma.JournalEntryWhereInput = {
+            id: { in: ids },
+            userId: user.id,
+            ...MANUAL_SYNC_SOURCE_FILTER,
+        };
+
+        const [affectedAccounts, skippedSyncedCount] = await Promise.all([
+            prisma.journalEntry.findMany({
+                where: manualWhere,
+                select: { accountId: true },
+                distinct: ["accountId"],
+            }),
+            prisma.journalEntry.count({
+                where: {
+                    id: { in: ids },
+                    userId: user.id,
+                    ...SYNCED_BROKER_SOURCE_FILTER,
+                },
+            }),
+        ]);
 
         await prisma.tradePlan.updateMany({
             where: {
                 journalEntryId: { in: ids },
                 userId: user.id,
+                journalEntry: MANUAL_SYNC_SOURCE_FILTER,
             },
             data: {
                 journalEntryId: null,
@@ -785,10 +828,7 @@ export async function bulkDeleteJournalEntries(ids: string[]) {
         });
 
         const deleted = await prisma.journalEntry.deleteMany({
-            where: {
-                id: { in: ids },
-                userId: user.id,
-            },
+            where: manualWhere,
         });
 
         for (const item of affectedAccounts) {
@@ -810,7 +850,11 @@ export async function bulkDeleteJournalEntries(ids: string[]) {
         }
 
         revalidateJournalDependencies();
-        return { success: true, count: deleted.count };
+        return {
+            success: true,
+            count: deleted.count,
+            skippedSyncedCount,
+        };
     } catch (error) {
         return { error: "Failed to delete entries" };
     }
@@ -824,16 +868,28 @@ export async function deleteAllJournalEntries(accountId?: string) {
         accountId && accountId !== "all" ? accountId : undefined;
 
     try {
-        const deleteWhere = {
+        const deleteWhere: Prisma.JournalEntryWhereInput = {
             userId: user.id,
+            ...MANUAL_SYNC_SOURCE_FILTER,
             ...(normalizedAccountId ? { accountId: normalizedAccountId } : {}),
         };
 
-        const affectedAccounts = await prisma.journalEntry.findMany({
-            where: deleteWhere,
-            select: { accountId: true },
-            distinct: ["accountId"],
-        });
+        const [affectedAccounts, skippedSyncedCount] = await Promise.all([
+            prisma.journalEntry.findMany({
+                where: deleteWhere,
+                select: { accountId: true },
+                distinct: ["accountId"],
+            }),
+            prisma.journalEntry.count({
+                where: {
+                    userId: user.id,
+                    ...(normalizedAccountId
+                        ? { accountId: normalizedAccountId }
+                        : {}),
+                    ...SYNCED_BROKER_SOURCE_FILTER,
+                },
+            }),
+        ]);
 
         await prisma.tradePlan.updateMany({
             where: {
@@ -842,6 +898,7 @@ export async function deleteAllJournalEntries(accountId?: string) {
                     ? { accountId: normalizedAccountId }
                     : {}),
                 journalEntryId: { not: null },
+                journalEntry: MANUAL_SYNC_SOURCE_FILTER,
             },
             data: {
                 journalEntryId: null,
@@ -872,7 +929,11 @@ export async function deleteAllJournalEntries(accountId?: string) {
         }
 
         revalidateJournalDependencies();
-        return { success: true, count: deleted.count };
+        return {
+            success: true,
+            count: deleted.count,
+            skippedSyncedCount,
+        };
     } catch {
         return { error: "Failed to delete all entries" };
     }
@@ -1095,7 +1156,7 @@ export async function exportJournalEntries(filters: {
     }
 
     if (source === "EA") {
-        where.syncSource = { in: ["EA", "APP", "MT5_CLOUD"] };
+        where.syncSource = { in: AUTOMATED_SYNC_SOURCES };
     } else if (source === "MANUAL") {
         andConditions.push({
             OR: [{ syncSource: "MANUAL" }, { syncSource: null }],

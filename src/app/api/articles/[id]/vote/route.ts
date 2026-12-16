@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
+import { requireAuth, verifyMfaSatisfied } from "@/lib/api-auth";
 
 // GET: Check if user has voted + get total vote count
 export async function GET(
@@ -13,13 +14,18 @@ export async function GET(
         const {
             data: { user },
         } = await supabase.auth.getUser();
+        const mfaOk = user ? await verifyMfaSatisfied(supabase) : false;
+        const effectiveUser = user && mfaOk ? user : null;
 
         const [count, userVote] = await Promise.all([
             prisma.articleVote.count({ where: { articleId } }),
-            user
+            effectiveUser
                 ? prisma.articleVote.findUnique({
                       where: {
-                          userId_articleId: { userId: user.id, articleId },
+                          userId_articleId: {
+                              userId: effectiveUser.id,
+                              articleId,
+                          },
                       },
                   })
                 : null,
@@ -41,17 +47,9 @@ export async function POST(
     props: { params: Promise<{ id: string }> }
 ) {
     try {
-        const supabase = await createClient();
-        const {
-            data: { user },
-        } = await supabase.auth.getUser();
-
-        if (!user) {
-            return NextResponse.json(
-                { error: "Unauthorized" },
-                { status: 401 }
-            );
-        }
+        const auth = await requireAuth();
+        if (auth instanceof NextResponse) return auth;
+        const { user } = auth;
 
         const { id: articleId } = await props.params;
 

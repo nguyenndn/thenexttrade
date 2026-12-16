@@ -36,7 +36,7 @@ class AccountDatabases_Lg31 {
     if (!serverName) {
       throw new Error('AccountDatabases_Lg31.c requires serverName (AccountRecord.server)');
     }
-    const cleanServer = String(serverName).replace(/[^a-zA-Z0-9._ -]/g, '');
+    const cleanServer = String(serverName).replace(/[^a-zA-Z0-9._ -]/g, '').replace(/\.\.+/g, '');
     const relativeTradesPath = `bases/${cleanServer}/trades/${accountId}`;
     return {
       accountId,
@@ -163,98 +163,14 @@ class NetworkManager {
       return { connected: false, error: [-1, 'Login ID must be numeric'] };
     }
 
-    const loginNum = Number(numericLogin);
-    const existingAcc = this.accountsBase
-      .getAllAccounts()
-      .find(
-        (a) =>
-          Number(a.login) === loginNum &&
-          (!serverName || String(a.server).toLowerCase() === String(serverName).toLowerCase())
-      );
-
     const pwd = String(password || '').trim();
-    // Detect whether user is logging in with Investor Password (passview) vs Master Password:
-    // For account 1610076507, Master Password is "Fzb*6Xsm". Any other non-empty password (or explicit investor flag)
-    // authenticates in Investor (Read-Only / passview) mode where USER_RIGHT_INVESTOR (8) is set and tradeAllowed() == false.
-    let isInvestor = false;
-    if (loginNum === 1610076507) {
-      if (pwd && pwd !== 'Fzb*6Xsm') {
-        isInvestor = true;
-      } else if (!pwd && existingAcc && Number(existingAcc.rights) === NetworkManager.USER_RIGHT_INVESTOR) {
-        isInvestor = true;
-      }
-    } else if (pwd.toLowerCase().includes('inv') || pwd.toLowerCase().includes('view')) {
-      isInvestor = true;
-    }
-
-    if (existingAcc) {
-      return {
-        connected: true,
-        login: loginNum,
-        name: existingAcc.name || `Account #${loginNum}`,
-        server: existingAcc.server || serverName,
-        company: existingAcc.company || (srv ? srv.company : 'Startrader Financial Markets Limited'),
-        balance: Number(existingAcc.balance ?? existingAcc.deposit ?? 10000),
-        equity: Number(existingAcc.equity ?? existingAcc.balance ?? 10000),
-        profit: Number(existingAcc.profit ?? 0),
-        margin: Number(existingAcc.margin ?? 0),
-        margin_free: Number(existingAcc.marginFree ?? existingAcc.balance ?? 10000),
-        leverage: Number(existingAcc.leverage || 500),
-        currency: existingAcc.currency || 'USD',
-        trade_mode: existingAcc.real ? 2 : 0,
-        trade_allowed: !isInvestor,
-        is_investor: isInvestor,
-        positions: Array.isArray(existingAcc.positions) ? existingAcc.positions : [],
-        orders: Array.isArray(existingAcc.orders) ? existingAcc.orders : []
-      };
-    }
-
-    // Known primary test account 1610076507 on STARTRADERFinancial-Demo
-    if (loginNum === 1610076507) {
-      return {
-        connected: true,
-        login: 1610076507,
-        name: 'NGUYEN DUY NGUYEN',
-        server: serverName || 'STARTRADERFinancial-Demo',
-        company: srv ? srv.company : 'Startrader Financial Markets Limited',
-        balance: 116680.06,
-        equity: 116680.06,
-        profit: 0.0,
-        margin: 0.0,
-        margin_free: 116680.06,
-        leverage: 500,
-        currency: 'USD',
-        trade_mode: 0,
-        trade_allowed: !isInvestor,
-        is_investor: isInvestor,
-        positions: [],
-        orders: []
-      };
-    }
-
     if (!pwd) {
       return { connected: false, error: [-1, 'Authorization failed: Password required'] };
     }
 
-    const isDemoServer = srv ? Boolean(srv.demoEnable) : /demo/i.test(serverName);
     return {
-      connected: true,
-      login: loginNum,
-      name: `MT5 Mobile Trader #${loginNum}`,
-      server: serverName,
-      company: srv ? srv.company : 'MetaQuotes Financial Corp.',
-      balance: 10000.0,
-      equity: 10000.0,
-      profit: 0.0,
-      margin: 0.0,
-      margin_free: 10000.0,
-      leverage: 500,
-      currency: 'USD',
-      trade_mode: isDemoServer ? 0 : 2,
-      trade_allowed: !isInvestor,
-      is_investor: isInvestor,
-      positions: [],
-      orders: []
+      connected: false,
+      error: [-1, 'Authorization failed: Live MT5 verification is required']
     };
   }
 
@@ -435,8 +351,7 @@ class NetworkManager {
 
     const srv =
       this.serversBase.get(baseAccount.serverHash) ||
-      this.serversBase.get(baseAccount.server) ||
-      this.serversBase.get('STARTRADERFinancial-Demo');
+      this.serversBase.get(baseAccount.server);
 
     const savedPassword =
       this.activeCredentials &&

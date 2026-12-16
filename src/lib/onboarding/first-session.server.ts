@@ -13,7 +13,7 @@ export type FirstSessionStep =
     | "BRING_FIRST_DATA"
     | "REVIEW_DASHBOARD";
 
-export type SyncMethod = "EA_SYNC" | "MANUAL";
+export type SyncMethod = "CLOUD_SYNC" | "EA_SYNC" | "MANUAL";
 
 export type FirstSessionWizardState = {
     currentStep?: FirstSessionStep;
@@ -83,7 +83,11 @@ export async function getFirstSessionState(
     // Once the wizard itself is completed its live counts are never rendered
     // (the launcher, the first-sync toast and the auto-open all require an
     // unfinished state), so skip the full-history COUNT(*) on journal_entries.
-    const isWizardFinished = Boolean(firstSession.completedAt);
+    const isWizardFinished = Boolean(
+        firstSession.completedAt ||
+            onboarding.completedAt ||
+            onboarding.skippedAt
+    );
 
     // Parallel data queries
     const [journalTradeCount, accounts, reportCount] = await Promise.all([
@@ -126,7 +130,7 @@ export async function getFirstSessionState(
     const preferredSyncMethod: SyncMethod =
         firstSession.selectedSyncMethod ||
         onboarding.preferredSyncMethod ||
-        "EA_SYNC";
+        "CLOUD_SYNC";
 
     // Determine current step
     let currentStep: FirstSessionStep;
@@ -143,11 +147,14 @@ export async function getFirstSessionState(
         currentStep = "REVIEW_DASHBOARD";
     }
 
-    // Determine completed. A user who skipped onboarding explicitly opted out of
-    // the guided wizard — treat that as completed so it does not auto-open again
-    // right after the skip (skipOnboarding only writes skippedAt).
+    // Determine completed. A user who completed or skipped onboarding explicitly
+    // opted out of / finished the guided setup — treat that as completed so the
+    // wizard does not auto-open right after /onboarding.
     const isCompleted =
-        tradeCount > 0 || !!firstSession.completedAt || !!onboarding.skippedAt;
+        tradeCount > 0 ||
+        !!firstSession.completedAt ||
+        !!onboarding.completedAt ||
+        !!onboarding.skippedAt;
     const isLegacyUser = userCreatedAt
         ? userCreatedAt < FIRST_SESSION_ROLLOUT_AT
         : true;
@@ -233,14 +240,20 @@ function computeCtaForStep(
             };
 
         case "CHOOSE_SYNC_METHOD":
-            // Defaults to Trade Manager
             return {
-                nextHref: `/dashboard/accounts?setup=sync&method=ea&source=first-session`,
-                nextLabel: "Set up Trade Manager",
+                nextHref:
+                    "/dashboard/accounts?action=add&method=cloud&source=first-session",
+                nextLabel: "Connect via Cloud Sync",
             };
 
         case "BRING_FIRST_DATA":
             switch (method) {
+                case "CLOUD_SYNC":
+                    return {
+                        nextHref:
+                            "/dashboard/accounts?action=add&method=cloud&source=first-session",
+                        nextLabel: "Open Cloud Sync",
+                    };
                 case "EA_SYNC":
                     return {
                         nextHref:

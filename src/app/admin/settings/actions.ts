@@ -1,10 +1,48 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/lib/supabase/server";
 import { verifyAdminSession } from "@/lib/auth-cache";
 import { verifyMfaSatisfied } from "@/lib/api-auth";
 import { revalidatePath, revalidateTag } from "next/cache";
+
+const optionalHttpUrlOrEmpty = z
+    .string()
+    .trim()
+    .max(500)
+    .refine(
+        (v) => v === "" || /^https?:\/\//i.test(v),
+        "Must be a valid http(s) URL"
+    );
+
+const systemConfigSchema = z
+    .object({
+        maintenanceMode: z.boolean().optional(),
+        feedbackEnabled: z.boolean().optional(),
+        siteTitle: z.string().trim().max(120).optional(),
+        siteDescription: z.string().trim().max(500).optional(),
+        supportEmail: z
+            .string()
+            .trim()
+            .max(254)
+            .refine(
+                (v) => v === "" || z.string().email().safeParse(v).success,
+                "Invalid support email"
+            )
+            .optional(),
+        socialTelegram: z.string().trim().max(500).optional(),
+        socialFacebook: z.string().trim().max(500).optional(),
+        socialYoutube: z.string().trim().max(500).optional(),
+        socialInstagram: z.string().trim().max(500).optional(),
+        dailyAnalysisUrl: optionalHttpUrlOrEmpty.optional(),
+        welcomeEmail: z.boolean().optional(),
+        newArticleAlert: z.boolean().optional(),
+        systemAnnouncement: z.string().trim().max(2000).optional(),
+    })
+    .strict();
+
+export type SystemConfigInput = z.infer<typeof systemConfigSchema>;
 
 export async function updateProfile(formData: FormData) {
     const supabase = await createClient();
@@ -104,19 +142,69 @@ export async function updateProfile(formData: FormData) {
     }
 }
 
-export async function updateSystemConfig(config: any) {
+export async function updateSystemConfig(config: SystemConfigInput) {
     const adminCheck = await verifyAdminSession();
     if (!adminCheck.ok) {
         return { error: adminCheck.error };
     }
 
+    const parsed = systemConfigSchema.safeParse(config);
+    if (!parsed.success) {
+        return {
+            error:
+                parsed.error.issues[0]?.message ||
+                "Invalid system configuration",
+        };
+    }
+
+    const d = parsed.data;
+    const sanitizedConfig = {
+        ...(d.maintenanceMode !== undefined
+            ? { maintenanceMode: d.maintenanceMode }
+            : {}),
+        ...(d.feedbackEnabled !== undefined
+            ? { feedbackEnabled: d.feedbackEnabled }
+            : {}),
+        ...(d.siteTitle !== undefined ? { siteTitle: d.siteTitle } : {}),
+        ...(d.siteDescription !== undefined
+            ? { siteDescription: d.siteDescription }
+            : {}),
+        ...(d.supportEmail !== undefined
+            ? { supportEmail: d.supportEmail }
+            : {}),
+        ...(d.socialTelegram !== undefined
+            ? { socialTelegram: d.socialTelegram }
+            : {}),
+        ...(d.socialFacebook !== undefined
+            ? { socialFacebook: d.socialFacebook }
+            : {}),
+        ...(d.socialYoutube !== undefined
+            ? { socialYoutube: d.socialYoutube }
+            : {}),
+        ...(d.socialInstagram !== undefined
+            ? { socialInstagram: d.socialInstagram }
+            : {}),
+        ...(d.dailyAnalysisUrl !== undefined
+            ? { dailyAnalysisUrl: d.dailyAnalysisUrl }
+            : {}),
+        ...(d.welcomeEmail !== undefined
+            ? { welcomeEmail: d.welcomeEmail }
+            : {}),
+        ...(d.newArticleAlert !== undefined
+            ? { newArticleAlert: d.newArticleAlert }
+            : {}),
+        ...(d.systemAnnouncement !== undefined
+            ? { systemAnnouncement: d.systemAnnouncement }
+            : {}),
+    };
+
     try {
         await prisma.systemSetting.upsert({
             where: { key: "site_config" },
-            update: { value: config },
+            update: { value: sanitizedConfig },
             create: {
                 key: "site_config",
-                value: config,
+                value: sanitizedConfig,
             },
         });
 

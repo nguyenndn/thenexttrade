@@ -2,12 +2,38 @@ import { NextRequest, NextResponse } from "next/server";
 import { getUserProAccess, getAccountProAccess } from "@/lib/pro-access";
 import { requireAuth } from "@/lib/api-auth";
 import { prisma } from "@/lib/prisma";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIpFromHeaders } from "@/lib/security/client-ip";
 
 export const dynamic = "force-dynamic";
 
+const proStatusLimiter = rateLimit({
+    uniqueTokenPerInterval: 500,
+    interval: 60_000,
+});
+
 export async function GET(request: NextRequest) {
+    const clientIp = getClientIpFromHeaders(request.headers, "anon");
+    try {
+        await proStatusLimiter.check(180, `pro-status-ip:${clientIp}`);
+    } catch {
+        return NextResponse.json(
+            { error: "Too many requests" },
+            { status: 429 }
+        );
+    }
+
     const auth = await requireAuth();
     if (auth instanceof NextResponse) return auth;
+
+    try {
+        await proStatusLimiter.check(120, `pro-status-user:${auth.user.id}`);
+    } catch {
+        return NextResponse.json(
+            { error: "Too many requests" },
+            { status: 429 }
+        );
+    }
 
     const accountId = request.nextUrl.searchParams.get("accountId");
 

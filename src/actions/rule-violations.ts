@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
 import { getAccountProAccess } from "@/lib/pro-access";
@@ -133,6 +134,15 @@ export interface RuleViolationResult {
     complianceRate: number;
 }
 
+const getRuleViolationsSchema = z.object({
+    accountId: z.string().trim().optional(),
+    days: z
+        .number()
+        .int("Days must be a whole number")
+        .min(1, "Days must be between 1 and 365")
+        .max(365, "Days must be between 1 and 365"),
+});
+
 /**
  * Compute rule violations for a user's trading account.
  * Checks against TradingAccount trading rules.
@@ -144,10 +154,20 @@ export async function getRuleViolations(
     const user = await getAuthUser();
     if (!user) return { error: "Unauthorized" };
 
+    const parsed = getRuleViolationsSchema.safeParse({ accountId, days });
+    if (!parsed.success) {
+        return {
+            error: parsed.error.issues[0]?.message || "Invalid parameters",
+        };
+    }
+
+    const validAccountId = parsed.data.accountId || undefined;
+    const validDays = parsed.data.days;
+
     // Get trading account with rules FIRST so the Pro gate is account-scoped.
-    const account = accountId
+    const account = validAccountId
         ? await prisma.tradingAccount.findFirst({
-              where: { id: accountId, userId: user.id },
+              where: { id: validAccountId, userId: user.id },
           })
         : await prisma.tradingAccount.findFirst({
               where: { userId: user.id, isDefault: true },
@@ -161,7 +181,7 @@ export async function getRuleViolations(
     if (!proAccess.isPro) return { error: "Pro required" };
 
     const startDate = new Date();
-    startDate.setDate(startDate.getDate() - days);
+    startDate.setDate(startDate.getDate() - validDays);
     startDate.setHours(0, 0, 0, 0);
 
     const {

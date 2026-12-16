@@ -51,7 +51,12 @@ export function TurnstileWidget({
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
     const renderedRef = useRef(false);
-    const isDev = process.env.NODE_ENV === "development";
+    const isProduction = process.env.NODE_ENV === "production";
+    const shouldBypass =
+        !isProduction &&
+        (process.env.NODE_ENV === "development" ||
+            !SITE_KEY ||
+            DISABLE_TURNSTILE);
 
     // Turnstile's normal-size iframe is fixed at 300px wide → scale it down
     // on narrow viewports so it doesn't overflow the auth card (~224px content).
@@ -99,9 +104,13 @@ export function TurnstileWidget({
     }, [onVerify, onExpire, onError, theme, effectiveSize]);
 
     useEffect(() => {
-        // Skip in dev mode, if no site key, or if Turnstile is explicitly disabled — auto-bypass so forms still work
-        if (isDev || !SITE_KEY || DISABLE_TURNSTILE) {
+        // Never bypass Turnstile in production. Outside production, allow dev/test bypass when configured or site key is unset.
+        if (shouldBypass) {
             onVerify("dev-mode-bypass");
+            return;
+        }
+
+        if (!SITE_KEY) {
             return;
         }
 
@@ -136,12 +145,12 @@ export function TurnstileWidget({
             renderedRef.current = false;
             widgetIdRef.current = null;
         };
-    }, [renderWidget, onVerify, isDev]);
+    }, [renderWidget, onVerify, shouldBypass]);
 
     // Reset single-use challenge token when parent increments resetKey (e.g., after server validation error)
     useEffect(() => {
         if (!resetKey) return;
-        if (isDev || !SITE_KEY || DISABLE_TURNSTILE) {
+        if (shouldBypass) {
             onVerify("dev-mode-bypass");
             return;
         }
@@ -153,10 +162,10 @@ export function TurnstileWidget({
                 // Ignore if widget is not ready
             }
         }
-    }, [resetKey, onVerify, isDev]);
+    }, [resetKey, onVerify, shouldBypass]);
 
-    // Don't render widget in dev mode, if no site key, or if Turnstile is explicitly disabled
-    if (isDev || !SITE_KEY || DISABLE_TURNSTILE) return null;
+    // Don't render widget when bypassed outside production
+    if (shouldBypass) return null;
 
     return (
         <div

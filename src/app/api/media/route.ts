@@ -8,6 +8,9 @@ import {
 } from "@/lib/storage/object-storage";
 import { requireAdmin } from "@/lib/api-auth";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+import { validateImageFile } from "@/lib/storage/image-validation";
+
+const MAX_MEDIA_FILE_SIZE = 10 * 1024 * 1024; // 10 MB
 
 export async function GET(request: Request) {
     const auth = await requireAdmin();
@@ -70,16 +73,34 @@ export async function POST(request: Request) {
 
     try {
         const formData = await request.formData();
-        const file = formData.get("file") as File;
+        const file = formData.get("file") as File | null;
 
-        if (!file) {
+        if (!file || typeof file.arrayBuffer !== "function" || file.size === 0) {
             return NextResponse.json(
                 { error: "No file uploaded" },
                 { status: 400 }
             );
         }
 
+        if (file.size > MAX_MEDIA_FILE_SIZE) {
+            return NextResponse.json(
+                { error: "File too large. Maximum is 10MB." },
+                { status: 413 }
+            );
+        }
+
         const buffer = Buffer.from(await file.arrayBuffer());
+        const validation = validateImageFile(
+            buffer,
+            file.name,
+            MAX_MEDIA_FILE_SIZE
+        );
+        if (!validation.valid) {
+            return NextResponse.json(
+                { error: validation.error },
+                { status: 400 }
+            );
+        }
 
         // Import sharp explicitly inside the function to prevent build errors if missing at runtime
         const sharp = require("sharp");

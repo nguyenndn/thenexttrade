@@ -97,23 +97,37 @@ export function AccountSelector({
     );
     const [isLoading, setIsLoading] = useState(true);
 
-    // Fetch accounts - Run Once (singleton cache)
-    useEffect(() => {
-        fetchTradingAccounts()
-            .then((accs) => {
-                setAccounts(accs);
-            })
-            .catch((error: unknown) => {
-                toast.error(
-                    error instanceof Error
-                        ? error.message
-                        : "Could not load trading accounts"
-                );
-            })
-            .finally(() => {
-                setIsLoading(false);
-            });
+    const loadAccounts = useCallback(async () => {
+        try {
+            const accs = await fetchTradingAccounts();
+            setAccounts(accs);
+        } catch (error: unknown) {
+            toast.error(
+                error instanceof Error
+                    ? error.message
+                    : "Could not load trading accounts"
+            );
+        } finally {
+            setIsLoading(false);
+        }
     }, []);
+
+    // Fetch accounts on mount and re-fetch immediately when accounts are added/edited/deleted
+    useEffect(() => {
+        void loadAccounts();
+
+        const handleAccountsUpdated = () => {
+            void loadAccounts();
+        };
+
+        window.addEventListener("tnt_accounts_updated", handleAccountsUpdated);
+        return () => {
+            window.removeEventListener(
+                "tnt_accounts_updated",
+                handleAccountsUpdated
+            );
+        };
+    }, [loadAccounts]);
 
     // Raw accountId in URL vs effective accountId (including server-resolved prop)
     const rawUrlAccountId = searchParams?.get("accountId");
@@ -124,7 +138,10 @@ export function AccountSelector({
 
     // Effect to Sync Selection
     useEffect(() => {
-        if (accounts.length === 0) return;
+        if (accounts.length === 0) {
+            setSelectedAccount(null);
+            return;
+        }
 
         const getCookie = (name: string) => {
             if (typeof document === "undefined") return null;

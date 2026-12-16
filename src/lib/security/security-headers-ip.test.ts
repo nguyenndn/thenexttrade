@@ -99,7 +99,7 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
             expect(generateSessionId).toHaveBeenCalledWith("198.51.100.1", expect.anything());
         });
 
-        it("falls back to first IP of x-vercel-forwarded-for when x-real-ip is absent", async () => {
+        it("falls back to rightmost trusted hop of x-vercel-forwarded-for when x-real-ip is absent", async () => {
             const req = new NextRequest("http://localhost/about", {
                 headers: {
                     "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
@@ -110,10 +110,10 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
 
             await proxy(req);
 
-            expect(generateSessionId).toHaveBeenCalledWith("203.0.113.2", expect.anything());
+            expect(generateSessionId).toHaveBeenCalledWith("10.0.0.1", expect.anything());
         });
 
-        it("falls back to first IP of x-forwarded-for when x-real-ip and x-vercel-forwarded-for are absent", async () => {
+        it("falls back to rightmost trusted hop of x-forwarded-for when x-real-ip and x-vercel-forwarded-for are absent", async () => {
             const req = new NextRequest("http://localhost/about", {
                 headers: {
                     "x-forwarded-for": "192.0.2.3, 10.0.0.2",
@@ -123,7 +123,7 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
 
             await proxy(req);
 
-            expect(generateSessionId).toHaveBeenCalledWith("192.0.2.3", expect.anything());
+            expect(generateSessionId).toHaveBeenCalledWith("10.0.0.2", expect.anything());
         });
 
         it("defaults to 127.0.0.1 when no forwarding IP headers exist", async () => {
@@ -181,21 +181,21 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
             expect(getClientIpFromHeaders(h)).toBe("198.51.100.1");
         });
 
-        it("falls back to the first IP of x-vercel-forwarded-for", () => {
+        it("falls back to the rightmost trusted hop of x-vercel-forwarded-for", () => {
             const h = new Headers({
                 "x-vercel-forwarded-for": "203.0.113.2, 10.0.0.1",
                 "x-forwarded-for": "192.0.2.3, 10.0.0.2",
             });
 
-            expect(getClientIpFromHeaders(h)).toBe("203.0.113.2");
+            expect(getClientIpFromHeaders(h)).toBe("10.0.0.1");
         });
 
-        it("falls back to the first IP of x-forwarded-for", () => {
+        it("falls back to the rightmost trusted hop of x-forwarded-for", () => {
             const h = new Headers({
                 "x-forwarded-for": "192.0.2.3, 10.0.0.2",
             });
 
-            expect(getClientIpFromHeaders(h)).toBe("192.0.2.3");
+            expect(getClientIpFromHeaders(h)).toBe("10.0.0.2");
         });
 
         it("defaults to 127.0.0.1 when no IP headers are provided", () => {
@@ -324,6 +324,43 @@ describe("Security Headers & IP Precedence Suite (Phase 3 QA)", () => {
             expect(firstNonce).toBeTruthy();
             expect(secondNonce).toBeTruthy();
             expect(firstNonce).not.toBe(secondNonce);
+        });
+
+        it("enforces HSTS on HTTPS production apps even when x-forwarded-proto is spoofed to http", async () => {
+            vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://thenexttrade.app");
+            const req = new NextRequest("http://localhost/about", {
+                headers: {
+                    "x-forwarded-proto": "http",
+                    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                },
+            });
+
+            const res = await proxy(req);
+            expect(res.headers.get("strict-transport-security")).toBe(
+                "max-age=63072000; includeSubDomains; preload"
+            );
+        });
+
+        it("attaches baseline security and no-store cache headers on early-return responses", async () => {
+            vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://thenexttrade.app");
+            vi.stubEnv("CRON_SECRET", "prod-cron-secret");
+            const req = new NextRequest("http://localhost/api/cron/daily", {
+                headers: {
+                    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+                },
+            });
+
+            const res = await proxy(req);
+            expect(res.status).toBe(401);
+            expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+            expect(res.headers.get("x-frame-options")).toBe("DENY");
+            expect(res.headers.get("referrer-policy")).toBe(
+                "strict-origin-when-cross-origin"
+            );
+            expect(res.headers.get("cache-control")).toBe("no-store, private");
+            expect(res.headers.get("strict-transport-security")).toBe(
+                "max-age=63072000; includeSubDomains; preload"
+            );
         });
     });
 });

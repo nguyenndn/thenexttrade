@@ -186,29 +186,29 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
         href: "/dashboard/accounts",
         routePrefixes: ["/dashboard/accounts"],
         summary:
-            "Connect your MetaTrader 5 accounts via 2-step Cloud Sync or Trade Manager EA, check sync status, and manage Free, 7-Day Trial, and Partner IB PRO access.",
+            "Connect your MetaTrader 5 accounts via 1-step Smart Connect Cloud Sync or Trade Manager EA, check sync status, and manage Free, 7-Day Trial, and Partner IB PRO access.",
         whatItShows: [
             "Every connected REAL or DEMO MT5 account with balance, equity, server, and last sync time.",
             "Sync Health Center status showing whether Cloud Sync or Trade Manager EA sync status is active.",
             "Free vs. Pro status: Free & 7-Day Trial both support up to 3 connected MT5 accounts (including up to 3 Demo accounts auto-approved for EA testing) and Trade Manager EA download. 7-Day Trial unlocks Pro Intelligence & AI tools (Edge Leak Detector, Rule Violation Tracker, AI Weekly Coach, and Cognitive Bias Profiler). Verified Partner IB Real removes the 3-account cap and unlocks Unlimited Live accounts, Live EA .ex5 licenses, VIP Telegram, and Loyalty USDT rewards.",
         ],
         benefits: [
-            "2-step Cloud Sync verifies your read-only Investor Password first (Verify), then imports full MT5 history automatically (Sync) without manual spreadsheets.",
+            "1-step Smart Connect verifies your read-only Investor Password, imports your MT5 trade history automatically, and checks Partner IB eligibility without manual spreadsheets.",
             "Handles Cent (USC) accounts automatically by converting cents into USD and standard lots.",
-            "3 Partner Pro paths (already opened via Partner Link / Telegram, open new via Partner Link, or Transfer IB) with Exness Real approved automatically in seconds via Partner API.",
+            "3 Partner Pro paths in the Get Pro tab (already opened via Partner Link / Telegram, open new via Partner Link, or Transfer IB) with Exness Real approved automatically in seconds via Partner API.",
         ],
         steps: [
-            "Click Add Account and pick Free MT5 Sync (up to 3 MT5 accounts, including up to 3 Demo accounts auto-approved for EA testing) or Apply for Partner Pro.",
-            "For Partner Pro, pick one of 3 paths: select 'Yes, I have an account' if already opened via Partner Link or Telegram, open a new account via Partner Link, or Transfer IB on an existing account (Exness Real gets instant automatic approval via Partner API).",
-            "Run 2-step Cloud Sync: Step 1 click Verify to check MT5 login and account type only (does NOT import trades); Step 2 click Sync and pick Last 30 Days or All Time on your first sync (avoid Today on Sat/Sun weekends when Forex markets are closed and 0 trades return).",
+            "Click Add Account to open the 2-tab modal: use Connect MT5 Account (up to 3 MT5 accounts on Free/Trial, including up to 3 Demo accounts auto-approved for EA testing) or switch to Get Pro.",
+            "In the Get Pro tab, pick one of 3 paths: select 'Yes, I have an account' if already opened via Partner Link or Telegram, open a new account via Partner Link, or Transfer IB on an existing account (Exness Real gets instant automatic approval via Partner API).",
+            "Run 1-step Smart Connect: enter your MT5 Account Number, Broker Server, and read-only Investor Password, then click Verify & Connect MT5 to verify and import initial trades automatically (for manual re-syncs later on the account card, pick Last 30 Days or All Time and avoid Today on Sat/Sun weekends when Forex markets are closed and 0 trades return).",
             "Or click Set up Trade Sync for Trade Manager EA, check Sync Health Center anytime, and click Set as Main on your primary account.",
         ],
         controls: [
             {
                 label: "Add Account",
                 kind: "button",
-                meaning: "Opens the modal to add an MT5 REAL or DEMO account via 2-step Cloud Sync or Partner Pro.",
-                whenToUse: "Use whenever you want to link a new broker account or apply via one of the 3 Partner Pro paths.",
+                meaning: "Opens the 2-tab modal (Connect MT5 Account & Get Pro) to add an MT5 REAL or DEMO account via 1-step Smart Connect or Partner Pro.",
+                whenToUse: "Use whenever you want to link a new broker account or apply via one of the 3 Partner Pro paths in Get Pro.",
             },
             {
                 label: "Set up Trade Sync",
@@ -282,7 +282,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 {
                     id: "add-account",
                     label: "+ Add Account",
-                    sublabel: "Free or Partner Pro",
+                    sublabel: "Connect MT5 or Get Pro",
                     x: 486,
                     y: 14,
                     w: 56,
@@ -317,7 +317,7 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 {
                     stepLabel: "Step 1/4",
                     title: "Link Your MT5 Account",
-                    description: "Click Add Account for Free MT5 Sync or one of the 3 Partner Pro paths (Exness Real approves automatically via Partner API).",
+                    description: "Click Add Account to open Connect MT5 Account (Smart Connect) or Get Pro (Exness Real approves automatically via Partner API).",
                     targetId: "add-account",
                     cursorX: 514,
                     cursorY: 21,
@@ -326,12 +326,12 @@ export const DASHBOARD_GUIDE_MODULES: GuideModuleSpec[] = [
                 },
                 {
                     stepLabel: "Step 2/4",
-                    title: "Run 2-Step Cloud Sync or EA",
-                    description: "Step 1 Verify checks MT5 login only; Step 2 Sync imports trades (pick Last 30 Days or All Time on first sync), or use Trade Manager EA.",
+                    title: "Run 1-Step Smart Connect or EA",
+                    description: "Verify & Connect MT5 verifies your login and imports initial trades in 1 step (pick Last 30 Days or All Time on manual sync), or use Trade Manager EA.",
                     targetId: "trade-sync-btn",
                     cursorX: 374,
                     cursorY: 21,
-                    calloutText: "Verify then Sync",
+                    calloutText: "Smart Connect or EA",
                     activePill: "Sync Setup",
                 },
                 {
@@ -1989,7 +1989,7 @@ export const DASHBOARD_GUIDE_FAQS: GuideFaqItem[] = [
         category: "sync",
         question: "Why did Cloud Sync finish with 0 trades?",
         answer:
-            "Cloud Sync runs in 2 steps: Step 1 (Verify) only checks your MT5 login and account type and does not import any trades. To import trades, click Sync (Step 2) and pick Last 30 Days or All Time on your first sync. Avoid picking Today on weekends (Saturday or Sunday) when Forex markets are closed and brokers return 0 trades.",
+            "Smart Connect imports your recent trades automatically when you click Verify & Connect MT5. If a manual Cloud Sync later returns 0 trades, check your date range and pick Last 30 Days or All Time instead of Today (especially on weekends Saturday or Sunday when Forex markets are closed and brokers return 0 trades).",
         actionLabel: "Open Trading Accounts",
         actionHref: "/dashboard/accounts",
     },

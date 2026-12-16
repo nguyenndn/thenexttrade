@@ -2,11 +2,11 @@
 
 import { useMemo, useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useFeatureFlags } from "@/lib/dashboard-context";
+import { useFeatureFlags, useSystemConfig } from "@/lib/dashboard-context";
 
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { X, LogOut, ChevronDown, BookOpen } from "lucide-react";
+import { X, LogOut, ChevronDown, BookOpen, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { SPRING_SOFT, backdropVariants } from "@/lib/animations";
 import { Logo } from "@/components/ui/Logo";
@@ -193,6 +193,7 @@ function MobileSidebarItem({
 export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
     const pathname = usePathname();
     const { disabledFlags, loaded } = useFeatureFlags();
+    const { feedbackEnabled } = useSystemConfig();
 
     const rawItems = items ?? dashboardMenuItems;
 
@@ -349,8 +350,29 @@ export function MobileSidebar({ isOpen, onClose, items }: MobileSidebarProps) {
                     </div>
                 )}
 
-                {/* ── Bottom: User Guide & Logout ── */}
+                {/* ── Bottom: Report Bug / Feedback, User Guide & Logout ── */}
                 <div className="px-3 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] border-t border-dashboard space-y-1">
+                    {!isAdmin && feedbackEnabled && (
+                        <Button
+                            variant="ghost"
+                            type="button"
+                            aria-label="Report Bug / Feedback"
+                            onClick={() => {
+                                onClose();
+                                window.dispatchEvent(
+                                    new CustomEvent("open-feedback")
+                                );
+                            }}
+                            className="flex items-center gap-3 w-full px-3 py-2.5 h-auto rounded-lg text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-gray-700 dark:hover:text-white transition-colors text-left justify-start nav-menu-text text-sm font-normal"
+                        >
+                            <MessageSquarePlus
+                                size={18}
+                                className="shrink-0 text-gray-600 dark:text-gray-300"
+                            />
+                            <span>Report Bug / Feedback</span>
+                        </Button>
+                    )}
+
                     {!isAdmin && (
                         <Link
                             href="/dashboard/guide"

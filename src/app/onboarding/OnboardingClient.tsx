@@ -23,6 +23,7 @@ import {
     Zap,
     Trophy,
     SkipForward,
+    Cloud,
 } from "lucide-react";
 import {
     updateProfile,
@@ -40,8 +41,9 @@ import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/track";
 import { useIsMobileSyncDevice } from "@/lib/device";
 import { sendDesktopSetupLinkAction } from "@/actions/first-session-onboarding";
+import { sanitizeNextPath } from "@/lib/security/redirect";
 
-type SyncMethod = "EA_SYNC" | "MANUAL";
+type SyncMethod = "CLOUD_SYNC" | "EA_SYNC" | "MANUAL";
 
 const TRADING_GOALS = [
     {
@@ -103,7 +105,7 @@ export default function OnboardingClient({
         initialData.tradingGoal ?? null
     );
     const [syncMethod, setSyncMethod] = useState<SyncMethod>(
-        initialData.preferredSyncMethod ?? "EA_SYNC"
+        initialData.preferredSyncMethod ?? "CLOUD_SYNC"
     );
     const isMobile = useIsMobileSyncDevice();
     const [linkSent, setLinkSent] = useState(false);
@@ -214,9 +216,8 @@ export default function OnboardingClient({
 
     const handleCompleteRedirect = (fallbackPath: string) => {
         try {
-            const urlIntent = new URLSearchParams(window.location.search)
-                .get("intent")
-                ?.trim();
+            const params = new URLSearchParams(window.location.search);
+            const urlIntent = params.get("intent")?.trim();
             const savedIntent =
                 urlIntent || localStorage.getItem("tnt_signup_intent");
             if (
@@ -232,6 +233,16 @@ export default function OnboardingClient({
             if (savedIntent === "trading_style") {
                 localStorage.removeItem("tnt_signup_intent");
                 router.push("/dashboard/settings/trading-style");
+                return;
+            }
+
+            const rawNext =
+                params.get("next") ||
+                params.get("returnUrl") ||
+                params.get("redirect");
+            const safeNext = sanitizeNextPath(rawNext, "");
+            if (safeNext) {
+                router.push(safeNext);
                 return;
             }
         } catch {
@@ -258,9 +269,11 @@ export default function OnboardingClient({
             trackEvent("onboarding_completed", { syncMethod });
 
             handleCompleteRedirect(
-                syncMethod === "EA_SYNC"
-                    ? "/dashboard/accounts?setup=sync&method=ea"
-                    : "/dashboard/journal?action=log-trade"
+                syncMethod === "CLOUD_SYNC"
+                    ? "/dashboard/accounts?action=add&method=cloud"
+                    : syncMethod === "EA_SYNC"
+                      ? "/dashboard/accounts?setup=sync&method=ea"
+                      : "/dashboard/journal?action=log-trade"
             );
         } catch {
             const msg = "Failed to complete. Please try again.";
@@ -634,21 +647,55 @@ export default function OnboardingClient({
                             </div>
 
                             <div className="space-y-4 mb-6">
-                                {/* Trade Manager EA */}
+                                {/* 1-Click Cloud Sync (Option 1) */}
                                 <Button
                                     type="button"
                                     variant="ghost"
-                                    onClick={() => setSyncMethod("EA_SYNC")}
+                                    onClick={() => setSyncMethod("CLOUD_SYNC")}
                                     className={cn(
-                                        "w-full rounded-lg border-2 p-4 text-left transition-all duration-200 relative block h-auto font-normal",
-                                        syncMethod === "EA_SYNC"
+                                        "w-full rounded-lg border-2 p-4 text-left transition-all duration-200 relative block h-auto font-normal whitespace-normal",
+                                        syncMethod === "CLOUD_SYNC"
                                             ? "border-gold bg-gold/5 dark:bg-gold/10 shadow-sm shadow-amber-500/10 hover:bg-gold/5 dark:hover:bg-gold/10"
                                             : "border-gray-200 dark:border-white/10 hover:border-gold/40 bg-gray-50/80 dark:bg-[#151925]"
                                     )}
                                 >
                                     <span className="absolute -top-2 left-3 px-2 py-0.5 bg-gold !text-white text-[9px] font-black uppercase tracking-widest rounded-lg">
-                                        Recommended
+                                        Recommended · Mobile &amp; No VPS
                                     </span>
+                                    <div className="flex items-center gap-3">
+                                        <Cloud
+                                            size={20}
+                                            className="text-amber-600 dark:text-gold shrink-0"
+                                        />
+                                        <div className="min-w-0">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-sm font-black text-slate-800 dark:text-white">
+                                                    1-Click Cloud Sync
+                                                </p>
+                                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 shrink-0 whitespace-nowrap">
+                                                    <ShieldCheck size={11} className="shrink-0" />
+                                                    Read-Only Password
+                                                </span>
+                                            </div>
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
+                                                Connect any MT5 broker directly from your phone or web browser with your read-only Investor Password. No VPS needed.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </Button>
+
+                                {/* Trade Manager EA (Option 2) */}
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    onClick={() => setSyncMethod("EA_SYNC")}
+                                    className={cn(
+                                        "w-full rounded-lg border-2 p-4 text-left transition-all duration-200 relative block h-auto font-normal whitespace-normal",
+                                        syncMethod === "EA_SYNC"
+                                            ? "border-gold bg-gold/5 dark:bg-gold/10 shadow-sm shadow-amber-500/10 hover:bg-gold/5 dark:hover:bg-gold/10"
+                                            : "border-gray-200 dark:border-white/10 hover:border-gold/40 bg-gray-50/80 dark:bg-[#151925]"
+                                    )}
+                                >
                                     <div className="flex items-center gap-3">
                                         <Zap
                                             size={20}
@@ -665,7 +712,7 @@ export default function OnboardingClient({
                                                 </span>
                                             </div>
                                             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 font-medium">
-                                                Auto-sync trades from your MT5 PC/VPS via Sync Key — zero password required
+                                                Auto-sync trades from your MT5 PC/VPS via Sync Key with zero password required.
                                             </p>
                                         </div>
                                     </div>
@@ -711,22 +758,34 @@ export default function OnboardingClient({
                                         <div>
                                             <p className="text-xs font-black text-slate-800 dark:text-gold uppercase tracking-wider">
                                                 Desktop/VPS Required for
-                                                Auto-Sync
+                                                Trade Manager EA
                                             </p>
                                             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed font-semibold">
-                                                MetaTrader 5 auto-syncing
-                                                requires installing our Trade
-                                                Manager EA, which only runs on a{" "}
+                                                Trade Manager EA only runs on a{" "}
                                                 <strong>
                                                     Windows Desktop or VPS
                                                 </strong>
-                                                . It cannot be set up directly
-                                                from a phone browser.
+                                                . For mobile setup, switch to{" "}
+                                                <strong>
+                                                    1-Click Cloud Sync
+                                                </strong>{" "}
+                                                which works from any phone
+                                                browser without needing a VPS.
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="flex flex-col gap-2 pt-1">
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() =>
+                                                setSyncMethod("CLOUD_SYNC")
+                                            }
+                                            className="w-full text-xs font-extrabold h-auto min-h-9 py-2 px-2.5 sm:px-3 rounded-lg bg-gold hover:bg-amber-600 !text-white shrink-0"
+                                        >
+                                            <Cloud size={14} className="shrink-0" /> Switch to 1-Click Cloud Sync
+                                        </Button>
                                         <Button
                                             variant="outline"
                                             type="button"
@@ -871,6 +930,12 @@ export default function OnboardingClient({
                                     />
                                 ) : (
                                     <>
+                                        {syncMethod === "CLOUD_SYNC" && (
+                                            <>
+                                                <Cloud size={16} />
+                                                Connect via Cloud Sync
+                                            </>
+                                        )}
                                         {syncMethod === "EA_SYNC" && (
                                             <>
                                                 <Cable size={16} />

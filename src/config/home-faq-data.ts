@@ -33,7 +33,7 @@ export const PLATFORM_FAQS: FAQItem[] = [
     },
     {
         question: "How do I unlock the MT5 Expert Advisors for free?",
-        answer: "Our MT5 systems (GSN Trade Manager, GoldScalperNinja EA, GSN Shadow Matrix, and GSN SNR System) are available for $0 upfront cost through our verified broker partner paths ($200+ personal balance + 2.0 lots/30d active policy). Once your account qualifies, license keys and downloads appear inside your dashboard.",
+        answer: "GSN Trade Manager is free for all users, and our Live MT5 Expert Advisors (GoldScalperNinja EA, GSN Shadow Matrix, and GSN SNR System) unlock at $0 upfront cost through our 4 Partner Brokers (Exness, Vantage, VT Markets, or Ultima Markets) with a $200+ personal balance and 2.0 lots per 30 days after the 30-day starter grace. Once your account qualifies, .ex5 downloads appear inside your dashboard.",
     },
     {
         question: "Can I connect multiple Demo and Live MT5 accounts?",

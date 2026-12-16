@@ -68,34 +68,36 @@ export function Mt5InvestorPasswordVisual() {
                 </div>
             </div>
 
-            {/* 2-Step Cloud Sync Visual Bar */}
+            {/* 2-Tab Add Account Modal & 1-Step Smart Connect Visual */}
             <div className="rounded-xl border border-gray-200 dark:border-white/10 bg-gray-50 dark:bg-[#151925] p-3 space-y-2.5">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <div className="flex-1 rounded-lg border border-gray-200 dark:border-white/10 bg-white dark:bg-[#1E2028] px-3 py-2 flex items-center gap-2">
+                <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-gray-200 dark:border-white/10 bg-gray-100/80 dark:bg-[#10141E] p-1">
+                    <div className="rounded-sm bg-amber-500 px-2.5 py-1.5 text-center text-[11px] font-bold text-white">
+                        Connect MT5 Account
+                    </div>
+                    <div className="rounded-sm px-2.5 py-1.5 text-center text-[11px] font-semibold text-gray-600 dark:text-gray-300">
+                        Get Pro
+                    </div>
+                </div>
+
+                <div className="rounded-lg border border-emerald-500/35 bg-emerald-500/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
                             1
                         </span>
                         <span className="text-xs font-bold text-gray-800 dark:text-white">
-                            Verify Login
+                            Verify &amp; Connect MT5
                         </span>
                     </div>
-
-                    <ArrowRight size={14} className="hidden sm:block text-emerald-500 shrink-0" />
-
-                    <div className="flex-[1.3] rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-3 py-2 flex items-center gap-2">
-                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-emerald-500/15 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                            2
-                        </span>
-                        <span className="text-xs font-bold text-gray-800 dark:text-white tabular-nums">
-                            Sync (Last 30 Days / All Time)
-                        </span>
-                    </div>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                        <ArrowRight size={12} className="shrink-0" />
+                        <span>Verifies login, syncs trades &amp; checks Pro</span>
+                    </span>
                 </div>
 
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 flex items-start gap-2">
                     <AlertTriangle size={14} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-snug">
-                        On weekends (Sat/Sun) when markets are closed, pick{" "}
+                        For manual re-syncs on weekends (Sat/Sun) when markets are closed, pick{" "}
                         <strong className="font-bold">Last 30 Days</strong> or{" "}
                         <strong className="font-bold">All Time</strong> instead of Today.
                     </p>

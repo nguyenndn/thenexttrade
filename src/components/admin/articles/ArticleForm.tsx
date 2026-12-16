@@ -44,6 +44,29 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { Button } from "@/components/ui/Button";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import DOMPurify from "isomorphic-dompurify";
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function getSafeThumbnailUrl(url: string): string | null {
+    const trimmed = url.trim();
+    if (!trimmed) return null;
+    if (
+        trimmed.startsWith("https://") ||
+        trimmed.startsWith("http://") ||
+        (trimmed.startsWith("/") && !trimmed.startsWith("//"))
+    ) {
+        return escapeHtml(trimmed);
+    }
+    return null;
+}
 
 interface ArticleFormProps {
     initialData?: {
@@ -809,13 +832,28 @@ export function ArticleForm({
                                             );
                                             return;
                                         }
+                                        const safeHeadTitle = escapeHtml(
+                                            formData.title || "Untitled"
+                                        );
+                                        const safeTitle = escapeHtml(
+                                            formData.title || "Untitled Article"
+                                        );
+                                        const safeThumbnailUrl =
+                                            getSafeThumbnailUrl(
+                                                formData.thumbnail || ""
+                                            );
+                                        const sanitizedContent = formData.content
+                                            ? DOMPurify.sanitize(
+                                                  formData.content
+                                              )
+                                            : '<p style="color:#6b7280">No content available...</p>';
                                         previewWindow.document.write(`
  <!DOCTYPE html>
  <html lang="en">
  <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
- <title>Preview: ${formData.title || "Untitled"}</title>
+ <title>Preview: ${safeHeadTitle}</title>
  <style>
  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
  body { font-family: 'Inter', -apple-system, sans-serif; background: #0B0E14; color: #e5e7eb; line-height: 1.8; padding: 40px 20px; }
@@ -840,10 +878,10 @@ export function ArticleForm({
  <body>
  <div class="preview-banner">PREVIEW MODE — Unsaved Content</div>
  <div class="container">
- <h1>${formData.title || "Untitled Article"}</h1>
+ <h1>${safeTitle}</h1>
  <div class="meta">Draft Preview • ${new Date().toLocaleDateString("en-US")}</div>
- ${formData.thumbnail ? `<img class="thumbnail" src="${formData.thumbnail}" alt="" />` : ""}
- <div class="content">${formData.content || '<p style="color:#6b7280">No content available...</p>'}</div>
+ ${safeThumbnailUrl ? `<img class="thumbnail" src="${safeThumbnailUrl}" alt="" />` : ""}
+ <div class="content">${sanitizedContent}</div>
  </div>
  </body>
  </html>

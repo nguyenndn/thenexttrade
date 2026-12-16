@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useTransition, useEffect, useRef } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPRING_SOFT, backdropVariants, panelVariants } from "@/lib/animations";
 import { X, Check, ChevronDown, Loader2, AlertCircle, CloudSync, Wallet, Crown } from "lucide-react";
 import { toast } from "sonner";
 import { PremiumInput } from "@/components/ui/PremiumInput";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonVariants } from "@/components/ui/Button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/Tabs";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { addAndVerifyTradingAccount } from "@/actions/cloud-sync";
@@ -76,6 +77,8 @@ export function AddAccountModal({
     const [partnerStatus, setPartnerStatus] = useState<PartnerSetupPath | null>(null);
     const [connectResult, setConnectResult] = useState<SmartConnectResultData | null>(null);
     const [error, setError] = useState<string | null>(null);
+    const [errorCode, setErrorCode] = useState<string | null>(null);
+    const [elapsedSeconds, setElapsedSeconds] = useState(0);
 
     const sessionIdRef = useRef<string>("");
     useEffect(() => {
@@ -97,7 +100,21 @@ export function AddAccountModal({
         setPartnerStatus(null);
         setConnectResult(null);
         setError(null);
+        setErrorCode(null);
+        setElapsedSeconds(0);
     }, [isOpen, initialMode]);
+
+    useEffect(() => {
+        if (!isPending) {
+            setElapsedSeconds(0);
+            return;
+        }
+        setElapsedSeconds(0);
+        const timer = setInterval(() => {
+            setElapsedSeconds((prev) => prev + 1);
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [isPending]);
 
     useEffect(() => () => { document.body.style.overflow = "unset"; }, []);
     const releaseLock = () => { document.body.style.overflow = "unset"; };
@@ -105,6 +122,7 @@ export function AddAccountModal({
     const handleConnectSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
+        setErrorCode(null);
         if (!accountNumber.trim()) {
             const msg = "MT5 Account Number is required.";
             setError(msg);
@@ -138,16 +156,36 @@ export function AddAccountModal({
                 if (!res.success) {
                     const msg = res.error || "Failed to connect MT5 account.";
                     setError(msg);
+                    setErrorCode(res.code ?? null);
                     toast.error(msg);
                     return;
+                }
+                if (typeof window !== "undefined") {
+                    window.dispatchEvent(new CustomEvent("tnt_accounts_updated"));
                 }
                 setConnectResult(res);
             } catch (err: unknown) {
                 const msg = err instanceof Error ? err.message : "Failed to connect MT5 account.";
                 setError(msg);
+                setErrorCode(null);
                 toast.error(msg);
             }
         });
+    };
+
+    const handleModalDismiss = () => {
+        if (isPending) return;
+        if (connectResult) {
+            onClose();
+            onSuccess({
+                ...connectResult.account,
+                platform: "MT5",
+                hasCloudSync: true,
+                alreadyToasted: true,
+            });
+            return;
+        }
+        onClose();
     };
 
     const isUpgradePro = initialMode === "upgrade-pro" && Boolean(sourceAccount);
@@ -178,7 +216,7 @@ export function AddAccountModal({
                         exit="exit"
                         transition={{ type: "tween", duration: 0.2 }}
                         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
-                        onClick={onClose}
+                        onClick={!isPending ? handleModalDismiss : undefined}
                     />
                     <motion.div
                         role="dialog"
@@ -198,7 +236,15 @@ export function AddAccountModal({
                                 <h2 className="text-base sm:text-[17px] font-bold leading-snug text-gray-800 dark:text-white truncate">{headerTitle}</h2>
                                 <p className="text-xs text-gray-500 dark:text-gray-400 leading-snug mt-0.5">{headerDesc}</p>
                             </div>
-                            <Button type="button" variant="outline" size="icon" onClick={onClose} aria-label="Close modal" className="shrink-0 h-8 w-8 rounded-lg">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="icon"
+                                onClick={handleModalDismiss}
+                                disabled={isPending}
+                                aria-label="Close modal"
+                                className="shrink-0 h-8 w-8 rounded-lg"
+                            >
                                 <X size={16} />
                             </Button>
                         </div>
@@ -212,6 +258,9 @@ export function AddAccountModal({
                                     userTelegramId={userTelegramId}
                                     userCountry={userCountry}
                                     onSuccess={(payload) => {
+                                        if (typeof window !== "undefined") {
+                                            window.dispatchEvent(new CustomEvent("tnt_accounts_updated"));
+                                        }
                                         onClose();
                                         onSuccess({ id: payload.accountId || sourceAccount.id, isNewAccount: false, alreadyToasted: true });
                                     }}
@@ -228,6 +277,9 @@ export function AddAccountModal({
                                     userTelegramId={userTelegramId}
                                     userCountry={userCountry}
                                     onDone={() => {
+                                        if (typeof window !== "undefined") {
+                                            window.dispatchEvent(new CustomEvent("tnt_accounts_updated"));
+                                        }
                                         onClose();
                                         onSuccess({ ...connectResult.account, platform: "MT5", hasCloudSync: true, alreadyToasted: true });
                                     }}
@@ -245,7 +297,9 @@ export function AddAccountModal({
                                     <Tabs
                                         value={activeTab}
                                         onValueChange={(next) => {
+                                            if (isPending) return;
                                             setError(null);
+                                            setErrorCode(null);
                                             setActiveTab(next === "partner" ? "partner" : "connect");
                                         }}
                                         tabsId="add-account-modal-tabs"
@@ -370,17 +424,48 @@ export function AddAccountModal({
                                                 </div>
 
                                                 {error && (
-                                                    <div role="alert" className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 flex items-start gap-2">
-                                                        <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                                                        <span className="leading-snug">{error}</span>
+                                                    <div role="alert" className="p-3 rounded-lg bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/20 text-sm text-red-700 dark:text-red-400 space-y-2">
+                                                        <div className="flex items-start gap-2">
+                                                            <AlertCircle size={16} className="shrink-0 mt-0.5" />
+                                                            <span className="leading-snug">{error}</span>
+                                                        </div>
+                                                        {errorCode === "QUOTA_EXCEEDED" && (
+                                                            <div className="pl-6">
+                                                                <Link
+                                                                    href="/dashboard/accounts"
+                                                                    onClick={onClose}
+                                                                    className={cn(
+                                                                        buttonVariants({ variant: "outline", size: "sm" }),
+                                                                        "h-7 px-2.5 text-xs font-bold rounded-lg"
+                                                                    )}
+                                                                >
+                                                                    Manage Accounts to Free a Slot
+                                                                </Link>
+                                                            </div>
+                                                        )}
                                                     </div>
                                                 )}
                                             </div>
 
-                                            <div>
-                                                <Button type="submit" variant="primary" size="smd" disabled={isPending} className="w-full font-bold">
-                                                    {isPending ? <><Loader2 size={16} className="animate-spin" /><span>Verifying &amp; Connecting...</span></> : "Verify & Connect MT5"}
+                                            <div className="space-y-1.5">
+                                                <Button type="submit" variant="primary" size="smd" disabled={isPending} className="w-full font-bold tabular-nums">
+                                                    {isPending ? (
+                                                        <>
+                                                            <Loader2 size={16} className="animate-spin" />
+                                                            <span>
+                                                                Verifying &amp; Connecting...
+                                                                {elapsedSeconds > 0 ? ` (${elapsedSeconds}s)` : ""}
+                                                            </span>
+                                                        </>
+                                                    ) : (
+                                                        "Verify & Connect MT5"
+                                                    )}
                                                 </Button>
+                                                {isPending && elapsedSeconds >= 5 && (
+                                                    <p className="text-[11px] text-center text-gray-500 dark:text-gray-400">
+                                                        Connecting to your MT5 server and verifying trade history — please keep this window open.
+                                                    </p>
+                                                )}
                                             </div>
                                         </form>
                                     ) : (

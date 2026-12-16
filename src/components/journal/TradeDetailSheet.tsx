@@ -29,6 +29,7 @@ import {
     Trash2,
     Pencil,
     ZoomIn,
+    Lock,
 } from "lucide-react";
 import { PlaybookLightbox } from "@/components/strategies/PlaybookLightbox";
 import { cn } from "@/lib/utils";
@@ -214,10 +215,12 @@ export function TradeDetailSheet({
             ? Number(((entry.pnl / baseBalance) * 100).toFixed(2))
             : null;
 
+    const isSyncedTrade = Boolean(
+        entry.syncSource && entry.syncSource !== "MANUAL"
+    );
     const canDeleteManualTrade =
         !entry.id.startsWith("sample-") &&
-        entry.syncSource !== "EA" &&
-        entry.syncSource !== "WEBHOOK";
+        (!entry.syncSource || entry.syncSource === "MANUAL");
 
     const handleDeleteTrade = async () => {
         setIsDeleting(true);
@@ -347,6 +350,18 @@ export function TradeDetailSheet({
                                     ? `#${entry.externalTicket}`
                                     : utcTime(entry.entryDate, "MMM dd, yyyy")}
                             </span>
+                            {isSyncedTrade && (
+                                <span
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 text-[10px] font-semibold shrink-0"
+                                    title="Synced from broker — execution metrics are read-only and cannot be deleted."
+                                >
+                                    <Lock size={10} className="shrink-0" />
+                                    <span className="sm:hidden">Read-only</span>
+                                    <span className="hidden sm:inline">
+                                        Broker Synced · Read-only
+                                    </span>
+                                </span>
+                            )}
                         </div>
 
                         {/* Right: Pure Frameless Action Icons (Edit, Delete, Share, Close) */}

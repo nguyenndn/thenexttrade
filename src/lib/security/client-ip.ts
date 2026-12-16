@@ -10,12 +10,17 @@ import { safeCompareSecret } from "@/lib/security/proxy-auth-hmac";
  * spoofing). When `CF_ORIGIN_SECRET` is unset, `cf-connecting-ip` is ignored.
  * Every candidate is validated with `net.isIP`.
  *
- * Order: (verified cf-connecting-ip) -> x-real-ip -> x-vercel-forwarded-for (first) ->
- * x-forwarded-for (first) -> fallback.
+ * Order: (verified cf-connecting-ip) -> x-real-ip -> x-vercel-forwarded-for (rightmost
+ * trusted hop) -> x-forwarded-for (rightmost trusted hop) -> fallback.
  */
 
 export interface IpHeaderReader {
     get(name: string): string | null | undefined;
+}
+
+function getTrustedProxyHops(): number {
+    const parsed = Number.parseInt(process.env.TRUSTED_PROXY_HOPS || "1", 10);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
 }
 
 function normalizeValidatedIp(raw: string | null | undefined): string | undefined {
@@ -33,8 +38,17 @@ function normalizeValidatedIp(raw: string | null | undefined): string | undefine
     return net.isIP(candidate) ? candidate : undefined;
 }
 
-function firstEntry(value: string | null | undefined): string | undefined {
-    return normalizeValidatedIp(value?.split(",")[0]);
+function rightmostTrustedEntry(
+    value: string | null | undefined,
+    trustedHops: number
+): string | undefined {
+    if (!value) return undefined;
+    const parts = value
+        .split(",")
+        .map((entry) => normalizeValidatedIp(entry))
+        .filter((entry): entry is string => Boolean(entry));
+    if (parts.length === 0) return undefined;
+    return parts[Math.max(0, parts.length - trustedHops)];
 }
 
 export function getClientIpFromHeaders(
@@ -53,13 +67,21 @@ export function getClientIpFromHeaders(
         return fallback;
     }
 
+    const trustedHops = getTrustedProxyHops();
+
     return (
         (isCfVerified
             ? normalizeValidatedIp(headerReader.get("cf-connecting-ip"))
             : undefined) ||
         normalizeValidatedIp(headerReader.get("x-real-ip")) ||
-        firstEntry(headerReader.get("x-vercel-forwarded-for")) ||
-        firstEntry(headerReader.get("x-forwarded-for")) ||
+        rightmostTrustedEntry(
+            headerReader.get("x-vercel-forwarded-for"),
+            trustedHops
+        ) ||
+        rightmostTrustedEntry(
+            headerReader.get("x-forwarded-for"),
+            trustedHops
+        ) ||
         fallback
     );
 }

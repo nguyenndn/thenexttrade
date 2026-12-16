@@ -1,9 +1,17 @@
 "use server";
 
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { revalidatePath } from "next/cache";
 import { requireAdminAuth } from "@/lib/auth-cache";
 import { toPublicErrorMessage } from "@/lib/errors/public-error";
+
+const updateLevelSchema = z
+    .object({
+        title: z.string().trim().min(1, "Title is required").max(200),
+        description: z.string().trim().max(2000).optional(),
+    })
+    .strict();
 
 export async function isAcademyEnabled(): Promise<boolean> {
     try {
@@ -89,9 +97,28 @@ export async function updateLevel(
 ) {
     try {
         await requireAdminAuth();
+
+        const parsedId = z.string().trim().min(1, "Invalid level ID").safeParse(levelId);
+        if (!parsedId.success) {
+            return { success: false, error: "Invalid level ID" };
+        }
+
+        const parsed = updateLevelSchema.safeParse(data);
+        if (!parsed.success) {
+            return {
+                success: false,
+                error: parsed.error.issues[0]?.message || "Invalid level data",
+            };
+        }
+
         await prisma.level.update({
-            where: { id: levelId },
-            data,
+            where: { id: parsedId.data },
+            data: {
+                title: parsed.data.title,
+                ...(parsed.data.description !== undefined
+                    ? { description: parsed.data.description }
+                    : {}),
+            },
         });
         revalidatePath("/admin/academy");
         return { success: true };

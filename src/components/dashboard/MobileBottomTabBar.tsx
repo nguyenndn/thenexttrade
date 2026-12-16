@@ -7,7 +7,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { X, Bug, Lightbulb } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dashboardMenuGroups, adminMenuGroups } from "@/config/navigation";
-import { useFeatureFlags } from "@/lib/dashboard-context";
+import { useFeatureFlags, useSystemConfig } from "@/lib/dashboard-context";
 import { Button } from "@/components/ui/Button";
 import { SPRING_SOFT, backdropVariants } from "@/lib/animations";
 
@@ -46,6 +46,7 @@ export function MobileBottomTabBar() {
     const searchParams = useSearchParams();
     const [openGroup, setOpenGroup] = useState<string | null>(null);
     const { disabledFlags, loaded } = useFeatureFlags();
+    const { feedbackEnabled } = useSystemConfig();
 
     // Determine which groups to use based on the path
     const isAdmin = pathname?.startsWith("/admin");
@@ -201,7 +202,7 @@ export function MobileBottomTabBar() {
                             })}
 
                             {/* Feedback actions - only in More sheet for Users */}
-                            {activeSheet.label === "More" && !isAdmin && (
+                            {activeSheet.label === "More" && !isAdmin && feedbackEnabled && (
                                 <>
                                     <div className="mx-4 my-2 h-px bg-gray-100 dark:bg-white/10" />
                                     <Button

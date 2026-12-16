@@ -30,6 +30,7 @@ import { AddAccountModal } from "./AddAccountModal";
 import { formatSyncErrorMessage } from "@/lib/sync/sync-source";
 import { isAccountIncludedInTotalBalance } from "@/lib/trading-account-status";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
+import { normalizeBrokerKey } from "@/lib/trading-account-identity";
 import { convertToUsdEquivalent } from "@/lib/utils/cent-account";
 import { AccountSettingsModal } from "./AccountSettingsModal";
 import { RegenerateKeyModal } from "./RegenerateKeyModal";
@@ -120,7 +121,7 @@ interface AccountListClientProps {
     userTelegramId?: string;
     userCountry?: string;
     mainAccountId?: string | null;
-    preferredSyncMethod?: SyncMethod;
+    preferredSyncMethod?: "CLOUD_SYNC" | SyncMethod;
     accountQuota?: {
         total: number;
         demo: number;
@@ -130,13 +131,45 @@ interface AccountListClientProps {
 
 type SyncMethod = "EA_SYNC" | "MANUAL";
 
+const PARTNER_BROKER_KEYS = new Set([
+    "EXNESS",
+    "VANTAGE",
+    "VTMARKETS",
+    "ULTIMAMARKETS",
+]);
+
+function isEligibleForPartnerProUpgrade(acc: TradingAccount): boolean {
+    if (
+        isDemoTradingAccount({
+            accountType: acc.accountType,
+            server: acc.server,
+            broker: acc.broker,
+        })
+    ) {
+        return false;
+    }
+    const brokerKey = normalizeBrokerKey(acc.broker || acc.server);
+    if (!PARTNER_BROKER_KEYS.has(brokerKey)) {
+        return false;
+    }
+    if (
+        acc.proStatus === "ACTIVE" ||
+        acc.proStatus === "GRACE" ||
+        acc.eligibility?.status === "PRO_ACTIVE"
+    ) {
+        return false;
+    }
+    return true;
+}
+
 const getSyncMethodFromQuery = (
     method: string | null,
-    preferredSyncMethod?: SyncMethod
+    preferredSyncMethod?: "CLOUD_SYNC" | SyncMethod
 ): SyncMethod => {
     if (method === "ea") return "EA_SYNC";
     if (method === "manual") return "MANUAL";
-    return preferredSyncMethod ?? "EA_SYNC";
+    if (preferredSyncMethod === "MANUAL") return "MANUAL";
+    return "EA_SYNC";
 };
 
 export function AccountListClient({
@@ -157,6 +190,10 @@ export function AccountListClient({
     const [mainAccountId, setMainAccountId] = useState<string | null>(
         initialMainId ?? null
     );
+
+    useEffect(() => {
+        setMainAccountId(initialMainId ?? null);
+    }, [initialMainId]);
 
     const MAX_FREE_ACCOUNTS = 3;
     const MAX_DEMO_ACCOUNTS = 3;
@@ -187,7 +224,13 @@ export function AccountListClient({
 
     const [defaultSyncMethod, setDefaultSyncMethod] = useState<
         SyncMethod | undefined
-    >(preferredSyncMethod);
+    >(
+        preferredSyncMethod === "MANUAL"
+            ? "MANUAL"
+            : preferredSyncMethod
+              ? "EA_SYNC"
+              : undefined
+    );
     const [wasInSyncSetup, setWasInSyncSetup] = useState(false);
 
     // Track accounts actively syncing or verifying in background: accountId -> { jobId?: string; startedAt: number; kind?: "sync" | "verify" }
@@ -338,6 +381,9 @@ export function AccountListClient({
                                         }
                                     );
                                     shouldRefreshPage = true;
+                                } else if (res.latestJob.errorCode === "USER_CANCELLED") {
+                                    toast.info("Sync stopped");
+                                    shouldRefreshPage = true;
                                 } else {
                                     toast.error(
                                         isVerifyResult
@@ -476,19 +522,29 @@ export function AccountListClient({
                     (a) => a.id === sourceAccountId
                 );
             }
-            // Fall back to the main account when the source account isn't on
-            // this page (e.g. navigated from another page, or paginated
-            // off-page). Without this the user dead-ends in the generic pro
-            // flow instead of the prefilled upgrade form.
+            // Only pre-select an existing account when it is a REAL Partner Broker
+            // account without active Pro; otherwise open AddAccountModal on "pro" tab.
             if (
                 !sourceAccount &&
                 isProIntent &&
                 initialAccounts.length > 0 &&
                 !isPartnerProCreation
             ) {
-                sourceAccount =
-                    initialAccounts.find((a) => a.id === mainAccountId) ||
-                    initialAccounts[0];
+                const mainAcc = initialAccounts.find(
+                    (a) => a.id === mainAccountId
+                );
+                if (mainAcc && isEligibleForPartnerProUpgrade(mainAcc)) {
+                    sourceAccount = mainAcc;
+                } else if (
+                    initialAccounts[0] &&
+                    isEligibleForPartnerProUpgrade(initialAccounts[0])
+                ) {
+                    sourceAccount = initialAccounts[0];
+                } else {
+                    sourceAccount = initialAccounts.find(
+                        isEligibleForPartnerProUpgrade
+                    );
+                }
             }
             if (sourceAccount) {
                 initialMode = "upgrade-pro";
@@ -814,10 +870,20 @@ export function AccountListClient({
                             } else {
                                 toast.success("Main account updated");
                                 document.cookie = `last_account_id=${id};path=/;max-age=31536000;samesite=lax`;
+                                if (typeof window !== "undefined") {
+                                    window.dispatchEvent(
+                                        new CustomEvent("tnt_accounts_updated")
+                                    );
+                                }
                                 proAccess.refetch();
                             }
                         }}
                         onUpdate={() => {
+                            if (typeof window !== "undefined") {
+                                window.dispatchEvent(
+                                    new CustomEvent("tnt_accounts_updated")
+                                );
+                            }
                             startTransition(() => {
                                 router.refresh();
                             });
@@ -841,11 +907,23 @@ export function AccountListClient({
                                 sourceAccount: acc,
                             })
                         }
-                        preferredSyncMethod={preferredSyncMethod}
+                        preferredSyncMethod={
+                            preferredSyncMethod === "MANUAL"
+                                ? "MANUAL"
+                                : preferredSyncMethod
+                                  ? "EA_SYNC"
+                                  : undefined
+                        }
                         activeSyncingAccounts={activeSyncingAccounts}
                         onSyncStarted={handleSyncStarted}
                         onOpenSyncSetup={(method) => {
-                            setDefaultSyncMethod(method);
+                            setDefaultSyncMethod(
+                                method === "MANUAL"
+                                    ? "MANUAL"
+                                    : method
+                                      ? "EA_SYNC"
+                                      : undefined
+                            );
                             setActiveModal({
                                 type: "SYNC_SETUP",
                             });
@@ -884,7 +962,14 @@ export function AccountListClient({
                         isOpen={true}
                         account={activeModal.account}
                         onClose={() => setActiveModal({ type: "NONE" })}
-                        onUpdate={() => router.refresh()}
+                        onUpdate={() => {
+                            if (typeof window !== "undefined") {
+                                window.dispatchEvent(
+                                    new CustomEvent("tnt_accounts_updated")
+                                );
+                            }
+                            router.refresh();
+                        }}
                         onDelete={() => {
                             setActiveModal({
                                 type: "DELETE",
@@ -954,6 +1039,11 @@ export function AccountListClient({
                         setActiveModal({ type: "NONE" });
                         toast.success("Account added successfully!");
                     }
+                    if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                            new CustomEvent("tnt_accounts_updated")
+                        );
+                    }
                     router.refresh();
                 }}
                 initialMode={
@@ -971,7 +1061,13 @@ export function AccountListClient({
                 userTelegramId={userTelegramId}
                 userCountry={userCountry}
                 setupSyncMethod={
-                    wasInSyncSetup ? defaultSyncMethod : preferredSyncMethod
+                    wasInSyncSetup
+                        ? defaultSyncMethod
+                        : preferredSyncMethod === "MANUAL"
+                          ? "MANUAL"
+                          : preferredSyncMethod
+                            ? "EA_SYNC"
+                            : undefined
                 }
             />
 
@@ -991,7 +1087,14 @@ export function AccountListClient({
                 accountId={
                     activeModal.type === "DELETE" ? activeModal.accountId : null
                 }
-                onSuccess={() => router.refresh()}
+                onSuccess={() => {
+                    if (typeof window !== "undefined") {
+                        window.dispatchEvent(
+                            new CustomEvent("tnt_accounts_updated")
+                        );
+                    }
+                    router.refresh();
+                }}
             />
 
             {/* Trade Sync Setup Wizard */}

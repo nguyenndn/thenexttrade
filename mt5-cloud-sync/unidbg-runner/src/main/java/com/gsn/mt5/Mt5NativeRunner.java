@@ -16,11 +16,13 @@ import com.github.unidbg.virtualmodule.android.AndroidModule;
 import com.github.unidbg.virtualmodule.android.JniGraphics;
 import unicorn.Arm64Const;
 
+import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
@@ -1533,7 +1535,12 @@ public class Mt5NativeRunner extends AbstractJni {
         );
         System.out.println("[Unidbg] AccountsBase.accountsAdd => " + (accAdd & 0xff));
 
-        String cleanServerDir = serverName.replaceAll("[^a-zA-Z0-9._-]", "");
+        String cleanServerDir = serverName == null
+                ? ""
+                : serverName.replaceAll("[^a-zA-Z0-9._-]", "").replaceAll("\\.\\.+", "");
+        if (cleanServerDir.isEmpty() || ".".equals(cleanServerDir)) {
+            cleanServerDir = "default";
+        }
         String serverBaseDir = ANDROID_FILES_DIR + "/bases/" + cleanServerDir;
         File hostServerBaseDir = new File(workDir, "rootfs" + serverBaseDir);
         new File(hostServerBaseDir, "trades/" + login).mkdirs();
@@ -2356,8 +2363,9 @@ public class Mt5NativeRunner extends AbstractJni {
         String serverName = "STARTRADERFinancial-Demo";
         String companyName = "Startrader Financial Markets Limited";
         String accessStr = "43.216.248.23:443,18.169.198.62:443,54.208.226.140:443";
-        long login = 1610076507L;
-        String password = "Fzb*6Xsm";
+        long login = 0L;
+        String password = null;
+        boolean passwordStdin = false;
         long now = System.currentTimeMillis();
         Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         cal.setTimeInMillis(now);
@@ -2379,30 +2387,105 @@ public class Mt5NativeRunner extends AbstractJni {
         String searchBrokerQuery = null;
         boolean firstSyncMode = false;
         boolean verifyOnlyMode = false;
-        for (String arg : args) {
-            if ("--first-sync".equals(arg)) {
-                firstSyncMode = true;
-            } else if ("--verify-only".equals(arg)) {
-                verifyOnlyMode = true;
+
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
+            switch (arg) {
+                case "--first-sync":
+                    firstSyncMode = true;
+                    break;
+                case "--verify-only":
+                    verifyOnlyMode = true;
+                    break;
+                case "--password-stdin":
+                    passwordStdin = true;
+                    break;
+                case "--search-broker":
+                case "--server":
+                case "--company":
+                case "--access":
+                case "--login":
+                case "--password":
+                case "--from":
+                case "--to":
+                case "--period":
+                case "--apk":
+                case "--workdir":
+                case "--broker-cache":
+                case "--output": {
+                    if (i + 1 >= args.length) {
+                        System.err.println("Missing value for option: " + arg);
+                        System.exit(2);
+                    }
+                    String val = args[++i];
+                    switch (arg) {
+                        case "--search-broker": searchBrokerQuery = val; break;
+                        case "--server": serverName = val; break;
+                        case "--company": companyName = val; break;
+                        case "--access": accessStr = val; break;
+                        case "--login":
+                            String digitsOnly = val.replaceAll("[^0-9]", "");
+                            if (digitsOnly.isEmpty()) {
+                                System.err.println("Invalid numeric value for --login");
+                                System.exit(2);
+                            }
+                            try {
+                                login = Long.parseLong(digitsOnly);
+                            } catch (NumberFormatException e) {
+                                System.err.println("Invalid numeric value for --login");
+                                System.exit(2);
+                            }
+                            break;
+                        case "--password":
+                            if (!passwordStdin) {
+                                password = val;
+                            }
+                            break;
+                        case "--from":
+                            try {
+                                fromMs = Long.parseLong(val);
+                            } catch (NumberFormatException e) {
+                                System.err.println("Invalid numeric value for --from");
+                                System.exit(2);
+                            }
+                            break;
+                        case "--to":
+                            try {
+                                toMs = Long.parseLong(val);
+                            } catch (NumberFormatException e) {
+                                System.err.println("Invalid numeric value for --to");
+                                System.exit(2);
+                            }
+                            break;
+                        case "--period": periodMode = val; break;
+                        case "--apk": apkPath = val; break;
+                        case "--workdir": workDirPath = val; break;
+                        case "--broker-cache": brokerCachePath = val; break;
+                        case "--output": outputJsonPath = val; break;
+                    }
+                    break;
+                }
+                default:
+                    System.err.println("Unknown option: " + arg);
+                    System.exit(2);
             }
         }
 
-        for (int i = 0; i < args.length - 1; i++) {
-            switch (args[i]) {
-                case "--search-broker": searchBrokerQuery = args[++i]; break;
-                case "--server": serverName = args[++i]; break;
-                case "--company": companyName = args[++i]; break;
-                case "--access": accessStr = args[++i]; break;
-                case "--login": login = Long.parseLong(args[++i].replaceAll("[^0-9]", "")); break;
-                case "--password": password = args[++i]; break;
-                case "--from": fromMs = Long.parseLong(args[++i]); break;
-                case "--to": toMs = Long.parseLong(args[++i]); break;
-                case "--period": periodMode = args[++i]; break;
-                case "--apk": apkPath = args[++i]; break;
-                case "--workdir": workDirPath = args[++i]; break;
-                case "--broker-cache": brokerCachePath = args[++i]; break;
-                case "--output": outputJsonPath = args[++i]; break;
+        if (passwordStdin) {
+            try {
+                BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
+                String line = reader.readLine();
+                password = line != null ? line.replaceAll("[\\r\\n]+$", "") : "";
+            } catch (IOException e) {
+                System.err.println("Failed to read password from standard input.");
+                System.exit(2);
             }
+        }
+
+        if (searchBrokerQuery == null && (login <= 0 || password == null || password.isEmpty())) {
+            System.err.println("Usage: Mt5NativeRunner --login <account> (--password-stdin | --password <secret>) --server <name> [options]");
+            System.err.println("Error: Missing required --login (>0) and password credentials.");
+            System.exit(2);
         }
 
         File apkFile = new File(apkPath);

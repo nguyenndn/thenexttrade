@@ -70,12 +70,14 @@ vi.mock("@/lib/services/email.service", () => ({
 
 const mockTx = {
     tradingAccount: {
+        findMany: vi.fn(),
         update: vi.fn(),
     },
     proEntitlement: {
         upsert: vi.fn(),
     },
     eALicense: {
+        findMany: vi.fn(),
         update: vi.fn(),
         upsert: vi.fn(),
     },
@@ -94,6 +96,9 @@ vi.mock("@/lib/prisma", () => ({
     prisma: {
         tradingAccount: {
             findMany: vi.fn(),
+        },
+        tradingAccountCredential: {
+            findFirst: vi.fn(),
         },
         eALicense: {
             findMany: vi.fn(),
@@ -129,9 +134,16 @@ describe("exness-auto-approve.server", () => {
         (prisma.tradingAccount.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(
             []
         );
+        (
+            prisma.tradingAccountCredential.findFirst as ReturnType<
+                typeof vi.fn
+            >
+        ).mockResolvedValue(null);
         (prisma.eALicense.findMany as ReturnType<typeof vi.fn>).mockResolvedValue(
             []
         );
+        mockTx.tradingAccount.findMany.mockResolvedValue([]);
+        mockTx.eALicense.findMany.mockResolvedValue([]);
         (prisma.eALicense.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(
             null
         );
@@ -475,6 +487,7 @@ describe("exness-auto-approve.server", () => {
             expect(verifyExnessIbRealAccount).toHaveBeenCalledWith({
                 accountNumber: "12345678",
                 email: "trader@example.com",
+                mt5OwnershipVerified: false,
                 userIdForRateLimit: userId,
                 bypassRateLimit: true,
             });
@@ -602,6 +615,89 @@ describe("exness-auto-approve.server", () => {
                 reason: "RATE_LIMITED",
             });
             expect(prisma.eALicense.update).not.toHaveBeenCalled();
+        });
+
+        it("computes effectiveMt5OwnershipVerified from verified DB credential only and prevents cross-user tx race collision", async () => {
+            (
+                prisma.tradingAccount.findMany as ReturnType<typeof vi.fn>
+            ).mockResolvedValueOnce([
+                {
+                    id: "ta-unverified",
+                    userId,
+                    broker: "Exness",
+                    accountType: "REAL",
+                    server: "Exness-MT5Real7",
+                    status: "PENDING",
+                    syncSource: "CLOUD_WORKER",
+                    lastSync: null,
+                    credential: { encryptedPassword: "enc" },
+                },
+            ]);
+            (
+                verifyExnessIbRealAccount as ReturnType<typeof vi.fn>
+            ).mockResolvedValueOnce({
+                outcome: "NOT_FOUND",
+                accountNumber: "12345678",
+            });
+
+            const unverifiedRes = await tryAutoApproveExnessRealAccount({
+                userId,
+                accountNumber: "12345678",
+                broker: "Exness",
+            });
+            expect(unverifiedRes.outcome).toBe("NOT_FOUND");
+            expect(verifyExnessIbRealAccount).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    mt5OwnershipVerified: false,
+                })
+            );
+
+            (
+                prisma.tradingAccount.findMany as ReturnType<typeof vi.fn>
+            ).mockResolvedValueOnce([
+                {
+                    id: "ta-verified",
+                    userId,
+                    broker: "Exness",
+                    accountType: "REAL",
+                    server: "Exness-MT5Real7",
+                    status: "CONNECTED",
+                    syncSource: "CLOUD_WORKER",
+                    lastSync: baseNow,
+                    credential: { encryptedPassword: "enc" },
+                },
+            ]);
+            (
+                verifyExnessIbRealAccount as ReturnType<typeof vi.fn>
+            ).mockResolvedValueOnce({
+                outcome: "FOUND",
+                source: "CLIENT_ACCOUNTS_REPORT",
+                accountNumber: "12345678",
+            });
+            mockTx.eALicense.findMany.mockResolvedValueOnce([
+                {
+                    id: "lic-other-user",
+                    userId: "22222222-2222-4222-8222-222222222222",
+                    broker: "Exness",
+                },
+            ]);
+
+            const raceRes = await tryAutoApproveExnessRealAccount({
+                userId,
+                accountNumber: "12345678",
+                broker: "Exness",
+            });
+            expect(verifyExnessIbRealAccount).toHaveBeenLastCalledWith(
+                expect.objectContaining({
+                    mt5OwnershipVerified: true,
+                })
+            );
+            expect(raceRes).toEqual({
+                outcome: "SKIPPED",
+                reason: "DUPLICATE_ACCOUNT",
+            });
+            expect(mockEnsureTradingAccountLicenseKey).not.toHaveBeenCalled();
+            expect(mockTx.proEntitlement.upsert).not.toHaveBeenCalled();
         });
     });
 });

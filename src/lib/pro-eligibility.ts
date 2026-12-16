@@ -2,6 +2,7 @@
 // Used by Account Hub, AccountCard, and admin tools.
 
 import { prisma } from "@/lib/prisma";
+import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 
 // ============================================================================
 // TYPES
@@ -13,7 +14,8 @@ export type ProEligibilityStatus =
     | "REJECTED"
     | "ELIGIBLE"
     | "UNSUPPORTED_BROKER"
-    | "MISSING_ACCOUNT_INFO";
+    | "MISSING_ACCOUNT_INFO"
+    | "DEMO_ACCOUNT";
 
 export type ProEligibilityResult = {
     status: ProEligibilityStatus;
@@ -63,6 +65,11 @@ const STATUS_CONFIG: Record<
         description:
             "Add your broker name and account number to check eligibility.",
     },
+    DEMO_ACCOUNT: {
+        label: "Demo Account",
+        description:
+            "Demo, contest, evaluation, and trial accounts are not eligible for Partner Pro. Connect a Live (Real) Partner broker account to unlock Pro.",
+    },
 };
 
 // ============================================================================
@@ -100,6 +107,8 @@ export async function getAccountProEligibility(
         select: {
             id: true,
             broker: true,
+            server: true,
+            accountType: true,
             accountNumber: true,
             proEntitlement: {
                 select: { id: true, status: true },
@@ -114,6 +123,16 @@ export async function getAccountProEligibility(
 
     if (!account) {
         return buildResult("MISSING_ACCOUNT_INFO", false);
+    }
+
+    if (
+        isDemoTradingAccount({
+            accountType: account.accountType,
+            server: account.server,
+            broker: account.broker,
+        })
+    ) {
+        return buildResult("DEMO_ACCOUNT", false);
     }
 
     // 1. Active ProEntitlement on account

@@ -181,6 +181,10 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
     const userAccounts = accountsRes.accounts.filter((acc) =>
         isRealTradingAccount(acc)
     );
+    const hasDemoAccount =
+        userAccounts.length === 0 &&
+        (accountsRes.accounts.some((acc) => !isRealTradingAccount(acc)) ||
+            Boolean(sidebarData.hasDemoAccount));
 
     // Build myEntry for table display when user is not in top list
     const myEntry =
@@ -247,6 +251,7 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                     competition={activeCompetition}
                     userEnrollment={userEnrollment}
                     userAccounts={userAccounts}
+                    hasDemoAccount={hasDemoAccount}
                     isLoggedIn={Boolean(user)}
                 />
             )}
@@ -279,7 +284,13 @@ export default async function LeaderboardPage({ searchParams }: PageProps) {
                 )}
                 {user && (
                     <div className="order-2 xl:order-3 shrink-0">
-                        <LeaderboardMobileDrawer initialData={sidebarData} />
+                        <LeaderboardMobileDrawer
+                            initialData={sidebarData}
+                            hasDemoAccount={
+                                hasDemoAccount ||
+                                Boolean(sidebarData.hasDemoAccount)
+                            }
+                        />
                     </div>
                 )}
             </div>

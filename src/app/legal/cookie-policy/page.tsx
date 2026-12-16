@@ -219,7 +219,7 @@ export default function CookiePolicyPage() {
                         rel="noopener noreferrer"
                         className="font-bold text-amber-600 dark:text-gold hover:underline"
                     >
-                        @GoldScalperNinja
+                        TheNextTrade Telegram Channel
                     </a>{" "}
                     or by email at{" "}
                     <a

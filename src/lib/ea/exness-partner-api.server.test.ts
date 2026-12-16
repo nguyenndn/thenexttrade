@@ -355,7 +355,71 @@ describe("exness-partner-api.server", () => {
             });
         });
 
-        it("falls back to affiliation only on NOT_FOUND when email is non-empty", async () => {
+        it("requires email affiliation only when mt5OwnershipVerified is omitted or false (never falls back to unowned account lookup)", async () => {
+            const { hex128 } = generateTestEd25519Pair();
+            process.env.EXN_PRIVATE_KEY = hex128;
+
+            const noEmailRes = await verifyExnessIbRealAccount({
+                accountNumber: "12345678",
+                email: "   ",
+                userIdForRateLimit: "user-sec01-noemail",
+            });
+            expect(noEmailRes).toEqual({
+                outcome: "NOT_FOUND",
+                accountNumber: "12345678",
+            });
+            expect(mockFetch).not.toHaveBeenCalled();
+
+            mockFetch.mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        affiliation: false,
+                        accounts: [],
+                    }),
+                    { status: 200 }
+                )
+            );
+            const unownedRes = await verifyExnessIbRealAccount({
+                accountNumber: "12345678",
+                email: "attacker@example.com",
+                mt5OwnershipVerified: false,
+                userIdForRateLimit: "user-sec01-unowned",
+            });
+            expect(unownedRes).toEqual({
+                outcome: "NOT_FOUND",
+                accountNumber: "12345678",
+            });
+            expect(mockFetch).toHaveBeenCalledTimes(1);
+            expect(mockFetch.mock.calls[0][0]).toBe(
+                "https://api.exness.com/v1/partnership/affiliation"
+            );
+
+            mockFetch.mockResolvedValueOnce(
+                new Response(
+                    JSON.stringify({
+                        affiliation: true,
+                        accounts: ["12345678"],
+                    }),
+                    { status: 200 }
+                )
+            );
+            const affiliatedRes = await verifyExnessIbRealAccount({
+                accountNumber: "12345678",
+                email: "owner@example.com",
+                userIdForRateLimit: "user-sec01-owned",
+            });
+            expect(affiliatedRes).toMatchObject({
+                outcome: "FOUND",
+                source: "AFFILIATION",
+                accountNumber: "12345678",
+            });
+            expect(mockFetch).toHaveBeenCalledTimes(2);
+            expect(mockFetch.mock.calls[1][0]).toBe(
+                "https://api.exness.com/v1/partnership/affiliation"
+            );
+        });
+
+        it("falls back to affiliation only on NOT_FOUND when mt5OwnershipVerified is true and email is non-empty", async () => {
             const { hex128 } = generateTestEd25519Pair();
             process.env.EXN_PRIVATE_KEY = hex128;
 
@@ -376,6 +440,7 @@ describe("exness-partner-api.server", () => {
             const res = await verifyExnessIbRealAccount({
                 accountNumber: "12345678",
                 email: "trader@example.com",
+                mt5OwnershipVerified: true,
                 userIdForRateLimit: "user-1",
             });
             expect(res).toMatchObject({
@@ -399,6 +464,7 @@ describe("exness-partner-api.server", () => {
             const errRes = await verifyExnessIbRealAccount({
                 accountNumber: "12345678",
                 email: "trader@example.com",
+                mt5OwnershipVerified: true,
                 userIdForRateLimit: "user-2",
             });
             expect(errRes.outcome).toBe("ERROR");
@@ -410,6 +476,7 @@ describe("exness-partner-api.server", () => {
             const noEmailRes = await verifyExnessIbRealAccount({
                 accountNumber: "12345678",
                 email: "   ",
+                mt5OwnershipVerified: true,
                 userIdForRateLimit: "user-2",
             });
             expect(noEmailRes).toEqual({
@@ -446,6 +513,7 @@ describe("exness-partner-api.server", () => {
                 );
                 const ok = await verifyExnessIbRealAccount({
                     accountNumber: "12345678",
+                    mt5OwnershipVerified: true,
                     userIdForRateLimit: "user-rl",
                 });
                 expect(ok.outcome).toBe("FOUND");
@@ -453,6 +521,7 @@ describe("exness-partner-api.server", () => {
 
             const limited = await verifyExnessIbRealAccount({
                 accountNumber: "12345678",
+                mt5OwnershipVerified: true,
                 userIdForRateLimit: "user-rl",
             });
             expect(limited.outcome).toBe("RATE_LIMITED");
@@ -473,6 +542,7 @@ describe("exness-partner-api.server", () => {
             );
             const bypassed = await verifyExnessIbRealAccount({
                 accountNumber: "12345678",
+                mt5OwnershipVerified: true,
                 userIdForRateLimit: "user-rl",
                 bypassRateLimit: true,
             });

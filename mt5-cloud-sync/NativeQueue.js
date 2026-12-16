@@ -78,8 +78,16 @@ async function cleanWorkDir(targetDir) {
   }
 }
 
+function sanitizeServerName(serverName, fallback = 'default') {
+  const cleaned = String(serverName || '')
+    .replace(/[^a-zA-Z0-9._-]/g, '')
+    .replace(/\.\.+/g, '');
+  if (!cleaned || cleaned === '.') return fallback;
+  return cleaned;
+}
+
 function getAccountCacheKey(serverName, login) {
-  const cleanServer = String(serverName || 'default').replace(/[^a-zA-Z0-9._-]/g, '');
+  const cleanServer = sanitizeServerName(serverName, 'default');
   const cleanLogin = String(login || '0').replace(/[^0-9]/g, '');
   return `${cleanServer}__${cleanLogin}`;
 }
@@ -138,7 +146,8 @@ async function restoreAccountTradeCache(cacheRootDir, slotWorkDir, serverName, l
       return 0;
     }
 
-    const cleanServer = String(serverName || '').replace(/[^a-zA-Z0-9._-]/g, '');
+    const cleanServer = sanitizeServerName(serverName, '');
+    if (!cleanServer) return 0;
     const cleanLogin = String(login || '0').replace(/[^0-9]/g, '');
     const slotServerBaseDir = path.join(
       slotWorkDir,
@@ -192,7 +201,8 @@ async function hasWarmTradeCache(cacheRootDir, serverName, login) {
 
 async function persistAccountTradeCache(cacheRootDir, slotWorkDir, serverName, login) {
   try {
-    const cleanServer = String(serverName || '').replace(/[^a-zA-Z0-9._-]/g, '');
+    const cleanServer = sanitizeServerName(serverName, '');
+    if (!cleanServer) return;
     const cleanLogin = String(login || '0').replace(/[^0-9]/g, '');
     const slotServerBaseDir = path.join(
       slotWorkDir,
@@ -307,8 +317,9 @@ async function enqueueNativeRun(baseWorkDir, taskFn) {
 function execJavaAsync(javaExe, args, options = {}) {
   const defaultHeap = process.env.MT5_JAVA_HEAP || '-Xmx768m';
   const finalArgs = args[0] && String(args[0]).startsWith('-Xmx') ? args : [defaultHeap, ...args];
+  const { stdinInput, ...execOptions } = options || {};
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       javaExe,
       finalArgs,
       {
@@ -316,7 +327,7 @@ function execJavaAsync(javaExe, args, options = {}) {
         maxBuffer: 128 * 1024 * 1024,
         timeout: 600000,
         windowsHide: true,
-        ...options
+        ...execOptions
       },
       (err, stdout, stderr) => {
         if (err) {
@@ -337,6 +348,11 @@ function execJavaAsync(javaExe, args, options = {}) {
         resolve({ stdout, stderr });
       }
     );
+    if (stdinInput !== undefined && stdinInput !== null && child.stdin) {
+      child.stdin.on('error', () => {});
+      child.stdin.write(String(stdinInput));
+      child.stdin.end();
+    }
   });
 }
 

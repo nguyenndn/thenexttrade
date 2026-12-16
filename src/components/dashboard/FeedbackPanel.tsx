@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { X, Bug, Lightbulb, Send, CheckCircle } from "lucide-react";
@@ -22,16 +22,27 @@ const feedbackSchema = z.object({
 
 interface FeedbackPanelProps {
     isOpen: boolean;
+    defaultType?: FeedbackType;
     onClose: () => void;
 }
 
-export function FeedbackPanel({ isOpen: _isOpen, onClose }: FeedbackPanelProps) {
+export function FeedbackPanel({
+    isOpen,
+    defaultType = "BUG",
+    onClose,
+}: FeedbackPanelProps) {
     const pathname = usePathname();
     const router = useRouter();
-    const [activeType, setActiveType] = useState<FeedbackType>("BUG");
+    const [activeType, setActiveType] = useState<FeedbackType>(defaultType);
     const [message, setMessage] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+
+    useEffect(() => {
+        if (isOpen) {
+            setActiveType(defaultType);
+        }
+    }, [isOpen, defaultType]);
 
     const handleSubmit = async () => {
         if (isSubmitting) return;

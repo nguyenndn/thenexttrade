@@ -25,7 +25,10 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CloudSyncModal } from "./CloudSyncModal";
+import {
+    CloudSyncModal,
+    markCloudSyncJobHandledOnClient,
+} from "./CloudSyncModal";
 import { cn } from "@/lib/utils";
 import {
     formatAccountBalance,
@@ -183,6 +186,7 @@ export function AccountTable({
             !isAccountJobActive &&
                 latestJob &&
                 latestJob.status === "FAILED" &&
+                latestJob.errorCode !== "USER_CANCELLED" &&
                 (useFailedWindow
                     ? Date.now() - new Date(latestJob.createdAt).getTime() <
                       3600000
@@ -398,8 +402,15 @@ export function AccountTable({
                                             <DropdownMenuItem
                                                 onClick={async () => {
                                                     try {
-                                                        await cancelCloudSyncJob(account.id, "Sync stopped by user.");
-                                                        toast.info("Sync stopped.");
+                                                        await cancelCloudSyncJob(
+                                                            account.id,
+                                                            "Sync stopped by user.",
+                                                            { userCancelled: true }
+                                                        );
+                                                        markCloudSyncJobHandledOnClient(
+                                                            latestJob?.id
+                                                        );
+                                                        toast.info("Sync stopped");
                                                         onUpdate();
                                                     } catch (err: any) {
                                                         toast.error(err?.message || "Failed to stop sync.");
@@ -927,8 +938,15 @@ export function AccountTable({
                                                         <DropdownMenuItem
                                                             onClick={async () => {
                                                                 try {
-                                                                    await cancelCloudSyncJob(account.id, "Sync stopped by user.");
-                                                                    toast.info("Sync stopped.");
+                                                                    await cancelCloudSyncJob(
+                                                                        account.id,
+                                                                        "Sync stopped by user.",
+                                                                        { userCancelled: true }
+                                                                    );
+                                                                    markCloudSyncJobHandledOnClient(
+                                                                        latestJob?.id
+                                                                    );
+                                                                    toast.info("Sync stopped");
                                                                     onUpdate();
                                                                 } catch (err: any) {
                                                                     toast.error(err?.message || "Failed to stop sync.");

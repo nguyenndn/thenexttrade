@@ -137,13 +137,19 @@ function summarizePumpNet(raw) {
   return `[Net] samples=${samples} firstStep=${firstStep} lastStep=${lastStep} lastRecvKB=${lastRecvKb} lastIdleMs=${lastIdleMs}`;
 }
 
+function sanitizeLogField(val) {
+  return String(val ?? '').replace(/[\r\n]/g, '').trim();
+}
+
 function logRunnerSuccess(serverName, login, stdout, output) {
   try {
     const text = String(stdout || '');
     const mode = (text.match(/\[Pump\] Mode:[^\r\n]*/) || [])[0] || '';
     const telemetry = (text.match(/\[Telemetry\][^\r\n]*/) || [])[0] || '';
+    const safeServer = sanitizeLogField(serverName);
+    const safeLogin = sanitizeLogField(login);
     console.info(
-      `[MT5NativeRunner] sync ok server=${serverName} login=${login} firstSync=${
+      `[MT5NativeRunner] sync ok server=${safeServer} login=${safeLogin} firstSync=${
         output?.firstSync === true
       } ${mode} ${summarizePumpNet(text)} ${telemetry}`.trim()
     );
@@ -154,8 +160,10 @@ function logRunnerSuccess(serverName, login, stdout, output) {
 
 function logRunnerFailure(serverName, login, stdout, stderr, errorCode, message) {
   try {
+    const safeServer = sanitizeLogField(serverName);
+    const safeLogin = sanitizeLogField(login);
     console.error(
-      `[MT5NativeRunner] sync failed server=${serverName} login=${login} code=${errorCode || 'UNKNOWN'} message=${message || 'unknown'}\n` +
+      `[MT5NativeRunner] sync failed server=${safeServer} login=${safeLogin} code=${errorCode || 'UNKNOWN'} message=${message || 'unknown'}\n` +
         `--- stdout stages ---\n${summarizeRunnerLog(stdout)}\n--- stderr ---\n${summarizeRunnerLog(stderr)}`
     );
   } catch {
@@ -744,6 +752,10 @@ class TradesBase {
     toMs,
     verifyOnly = false
   }) {
+    if (!login || Number(String(login).replace(/^cl/i, '')) <= 0 || password === null || password === undefined || String(password).length === 0) {
+      throw new Error('MT5 login and password are required.');
+    }
+
     const cloudSyncRoot = path.join(__dirname, '..', '..');
     const binDir = path.join(cloudSyncRoot, 'bin');
     const runnerJar = path.join(binDir, 'mt5-native-runner.jar');
@@ -790,8 +802,7 @@ class TradesBase {
       accessArg,
       '--login',
       String(login),
-      '--password',
-      String(password || 'Fzb*6Xsm'),
+      '--password-stdin',
       '--from',
       String(fromMs),
       '--to',
@@ -853,6 +864,7 @@ class TradesBase {
         const runResult = await execJavaAsync(javaExe, args, {
           cwd: execCwd,
           env: runnerEnv,
+          stdinInput: `${String(password)}\n`,
           // First sync downloads the `.dat` base and legitimately runs longer than a warm sync.
           timeout: verifyOnly ? 90000 : firstSync ? 900000 : 720000
         });
@@ -932,25 +944,22 @@ class TradesBase {
 
     const numericLogin =
       Number(String(login || '').replace(/^cl/i, '')) ||
-      (targetAcc ? Number(targetAcc.login) : 1610076507);
+      (targetAcc ? Number(targetAcc.login) : 0);
     const serverName =
-      server || (targetAcc ? targetAcc.server : 'STARTRADERFinancial-Demo');
+      server || (targetAcc ? targetAcc.server : '');
 
     const pwd =
       password !== null && password !== undefined && String(password).trim() !== ''
         ? String(password).trim()
-        : this.networkManager.activeCredentials?.password || 'Fzb*6Xsm';
+        : this.networkManager.activeCredentials?.password || '';
+
+    if (!numericLogin || numericLogin <= 0 || !pwd || !serverName) {
+      throw new Error('MT5 login, password, and server name are required.');
+    }
 
     let isInvestor = targetAcc
       ? Number(targetAcc.rights) === NetworkManager.USER_RIGHT_INVESTOR
       : false;
-    if (pwd) {
-      if (numericLogin === 1610076507 && pwd !== 'Fzb*6Xsm') {
-        isInvestor = true;
-      } else if (numericLogin === 1610076507 && pwd === 'Fzb*6Xsm') {
-        isInvestor = false;
-      }
-    }
 
     const nowDate = new Date();
     const nowSec = Math.floor(nowDate.getTime() / 1000);
@@ -1396,7 +1405,7 @@ class TradesBase {
     }
 
     // 1. Fallback to mounted APK binary .dat database via TerminalTrade.tradeLoad("bases/<Server>/trades/<login>")
-    const cleanServer = String(serverName).replace(/[^a-zA-Z0-9._-]/g, '');
+    const cleanServer = String(serverName).replace(/[^a-zA-Z0-9._-]/g, '').replace(/\.\.+/g, '') || 'default';
     const relativeDbPath = `bases/${cleanServer}/trades/${numericLogin}`;
     this.tradeLoad(relativeDbPath);
 

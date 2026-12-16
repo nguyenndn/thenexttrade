@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
-import { getAuthUser, requireAdminAuth } from "@/lib/auth-cache";
+import { getAuthUser } from "@/lib/auth-cache";
+import { requireAdmin } from "@/lib/api-auth";
 
 export async function GET(
     request: Request,
@@ -69,14 +70,16 @@ export async function DELETE(
     request: Request,
     props: { params: Promise<{ id: string }> }
 ) {
+    const auth = await requireAdmin();
+    if (auth instanceof NextResponse) return auth;
+
     const params = await props.params;
     try {
-        await requireAdminAuth();
         await prisma.quiz.delete({
             where: { id: params.id },
         });
         return NextResponse.json({ success: true });
-    } catch (error) {
+    } catch {
         return NextResponse.json(
             { error: "Failed to delete quiz" },
             { status: 500 }

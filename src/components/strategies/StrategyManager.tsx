@@ -103,6 +103,8 @@ interface StrategyManagerProps {
     initialRules?: TradingRuleItem[];
     initialComplianceStats?: RuleComplianceStat[];
     accounts?: Array<{ id: string; name: string; accountNumber: string | null }>;
+    currentAccountId?: string;
+    accountFilter?: React.ReactNode;
     meta: {
         total: number;
         page: number;
@@ -121,11 +123,15 @@ export function StrategyManager({
     initialRules = [],
     initialComplianceStats = [],
     accounts = [],
+    currentAccountId,
+    accountFilter,
 }: StrategyManagerProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
     const page = meta.page;
     const limit = meta.limit;
+    const activeAccountId =
+        searchParams.get("accountId") || currentAccountId || undefined;
 
     const strategies = initialStrategies;
 
@@ -173,6 +179,11 @@ export function StrategyManager({
     }, [urlTab]);
 
     useEffect(() => {
+        setPerformance(initialPerformance);
+        setSummary(initialSummary);
+    }, [initialPerformance, initialSummary]);
+
+    useEffect(() => {
         setComplianceStats(initialComplianceStats);
     }, [initialComplianceStats]);
 
@@ -204,8 +215,8 @@ export function StrategyManager({
         try {
             setIsLoadingPerformance(true);
             const [perfResult, nextCompliance] = await Promise.all([
-                getStrategyPerformance(),
-                getRulesComplianceStats(),
+                getStrategyPerformance(activeAccountId),
+                getRulesComplianceStats(activeAccountId),
             ]);
             if (perfResult.error) throw new Error(perfResult.error);
             setPerformance(perfResult.performance || []);
@@ -354,6 +365,7 @@ export function StrategyManager({
                 description="Define systematic trade setups, enforce global risk rules, and audit compliance."
                 mobileFullWidthButton
             >
+                {accountFilter}
                 {activeTab === "strategies" && (
                     <Button
                         variant="primary"
@@ -558,16 +570,32 @@ export function StrategyManager({
                             totalPages={meta.totalPages}
                             pageSize={limit}
                             totalItems={meta.total}
-                            onPageChange={(p) =>
+                            onPageChange={(p) => {
+                                const params = new URLSearchParams(
+                                    searchParams.toString()
+                                );
+                                params.set("page", String(p));
+                                params.set("limit", String(limit));
+                                if (activeTab !== "strategies") {
+                                    params.set("tab", activeTab);
+                                }
                                 router.push(
-                                    `/dashboard/strategies?page=${p}&limit=${limit}`
-                                )
-                            }
-                            onPageSizeChange={(l) =>
+                                    `/dashboard/strategies?${params.toString()}`
+                                );
+                            }}
+                            onPageSizeChange={(l) => {
+                                const params = new URLSearchParams(
+                                    searchParams.toString()
+                                );
+                                params.set("page", "1");
+                                params.set("limit", String(l));
+                                if (activeTab !== "strategies") {
+                                    params.set("tab", activeTab);
+                                }
                                 router.push(
-                                    `/dashboard/strategies?page=1&limit=${l}`
-                                )
-                            }
+                                    `/dashboard/strategies?${params.toString()}`
+                                );
+                            }}
                             itemName="strategies"
                         />
                     </div>

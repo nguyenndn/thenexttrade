@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     EA_TELEMETRY_MAX_SKEW_SECONDS,
+    EA_TELEMETRY_NONCE_HEADER,
     EA_TELEMETRY_SIGNATURE_HEADER,
     EA_TELEMETRY_TIMESTAMP_HEADER,
     computeEaTelemetrySignature,
+    consumeEaTelemetryNonce,
+    isEaTelemetryHmacConfigured,
     verifyEaTelemetrySignature,
 } from "./telemetry-hmac.server";
+import * as redisModule from "@/lib/redis";
 
 const PRIMARY_SECRET = "primary-secret-0123456789abcdef0123456789abcdef";
 const PREVIOUS_SECRET = "previous-secret-fedcba9876543210fedcba9876543210";
@@ -41,6 +45,7 @@ describe("telemetry-hmac.server", () => {
     it("exports canonical header names and 300s skew limit", () => {
         expect(EA_TELEMETRY_TIMESTAMP_HEADER).toBe("X-EA-Timestamp");
         expect(EA_TELEMETRY_SIGNATURE_HEADER).toBe("X-EA-Signature");
+        expect(EA_TELEMETRY_NONCE_HEADER).toBe("X-EA-Nonce");
         expect(EA_TELEMETRY_MAX_SKEW_SECONDS).toBe(300);
     });
 
@@ -407,5 +412,51 @@ describe("telemetry-hmac.server", () => {
             valid: false,
             reason: "invalid_signature",
         });
+    });
+
+    it("detects whether EA telemetry HMAC secrets are configured", () => {
+        delete process.env.EA_TELEMETRY_HMAC_SECRET;
+        delete process.env.EA_TELEMETRY_HMAC_SECRET_PREVIOUS;
+        expect(isEaTelemetryHmacConfigured()).toBe(false);
+
+        process.env.EA_TELEMETRY_HMAC_SECRET = PRIMARY_SECRET;
+        expect(isEaTelemetryHmacConfigured()).toBe(true);
+    });
+
+    it("enforces one-time nonce consumption with 300s TTL in memory fallback", async () => {
+        vi.spyOn(redisModule, "getRedisClient").mockReturnValue(null);
+        const nonce = `mem-nonce-${Date.now()}`;
+        const t0 = 1_700_000_000_000;
+
+        expect(await consumeEaTelemetryNonce("", t0)).toBe(false);
+        expect(await consumeEaTelemetryNonce("x".repeat(257), t0)).toBe(false);
+        expect(await consumeEaTelemetryNonce(nonce, t0)).toBe(true);
+        expect(await consumeEaTelemetryNonce(nonce, t0 + 10_000)).toBe(false);
+        expect(await consumeEaTelemetryNonce(nonce, t0 + 301_000)).toBe(true);
+
+        vi.restoreAllMocks();
+    });
+
+    it("uses Redis SET EX 300 NX when Redis is available and rejects duplicates", async () => {
+        const mockSet = vi
+            .fn()
+            .mockResolvedValueOnce("OK")
+            .mockResolvedValueOnce(null);
+        vi.spyOn(redisModule, "getRedisClient").mockReturnValue({
+            set: mockSet,
+        } as never);
+
+        expect(await consumeEaTelemetryNonce("redis-nonce-1")).toBe(true);
+        expect(await consumeEaTelemetryNonce("redis-nonce-1")).toBe(false);
+        expect(mockSet).toHaveBeenNthCalledWith(
+            1,
+            "ea-telemetry-nonce:redis-nonce-1",
+            "1",
+            "EX",
+            300,
+            "NX"
+        );
+
+        vi.restoreAllMocks();
     });
 });

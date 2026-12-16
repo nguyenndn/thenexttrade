@@ -3,8 +3,13 @@
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { NotificationType, NotificationPriority } from "@prisma/client";
-import { maskAccountNumber, findOrMatchTradingAccount } from "@/lib/pro-access";
+import {
+    maskAccountNumber,
+    findOrMatchTradingAccount,
+    getUserProAccess,
+} from "@/lib/pro-access";
 import { NOTIFICATION_ROUTES } from "@/lib/notification-routes";
 import { resolveIbDateFilter, type IbStatsFilter } from "@/lib/admin/ib/date-filter";
 import { escapeHtml } from "@/lib/sanitize";
@@ -45,26 +50,12 @@ export async function getVipLink() {
     const user = await getAuthUser();
     if (!user) return null;
 
-    // Only entitled users see the invite: an ACTIVE/GRACE entitlement (account
-    // or user-level) OR an approved request. Manual grants have no approved
-    // VipRequest, so the entitlement check is the source of truth.
-    const [activeEntitlement, approvedRequest] = await Promise.all([
-        prisma.proEntitlement.findFirst({
-            where: {
-                userId: user.id,
-                status: { in: ["ACTIVE", "GRACE"] },
-                OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
-            },
-            select: { id: true },
-        }),
-        prisma.vipRequest.findFirst({
-            where: { userId: user.id, status: "APPROVED" },
-            select: { id: true },
-        }),
-    ]);
-
-    if (!activeEntitlement && !approvedRequest) return null;
     if (!VIP_TELEGRAM_URL) return null;
+
+    const proAccess = await getUserProAccess(user.id);
+    if (!proAccess.isPro || proAccess.policyState === "PAUSED") {
+        return null;
+    }
 
     return VIP_TELEGRAM_URL;
 }
@@ -689,8 +680,16 @@ export async function grantGracePeriod(
     if (!adminCheck.ok) return { error: adminCheck.error };
     const user = { id: adminCheck.id };
 
+    const parsedDays = z.number().int().min(1).max(365).safeParse(days);
+    if (!parsedDays.success) {
+        return {
+            error: "Grace period days must be an integer between 1 and 365.",
+        };
+    }
+    const validDays = parsedDays.data;
+
     const expiresAt = new Date();
-    expiresAt.setDate(expiresAt.getDate() + days);
+    expiresAt.setDate(expiresAt.getDate() + validDays);
 
     if (tradingAccountId) {
         const targetAcc = await prisma.tradingAccount.findUnique({
@@ -773,7 +772,7 @@ export async function grantGracePeriod(
             userId,
             type: NotificationType.VIP_APPROVED,
             title: "Temporary VIP Access Granted",
-            message: `You have been granted ${days}-day temporary VIP access. Complete your verification to keep access permanently.`,
+            message: `You have been granted ${validDays}-day temporary VIP access. Complete your verification to keep access permanently.`,
             priority: NotificationPriority.NORMAL,
             link: NOTIFICATION_ROUTES.VIP_UNLOCK_PRO,
         },
