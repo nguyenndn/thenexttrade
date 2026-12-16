@@ -443,7 +443,12 @@ export function Sidebar({
             )}
 
             {/* Bottom Actions */}
-            <div className="p-4 border-t border-dashboard m-4 mt-auto space-y-1">
+            <div
+                className={cn(
+                    "py-3 border-t border-dashboard mt-auto space-y-1",
+                    isCollapsed ? "mx-2" : "mx-3"
+                )}
+            >
                 {!isAdmin && feedbackEnabled && (
                     <Button
                         variant="ghost"
@@ -464,7 +469,7 @@ export function Sidebar({
                             className="shrink-0 transition-colors text-gray-600 dark:text-gray-300 group-hover:text-gray-700 dark:group-hover:text-white"
                         />
                         {!isCollapsed && (
-                            <span className="nav-menu-text text-sm truncate">
+                            <span className="nav-menu-text text-sm whitespace-nowrap">
                                 Report Bug / Feedback
                             </span>
                         )}
