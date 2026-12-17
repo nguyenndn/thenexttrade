@@ -162,6 +162,7 @@ async function getPaginatedTraderMonitorLegacy(
                     balance: true,
                     equity: true,
                     currency: true,
+                    leverage: true,
                     platform: true,
                     status: true,
                     syncSource: true,

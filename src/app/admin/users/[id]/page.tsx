@@ -82,6 +82,7 @@ export default async function UserDetailPage({
                     balance: true,
                     equity: true,
                     currency: true,
+                    leverage: true,
                     status: true,
                     platform: true,
                     accountNumber: true,

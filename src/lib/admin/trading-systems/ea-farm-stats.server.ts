@@ -32,6 +32,7 @@ interface RawAccount {
     balance: number;
     equity: number | null;
     currency: string | null;
+    leverage?: string | number | null;
     status: string;
     lastHeartbeat: Date | string | null;
     lastSync: Date | string | null;

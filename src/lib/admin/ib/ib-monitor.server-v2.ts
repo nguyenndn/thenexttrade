@@ -340,7 +340,7 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
             tradingAccounts: {
                 select: {
                     id: true, broker: true, server: true, accountNumber: true, balance: true, equity: true,
-                    currency: true, platform: true, status: true, syncSource: true, eaVersion: true,
+                    currency: true, leverage: true, platform: true, status: true, syncSource: true, eaVersion: true,
                     lastSync: true, lastHeartbeat: true, totalTrades: true, accountType: true,
                     ibAttributionAt: true, fundingVerifiedAt: true, fundingGraceUntil: true,
                     credential: { select: { encryptedPassword: true } },

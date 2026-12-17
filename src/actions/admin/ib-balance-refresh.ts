@@ -10,7 +10,10 @@ import { isInternalError, toPublicErrorMessage } from "@/lib/errors/public-error
 import { resolveCloudSyncAccountType } from "@/lib/sync/cloud-sync-account-type";
 import { isDemoTradingAccount } from "@/lib/trading-account-classification";
 import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
-import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
+import {
+    normalizeCurrencyCode,
+    resolveEffectiveCurrencyCode,
+} from "@/lib/utils/cent-account";
 import {
     type BalanceRefreshJobSnapshot,
     type BalanceRefreshJobState,
@@ -284,6 +287,7 @@ async function executeSingleRealAccountBalanceRefresh(
             server: true,
             broker: true,
             currency: true,
+            leverage: true,
             accountType: true,
         },
     });
@@ -431,11 +435,15 @@ async function executeSingleRealAccountBalanceRefresh(
         broker: detectedBroker || resolvedBrokerRaw,
     });
 
-    const resolvedCurrency = normalizeCurrencyCode(
-        rawCurrency,
-        resolvedServer,
-        []
-    );
+    const resolvedCurrency = resolveEffectiveCurrencyCode({
+        currency: rawCurrency,
+        server: resolvedServer,
+        broker: detectedBroker || resolvedBrokerRaw,
+        leverage: leverage ?? account.leverage,
+        balance,
+        equity,
+        accountType: resolvedAccountType,
+    });
     const wasCentAccount = isCentCurrencyOrServer(
         account.currency,
         resolvedServer

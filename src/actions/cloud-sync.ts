@@ -13,6 +13,7 @@ import {
     isCentSymbol,
     normalizeCurrencyCode,
     normalizeLotSize,
+    resolveEffectiveCurrencyCode,
 } from "@/lib/utils/cent-account";
 import { classifyTradeResult } from "@/lib/utils/trade-classification";
 import { EATrade, RawEATrade, parseEATrade } from "@/lib/ea/utils";
@@ -777,11 +778,16 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
         let summaryMessage = "MT5 account verified!";
 
         if (isVerifyOnly) {
-            const resolvedCurrency = normalizeCurrencyCode(
+            const resolvedCurrency = resolveEffectiveCurrencyCode({
                 currency,
                 server,
-                []
-            );
+                broker: detectedBroker || broker,
+                leverage,
+                balance,
+                equity,
+                accountType: resolvedAccountType,
+                sampleSymbols: [],
+            });
             const finalCurrency =
                 wasCentAccount && !isCentCurrencyOrServer(resolvedCurrency, server)
                     ? existingCurrency || resolvedCurrency
@@ -850,11 +856,16 @@ async function executeApkCloudSyncJob(params: ApkCloudSyncJobParams) {
             : uniqueTrades.filter((t) => t.closeTime !== null);
 
         const tickets = eligibleTrades.map((t) => t.ticket);
-        const resolvedCurrency = normalizeCurrencyCode(
+        const resolvedCurrency = resolveEffectiveCurrencyCode({
             currency,
             server,
-            eligibleTrades.map((t) => t.symbol)
-        );
+            broker: detectedBroker || broker,
+            leverage,
+            balance,
+            equity,
+            accountType: resolvedAccountType,
+            sampleSymbols: eligibleTrades.map((t) => t.symbol),
+        });
         const finalCurrency =
             wasCentAccount && !isCentCurrencyOrServer(resolvedCurrency, server)
                 ? existingCurrency || resolvedCurrency
@@ -2116,18 +2127,23 @@ export async function addAndVerifyTradingAccount(
     );
 
     const rawCurrency = String(envelope.currency || "USD");
-    const resolvedCurrency = normalizeCurrencyCode(
-        rawCurrency,
-        resolvedServer,
-        eligibleTrades.map((t) => t.symbol)
-    );
+    const balance = Number(envelope.balance ?? 0);
+    const equity = Number(envelope.equity ?? balance);
+    const leverage = envelope.leverage ? String(envelope.leverage) : null;
+    const resolvedCurrency = resolveEffectiveCurrencyCode({
+        currency: rawCurrency,
+        server: resolvedServer,
+        broker: detectedBroker || envelopeBroker || inputBroker || null,
+        leverage,
+        balance,
+        equity,
+        accountType: verifiedAccountType,
+        sampleSymbols: eligibleTrades.map((t) => t.symbol),
+    });
     const isCent = isCentAccount({
         currency: resolvedCurrency,
         server: resolvedServer,
     });
-    const balance = Number(envelope.balance ?? 0);
-    const equity = Number(envelope.equity ?? balance);
-    const leverage = envelope.leverage ? String(envelope.leverage) : null;
     const syncTime = new Date();
 
     let createdAccount: {

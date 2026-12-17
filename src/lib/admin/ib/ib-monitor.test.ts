@@ -155,7 +155,116 @@ describe("Admin IB Monitor — Data Safety & Logic Tests", () => {
         });
         expect(breakdown.usdBalanceTotal).toBe(1608);
         expect(breakdown.usdEquityTotal).toBe(1628);
+        expect(breakdown.centCapitalUSD).toBe(1608);
+        expect(breakdown.centEquityUSD).toBe(1628);
+        expect(breakdown.centAccountsCount).toBe(3);
+        expect(breakdown.standardAccountsCount).toBe(0);
+        expect(breakdown.centByCurrency).toEqual({
+            USC: 150000,
+            EUC: 10000,
+        });
         expect(breakdown.isMixedCurrency).toBe(true);
+    });
+
+    it("splits standard vs cent capital for 10 Exness USC + 1 RoboForex-Pro 1:2000 + 1 standard USD + 1 demo", () => {
+        const now = new Date();
+        const exnessUscAccounts = Array.from({ length: 10 }, (_, idx) => ({
+            balance: idx === 0 ? 244166.988 : 244166.988,
+            equity: 244166.988,
+            currency: "USC",
+            accountType: "REAL",
+            server: "Exness-MT5RealCent",
+            broker: "Exness",
+            leverage: "1:2000",
+            lastHeartbeat: now,
+            lastSync: now,
+            status: "CONNECTED",
+        }));
+
+        const breakdown = computeCapitalBreakdown([
+            ...exnessUscAccounts,
+            {
+                balance: 32944.04,
+                equity: 32944.04,
+                currency: "USD",
+                accountType: "REAL",
+                server: "RoboForex-Pro",
+                broker: "RoboForex",
+                leverage: "1:2000",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                balance: 1500,
+                equity: 1550,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Exness-MT5Real15",
+                broker: "Exness",
+                leverage: "1:500",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                balance: 100000,
+                equity: 100000,
+                currency: "USD",
+                accountType: "DEMO",
+                server: "RoboForex-Demo",
+                broker: "RoboForex",
+                leverage: "1:2000",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+        ]);
+
+        expect(breakdown.centAccountsCount).toBe(11);
+        expect(breakdown.standardAccountsCount).toBe(1);
+        expect(breakdown.centByCurrency.USC).toBeCloseTo(2474613.92, 2);
+        expect(breakdown.centCapitalUSD).toBe(24746.14);
+        expect(breakdown.centEquityUSD).toBe(24746.14);
+        expect(breakdown.standardCapitalUSD).toBe(1500);
+        expect(breakdown.standardEquityUSD).toBe(1550);
+        expect(breakdown.usdBalanceTotal).toBe(26246.14);
+        expect(breakdown.usdEquityTotal).toBe(26296.14);
+    });
+
+    it("keeps RoboForex-Pro with <= 10000 USD or lev 1:500 in standard capital", () => {
+        const now = new Date();
+        const breakdown = computeCapitalBreakdown([
+            {
+                balance: 10000,
+                equity: 10000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "RoboForex-Pro",
+                broker: "RoboForex",
+                leverage: "1:2000",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+            {
+                balance: 25000,
+                equity: 25000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "RoboForex-Pro",
+                broker: "RoboForex",
+                leverage: "1:500",
+                lastHeartbeat: now,
+                lastSync: now,
+                status: "CONNECTED",
+            },
+        ]);
+
+        expect(breakdown.standardAccountsCount).toBe(2);
+        expect(breakdown.centAccountsCount).toBe(0);
+        expect(breakdown.standardCapitalUSD).toBe(35000);
+        expect(breakdown.centCapitalUSD).toBe(0);
     });
 
     it("resolves evidence-backed lifecycle stages accurately", () => {

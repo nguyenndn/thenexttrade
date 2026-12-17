@@ -6,7 +6,8 @@ import {
 import {
     getCurrencyInfo,
     isCentAccount,
-    normalizeCurrencyCode,
+    isInferredBrokerCentAccount,
+    resolveEffectiveCurrencyCode,
 } from "@/lib/utils/cent-account";
 
 export interface CapitalBreakdown {
@@ -17,6 +18,13 @@ export interface CapitalBreakdown {
     usdBalanceTotal: number | null;
     usdFreshBalanceTotal: number | null;
     usdEquityTotal: number | null;
+    standardCapitalUSD: number;
+    standardEquityUSD: number;
+    standardAccountsCount: number;
+    centCapitalUSD: number;
+    centEquityUSD: number;
+    centAccountsCount: number;
+    centByCurrency: Record<string, number>;
 }
 
 export { isDemoTradingAccount };
@@ -36,6 +44,8 @@ export function computeCapitalBreakdown(
         currency?: string | null;
         accountType?: string | null;
         server?: string | null;
+        broker?: string | null;
+        leverage?: string | number | null;
         lastHeartbeat: Date | string | null;
         lastSync: Date | string | null;
         status: string;
@@ -44,27 +54,53 @@ export function computeCapitalBreakdown(
     const byCurrency: Record<string, number> = {};
     const freshByCurrency: Record<string, number> = {};
     const equityByCurrency: Record<string, number> = {};
+    const centByCurrency: Record<string, number> = {};
 
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
     let balSum = 0;
     let freshSum = 0;
     let eqSum = 0;
+    let standardCapitalSum = 0;
+    let standardEquitySum = 0;
+    let standardAccountsCount = 0;
+    let centCapitalSum = 0;
+    let centEquitySum = 0;
+    let centAccountsCount = 0;
 
     for (const acc of accounts) {
         if (!isLiveCapitalAccount(acc)) continue;
 
         // Never silently convert an unknown currency to USD. Keep it visible in
         // the breakdown while preventing a false USD aggregate.
-        const hasCurrency = Boolean(acc.currency && acc.currency.trim());
+        const trimmedCurrency = acc.currency?.trim() || "";
+        const hasCurrency = Boolean(
+            trimmedCurrency && trimmedCurrency.toUpperCase() !== "UNKNOWN"
+        );
+        const normalizedInputCurrency = hasCurrency ? acc.currency : null;
+        const inferredCent = isInferredBrokerCentAccount({
+            currency: normalizedInputCurrency,
+            server: acc.server,
+            broker: acc.broker,
+            leverage: acc.leverage,
+            balance: acc.balance,
+            equity: acc.equity,
+            accountType: acc.accountType,
+        });
         const curr =
-            !hasCurrency && !isCentAccount(acc)
+            !hasCurrency && !isCentAccount(acc) && !inferredCent
                 ? "UNKNOWN"
-                : normalizeCurrencyCode(acc.currency, acc.server);
-        const rate =
-            curr === "UNKNOWN"
-                ? 0
-                : getCurrencyInfo(curr, acc.server).usdRate;
+                : resolveEffectiveCurrencyCode({
+                      currency: normalizedInputCurrency,
+                      server: acc.server,
+                      broker: acc.broker,
+                      leverage: acc.leverage,
+                      balance: acc.balance,
+                      equity: acc.equity,
+                      accountType: acc.accountType,
+                  });
+        const info = curr === "UNKNOWN" ? null : getCurrencyInfo(curr, acc.server);
+        const rate = info ? info.usdRate : 0;
 
         const bal = acc.balance || 0;
         const eq = acc.equity || 0;
@@ -73,6 +109,17 @@ export function computeCapitalBreakdown(
         equityByCurrency[curr] = (equityByCurrency[curr] || 0) + eq;
         balSum += bal * rate;
         eqSum += eq * rate;
+
+        if (info?.isCent) {
+            centCapitalSum += bal * rate;
+            centEquitySum += eq * rate;
+            centAccountsCount += 1;
+            centByCurrency[curr] = (centByCurrency[curr] || 0) + bal;
+        } else {
+            standardCapitalSum += bal * rate;
+            standardEquitySum += eq * rate;
+            standardAccountsCount += 1;
+        }
 
         // Fresh check (sync or heartbeat within 24 hours)
         const hbDate = acc.lastHeartbeat ? new Date(acc.lastHeartbeat) : null;
@@ -93,6 +140,10 @@ export function computeCapitalBreakdown(
     const usdBalanceTotal = Math.round(balSum * 100) / 100;
     const usdFreshBalanceTotal = Math.round(freshSum * 100) / 100;
     const usdEquityTotal = Math.round(eqSum * 100) / 100;
+    const standardCapitalUSD = Math.round(standardCapitalSum * 100) / 100;
+    const standardEquityUSD = Math.round(standardEquitySum * 100) / 100;
+    const centCapitalUSD = Math.round(centCapitalSum * 100) / 100;
+    const centEquityUSD = Math.round(centEquitySum * 100) / 100;
 
     return {
         byCurrency,
@@ -102,6 +153,13 @@ export function computeCapitalBreakdown(
         usdBalanceTotal,
         usdFreshBalanceTotal,
         usdEquityTotal,
+        standardCapitalUSD,
+        standardEquityUSD,
+        standardAccountsCount,
+        centCapitalUSD,
+        centEquityUSD,
+        centAccountsCount,
+        centByCurrency,
     };
 }
 

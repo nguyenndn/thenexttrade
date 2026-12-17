@@ -33,6 +33,7 @@ const ACCOUNT_SELECT = {
     balance: true,
     equity: true,
     currency: true,
+    leverage: true,
     status: true,
     lastHeartbeat: true,
     lastSync: true,

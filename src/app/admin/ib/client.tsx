@@ -36,6 +36,13 @@ interface OverviewStats {
     reportedCapitalUSD?: number | null;
     freshCapitalUSD?: number | null;
     reportedEquityUSD?: number | null;
+    standardCapitalUSD?: number;
+    standardEquityUSD?: number;
+    standardAccountsCount?: number;
+    centCapitalUSD?: number;
+    centEquityUSD?: number;
+    centAccountsCount?: number;
+    centByCurrency?: Record<string, number>;
     currencyBreakdown?: Record<string, number>;
     freshCurrencyBreakdown?: Record<string, number>;
     equityCurrencyBreakdown?: Record<string, number>;
@@ -258,6 +265,13 @@ export function IbOverviewClient({
                         freshCapitalUSD={overview.freshCapitalUSD}
                         reportedCapitalUSD={overview.reportedCapitalUSD}
                         reportedEquityUSD={overview.reportedEquityUSD}
+                        standardCapitalUSD={overview.standardCapitalUSD}
+                        standardEquityUSD={overview.standardEquityUSD}
+                        standardAccountsCount={overview.standardAccountsCount}
+                        centCapitalUSD={overview.centCapitalUSD}
+                        centEquityUSD={overview.centEquityUSD}
+                        centAccountsCount={overview.centAccountsCount}
+                        centByCurrency={overview.centByCurrency}
                         currencyBreakdown={overview.currencyBreakdown}
                         freshCurrencyBreakdown={overview.freshCurrencyBreakdown}
                         accountCounts={overview.accountCounts}

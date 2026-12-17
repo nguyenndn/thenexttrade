@@ -12,32 +12,60 @@ const CENT_CURRENCIES = new Set([
     "USC",
     "USCENT",
     "USDCENT",
+    "USDCENTS",
+    "USCENTS",
     "CENT",
+    "CENTS",
     "EU_CENT",
+    "EU_CENTS",
+    "EUR_CENT",
+    "EUR_CENTS",
     "GB_CENT",
+    "GB_CENTS",
+    "GBP_CENT",
+    "GBP_CENTS",
     "US_CENT",
+    "US_CENTS",
+    "USD_CENT",
+    "USD_CENTS",
     "USDT_CENT",
     "EUC",
     "EURC",
     "EURCENT",
+    "EURCENTS",
+    "EUCENTS",
     "GBC",
     "GBPC",
     "GBPCENT",
+    "GBPCENTS",
+    "GBCENTS",
     "JPC",
     "JPYC",
     "JPYCENT",
     "AUC",
     "AUDC",
     "AUDCENT",
+    "AUDCENTS",
+    "AUD_CENT",
+    "AUD_CENTS",
     "CAC",
     "CADC",
     "CADCENT",
+    "CADCENTS",
+    "CAD_CENT",
+    "CAD_CENTS",
     "CHC",
     "CHFC",
     "CHFCENT",
+    "CHFCENTS",
+    "CHF_CENT",
+    "CHF_CENTS",
     "NZC",
     "NZDC",
     "NZDCENT",
+    "NZDCENTS",
+    "NZD_CENT",
+    "NZD_CENTS",
 ]);
 
 const NON_CENT_C_CURRENCIES = new Set([
@@ -51,6 +79,132 @@ const NON_CENT_C_CURRENCIES = new Set([
     "ZEC",
     "XDC",
 ]);
+
+export interface EffectiveCurrencyInput {
+    currency?: string | null;
+    server?: string | null;
+    broker?: string | null;
+    leverage?: string | number | null;
+    balance?: number | null;
+    equity?: number | null;
+    accountType?: string | null;
+    sampleSymbols?: Array<string | null | undefined>;
+}
+
+/**
+ * Returns true if the currency code itself represents a Cent currency (e.g. USC, EUC, GBC).
+ */
+export function isCentCurrency(currency?: string | null): boolean {
+    if (!currency) return false;
+    const cur = currency.trim().toUpperCase().replace(/[\s-]+/g, "_");
+    if (!cur || NON_CENT_C_CURRENCIES.has(cur)) return false;
+    return (
+        CENT_CURRENCIES.has(cur) ||
+        cur.includes("CENT") ||
+        (cur.length <= 4 && cur.endsWith("C"))
+    );
+}
+
+/**
+ * Parses leverage values like 2000, "2000", "1:2000", or "1:2,000" into a positive number.
+ */
+export function parseLeverageNumber(
+    leverage?: string | number | null
+): number | null {
+    if (leverage === null || leverage === undefined) return null;
+    if (typeof leverage === "number") {
+        return Number.isFinite(leverage) && leverage > 0 ? leverage : null;
+    }
+    const trimmed = String(leverage).trim();
+    if (!trimmed) return null;
+    const ratioMatch = trimmed.match(/^\s*1\s*:\s*([0-9,]+(?:\.[0-9]+)?)\s*$/);
+    const rawNumber = ratioMatch ? ratioMatch[1] : trimmed;
+    const parsed = Number(rawNumber.replace(/,/g, ""));
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Infers a Cent account when a broker's shared server reports standard currency (e.g. USD).
+ * RoboForex shared `RoboForex-Pro` drops max leverage below 1:2000 once equity > $10k USD,
+ * so non-demo accounts on RoboForex-Pro with leverage >= 1:2000 and balance/equity > 10,000 are Cent.
+ */
+export function isInferredBrokerCentAccount(
+    input: EffectiveCurrencyInput
+): boolean {
+    const accountTypeUpper = (input.accountType || "").trim().toUpperCase();
+    const serverStr = (input.server || "").trim();
+    const brokerStr = (input.broker || "").trim();
+
+    if (
+        accountTypeUpper === "DEMO" ||
+        /demo|trial|contest|eval/i.test(accountTypeUpper) ||
+        /demo|trial|contest|eval/i.test(serverStr)
+    ) {
+        return false;
+    }
+
+    const serverMatchesRoboPro =
+        /roboforex/i.test(serverStr) &&
+        /pro/i.test(serverStr) &&
+        !/cent/i.test(serverStr);
+    const brokerMatchesRoboPro =
+        /roboforex/i.test(brokerStr) &&
+        (!serverStr || (/pro/i.test(serverStr) && !/cent/i.test(serverStr)));
+
+    if (!serverMatchesRoboPro && !brokerMatchesRoboPro) {
+        return false;
+    }
+
+    const lev = parseLeverageNumber(input.leverage);
+    if (lev === null || lev < 2000) {
+        return false;
+    }
+
+    const maxAmount = Math.max(
+        Math.abs(Number(input.balance) || 0),
+        Math.abs(Number(input.equity) || 0)
+    );
+    return maxAmount > 10000;
+}
+
+const CENT_CURRENCY_BY_BASE: Record<string, string> = {
+    EUR: "EUC",
+    GBP: "GBC",
+    AUD: "AUC",
+    CAD: "CAC",
+    CHF: "CHC",
+    NZD: "NZC",
+};
+
+/**
+ * Resolves the effective currency code using explicit normalization and broker-policy inference.
+ */
+export function resolveEffectiveCurrencyCode(
+    input: EffectiveCurrencyInput
+): string {
+    const normalized = normalizeCurrencyCode(
+        input.currency,
+        input.server,
+        input.sampleSymbols
+    );
+    if (isCentCurrency(normalized)) {
+        return normalized;
+    }
+    if (isInferredBrokerCentAccount(input)) {
+        if (CENT_CURRENCY_BY_BASE[normalized]) {
+            return CENT_CURRENCY_BY_BASE[normalized];
+        }
+        if (
+            normalized === "USD" ||
+            normalized === "USDC" ||
+            normalized === "USDT" ||
+            !normalized
+        ) {
+            return "USC";
+        }
+    }
+    return normalized;
+}
 
 export interface CurrencyDisplayInfo {
     code: string;
@@ -98,9 +252,15 @@ export function normalizeCurrencyCode(
         cleaned === "USC" ||
         cleaned === "USCENT" ||
         cleaned === "USDCENT" ||
+        cleaned === "USDCENTS" ||
+        cleaned === "USCENTS" ||
         cleaned === "US_CENT" ||
-        cleaned === "USDC" && server?.toLowerCase().includes("cent") ||
+        cleaned === "US_CENTS" ||
+        cleaned === "USD_CENT" ||
+        cleaned === "USD_CENTS" ||
+        (cleaned === "USDC" && server?.toLowerCase().includes("cent")) ||
         cleaned === "CENT" ||
+        cleaned === "CENTS" ||
         cleaned === "USDT_CENT"
     ) {
         return "USC";
@@ -109,8 +269,12 @@ export function normalizeCurrencyCode(
         cleaned === "EUC" ||
         cleaned === "EURC" ||
         cleaned === "EURCENT" ||
+        cleaned === "EURCENTS" ||
+        cleaned === "EUCENTS" ||
         cleaned === "EU_CENT" ||
-        cleaned === "EUR_CENT"
+        cleaned === "EU_CENTS" ||
+        cleaned === "EUR_CENT" ||
+        cleaned === "EUR_CENTS"
     ) {
         return "EUC";
     }
@@ -118,10 +282,54 @@ export function normalizeCurrencyCode(
         cleaned === "GBC" ||
         cleaned === "GBPC" ||
         cleaned === "GBPCENT" ||
+        cleaned === "GBPCENTS" ||
+        cleaned === "GBCENTS" ||
         cleaned === "GB_CENT" ||
-        cleaned === "GBP_CENT"
+        cleaned === "GB_CENTS" ||
+        cleaned === "GBP_CENT" ||
+        cleaned === "GBP_CENTS"
     ) {
         return "GBC";
+    }
+    if (
+        cleaned === "AUC" ||
+        cleaned === "AUDC" ||
+        cleaned === "AUDCENT" ||
+        cleaned === "AUDCENTS" ||
+        cleaned === "AUD_CENT" ||
+        cleaned === "AUD_CENTS"
+    ) {
+        return "AUC";
+    }
+    if (
+        cleaned === "CAC" ||
+        cleaned === "CADC" ||
+        cleaned === "CADCENT" ||
+        cleaned === "CADCENTS" ||
+        cleaned === "CAD_CENT" ||
+        cleaned === "CAD_CENTS"
+    ) {
+        return "CAC";
+    }
+    if (
+        cleaned === "CHC" ||
+        cleaned === "CHFC" ||
+        cleaned === "CHFCENT" ||
+        cleaned === "CHFCENTS" ||
+        cleaned === "CHF_CENT" ||
+        cleaned === "CHF_CENTS"
+    ) {
+        return "CHC";
+    }
+    if (
+        cleaned === "NZC" ||
+        cleaned === "NZDC" ||
+        cleaned === "NZDCENT" ||
+        cleaned === "NZDCENTS" ||
+        cleaned === "NZD_CENT" ||
+        cleaned === "NZD_CENTS"
+    ) {
+        return "NZC";
     }
 
     if (cleaned === "USDC" || cleaned === "USDT") {
@@ -137,8 +345,7 @@ export function normalizeCurrencyCode(
         validSymbols.length > 0 && validSymbols.every((s) => isCentSymbol(s));
 
     if (serverIndicatesCent || symbolsIndicateCent) {
-        if (baseCode === "EUR") return "EUC";
-        if (baseCode === "GBP") return "GBC";
+        if (CENT_CURRENCY_BY_BASE[baseCode]) return CENT_CURRENCY_BY_BASE[baseCode];
         if (baseCode === "USD" || baseCode === "USDC" || baseCode === "USDT" || !rawCurrency) return "USC";
     }
 
@@ -304,13 +511,8 @@ export function isCentAccount(
         accountType = accountOrCurrency.accountType ?? null;
     }
 
-    if (currency) {
-        const cur = currency.trim().toUpperCase();
-        if (!NON_CENT_C_CURRENCIES.has(cur)) {
-            if (CENT_CURRENCIES.has(cur) || cur.includes("CENT") || (cur.length <= 4 && cur.endsWith("C"))) {
-                return true;
-            }
-        }
+    if (isCentCurrency(currency)) {
+        return true;
     }
 
     if (server) {

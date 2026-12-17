@@ -397,6 +397,134 @@ describe("Admin IB Balance Refresh Actions", () => {
                 prisma.tradingAccountCapitalSnapshot.create
             ).not.toHaveBeenCalled();
         });
+
+        it("auto-heals poisoned DB currency USD to USC for RoboForex-Pro 1:2000 with balance > 10000", async () => {
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: true,
+                id: "admin-1",
+            });
+            vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue({
+                id: "acc-robo-cent",
+                userId: "user-1",
+                accountNumber: "6600123",
+                server: "RoboForex-Pro",
+                broker: "RoboForex",
+                currency: "USD",
+                leverage: "1:2000",
+                accountType: "REAL",
+            } as never);
+            vi.mocked(getInvestorPasswordForAccount).mockResolvedValue({
+                ok: true,
+                password: "InvestorPassword1!",
+            });
+            vi.mocked(prisma.mt5ImportJob.create).mockResolvedValue({} as never);
+            vi.mocked(prisma.tradingAccount.update).mockResolvedValue({} as never);
+            vi.mocked(
+                prisma.tradingAccountCapitalSnapshot.create
+            ).mockResolvedValue({} as never);
+            vi.mocked(prisma.mt5ImportJob.update).mockResolvedValue({} as never);
+
+            mockStep2.mockResolvedValue({
+                success: true,
+                syncEnvelope: {
+                    balance: 32944.04,
+                    equity: 32944.04,
+                    currency: "USD",
+                    server: "RoboForex-Pro",
+                    broker: "RoboForex Ltd",
+                    leverage: 2000,
+                    accountTradeMode: 2,
+                    accountTradeModeSource: "MT5_NATIVE",
+                },
+            });
+
+            const res = await refreshSingleRealAccountBalance("acc-robo-cent");
+
+            expect(res).toEqual({
+                ok: true,
+                accountId: "acc-robo-cent",
+                accountNumber: "6600123",
+                balance: 32944.04,
+                equity: 32944.04,
+                currency: "USC",
+                resolvedAccountType: "REAL",
+            });
+
+            expect(prisma.tradingAccount.update).toHaveBeenCalledWith({
+                where: { id: "acc-robo-cent" },
+                data: expect.objectContaining({
+                    currency: "USC",
+                    balance: 32944.04,
+                    equity: 32944.04,
+                }),
+            });
+
+            expect(
+                prisma.tradingAccountCapitalSnapshot.create
+            ).toHaveBeenCalledWith({
+                data: {
+                    tradingAccountId: "acc-robo-cent",
+                    balance: 32944.04,
+                    equity: 32944.04,
+                    currency: "USC",
+                    source: "ADMIN_VERIFY_BALANCE",
+                },
+            });
+        });
+
+        it("does not heal RoboForex-Pro to USC when balance <= 10000 even at leverage 2000", async () => {
+            vi.mocked(verifyAdminSession).mockResolvedValue({
+                ok: true,
+                id: "admin-1",
+            });
+            vi.mocked(prisma.tradingAccount.findUnique).mockResolvedValue({
+                id: "acc-robo-std",
+                userId: "user-1",
+                accountNumber: "6600456",
+                server: "RoboForex-Pro",
+                broker: "RoboForex",
+                currency: "USD",
+                leverage: "1:2000",
+                accountType: "REAL",
+            } as never);
+            vi.mocked(getInvestorPasswordForAccount).mockResolvedValue({
+                ok: true,
+                password: "InvestorPassword1!",
+            });
+            vi.mocked(prisma.mt5ImportJob.create).mockResolvedValue({} as never);
+            vi.mocked(prisma.tradingAccount.update).mockResolvedValue({} as never);
+            vi.mocked(
+                prisma.tradingAccountCapitalSnapshot.create
+            ).mockResolvedValue({} as never);
+            vi.mocked(prisma.mt5ImportJob.update).mockResolvedValue({} as never);
+
+            mockStep2.mockResolvedValue({
+                success: true,
+                syncEnvelope: {
+                    balance: 5000,
+                    equity: 5000,
+                    currency: "USD",
+                    server: "RoboForex-Pro",
+                    broker: "RoboForex Ltd",
+                    leverage: 2000,
+                    accountTradeMode: 2,
+                    accountTradeModeSource: "MT5_NATIVE",
+                },
+            });
+
+            const res = await refreshSingleRealAccountBalance("acc-robo-std");
+
+            expect(res).toMatchObject({
+                ok: true,
+                currency: "USD",
+            });
+            expect(prisma.tradingAccount.update).toHaveBeenCalledWith({
+                where: { id: "acc-robo-std" },
+                data: expect.objectContaining({
+                    currency: "USD",
+                }),
+            });
+        });
     });
 
     describe("background job execution", () => {

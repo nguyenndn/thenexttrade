@@ -13,7 +13,7 @@ import {
     isDemoTradingAccount,
     isLiveTradingPayload,
 } from "@/lib/trading-account-classification";
-import { normalizeCurrencyCode } from "@/lib/utils/cent-account";
+import { resolveEffectiveCurrencyCode } from "@/lib/utils/cent-account";
 import { isCentCurrencyOrServer } from "@/lib/trading-account-lock.server";
 /**
  * Maps a GMT hour offset from the EA to the most appropriate IANA timezone.
@@ -149,6 +149,7 @@ export async function POST(request: NextRequest) {
                 broker: true,
                 server: true,
                 currency: true,
+                leverage: true,
                 accountType: true,
                 ibAttribution: true,
             },
@@ -158,13 +159,23 @@ export async function POST(request: NextRequest) {
             ? isDemoTradingAccount(currentAccount)
             : false;
 
+        const resolvedBroker =
+            currentAccount?.broker || detectedBroker || broker || "";
         const wasCentAccount = isCentCurrencyOrServer(
             currentAccount?.currency ?? account.currency,
             currentAccount?.server ?? account.server
         );
         const effectiveServer = currentAccount?.server || server;
         const nextCurrency = currency
-            ? normalizeCurrencyCode(currency, effectiveServer)
+            ? resolveEffectiveCurrencyCode({
+                  currency,
+                  server: effectiveServer,
+                  broker: resolvedBroker,
+                  leverage: leverage ?? currentAccount?.leverage,
+                  balance: safeBalance,
+                  equity: safeEquity,
+                  accountType: resolvedAccountType,
+              })
             : undefined;
         const canUpdateCurrency = Boolean(
             nextCurrency &&
@@ -190,8 +201,6 @@ export async function POST(request: NextRequest) {
         // by the EA and can be tampered with.
         // A stored broker is the trusted value. Client payload may fill in a
         // missing broker, but it must never override one already on the account.
-        const resolvedBroker =
-            currentAccount?.broker || detectedBroker || broker || "";
         const isEligibleBroker = await isVipEligibleBrokerInDatabase(
             resolvedBroker
         );
