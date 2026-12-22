@@ -40,6 +40,7 @@ interface MockVipRequestRow {
     } | null;
     tradingAccount: {
         id: string;
+        accountNumber?: string | null;
         balance: number;
         equity: number;
         currency: string | null;
@@ -253,5 +254,92 @@ describe("getPipelineQueueV2 — Cent currency normalization & capitalBand filte
 
         const match50kPlus = await getPipelineQueueV2({ capitalBand: "50K_PLUS" });
         expect(match50kPlus.items.map((item) => item.requestId)).toEqual(["req-usd-whale"]);
+    });
+});
+
+describe("getPipelineQueueV2 — search by name, email and account number", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(resolveProductSummariesForUsers).mockResolvedValue(new Map());
+    });
+
+    function mockRequests() {
+        const first = makeVipRequest({
+            id: "req-1",
+            user: {
+                id: "user-1",
+                name: "Alice Nguyen",
+                email: "alice@example.com",
+                profile: { country: "VN" },
+                proEntitlements: [],
+            },
+            accountNumber: "11112222",
+            tradingAccount: {
+                id: "acc-1",
+                accountNumber: "77778888",
+                balance: 1000,
+                equity: 1000,
+                currency: "USD",
+                server: "Exness-MT5Real",
+                accountType: "REAL",
+                status: "CONNECTED",
+                lastHeartbeat: new Date("2026-12-01T00:00:00.000Z"),
+                lastSync: new Date("2026-12-01T00:00:00.000Z"),
+                syncSource: "EA_SYNC",
+                totalTrades: 3,
+            },
+        });
+        const second = makeVipRequest({
+            id: "req-2",
+            userId: "user-2",
+            fullName: "Bob Tran",
+            email: "bob@example.com",
+            telegramId: "@bobtrader",
+            broker: "Vantage",
+            accountNumber: "33334444",
+            user: {
+                id: "user-2",
+                name: "Bob Tran",
+                email: "bob@example.com",
+                profile: { country: "VN" },
+                proEntitlements: [],
+            },
+            tradingAccount: null,
+        });
+        vi.mocked(prisma.vipRequest.findMany).mockResolvedValue(
+            [first, second] as unknown as Awaited<
+                ReturnType<typeof prisma.vipRequest.findMany>
+            >
+        );
+    }
+
+    it("selects accountNumber on the linked trading account", async () => {
+        vi.mocked(prisma.vipRequest.findMany).mockResolvedValue([]);
+
+        await getPipelineQueueV2();
+
+        const findManyArgs = vi.mocked(prisma.vipRequest.findMany).mock.calls[0]?.[0];
+        const tradingAccountInclude = findManyArgs?.include?.tradingAccount;
+        const selectedFields =
+            tradingAccountInclude && typeof tradingAccountInclude === "object"
+                ? tradingAccountInclude.select
+                : undefined;
+        expect(selectedFields).toMatchObject({ accountNumber: true });
+    });
+
+    it("matches name, email, request account number and linked account number", async () => {
+        mockRequests();
+
+        const byName = await getPipelineQueueV2({ search: "alice" });
+        expect(byName.items.map((item) => item.requestId)).toEqual(["req-1"]);
+
+        const byEmail = await getPipelineQueueV2({ search: "BOB@EXAMPLE" });
+        expect(byEmail.items.map((item) => item.requestId)).toEqual(["req-2"]);
+
+        const byRequestAccount = await getPipelineQueueV2({ search: "333344" });
+        expect(byRequestAccount.items.map((item) => item.requestId)).toEqual(["req-2"]);
+
+        const byLinkedAccount = await getPipelineQueueV2({ search: " 777788 " });
+        expect(byLinkedAccount.items.map((item) => item.requestId)).toEqual(["req-1"]);
     });
 });

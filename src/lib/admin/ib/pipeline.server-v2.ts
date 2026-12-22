@@ -59,7 +59,11 @@ function productEvidence(summary: ProductUsageSummary) {
     return { hasAccess, hasUsage, hasEvidence };
 }
 
-function matchesSearch(item: IbPipelineItem, query: string | undefined) {
+function matchesSearch(
+    item: IbPipelineItem,
+    query: string | undefined,
+    linkedAccountNumber?: string | null
+) {
     if (!query?.trim()) return true;
     const value = query.trim().toLowerCase();
     return [
@@ -67,6 +71,7 @@ function matchesSearch(item: IbPipelineItem, query: string | undefined) {
         item.userEmail,
         item.telegramId,
         item.rawAccountNumber,
+        linkedAccountNumber,
         item.broker,
     ].some((field) => field?.toLowerCase().includes(value));
 }
@@ -105,6 +110,7 @@ export async function getPipelineQueueV2(
             tradingAccount: {
                 select: {
                     id: true,
+                    accountNumber: true,
                     balance: true,
                     equity: true,
                     currency: true,
@@ -133,7 +139,11 @@ export async function getPipelineQueueV2(
         }))
     );
 
-    const derived = requests.map((req): { item: IbPipelineItem; liveBalanceUsd: number | null } => {
+    const derived = requests.map((req): {
+        item: IbPipelineItem;
+        liveBalanceUsd: number | null;
+        linkedAccountNumber: string | null;
+    } => {
         const linkedAccount = req.tradingAccount;
         const accountHealth = accountFreshness(linkedAccount, now);
         const products = productMap.get(req.userId) || [];
@@ -166,6 +176,7 @@ export async function getPipelineQueueV2(
 
         return {
             liveBalanceUsd,
+            linkedAccountNumber: linkedAccount?.accountNumber ?? null,
             item: {
                 requestId: req.id,
                 userId: req.userId,
@@ -216,8 +227,8 @@ export async function getPipelineQueueV2(
         };
     });
 
-    const filtered = derived.filter(({ item, liveBalanceUsd }) => {
-        if (!matchesSearch(item, filters.search)) return false;
+    const filtered = derived.filter(({ item, liveBalanceUsd, linkedAccountNumber }) => {
+        if (!matchesSearch(item, filters.search, linkedAccountNumber)) return false;
         if (filters.stage && filters.stage !== "ALL" && item.lifecycleStage !== filters.stage) return false;
         if (filters.product && filters.product !== "ALL") {
             const productEvidenceMatches = (productMap.get(item.userId) || []).some(

@@ -237,7 +237,7 @@ export function UserList({
                     {/* Search */}
                     <div className="flex-1 w-full sm:max-w-xs">
                         <PremiumInput
-                            aria-label="Search users by name or email"
+                            aria-label="Search users by name, email, or account number"
                             defaultValue={currentQuery}
                             onChange={(e) => debouncedSearch(e.target.value)}
                             icon={Search}

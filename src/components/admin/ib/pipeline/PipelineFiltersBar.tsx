@@ -195,7 +195,7 @@ export function PipelineFiltersBar({
                 >
                     <div className="w-full sm:w-72">
                         <PremiumInput
-                            aria-label="Search pipeline requests"
+                            aria-label="Search pipeline requests by name, email, or account number"
                             value={searchInputValue}
                             onChange={(e) => onSearchInputChange(e.target.value)}
                             icon={Search}

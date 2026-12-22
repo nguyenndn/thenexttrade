@@ -208,7 +208,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
 
     const params = await searchParams;
     const page = parseInt(params.page || "1", 10) || 1;
-    const query = params.q || "";
+    const query = (params.q || "").trim();
     const role = params.role || "";
     const country = normalizeCountryCode(params.country) || "";
     const limit = 20;
@@ -221,6 +221,20 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
         where.OR = [
             { name: { contains: query, mode: "insensitive" } },
             { email: { contains: query, mode: "insensitive" } },
+            {
+                tradingAccounts: {
+                    some: {
+                        accountNumber: { contains: query, mode: "insensitive" },
+                    },
+                },
+            },
+            {
+                vipRequests: {
+                    some: {
+                        accountNumber: { contains: query, mode: "insensitive" },
+                    },
+                },
+            },
         ];
     }
 
