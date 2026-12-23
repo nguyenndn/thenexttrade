@@ -25,13 +25,34 @@ import {
     DropdownMenuContent,
     DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import type { IbTraderRow } from "@/lib/admin/ib/ib-monitor.types";
+import type { IbTraderRow, TraderSortOption } from "@/lib/admin/ib/ib-monitor.types";
 import { TraderExpandedRow } from "./TraderExpandedRow";
+import {
+    TradersSortHeader,
+    getTraderSortDirection,
+    type TraderSortMenuOption,
+} from "./TradersSortHeader";
 import {
     formatCapitalByCurrency,
     getShortProductLabel,
     formatUsageStateLabel,
 } from "./formatters";
+
+const ACCOUNTS_CAPITAL_SORT_OPTIONS: TraderSortMenuOption[] = [
+    { value: "CAPITAL_DESC", label: "Capital: High to Low" },
+    { value: "CAPITAL_ASC", label: "Capital: Low to High" },
+    { value: "ACCOUNTS_DESC", label: "Accounts: Most First" },
+    { value: "ACCOUNTS_ASC", label: "Accounts: Fewest First" },
+];
+
+const ACTIVITY_SORT_OPTIONS: TraderSortMenuOption[] = [
+    { value: "TRADES_DESC", label: "Trades (30d): High to Low" },
+    { value: "TRADES_ASC", label: "Trades (30d): Low to High" },
+    { value: "LOTS_DESC", label: "Lots (30d): High to Low" },
+    { value: "LOTS_ASC", label: "Lots (30d): Low to High" },
+    { value: "NET_PROFIT_DESC", label: "Net P&L (30d): High to Low" },
+    { value: "NET_PROFIT_ASC", label: "Net P&L (30d): Low to High" },
+];
 
 interface TradersTableProps {
     rows: IbTraderRow[];
@@ -40,6 +61,8 @@ interface TradersTableProps {
     totalPages: number;
     total: number;
     isPending: boolean;
+    sort: TraderSortOption;
+    onSortChange: (sort: TraderSortOption) => void;
     selectedUserIds: Set<string>;
     expandedUserIds: Set<string>;
     onToggleSelectAll: () => void;
@@ -111,6 +134,8 @@ export function TradersTable({
     totalPages,
     total,
     isPending,
+    sort,
+    onSortChange,
     selectedUserIds,
     expandedUserIds,
     onToggleSelectAll,
@@ -147,8 +172,34 @@ export function TradersTable({
                             <th className="py-3 px-4">Trader</th>
                             <th className="py-3 px-4">VIP & Policy</th>
                             <th className="py-3 px-4">Products</th>
-                            <th className="py-3 px-4">Accounts & Capital</th>
-                            <th className="py-3 px-4">30d Activity</th>
+                            <th
+                                className="py-3 px-4"
+                                aria-sort={getTraderSortDirection(
+                                    sort,
+                                    ACCOUNTS_CAPITAL_SORT_OPTIONS
+                                )}
+                            >
+                                <TradersSortHeader
+                                    label="Accounts & Capital"
+                                    options={ACCOUNTS_CAPITAL_SORT_OPTIONS}
+                                    currentSort={sort}
+                                    onSortChange={onSortChange}
+                                />
+                            </th>
+                            <th
+                                className="py-3 px-4"
+                                aria-sort={getTraderSortDirection(
+                                    sort,
+                                    ACTIVITY_SORT_OPTIONS
+                                )}
+                            >
+                                <TradersSortHeader
+                                    label="30d Activity"
+                                    options={ACTIVITY_SORT_OPTIONS}
+                                    currentSort={sort}
+                                    onSortChange={onSortChange}
+                                />
+                            </th>
                             <th className="py-3 text-right px-4">Actions</th>
                         </tr>
                     </thead>

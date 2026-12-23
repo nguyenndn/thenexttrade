@@ -186,6 +186,8 @@ export function TraderMonitorClient({ initialData, currentFilters }: Props) {
                 totalPages={totalPages}
                 total={total}
                 isPending={isPending}
+                sort={currentFilters.sort || "NEWEST"}
+                onSortChange={(sort) => updateFilterParams({ sort })}
                 selectedUserIds={selectedUserIds}
                 expandedUserIds={expandedUserIds}
                 onToggleSelectAll={toggleSelectAll}

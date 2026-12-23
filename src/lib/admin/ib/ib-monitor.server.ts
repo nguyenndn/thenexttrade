@@ -4,11 +4,13 @@ import {
     IbTraderPaginatedResult,
     IbTraderRow,
     ExpandedTraderAccount,
+    TraderSortOption,
 } from "./ib-monitor.types";
 import {
     CANONICAL_PRODUCTS,
     DEFAULT_PAGE_SIZE,
     ALLOWED_PAGE_SIZES,
+    TRADER_SORT_OPTIONS,
 } from "./ib-monitor.constants";
 import { computeCapitalBreakdown } from "./capital.server";
 import { resolveUserProductSummaries } from "./product-usage.server";
@@ -47,10 +49,17 @@ export function parseTraderFilters(params: Record<string, string | undefined>): 
         minAccounts: parseNonNegativeInt(params.minAccounts),
         maxAccounts: parseNonNegativeInt(params.maxAccounts),
         lastTrade: (params.lastTrade as any) || "ALL",
-        sort: (params.sort as any) || "NEWEST",
+        sort: parseTraderSort(params.sort),
         page: isNaN(page) || page < 1 ? 1 : page,
         pageSize,
     };
+}
+
+function parseTraderSort(value?: string): TraderSortOption {
+    if (value && (TRADER_SORT_OPTIONS as readonly string[]).includes(value)) {
+        return value as TraderSortOption;
+    }
+    return "NEWEST";
 }
 
 function parseNonNegativeInt(value?: string): number | undefined {

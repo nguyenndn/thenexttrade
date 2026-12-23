@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getPaginatedTraderMonitorV2 } from "./ib-monitor.server-v2";
+import { parseTraderFilters } from "./ib-monitor.server";
 import { prisma } from "@/lib/prisma";
 import { resolveProductSummariesForUsers } from "./product-usage.server";
 import {
@@ -501,5 +502,198 @@ describe("IB Traders Monitor — Cent vs USD Math & Formatting", () => {
         expect(oldVipRow?.vipStatus).toBe("ACTIVE");
         expect(oldVipRow?.policyState).toBe("PAUSED");
         expect(oldVipRow?.policyReason).toContain("0.50 verified lots");
+    });
+});
+
+describe("parseTraderFilters — sort whitelist", () => {
+    it("accepts every supported sort option and falls back to NEWEST", () => {
+        expect(parseTraderFilters({ sort: "TRADES_ASC" }).sort).toBe("TRADES_ASC");
+        expect(parseTraderFilters({ sort: "CAPITAL_ASC" }).sort).toBe("CAPITAL_ASC");
+        expect(parseTraderFilters({ sort: "ACCOUNTS_ASC" }).sort).toBe("ACCOUNTS_ASC");
+        expect(parseTraderFilters({ sort: "LOTS_DESC" }).sort).toBe("LOTS_DESC");
+        expect(parseTraderFilters({ sort: "NET_PROFIT_ASC" }).sort).toBe("NET_PROFIT_ASC");
+        expect(parseTraderFilters({ sort: "NOT_A_SORT" }).sort).toBe("NEWEST");
+        expect(parseTraderFilters({}).sort).toBe("NEWEST");
+    });
+});
+
+describe("IB Traders Monitor — Accounts & Capital and 30d Activity sorting", () => {
+    beforeEach(() => {
+        vi.clearAllMocks();
+        vi.mocked(prisma.eABroker.findMany).mockResolvedValue([
+            { name: "Exness", slug: "exness" },
+        ] as unknown as Awaited<ReturnType<typeof prisma.eABroker.findMany>>);
+        vi.mocked(resolveProductSummariesForUsers).mockResolvedValue(
+            new Map<string, ProductUsageSummary[]>()
+        );
+    });
+
+    function mockSortableTraders() {
+        const recentExit = new Date(Date.now() - 24 * 60 * 60 * 1000);
+        const users = [
+            makeUser({
+                id: "u-a",
+                name: "Trader A",
+                createdAt: new Date("2026-10-01T00:00:00.000Z"),
+                accounts: [
+                    {
+                        id: "acc-a1",
+                        balance: 100,
+                        equity: 100,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                ],
+            }),
+            makeUser({
+                id: "u-b",
+                name: "Trader B",
+                createdAt: new Date("2026-10-02T00:00:00.000Z"),
+                accounts: [
+                    {
+                        id: "acc-b1",
+                        balance: 500,
+                        equity: 500,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                    {
+                        id: "acc-b2",
+                        balance: 500,
+                        equity: 500,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                    {
+                        id: "acc-b3",
+                        balance: 500,
+                        equity: 500,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                ],
+            }),
+            makeUser({
+                id: "u-c",
+                name: "Trader C",
+                createdAt: new Date("2026-10-03T00:00:00.000Z"),
+                accounts: [
+                    {
+                        id: "acc-c1",
+                        balance: 300,
+                        equity: 300,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                    {
+                        id: "acc-c2",
+                        balance: 300,
+                        equity: 300,
+                        currency: "USD",
+                        server: "Exness-MT5Real",
+                    },
+                ],
+            }),
+        ];
+
+        vi.mocked(prisma.user.findMany).mockResolvedValue(
+            users as unknown as Awaited<ReturnType<typeof prisma.user.findMany>>
+        );
+        vi.mocked(prisma.journalEntry.groupBy).mockResolvedValue([
+            {
+                userId: "u-a",
+                _count: { id: 1 },
+                _sum: { lotSize: 0.5 },
+                _max: { exitDate: recentExit },
+            },
+            {
+                userId: "u-b",
+                _count: { id: 5 },
+                _sum: { lotSize: 4.0 },
+                _max: { exitDate: recentExit },
+            },
+            {
+                userId: "u-c",
+                _count: { id: 3 },
+                _sum: { lotSize: 1.0 },
+                _max: { exitDate: recentExit },
+            },
+        ] as unknown as Awaited<ReturnType<typeof prisma.journalEntry.groupBy>>);
+        vi.mocked(prisma.journalEntry.findMany).mockResolvedValue([
+            {
+                accountId: "acc-a1",
+                exitDate: recentExit,
+                lotSize: 0.5,
+                pnl: 12,
+                commission: -2,
+                swap: 0,
+            },
+            {
+                accountId: "acc-b1",
+                exitDate: recentExit,
+                lotSize: 4.0,
+                pnl: -20,
+                commission: 0,
+                swap: 0,
+            },
+            {
+                accountId: "acc-c1",
+                exitDate: recentExit,
+                lotSize: 1.0,
+                pnl: 50,
+                commission: 0,
+                swap: 0,
+            },
+        ] as unknown as Awaited<ReturnType<typeof prisma.journalEntry.findMany>>);
+    }
+
+    it("sorts Accounts & Capital by Capital (USD) in both directions", async () => {
+        mockSortableTraders();
+
+        const desc = await getPaginatedTraderMonitorV2({ sort: "CAPITAL_DESC" });
+        expect(desc.rows.map((row) => row.userId)).toEqual(["u-b", "u-c", "u-a"]);
+
+        const asc = await getPaginatedTraderMonitorV2({ sort: "CAPITAL_ASC" });
+        expect(asc.rows.map((row) => row.userId)).toEqual(["u-a", "u-c", "u-b"]);
+    });
+
+    it("sorts Accounts & Capital by Accounts count in both directions", async () => {
+        mockSortableTraders();
+
+        const desc = await getPaginatedTraderMonitorV2({ sort: "ACCOUNTS_DESC" });
+        expect(desc.rows.map((row) => row.userId)).toEqual(["u-b", "u-c", "u-a"]);
+
+        const asc = await getPaginatedTraderMonitorV2({ sort: "ACCOUNTS_ASC" });
+        expect(asc.rows.map((row) => row.userId)).toEqual(["u-a", "u-c", "u-b"]);
+    });
+
+    it("sorts 30d Activity by Trades in both directions", async () => {
+        mockSortableTraders();
+
+        const desc = await getPaginatedTraderMonitorV2({ sort: "TRADES_DESC" });
+        expect(desc.rows.map((row) => row.userId)).toEqual(["u-b", "u-c", "u-a"]);
+
+        const asc = await getPaginatedTraderMonitorV2({ sort: "TRADES_ASC" });
+        expect(asc.rows.map((row) => row.userId)).toEqual(["u-a", "u-c", "u-b"]);
+    });
+
+    it("sorts 30d Activity by Lots in both directions", async () => {
+        mockSortableTraders();
+
+        const desc = await getPaginatedTraderMonitorV2({ sort: "LOTS_DESC" });
+        expect(desc.rows.map((row) => row.userId)).toEqual(["u-b", "u-c", "u-a"]);
+
+        const asc = await getPaginatedTraderMonitorV2({ sort: "LOTS_ASC" });
+        expect(asc.rows.map((row) => row.userId)).toEqual(["u-a", "u-c", "u-b"]);
+    });
+
+    it("sorts 30d Activity by Net P&L in both directions", async () => {
+        mockSortableTraders();
+
+        const desc = await getPaginatedTraderMonitorV2({ sort: "NET_PROFIT_DESC" });
+        expect(desc.rows.map((row) => row.userId)).toEqual(["u-c", "u-a", "u-b"]);
+
+        const asc = await getPaginatedTraderMonitorV2({ sort: "NET_PROFIT_ASC" });
+        expect(asc.rows.map((row) => row.userId)).toEqual(["u-b", "u-a", "u-c"]);
     });
 });

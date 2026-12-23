@@ -44,9 +44,17 @@ export type LastTradeFilter = "ALL" | "TODAY" | "7D" | "30D" | "NEVER";
 export type TraderSortOption =
     | "NEWEST"
     | "CAPITAL_DESC"
+    | "CAPITAL_ASC"
     | "EQUITY_DESC"
     | "ACCOUNTS_DESC"
-    | "LAST_ACTIVITY_DESC";
+    | "ACCOUNTS_ASC"
+    | "LAST_ACTIVITY_DESC"
+    | "TRADES_DESC"
+    | "TRADES_ASC"
+    | "LOTS_DESC"
+    | "LOTS_ASC"
+    | "NET_PROFIT_DESC"
+    | "NET_PROFIT_ASC";
 
 export interface IbTraderFilters {
     q?: string;

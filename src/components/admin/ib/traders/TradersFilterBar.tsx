@@ -332,8 +332,16 @@ export function TradersFilterBar({
                         options={[
                             { value: "NEWEST", label: "Newest Joined" },
                             { value: "CAPITAL_DESC", label: "Highest Capital" },
+                            { value: "CAPITAL_ASC", label: "Lowest Capital" },
                             { value: "EQUITY_DESC", label: "Highest Equity" },
                             { value: "ACCOUNTS_DESC", label: "Most Accounts" },
+                            { value: "ACCOUNTS_ASC", label: "Fewest Accounts" },
+                            { value: "TRADES_DESC", label: "Most Trades (30d)" },
+                            { value: "TRADES_ASC", label: "Fewest Trades (30d)" },
+                            { value: "LOTS_DESC", label: "Most Lots (30d)" },
+                            { value: "LOTS_ASC", label: "Fewest Lots (30d)" },
+                            { value: "NET_PROFIT_DESC", label: "Highest Net P&L (30d)" },
+                            { value: "NET_PROFIT_ASC", label: "Lowest Net P&L (30d)" },
                             { value: "LAST_ACTIVITY_DESC", label: "Last Activity" },
                         ]}
                         onChange={(value) => onUpdateFilters({ sort: value })}

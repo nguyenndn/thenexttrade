@@ -577,11 +577,34 @@ export async function getPaginatedTraderMonitorV2(filters: IbTraderFilters): Pro
 
     views.sort((a, b) => {
         const created = b.user.createdAt.getTime() - a.user.createdAt.getTime();
-        if (filters.sort === "CAPITAL_DESC") return (b.capital.usdBalanceTotal ?? 0) - (a.capital.usdBalanceTotal ?? 0) || created;
-        if (filters.sort === "EQUITY_DESC") return (b.capital.usdEquityTotal ?? 0) - (a.capital.usdEquityTotal ?? 0) || created;
-        if (filters.sort === "ACCOUNTS_DESC") return b.accounts.length - a.accounts.length || created;
-        if (filters.sort === "LAST_ACTIVITY_DESC") return (b.lastTradeAt ? new Date(b.lastTradeAt).getTime() : 0) - (a.lastTradeAt ? new Date(a.lastTradeAt).getTime() : 0) || created;
-        return created;
+        switch (filters.sort) {
+            case "CAPITAL_DESC":
+                return (b.capital.usdBalanceTotal ?? 0) - (a.capital.usdBalanceTotal ?? 0) || created;
+            case "CAPITAL_ASC":
+                return (a.capital.usdBalanceTotal ?? 0) - (b.capital.usdBalanceTotal ?? 0) || created;
+            case "EQUITY_DESC":
+                return (b.capital.usdEquityTotal ?? 0) - (a.capital.usdEquityTotal ?? 0) || created;
+            case "ACCOUNTS_DESC":
+                return b.accounts.length - a.accounts.length || created;
+            case "ACCOUNTS_ASC":
+                return a.accounts.length - b.accounts.length || created;
+            case "LAST_ACTIVITY_DESC":
+                return (b.lastTradeAt ? new Date(b.lastTradeAt).getTime() : 0) - (a.lastTradeAt ? new Date(a.lastTradeAt).getTime() : 0) || created;
+            case "TRADES_DESC":
+                return b.trades30d - a.trades30d || created;
+            case "TRADES_ASC":
+                return a.trades30d - b.trades30d || created;
+            case "LOTS_DESC":
+                return b.lots30d - a.lots30d || created;
+            case "LOTS_ASC":
+                return a.lots30d - b.lots30d || created;
+            case "NET_PROFIT_DESC":
+                return b.netProfit30dUsd - a.netProfit30dUsd || created;
+            case "NET_PROFIT_ASC":
+                return a.netProfit30dUsd - b.netProfit30dUsd || created;
+            default:
+                return created;
+        }
     });
     const total = views.length;
     const rows = views.slice((page - 1) * pageSize, page * pageSize).map((view) => buildRow(view, lastTradeByAccount, now));

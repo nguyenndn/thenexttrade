@@ -1,3 +1,5 @@
+import type { TraderSortOption } from "./ib-monitor.types";
+
 export const CANONICAL_PRODUCTS = [
     {
         id: "goldscalperninja",
@@ -32,3 +34,19 @@ export const FRESHNESS_THRESHOLDS = {
 
 export const DEFAULT_PAGE_SIZE = 25;
 export const ALLOWED_PAGE_SIZES = [25, 50, 100] as const;
+
+export const TRADER_SORT_OPTIONS = [
+    "NEWEST",
+    "CAPITAL_DESC",
+    "CAPITAL_ASC",
+    "EQUITY_DESC",
+    "ACCOUNTS_DESC",
+    "ACCOUNTS_ASC",
+    "LAST_ACTIVITY_DESC",
+    "TRADES_DESC",
+    "TRADES_ASC",
+    "LOTS_DESC",
+    "LOTS_ASC",
+    "NET_PROFIT_DESC",
+    "NET_PROFIT_ASC",
+] as const satisfies readonly TraderSortOption[];
