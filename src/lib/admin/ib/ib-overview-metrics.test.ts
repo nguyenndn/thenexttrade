@@ -470,6 +470,112 @@ describe("getIbOverviewStats", () => {
         expect(stats.ibNetProfitUSD).toBe(425);
     });
 
+    it("computes Total Capital IB-only from CONFIRMED accounts while keeping health/out-of-IB metrics on all monitored accounts", async () => {
+        const now = new Date();
+        const twoDaysAgo = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000);
+
+        vi.mocked(prisma.ibLead.count).mockResolvedValue(0);
+        vi.mocked(prisma.vipRequest.count).mockResolvedValue(0);
+        vi.mocked(prisma.proEntitlement.findMany).mockResolvedValue([]);
+        vi.mocked(prisma.eAProductAccess.findMany).mockResolvedValue([]);
+        vi.mocked(prisma.eAProductUsageEvent.findMany).mockResolvedValue([]);
+
+        vi.mocked(prisma.tradingAccount.findMany).mockResolvedValue([
+            {
+                userId: "u1",
+                broker: "Exness",
+                accountNumber: "1001",
+                balance: 5000,
+                equity: 5100,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Exness-Real",
+                status: "CONNECTED",
+                lastHeartbeat: now,
+                lastSync: now,
+                ibAttribution: "CONFIRMED",
+            },
+            {
+                userId: "u2",
+                broker: "Exness",
+                accountNumber: "2002",
+                balance: 100000,
+                equity: 100000,
+                currency: "USC",
+                accountType: "REAL",
+                server: "Exness-MT5RealCent",
+                status: "CONNECTED",
+                lastHeartbeat: now,
+                lastSync: now,
+                ibAttribution: "CONFIRMED",
+            },
+            {
+                userId: "u3",
+                broker: "ICMarkets",
+                accountNumber: "3003",
+                balance: 3000,
+                equity: 3000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "ICMarkets-Live",
+                status: "CONNECTED",
+                lastHeartbeat: twoDaysAgo,
+                lastSync: twoDaysAgo,
+                ibAttribution: "UNKNOWN",
+            },
+            {
+                userId: "u4",
+                broker: "Vantage",
+                accountNumber: "4004",
+                balance: 2000,
+                equity: 2000,
+                currency: "USD",
+                accountType: "REAL",
+                server: "Vantage-Live",
+                status: "CONNECTED",
+                lastHeartbeat: now,
+                lastSync: now,
+                ibAttribution: "NOT_OURS",
+            },
+        ] as unknown as Awaited<ReturnType<typeof prisma.tradingAccount.findMany>>);
+
+        vi.mocked(prisma.eABroker.findMany).mockResolvedValue([]);
+        vi.mocked(prisma.journalEntry.aggregate).mockResolvedValue({
+            _sum: { lotSize: 0 },
+            _count: { _all: 0 },
+        } as unknown as Awaited<ReturnType<typeof prisma.journalEntry.aggregate>>);
+        vi.mocked(prisma.journalEntry.findMany).mockResolvedValue([]);
+
+        const stats = await getIbOverviewStats("30d");
+        expect(stats).not.toBeNull();
+        if (!stats) return;
+
+        // IB-only capital: u1 (USD 5,000) + u2 (USC 100,000 = $1,000). u3/u4 excluded.
+        expect(stats.reportedCapitalUSD).toBe(6000);
+        expect(stats.freshCapitalUSD).toBe(6000);
+        expect(stats.reportedEquityUSD).toBe(6100);
+        expect(stats.standardCapitalUSD).toBe(5000);
+        expect(stats.standardEquityUSD).toBe(5100);
+        expect(stats.standardAccountsCount).toBe(1);
+        expect(stats.centCapitalUSD).toBe(1000);
+        expect(stats.centEquityUSD).toBe(1000);
+        expect(stats.centAccountsCount).toBe(1);
+        expect(stats.centByCurrency).toEqual({ USC: 100000 });
+
+        // Capital card account counts reflect only IB-confirmed accounts.
+        expect(stats.accountCounts).toEqual({
+            allAccounts: 2,
+            liveAccounts: 2,
+            demoAccounts: 0,
+            connectedLiveAccounts24h: 2,
+        });
+
+        // Other overview metrics still cover all monitored accounts.
+        expect(stats.staleAccounts).toBe(1);
+        expect(stats.totalActiveUsers).toBe(4);
+        expect(stats.outOfIbActiveCount).toBe(2);
+    });
+
     it("resolves symbol-level BrokerCommissionRate with fuzzy broker names and computes effectiveCommissionPerLot", async () => {
         const now = new Date();
         const olderDate = new Date("2026-11-01T00:00:00.000Z");

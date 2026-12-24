@@ -3,7 +3,10 @@
 import { prisma } from "@/lib/prisma";
 import { getAuthUser, verifyAdminSession } from "@/lib/auth-cache";
 import type { IbLeadSource } from "@prisma/client";
-import { computeCapitalBreakdown } from "@/lib/admin/ib/capital.server";
+import {
+    computeCapitalBreakdown,
+    dedupeCapitalAccounts,
+} from "@/lib/admin/ib/capital.server";
 import { buildEligibleJournalWhere } from "@/lib/admin/ib/eligible-volume.server";
 import { CANONICAL_PRODUCTS } from "@/lib/admin/ib/ib-monitor.constants";
 import { buildCandidateProductSlugs } from "@/lib/ea/user-license-access.server";
@@ -364,29 +367,20 @@ export async function getIbOverviewStats(range: IbStatsFilter = "30d") {
     const graceUserSet = new Set(graceEntitlements.map((e) => e.userId));
     const revokedUserSet = new Set(revokedEntitlements.map((e) => e.userId));
 
-    const accountKeys = new Set<string>();
-    const uniqueMonitoredAccounts: typeof monitoredAccounts = [];
-    let duplicateAccountWarnings = 0;
-    for (const account of monitoredAccounts) {
-        const brokerKey = (account.broker || "").trim();
-        const numberKey = (account.accountNumber || "").trim();
-        const key = `${account.userId}:${brokerKey}:${numberKey}`.toLowerCase();
-        const hasIdentity = Boolean(account.userId && (brokerKey || numberKey));
-        if (hasIdentity && accountKeys.has(key)) {
-            duplicateAccountWarnings += 1;
-            continue;
-        }
-        if (hasIdentity) {
-            accountKeys.add(key);
-        }
-        uniqueMonitoredAccounts.push(account);
-    }
+    const {
+        uniqueAccounts: uniqueMonitoredAccounts,
+        duplicateCount: duplicateAccountWarnings,
+    } = dedupeCapitalAccounts(monitoredAccounts);
 
-    const capital = computeCapitalBreakdown(uniqueMonitoredAccounts);
-    // Operational counts are demo-inclusive by design. Business metrics
-    // (capital above) stay live-only via computeCapitalBreakdown.
+    // Total Capital is IB-only: only accounts confirmed as belonging to this IB
+    // count toward capital and the capital card's account counts. Other metrics
+    // (Account Health, Out-of-IB Opportunity) still use all monitored accounts.
+    const ibConfirmedAccounts = uniqueMonitoredAccounts.filter(
+        (account) => account.ibAttribution === "CONFIRMED"
+    );
+    const capital = computeCapitalBreakdown(ibConfirmedAccounts);
     const accountCounts = buildOperationalAccountCounts(
-        monitoredAccounts,
+        ibConfirmedAccounts,
         now.getTime()
     );
     const staleAccounts = monitoredAccounts.filter((account) => {

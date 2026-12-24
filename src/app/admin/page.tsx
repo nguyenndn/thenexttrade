@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import { Suspense } from "react";
 import { buildEligibleJournalWhere } from "@/lib/admin/ib/eligible-volume.server";
+import { getSystemCapitalOverview } from "@/lib/admin/ib/capital.server";
+import { TotalCapitalCard } from "@/components/admin/ib/overview/TotalCapitalCard";
 import { AdminDashboardClient } from "@/components/admin/dashboard/AdminDashboardClient";
 import { AnimatedSection } from "@/components/admin/dashboard/AnimatedSection";
 import { UserGrowthChart } from "@/components/admin/charts/UserGrowthChart";
@@ -62,6 +64,8 @@ const getStats = unstable_cache(
             // Sparkline: 7-day raw data
             rawTradingAccounts7d,
             rawVipRequests7d,
+            // Whole-system real capital
+            systemCapital,
         ] = await Promise.all([
             // Totals
             prisma.user.count(),
@@ -107,6 +111,7 @@ const getStats = unstable_cache(
                 where: { createdAt: { gte: sevenDaysAgo } },
                 select: { createdAt: true },
             }),
+            getSystemCapitalOverview(),
         ]);
 
         // User Growth Chart (30 days)
@@ -168,9 +173,10 @@ const getStats = unstable_cache(
             tradingVolume: tradingVolumeData._sum.lotSize || 0,
             userGrowthChart,
             contentDistribution,
+            systemCapital,
         };
     },
-    ["admin-dashboard-crm-stats-v2"],
+    ["admin-dashboard-crm-stats-v3"],
     { revalidate: 60, tags: ["admin-stats"] }
 );
 
@@ -202,12 +208,24 @@ export default async function AdminDashboard() {
                 tradingVolume={stats.tradingVolume}
             />
 
-            {/* Zone 2: Quick Actions (horizontal) */}
+            {/* Zone 2: System Total Capital (all live accounts, demo excluded) */}
+            <AnimatedSection delay={0.45}>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <TotalCapitalCard
+                        title="Total Capital"
+                        badgeLabel="System"
+                        href="/admin/users"
+                        {...stats.systemCapital}
+                    />
+                </div>
+            </AnimatedSection>
+
+            {/* Zone 3: Quick Actions (horizontal) */}
             <AnimatedSection delay={0.5}>
                 <QuickActionsWidget />
             </AnimatedSection>
 
-            {/* Zone 3: Charts */}
+            {/* Zone 4: Charts */}
             <AnimatedSection delay={0.6}>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                     <div className="lg:col-span-2">
@@ -219,7 +237,7 @@ export default async function AdminDashboard() {
                 </div>
             </AnimatedSection>
 
-            {/* Zone 4: Activity Widgets */}
+            {/* Zone 5: Activity Widgets */}
             <AnimatedSection delay={0.8}>
                 <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
                     <Suspense fallback={<WidgetSkeleton />}>

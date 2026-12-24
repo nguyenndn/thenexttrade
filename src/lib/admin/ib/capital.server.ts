@@ -4,6 +4,10 @@ import {
     isLiveTradingAccount,
 } from "@/lib/trading-account-classification";
 import {
+    buildOperationalAccountCounts,
+    type OperationalAccountCounts,
+} from "@/lib/operational-account-counts";
+import {
     getCurrencyInfo,
     isCentAccount,
     isInferredBrokerCentAccount,
@@ -35,6 +39,123 @@ export function isLiveCapitalAccount(account: {
     status?: string | null;
 }): boolean {
     return isLiveTradingAccount(account);
+}
+
+export function dedupeCapitalAccounts<
+    T extends {
+        userId?: string | null;
+        broker?: string | null;
+        accountNumber?: string | null;
+    },
+>(accounts: readonly T[]): { uniqueAccounts: T[]; duplicateCount: number } {
+    const seenKeys = new Set<string>();
+    const uniqueAccounts: T[] = [];
+    let duplicateCount = 0;
+
+    for (const account of accounts) {
+        const brokerKey = (account.broker || "").trim();
+        const numberKey = (account.accountNumber || "").trim();
+        const key = `${account.userId}:${brokerKey}:${numberKey}`.toLowerCase();
+        const hasIdentity = Boolean(account.userId && (brokerKey || numberKey));
+        if (hasIdentity && seenKeys.has(key)) {
+            duplicateCount += 1;
+            continue;
+        }
+        if (hasIdentity) {
+            seenKeys.add(key);
+        }
+        uniqueAccounts.push(account);
+    }
+
+    return { uniqueAccounts, duplicateCount };
+}
+
+export interface SystemCapitalOverview {
+    reportedCapitalUSD: number | null;
+    freshCapitalUSD: number | null;
+    reportedEquityUSD: number | null;
+    standardCapitalUSD: number;
+    standardEquityUSD: number;
+    standardAccountsCount: number;
+    centCapitalUSD: number;
+    centEquityUSD: number;
+    centAccountsCount: number;
+    centByCurrency: Record<string, number>;
+    currencyBreakdown: Record<string, number>;
+    accountCounts: OperationalAccountCounts;
+}
+
+interface SystemCapitalAccount {
+    userId: string;
+    broker: string | null;
+    accountNumber: string | null;
+    balance: number;
+    equity: number | null;
+    currency: string | null;
+    leverage: string | number | null;
+    accountType: string | null;
+    server: string | null;
+    status: string;
+    lastHeartbeat: Date | string | null;
+    lastSync: Date | string | null;
+}
+
+export const SYSTEM_CAPITAL_ACCOUNT_STATUS_EXCLUDED = [
+    "PENDING",
+    "REJECTED",
+    "SUSPENDED",
+] as const;
+
+/**
+ * Whole-system real capital: every live (non-demo) trading account across all
+ * users, deduplicated so the same account is never summed twice.
+ */
+export function summarizeSystemCapital(
+    accounts: readonly SystemCapitalAccount[],
+    nowMs: number = Date.now()
+): SystemCapitalOverview {
+    const { uniqueAccounts } = dedupeCapitalAccounts(accounts);
+    const capital = computeCapitalBreakdown(uniqueAccounts);
+    const accountCounts = buildOperationalAccountCounts(uniqueAccounts, nowMs);
+
+    return {
+        reportedCapitalUSD: capital.usdBalanceTotal,
+        freshCapitalUSD: capital.usdFreshBalanceTotal,
+        reportedEquityUSD: capital.usdEquityTotal,
+        standardCapitalUSD: capital.standardCapitalUSD,
+        standardEquityUSD: capital.standardEquityUSD,
+        standardAccountsCount: capital.standardAccountsCount,
+        centCapitalUSD: capital.centCapitalUSD,
+        centEquityUSD: capital.centEquityUSD,
+        centAccountsCount: capital.centAccountsCount,
+        centByCurrency: capital.centByCurrency,
+        currencyBreakdown: capital.byCurrency,
+        accountCounts,
+    };
+}
+
+export async function getSystemCapitalOverview(): Promise<SystemCapitalOverview> {
+    const accounts = await prisma.tradingAccount.findMany({
+        where: {
+            status: { notIn: [...SYSTEM_CAPITAL_ACCOUNT_STATUS_EXCLUDED] },
+        },
+        select: {
+            userId: true,
+            broker: true,
+            accountNumber: true,
+            balance: true,
+            equity: true,
+            currency: true,
+            leverage: true,
+            accountType: true,
+            server: true,
+            status: true,
+            lastHeartbeat: true,
+            lastSync: true,
+        },
+    });
+
+    return summarizeSystemCapital(accounts);
 }
 
 export function computeCapitalBreakdown(
