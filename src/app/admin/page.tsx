@@ -210,7 +210,7 @@ export default async function AdminDashboard() {
 
             {/* Zone 2: System Total Capital (all live accounts, demo excluded) */}
             <AnimatedSection delay={0.45}>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     <TotalCapitalCard
                         title="Total Capital"
                         badgeLabel="System"
