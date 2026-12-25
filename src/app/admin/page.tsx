@@ -3,7 +3,15 @@ import { unstable_cache } from "next/cache";
 import { Suspense } from "react";
 import { buildEligibleJournalWhere } from "@/lib/admin/ib/eligible-volume.server";
 import { getSystemCapitalOverview } from "@/lib/admin/ib/capital.server";
-import { TotalCapitalCard } from "@/components/admin/ib/overview/TotalCapitalCard";
+import Link from "next/link";
+import { ArrowUpRight, Wallet } from "lucide-react";
+import { RefreshLiveBalancesButton } from "@/components/admin/ib/RefreshLiveBalancesButton";
+import {
+    deriveCapitalSplitFallback,
+    formatAccountCount,
+    formatCentBreakdown,
+    formatUsd,
+} from "@/components/admin/ib/overview/capital-card-format";
 import { AdminDashboardClient } from "@/components/admin/dashboard/AdminDashboardClient";
 import { AnimatedSection } from "@/components/admin/dashboard/AnimatedSection";
 import { UserGrowthChart } from "@/components/admin/charts/UserGrowthChart";
@@ -210,14 +218,7 @@ export default async function AdminDashboard() {
 
             {/* Zone 2: System Total Capital (all live accounts, demo excluded) */}
             <AnimatedSection delay={0.45}>
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                    <TotalCapitalCard
-                        title="Total Capital"
-                        badgeLabel="System"
-                        href="/admin/users"
-                        {...stats.systemCapital}
-                    />
-                </div>
+                <SystemCapitalRow {...stats.systemCapital} />
             </AnimatedSection>
 
             {/* Zone 3: Quick Actions (horizontal) */}
@@ -255,6 +256,74 @@ export default async function AdminDashboard() {
                 </div>
             </AnimatedSection>
         </div>
+    );
+}
+
+function SystemCapitalRow(capital: Awaited<ReturnType<typeof getSystemCapitalOverview>>) {
+    const counts = capital.accountCounts;
+    const { nonUsdStandardCurrencies } = deriveCapitalSplitFallback(capital.currencyBreakdown);
+    const metrics = [
+        {
+            label: "Standard",
+            value: capital.standardCapitalUSD,
+            count: capital.standardAccountsCount,
+            detail: nonUsdStandardCurrencies.join(" · ") || "USD",
+            equity: capital.standardEquityUSD,
+        },
+        {
+            label: "Cent",
+            value: capital.centCapitalUSD,
+            count: capital.centAccountsCount,
+            detail: formatCentBreakdown(capital.centByCurrency),
+            equity: capital.centEquityUSD,
+        },
+        {
+            label: "Total equity",
+            value: capital.reportedEquityUSD,
+            detail: "Live accounts only",
+        },
+    ];
+
+    return (
+        <section aria-label="System capital" className="rounded-xl border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-[#1E2028] tabular-nums">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4">
+                <Link href="/admin/users" className="group flex items-center gap-3 rounded-lg focus-visible:ring-2 focus-visible:ring-amber-500">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-400">
+                        <Wallet size={16} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="text-base sm:text-xl font-black leading-none text-gray-800 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 break-all">
+                            {formatUsd(capital.reportedCapitalUSD)}
+                        </p>
+                        <div className="mt-1 flex items-center gap-1 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            Total Capital <ArrowUpRight size={13} aria-hidden="true" />
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                            {counts.liveAccounts} live · {counts.demoAccounts} demo excluded
+                        </p>
+                    </div>
+                </Link>
+                {metrics.map(({ label, value, count, detail, equity }) => (
+                    <div
+                        key={label}
+                        className="min-w-0 border-t border-gray-200 pt-3 dark:border-white/10 sm:border-t-0 sm:pt-0 sm:even:border-l sm:even:pl-4 lg:border-l lg:pl-4"
+                        title={equity === undefined ? undefined : `${label} equity: ${formatUsd(equity)}`}
+                    >
+                        <p className="text-base sm:text-xl font-black leading-none text-gray-800 dark:text-white break-all">
+                            {formatUsd(value)}
+                        </p>
+                        <p className="mt-1 text-[11px] font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                            {label}{count !== undefined && ` · ${formatAccountCount(count)}`}
+                        </p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 break-words">{detail}</p>
+                    </div>
+                ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-gray-200 px-4 py-2.5 text-xs text-gray-500 dark:border-white/10 dark:text-gray-400 [&>div]:pt-0">
+                <p>Updated in 24h · {counts.connectedLiveAccounts24h}/{counts.liveAccounts} live accounts · {formatUsd(capital.freshCapitalUSD)}</p>
+                <RefreshLiveBalancesButton />
+            </div>
+        </section>
     );
 }
 
