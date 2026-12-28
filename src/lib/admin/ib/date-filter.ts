@@ -14,14 +14,18 @@ export interface ResolvedIbDateFilter {
     label: string;
 }
 
+function resolveCurrentMonthToDate(now: Date): ResolvedIbDateFilter {
+    return {
+        start: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0),
+        end: now,
+        label: "this month",
+    };
+}
+
 export function resolveIbDateFilter(filter?: IbStatsFilter): ResolvedIbDateFilter {
     const now = new Date();
     if (!filter) {
-        return {
-            start: new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
-            end: now,
-            label: "last 30 days",
-        };
+        return resolveCurrentMonthToDate(now);
     }
 
     if (typeof filter === "string") {
@@ -78,6 +82,10 @@ export function resolveIbDateFilter(filter?: IbStatsFilter): ResolvedIbDateFilte
             end: now,
             label: "last 7 days",
         };
+    }
+
+    if (!filter.range) {
+        return resolveCurrentMonthToDate(now);
     }
 
     return {

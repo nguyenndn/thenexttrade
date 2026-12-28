@@ -99,7 +99,7 @@ interface Props {
 
 export function IbOverviewClient({
     rangeFilter,
-    range = "30d",
+    range,
     overview,
     leadStats,
     vipStats,
@@ -107,6 +107,7 @@ export function IbOverviewClient({
 }: Props) {
     const router = useRouter();
     const now = new Date();
+    const effectiveRange = rangeFilter?.range || range;
     const currentRange = (() => {
         if (rangeFilter?.from && rangeFilter?.to) {
             const start = new Date(rangeFilter.from);
@@ -115,13 +116,19 @@ export function IbOverviewClient({
                 return { start, end };
             }
         }
-        const effectiveRange = rangeFilter?.range || range || "30d";
         if (effectiveRange === "all") {
             return { start: new Date(2025, 0, 1), end: now };
         }
-        const days = effectiveRange === "7d" ? 7 : 30;
+        if (effectiveRange === "7d" || effectiveRange === "30d") {
+            const days = effectiveRange === "7d" ? 7 : 30;
+            return {
+                start: new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
+                end: now,
+            };
+        }
+        // Default: current month to date (from the 1st to today)
         return {
-            start: new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
+            start: new Date(now.getFullYear(), now.getMonth(), 1),
             end: now,
         };
     })();
@@ -152,11 +159,13 @@ export function IbOverviewClient({
         overview.rangeLabel ||
         (rangeFilter?.from && rangeFilter?.to
             ? `${format(new Date(rangeFilter.from), "MMM dd, yyyy")} - ${format(new Date(rangeFilter.to), "MMM dd, yyyy")}`
-            : (rangeFilter?.range || range) === "7d"
+            : effectiveRange === "7d"
               ? "last 7 days"
-              : (rangeFilter?.range || range) === "all"
+              : effectiveRange === "all"
                 ? "all time"
-                : "last 30 days");
+                : effectiveRange === "30d"
+                  ? "last 30 days"
+                  : "this month");
 
     const confirmedIbProUsers =
         overview.confirmedIbProUsers ?? overview.verifiedUsers;
