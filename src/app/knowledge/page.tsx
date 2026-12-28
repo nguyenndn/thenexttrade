@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getAuthUser } from "@/lib/auth-cache";
+import { cache } from "react";
 import Link from "next/link";
 import {
     Search,
@@ -22,7 +23,7 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = {
+const metadata: Metadata = {
     title: "Trading Knowledge Base — Articles, Guides & Market Analysis",
     description:
         "Articles and guides on forex execution, risk management mathematics, session dynamics, and trading psychology.",
@@ -51,11 +52,41 @@ export const revalidate = 300; // 5 minutes
 interface LibraryPageProps {
     searchParams?: Promise<{
         q?: string;
-        page?: string;
+        page?: string | string[];
         category?: string;
         tag?: string;
         sort?: string;
     }>;
+}
+
+const ITEMS_PER_PAGE = 9;
+const publishedArticles = { status: "PUBLISHED" } satisfies Prisma.ArticleWhereInput;
+const countPublishedArticles = cache(() =>
+    prisma.article.count({ where: publishedArticles }),
+);
+
+export async function generateMetadata({ searchParams }: LibraryPageProps): Promise<Metadata> {
+    const params = await searchParams;
+    const page = params?.page;
+    const hasFilters = [params?.tag, params?.category, params?.sort, params?.q].some(
+        (value) => value !== undefined,
+    );
+
+    if (hasFilters || typeof page !== "string" || !/^\d+$/.test(page)) {
+        return metadata;
+    }
+
+    const pageNumber = Number(page);
+    if (!Number.isSafeInteger(pageNumber) || pageNumber < 2) {
+        return metadata;
+    }
+
+    const totalPages = Math.ceil((await countPublishedArticles()) / ITEMS_PER_PAGE);
+    if (pageNumber > totalPages) {
+        return metadata;
+    }
+
+    return { ...metadata, alternates: { canonical: "/knowledge?page=" + pageNumber } };
 }
 
 export default async function LibraryPage(props: LibraryPageProps) {
@@ -64,12 +95,12 @@ export default async function LibraryPage(props: LibraryPageProps) {
     const query = params?.q || "";
     const categorySlug = params?.category;
     const tagSlug = params?.tag;
-    const parsedPage = parseInt(params?.page || "1", 10);
+    const page = Array.isArray(params?.page) ? params.page[0] : params?.page;
+    const parsedPage = parseInt(page || "1", 10);
     const currentPage = Number.isFinite(parsedPage)
         ? Math.max(1, parsedPage)
         : 1;
     const sortBy = params?.sort || "newest";
-    const ITEMS_PER_PAGE = 9;
 
     // Dynamic orderBy based on sort param (Explicit Prisma types — zero `any`)
     const orderByMap: Record<string, Prisma.ArticleOrderByWithRelationInput> = {
@@ -80,7 +111,7 @@ export default async function LibraryPage(props: LibraryPageProps) {
     const orderBy = orderByMap[sortBy] || orderByMap.newest;
 
     const whereCondition: Prisma.ArticleWhereInput = {
-        status: "PUBLISHED",
+        ...publishedArticles,
     };
 
     if (query) {
@@ -126,7 +157,9 @@ export default async function LibraryPage(props: LibraryPageProps) {
                 _count: { select: { comments: true, votes: true } },
             },
         }),
-        prisma.article.count({ where: whereCondition }),
+        query || categorySlug || tagSlug
+            ? prisma.article.count({ where: whereCondition })
+            : countPublishedArticles(),
         prisma.category.findMany({ orderBy: { name: "asc" } }),
     ]);
 
@@ -332,7 +365,7 @@ export default async function LibraryPage(props: LibraryPageProps) {
                             </div>
 
                             {/* Pagination */}
-                            <Pagination totalPages={totalPages} />
+                            <Pagination currentPage={currentPage} totalPages={totalPages} />
                         </>
                     ) : (
                         <div className="text-center py-20 px-6 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm">

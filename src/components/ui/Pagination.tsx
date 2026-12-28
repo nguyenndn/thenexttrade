@@ -3,9 +3,11 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/Button";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 interface PaginationProps {
+    currentPage: number;
     totalPages: number;
 }
 
@@ -34,10 +36,50 @@ function getPageList(
     return pages;
 }
 
-export const Pagination = ({ totalPages }: PaginationProps) => {
+function PaginationArrow({
+    href,
+    label,
+    icon: Icon,
+}: {
+    href?: string;
+    label: string;
+    icon: typeof ChevronLeft;
+}) {
+    const className = "h-9 w-9 rounded-lg border-gray-200 dark:border-white/10";
+
+    if (!href) {
+        return (
+            <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className={className}
+                aria-label={label}
+                disabled
+            >
+                <Icon size={16} />
+            </Button>
+        );
+    }
+
+    return (
+        <Link
+            href={href}
+            className={buttonVariants({
+                variant: "outline",
+                size: "icon",
+                className: className + " hover:bg-gray-50 dark:hover:bg-white/10",
+            })}
+            aria-label={label}
+        >
+            <Icon size={16} />
+        </Link>
+    );
+}
+
+export const Pagination = ({ currentPage, totalPages }: PaginationProps) => {
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const currentPage = Number(searchParams.get("page")) || 1;
 
     const createPageURL = (pageNumber: number | string) => {
         const params = new URLSearchParams(searchParams.toString());
@@ -50,23 +92,12 @@ export const Pagination = ({ totalPages }: PaginationProps) => {
     return (
         <div className="flex justify-end mt-8">
             <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-white dark:bg-[#1E2028] border border-gray-200 dark:border-white/10 shadow-sm">
-                {/* Previous Button */}
-                <Link
-                    href={createPageURL(currentPage - 1)}
-                    className={buttonVariants({
-                        variant: "outline",
-                        size: "icon",
-                        className: `h-9 w-9 rounded-lg border-gray-200 dark:border-white/10 ${
-                            currentPage <= 1
-                                ? "opacity-50 pointer-events-none"
-                                : "hover:bg-gray-50 dark:hover:bg-white/10"
-                        }`,
-                    })}
-                    aria-disabled={currentPage <= 1}
-                    aria-label="Previous Page"
-                >
-                    <ChevronLeft size={16} />
-                </Link>
+
+                <PaginationArrow
+                    href={currentPage > 1 ? createPageURL(currentPage - 1) : undefined}
+                    label="Previous Page"
+                    icon={ChevronLeft}
+                />
 
                 {/* Mobile Compact Indicator */}
                 <span className="sm:hidden px-3 text-xs font-bold tabular-nums text-gray-600 dark:text-gray-300 select-none">
@@ -117,23 +148,12 @@ export const Pagination = ({ totalPages }: PaginationProps) => {
                     })}
                 </div>
 
-                {/* Next Button */}
-                <Link
-                    href={createPageURL(currentPage + 1)}
-                    className={buttonVariants({
-                        variant: "outline",
-                        size: "icon",
-                        className: `h-9 w-9 rounded-lg border-gray-200 dark:border-white/10 ${
-                            currentPage >= totalPages
-                                ? "opacity-50 pointer-events-none"
-                                : "hover:bg-gray-50 dark:hover:bg-white/10"
-                        }`,
-                    })}
-                    aria-disabled={currentPage >= totalPages}
-                    aria-label="Next Page"
-                >
-                    <ChevronRight size={16} />
-                </Link>
+
+                <PaginationArrow
+                    href={currentPage < totalPages ? createPageURL(currentPage + 1) : undefined}
+                    label="Next Page"
+                    icon={ChevronRight}
+                />
             </div>
         </div>
     );

@@ -184,6 +184,11 @@ const nextConfig = {
   async redirects() {
     return [
       {
+        source: '/articles',
+        destination: '/knowledge',
+        permanent: true,
+      },
+      {
         source: '/tools/risk-calculator',
         destination: '/tools/position-size-calculator',
         permanent: true,
